@@ -6,6 +6,28 @@
   (bellClick)="openNotifications()"
 />
 
+<section class="status-strip" [class.is-offline]="!apiConnected()">
+  <span class="live-pulse"></span>
+  <div>
+    <strong>{{ apiConnected() ? 'Seguimiento en tiempo real' : 'Datos de demostración' }}</strong>
+    <span>{{ loading() ? 'Actualizando embarques...' : (apiConnected() ? 'Última actualización ahora' : 'Conecta el backend para datos reales') }}</span>
+  </div>
+  <button type="button" class="refresh-btn" aria-label="Actualizar" (click)="loadDashboard()">
+    <ion-icon name="refresh-outline"></ion-icon>
+  </button>
+</section>
+
+<section class="quick-actions" aria-label="Acciones rápidas">
+  @for (action of quickActions; track action.label) {
+    <button type="button" class="quick-action" [class]="'tone-' + action.tone" (click)="navigate(action.route)">
+      <span class="quick-icon">
+        <ion-icon [name]="action.icon"></ion-icon>
+      </span>
+      <span>{{ action.label }}</span>
+    </button>
+  }
+</section>
+
 <ion-card class="navi-card featured-card" button="true" (click)="openDetail(primaryShipment().id)">
   <ion-card-content>
     <div class="card-top-row">
@@ -103,6 +125,38 @@
       </div>
     </ion-card-content>
   </ion-card>
+</section>
+
+<section class="active-section">
+  <div class="section-head">
+    <div>
+      <h3>Mis embarques activos</h3>
+      <span>{{ activeShipments().length }} en movimiento</span>
+    </div>
+    <button type="button" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
+  </div>
+
+  <div class="active-list">
+    @for (shipment of activeShipments(); track shipment.id) {
+      <ion-card class="navi-card active-shipment" button="true" (click)="openDetail(shipment.id)">
+        <ion-card-content>
+          <div class="active-shipment-head">
+            <span class="route-icon"><ion-icon name="cube-outline"></ion-icon></span>
+            <div>
+              <strong>{{ shipment.code }}</strong>
+              <span>{{ shipment.vessel }}</span>
+            </div>
+            <ion-badge class="navi-badge badge-ruta">{{ shipment.status }}</ion-badge>
+          </div>
+          <div class="mini-route">
+            <span>{{ shipment.originCity }}</span>
+            <span class="route-line"><i [style.width.%]="shipment.progress * 100"></i></span>
+            <span>{{ shipment.destinationCity }}</span>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    }
+  </div>
 </section>
 
 <ion-modal [isOpen]="notificationsOpen()" (didDismiss)="closeNotifications()">

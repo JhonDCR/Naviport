@@ -12,6 +12,7 @@ import {
   IonProgressBar,
   IonToast,
 } from '@ionic/angular';
+import { NaviportApiService } from '../../../core/naviport-api.service';
 
 @Component({
   selector: 'app-scan-camara',
@@ -32,12 +33,14 @@ import {
 })
 export class ScanCamaraPage {
   private readonly router = inject(Router);
+  private readonly api = inject(NaviportApiService);
 
   readonly detectedCode = signal('#CN-9823');
   readonly confidence = signal(85);
   readonly scanCaptured = signal(false);
   readonly manualModalOpen = signal(false);
   readonly toastMessage = signal<string | null>(null);
+  readonly scanning = signal(false);
 
   manualCodeInput = 'CN-9823';
 
@@ -45,23 +48,48 @@ export class ScanCamaraPage {
     void this.router.navigateByUrl('/operador/inicio');
   }
 
-  captureScan(): void {
+  async captureScan(): Promise<void> {
+    if (this.scanning()) return;
+    this.scanning.set(true);
+    await new Promise((resolve) => setTimeout(resolve, 900));
     this.scanCaptured.set(true);
     this.confidence.set(98);
-    this.toastMessage.set(`Lectura óptica confirmada: ${this.detectedCode()} (98% IA).`);
+    try {
+      await this.api.post('/escaner/inspeccion-optica', {
+        codigoContenedor: this.detectedCode(),
+        estadoSello: 'ok',
+        confianza: 98,
+        observaciones: 'Inspección óptica capturada desde el visor móvil.',
+      });
+      this.toastMessage.set(`Lectura óptica confirmada: ${this.detectedCode()} (98% IA).`);
+    } catch {
+      this.toastMessage.set(`Captura registrada localmente: ${this.detectedCode()}.`);
+    } finally {
+      this.scanning.set(false);
+    }
   }
 
   openManualEntry(): void {
     this.manualModalOpen.set(true);
   }
 
-  applyManualCode(): void {
+  async applyManualCode(): Promise<void> {
     const clean = this.manualCodeInput.trim().toUpperCase();
     if (clean) {
       this.detectedCode.set(clean.startsWith('#') ? clean : `#${clean}`);
       this.confidence.set(100);
       this.scanCaptured.set(true);
-      this.toastMessage.set(`Contenedor ${this.detectedCode()} validado manualmente.`);
+      try {
+        await this.api.post('/escaner/inspeccion-optica', {
+          codigoContenedor: this.detectedCode(),
+          estadoSello: 'ok',
+          confianza: 100,
+          observaciones: 'Código ingresado manualmente por el operador.',
+        });
+        this.toastMessage.set(`Contenedor ${this.detectedCode()} validado manualmente.`);
+      } catch {
+        this.toastMessage.set(`Código registrado localmente: ${this.detectedCode()}.`);
+      }
     }
     this.manualModalOpen.set(false);
   }

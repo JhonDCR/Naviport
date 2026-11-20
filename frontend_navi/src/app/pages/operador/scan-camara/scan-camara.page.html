@@ -87,7 +87,7 @@
 
         <button type="button" class="capture-btn" (click)="captureScan()">
           <ion-icon name="barcode-outline"></ion-icon>
-          <span>Capturar</span>
+          <span>{{ scanning() ? 'Analizando...' : 'Capturar' }}</span>
         </button>
       </div>
 

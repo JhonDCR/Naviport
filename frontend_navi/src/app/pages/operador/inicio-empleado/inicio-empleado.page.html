@@ -8,6 +8,26 @@
   (bellClick)="toastMessage.set('2 contenedores prioritarios esperan inspección en Muelle 3.')"
 />
 
+  <section class="operator-status-strip" [class.is-offline]="!apiConnected()">
+    <span class="operator-live-dot"></span>
+    <div>
+      <strong>{{ apiConnected() ? 'Operación sincronizada' : 'Modo demostración' }}</strong>
+      <span>{{ loading() ? 'Actualizando terminal...' : 'Muelle Sur 3 · Turno matutino' }}</span>
+    </div>
+    <button type="button" aria-label="Actualizar" (click)="loadOperatorData()">
+      <ion-icon name="refresh-outline"></ion-icon>
+    </button>
+  </section>
+
+  <section class="operator-quick-actions" aria-label="Acciones rápidas">
+    @for (action of quickActions; track action.label) {
+      <button type="button" [class]="'tone-' + action.tone" (click)="quickAction(action.action)">
+        <span><ion-icon [name]="action.icon"></ion-icon></span>
+        <strong>{{ action.label }}</strong>
+      </button>
+    }
+  </section>
+
 <ion-card class="navi-card assigned-banner" button="true" (click)="openScanner()">
       <ion-card-content>
         <div class="banner-top">
@@ -39,7 +59,7 @@
         </ion-card-content>
       </ion-card>
 
-      <ion-card class="navi-card ops-card">
+      <ion-card class="navi-card ops-card stats-card" button="true" (click)="openStatistics()">
         <ion-card-content>
           <h3 class="perf-heading">Rendimiento</h3>
           <div class="perf-body">

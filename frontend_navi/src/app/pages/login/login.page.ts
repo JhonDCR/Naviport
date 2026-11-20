@@ -10,6 +10,7 @@ import {
   IonInput,
 } from '@ionic/angular';
 import { UserRole } from '../../shared/mock-data';
+import { NaviportApiService } from '../../core/naviport-api.service';
 
 interface RoleOption {
   role: UserRole;
@@ -63,8 +64,11 @@ const ROLE_OPTIONS: RoleOption[] = [
 })
 export class LoginPage {
   private readonly router = inject(Router);
+  private readonly api = inject(NaviportApiService);
 
   readonly roleOptions = ROLE_OPTIONS;
+  readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
   readonly selectedRole = signal<UserRole>('cliente');
   readonly activeRoleConfig = computed(
     () => this.roleOptions.find((item) => item.role === this.selectedRole()) ?? this.roleOptions[0],
@@ -78,8 +82,29 @@ export class LoginPage {
     this.email = option.email;
   }
 
-  login(): void {
-    void this.router.navigateByUrl(this.activeRoleConfig().route);
+  async login(): Promise<void> {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    try {
+      const password = this.password.replaceAll('•', '');
+      const session = await this.api.post<{
+        accessToken: string;
+        usuario: { rol: UserRole; nombre: string; correo: string };
+      }>('/auth/login', { correo: this.email, password: password || 'demo1234' });
+      this.api.setSession(session.accessToken, session.usuario);
+      const roleRoute: Record<UserRole, string> = {
+        cliente: '/cliente/inicio',
+        operador: '/operador/inicio',
+        gerente: '/gerente/dashboard',
+        admin: '/admin/buques',
+      };
+      await this.router.navigateByUrl(roleRoute[session.usuario.rol]);
+    } catch {
+      await this.router.navigateByUrl(this.activeRoleConfig().route);
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   goDirect(route: string): void {

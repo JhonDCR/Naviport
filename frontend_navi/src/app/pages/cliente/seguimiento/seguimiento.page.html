@@ -9,11 +9,14 @@
   <button
     type="button"
     class="filter-icon-btn"
-    [class.is-filtered]="originFilter() !== 'ALL'"
-    aria-label="Filtrar por puerto de origen"
-    (click)="cycleOriginFilter()"
+    [class.is-filtered]="activeFilterCount() > 0"
+    aria-label="Abrir filtros de embarques"
+    (click)="openFilters()"
   >
     <ion-icon name="options-outline"></ion-icon>
+    @if (activeFilterCount() > 0) {
+      <span class="filter-count">{{ activeFilterCount() }}</span>
+    }
   </button>
 </div>
 
@@ -35,10 +38,99 @@
     Completados
   </button>
 
-  @if (originFilter() !== 'ALL') {
-    <span class="origin-tag">Origen: {{ originFilter() }}</span>
+  @if (activeFilterCount() > 0) {
+    <span class="origin-tag">{{ activeFilterCount() }} filtro{{ activeFilterCount() === 1 ? '' : 's' }}</span>
   }
 </div>
+
+<ion-modal
+  [isOpen]="filterModalOpen()"
+  (didDismiss)="filterModalOpen.set(false)"
+  class="tracking-filter-modal"
+  [breakpoints]="[0, 0.78, 1]"
+  [initialBreakpoint]="0.78"
+  [backdropDismiss]="true"
+>
+  <ng-template>
+    <div class="filter-sheet">
+      <div class="filter-drag"><span></span></div>
+      <div class="filter-head">
+        <div>
+          <span>Filtros de seguimiento</span>
+          <h2>Encontrar embarque</h2>
+        </div>
+        <button type="button" class="filter-close" (click)="filterModalOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+
+      <section class="filter-section">
+        <h3>Estado</h3>
+        <div class="status-options">
+          @for (status of ['ALL', 'EN RUTA', 'EN ADUANA', 'ENTREGADO']; track status) {
+            <button
+              type="button"
+              class="status-option"
+              [class.is-active]="statusFilter() === status"
+              (click)="setStatusFilter(status === 'ALL' ? 'ALL' : $any(status))"
+            >
+              {{ status === 'ALL' ? 'Todos' : status }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="filter-section">
+        <h3>Buque</h3>
+        <label class="native-select">
+          <ion-icon name="boat-outline"></ion-icon>
+          <select [value]="vesselFilter()" (change)="setVesselFilter($event)">
+            <option value="ALL">Todos los buques</option>
+            @for (vessel of vesselOptions(); track vessel) {
+              <option [value]="vessel">{{ vessel }}</option>
+            }
+          </select>
+        </label>
+      </section>
+
+      <section class="filter-grid">
+        <div class="filter-section">
+          <h3>Origen</h3>
+          <label class="native-select">
+            <ion-icon name="location-outline"></ion-icon>
+            <select [value]="originFilter()" (change)="setOriginFilter($event)">
+              <option value="ALL">Todos</option>
+              @for (origin of originOptions(); track origin) {
+                <option [value]="origin">{{ origin }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="filter-section">
+          <h3>Destino</h3>
+          <label class="native-select">
+            <ion-icon name="navigate-outline"></ion-icon>
+            <select [value]="destinationFilter()" (change)="setDestinationFilter($event)">
+              <option value="ALL">Todos</option>
+              @for (destination of destinationOptions(); track destination) {
+                <option [value]="destination">{{ destination }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <div class="filter-actions">
+        <button type="button" class="clear-filter" (click)="clearFilters()">Limpiar</button>
+        <button type="button" class="apply-filter" (click)="applyFilters()">
+          Mostrar {{ filteredShipments().length }}
+          embarque{{ filteredShipments().length === 1 ? '' : 's' }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
 
 <div class="shipments-list">
   @for (item of filteredShipments(); track item.id) {

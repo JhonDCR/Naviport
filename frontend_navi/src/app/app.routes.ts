@@ -62,6 +62,13 @@ export const routes: Routes = [
           import('./pages/operador/scan-camara/scan-camara.page').then((m) => m.ScanCamaraPage),
       },
       {
+        path: 'estadisticas',
+        loadComponent: () =>
+          import('./pages/operador/estadisticas/estadisticas-operador.page').then(
+            (m) => m.EstadisticasOperadorPage,
+          ),
+      },
+      {
         path: 'perfil',
         loadComponent: () =>
           import('./pages/operador/perfil-empleado/perfil-empleado.page').then(
@@ -142,11 +149,6 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
     ],
-  },
-  {
-    path: 'home',
-    redirectTo: 'introduccion',
-    pathMatch: 'full',
   },
   {
     path: '',

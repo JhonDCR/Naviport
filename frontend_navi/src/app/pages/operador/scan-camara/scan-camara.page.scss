@@ -113,6 +113,23 @@
   box-shadow: 0 0 10px rgba(255, 183, 3, 0.9);
 }
 
+.laser-beam {
+  animation: scanner-laser 1.8s ease-in-out infinite;
+}
+
+.reticle-box {
+  transition: transform 0.25s ease;
+}
+
+.capture-btn:active {
+  transform: scale(0.97);
+}
+
+@keyframes scanner-laser {
+  0%, 100% { transform: translateY(-72px); opacity: 0.35; }
+  50% { transform: translateY(72px); opacity: 1; }
+}
+
 .ocr-pill {
   position: absolute;
   top: -14px;

@@ -10,5 +10,8 @@ import { registerNaviIcons } from './shared/icons';
 export class AppComponent {
   constructor() {
     registerNaviIcons();
+    const darkMode = localStorage.getItem('naviport_dark_mode') === 'true';
+    document.documentElement.classList.toggle('navi-dark', darkMode);
+    document.body.classList.toggle('navi-dark', darkMode);
   }
 }

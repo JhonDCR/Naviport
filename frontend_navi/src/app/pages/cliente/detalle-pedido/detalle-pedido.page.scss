@@ -115,6 +115,85 @@
   flex-direction: column;
 }
 
+body.navi-dark {
+  .detail-shell,
+  .route-map-hero,
+  .detail-sheet {
+    background: #111827;
+  }
+
+  .detail-sheet {
+    border-top: 1px solid #1f2937;
+  }
+
+  .back-circle-btn,
+  .sheet-handle {
+    background: #1f2937;
+  }
+
+  .back-circle-btn {
+    color: #f9fafb;
+  }
+
+  ion-card.transit-box {
+    --background: #1f2937;
+    background: #1f2937;
+  }
+
+  .step-dot.is-pending {
+    background: #111827;
+  }
+
+  .step-line {
+    background: #4b5563;
+  }
+
+  .manifest-pill-btn {
+    background: #020617;
+  }
+}
+
+html.navi-dark,
+html.navi-dark body {
+  .detail-shell,
+  .route-map-hero,
+  .detail-sheet {
+    background: #111827;
+  }
+
+  .detail-sheet {
+    background: #111827;
+    color: #f9fafb;
+  }
+
+  ion-card.transit-box {
+    --background: #1f2937;
+    background: #1f2937;
+  }
+
+  .step-dot.is-pending {
+    background: #111827;
+  }
+
+  .step-line {
+    background: #4b5563;
+  }
+
+  .detail-code,
+  .transit-title,
+  .ports-summary strong,
+  .timeline-heading,
+  .event-top strong {
+    color: #f9fafb;
+  }
+
+  .event-body p,
+  .ports-summary span,
+  .eta-label {
+    color: #cbd5e1;
+  }
+}
+
 .sheet-handle {
   width: 74px;
   height: 6px;
@@ -227,7 +306,12 @@ ion-card.transit-box {
 .timeline-item {
   display: flex;
   gap: 14px;
+  animation: timeline-reveal 0.55s cubic-bezier(.22,.68,.25,1) both;
 }
+
+.timeline-item:nth-child(1) { animation-delay: 0.12s; }
+.timeline-item:nth-child(2) { animation-delay: 0.26s; }
+.timeline-item:nth-child(3) { animation-delay: 0.40s; }
 
 .marker-col {
   display: flex;
@@ -254,6 +338,9 @@ ion-card.transit-box {
 
   &.is-active {
     background: #c4d7ff;
+    position: relative;
+    box-shadow: 0 0 0 0 rgba(0, 92, 255, 0.28);
+    animation: active-ring 1.8s ease-out infinite;
 
     .inner-dot {
       width: 14px;
@@ -278,6 +365,42 @@ ion-card.transit-box {
   min-height: 28px;
   background: #d1d5db;
   margin: 4px 0;
+}
+
+.ship-marker-float {
+  animation: marker-arrival 0.7s cubic-bezier(.22,.68,.25,1) both;
+}
+
+.pin-halo {
+  animation: pin-pulse 1.9s ease-out infinite;
+}
+
+.manifest-pill-btn {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.manifest-pill-btn:active {
+  transform: scale(0.98);
+}
+
+@keyframes timeline-reveal {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes active-ring {
+  70% { box-shadow: 0 0 0 10px rgba(0, 92, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 92, 255, 0); }
+}
+
+@keyframes pin-pulse {
+  70% { box-shadow: 0 0 0 12px rgba(255, 183, 3, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 183, 3, 0); }
+}
+
+@keyframes marker-arrival {
+  from { opacity: 0; transform: translate(-50%, -38%) scale(0.85); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 .event-body {

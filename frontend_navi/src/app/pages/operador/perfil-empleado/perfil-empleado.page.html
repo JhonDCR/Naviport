@@ -5,7 +5,7 @@
           type="button"
           class="edit-badge"
           aria-label="Editar perfil de operador"
-          (click)="showInfo('Edición de operador disponible en etapa API.')"
+          (click)="editProfileOpen.set(true)"
         >
           <ion-icon name="create-outline"></ion-icon>
         </button>
@@ -19,7 +19,7 @@
       <button
         type="button"
         class="menu-row"
-        (click)="showInfo('Turno asignado en Muelle Sur 3: 08:00 - 16:00')"
+        (click)="shiftHistoryOpen.set(true)"
       >
         <span class="row-icon">
           <ion-icon name="time-outline"></ion-icon>
@@ -36,7 +36,7 @@
       <button
         type="button"
         class="menu-row"
-        (click)="showInfo('32 códigos ISO validados en la jornada de hoy.')"
+        (click)="scanHistoryOpen.set(true)"
       >
         <span class="row-icon">
           <ion-icon name="qr-code-outline"></ion-icon>
@@ -68,16 +68,20 @@
 
       <div class="row-divider"></div>
 
-      <button type="button" class="menu-row" (click)="showInfo('Idioma actual: Español (ECU)')">
+      <div class="menu-row">
         <span class="row-icon">
-          <ion-icon name="globe-outline"></ion-icon>
+          <ion-icon name="moon-outline"></ion-icon>
         </span>
         <span class="row-copy">
-          <strong>Idioma</strong>
-          <span>Región e informes portuarios</span>
+          <strong>Modo oscuro</strong>
+          <span>Reduce brillo y mejora uso nocturno</span>
         </span>
-        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
-      </button>
+        <ion-toggle
+          class="navi-toggle"
+          [checked]="darkMode()"
+          (ionChange)="toggleDarkMode($event)"
+        ></ion-toggle>
+      </div>
     </ion-card>
 
     <div class="section-label">SOPORTE INTERNO</div>
@@ -135,6 +139,62 @@
           class="modal-textarea"
         ></ion-textarea>
         <ion-button expand="block" class="send-btn" (click)="sendReport()">Enviar Ticket</ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="editProfileOpen()" (didDismiss)="editProfileOpen.set(false)">
+    <ng-template>
+      <div class="support-modal">
+        <div class="modal-head">
+          <h2>Editar perfil</h2>
+          <button type="button" class="close-btn" (click)="editProfileOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        <ion-input [(ngModel)]="operatorName" label="Nombre" labelPlacement="floating" class="modal-input"></ion-input>
+        <ion-input [value]="operatorEmail" label="Correo" labelPlacement="floating" [readonly]="true" class="modal-input"></ion-input>
+        <ion-button expand="block" class="send-btn" (click)="saveProfile()">Guardar perfil</ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="shiftHistoryOpen()" (didDismiss)="shiftHistoryOpen.set(false)">
+    <ng-template>
+      <div class="support-modal">
+        <div class="modal-head">
+          <h2>Historial de turnos</h2>
+          <button type="button" class="close-btn" (click)="shiftHistoryOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        @for (shift of shiftHistory; track shift.date) {
+          <div class="history-row">
+            <span class="history-icon"><ion-icon name="time-outline"></ion-icon></span>
+            <div><strong>{{ shift.date }}</strong><span>{{ shift.hours }}</span></div>
+            <ion-badge [class.shift-active]="shift.status === 'Activo'">{{ shift.status }}</ion-badge>
+          </div>
+        }
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="scanHistoryOpen()" (didDismiss)="scanHistoryOpen.set(false)">
+    <ng-template>
+      <div class="support-modal">
+        <div class="modal-head">
+          <h2>Historial de escaneos</h2>
+          <button type="button" class="close-btn" (click)="scanHistoryOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        @for (code of ['#MSK-1234', '#MSK-1567', '#CN-9823']; track code; let i = $index) {
+          <div class="history-row">
+            <span class="history-icon"><ion-icon name="qr-code-outline"></ion-icon></span>
+            <div><strong>{{ code }}</strong><span>{{ i === 0 ? 'Validado ahora' : i === 1 ? 'Hace 15 min' : 'Hace 32 min' }}</span></div>
+            <ion-badge class="shift-active">OK</ion-badge>
+          </div>
+        }
       </div>
     </ng-template>
   </ion-modal>

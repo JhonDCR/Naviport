@@ -16,7 +16,11 @@ export class OperadorShellComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly currentUrl = signal(this.router.url);
-  readonly isScannerView = computed(() => this.currentUrl().includes('/operador/escaner'));
+  readonly isScannerView = computed(
+    () =>
+      this.currentUrl().includes('/operador/escaner') ||
+      this.currentUrl().includes('/operador/estadisticas'),
+  );
 
   constructor() {
     this.router.events
