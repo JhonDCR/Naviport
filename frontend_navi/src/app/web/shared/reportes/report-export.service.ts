@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import type { Workbook, Worksheet } from 'exceljs';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import type { ReportData, ReportPeriod } from './gerente-reportes.models';
+import type { ReportData, ReportPeriod } from './report.models';
 
 const pdfColors = {
   ink: '#1f2937',
@@ -31,6 +31,31 @@ const filenameDateFormat = new Intl.DateTimeFormat('sv-SE', {
   day: '2-digit',
 });
 const objectUrlReleaseDelayMs = 1_000;
+
+export interface ReportChartImage {
+  title: string;
+  png: string;
+  width: number;
+  height: number;
+}
+
+export interface ReportFile {
+  blob: Blob;
+  filename: string;
+}
+
+export function downloadReportFile({ blob, filename }: ReportFile): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.hidden = true;
+  document.body.append(link);
+  try { link.click(); } finally {
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), objectUrlReleaseDelayMs);
+  }
+}
 
 function percentage(value: number): string {
   return `${numberFormat.format(value)} %`;
@@ -124,8 +149,12 @@ function styleWorksheetRows(worksheet: Worksheet): void {
 }
 
 @Injectable({ providedIn: 'root' })
-export class GerenteReportesExportService {
-  async exportPdf(report: ReportData, periodLabel: string, totalViajes: number): Promise<void> {
+export class ReportExportService {
+  async exportPdf(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<void> {
+    downloadReportFile(await this.createPdf(report, periodLabel, totalViajes, chart));
+  }
+
+  async createPdf(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<ReportFile> {
     const [pdfMakeModule, { default: virtualFileSystem }] = await Promise.all([
       import('pdfmake/build/pdfmake'),
       import('pdfmake/build/vfs_fonts'),
@@ -154,11 +183,19 @@ export class GerenteReportesExportService {
       ['Viajes completados', numberFormat.format(report.viajesCompletados)],
       ['Puntualidad', totalViajes ? percentage(report.puntualidad) : 'Sin datos'],
     ];
+    const chartContent: Content[] = chart ? [{
+      unbreakable: true,
+      stack: [
+        { text: chart.title, style: 'section' },
+        { image: chart.png, fit: [500, 200] },
+      ],
+    }] : [];
     const content: Content[] = [
-      { text: 'Reporte gerencial', style: 'title' },
+      { text: 'Reporte operativo', style: 'title' },
       { text: `Periodo: ${periodLabel}  ·  Generado: ${generatedDate(now)}`, style: 'subtitle' },
       { text: 'Resumen ejecutivo', style: 'section' },
       makePdfTable(['Indicador', 'Resultado'], summaryRows, ['*', 'auto']),
+      ...chartContent,
       { text: 'Evolución mensual', style: 'section' },
       report.evolucionIngresos.length
         ? makePdfTable(['Mes', 'Ingresos', 'Costos'], monthlyRows, ['*', 'auto', 'auto'])
@@ -172,7 +209,7 @@ export class GerenteReportesExportService {
 
     const document: TDocumentDefinitions = {
       info: {
-        title: `NaviPort · Reporte gerencial · ${periodLabel}`,
+        title: `NaviPort · Reporte operativo · ${periodLabel}`,
         author: 'NaviPort',
         subject: 'Resumen de operación naviera',
       },
@@ -181,7 +218,7 @@ export class GerenteReportesExportService {
       header: {
         columns: [
           { text: 'NaviPort', style: 'brand' },
-          { text: `REPORTE GERENCIAL · ${periodLabel.toLocaleUpperCase('es-EC')}`, style: 'pageMeta', alignment: 'right' },
+          { text: `REPORTE OPERATIVO · ${periodLabel.toLocaleUpperCase('es-EC')}`, style: 'pageMeta', alignment: 'right' },
         ],
         margin: [40, 24, 40, 0],
       },
@@ -207,21 +244,22 @@ export class GerenteReportesExportService {
       },
     };
 
-    await pdfMake.createPdf(document).download(outputFilename(report.periodo, 'pdf', now));
+    const blob = await pdfMake.createPdf(document).getBlob();
+    return { blob, filename: outputFilename(report.periodo, 'pdf', now) };
   }
 
-  async exportExcel(report: ReportData, periodLabel: string, totalViajes: number): Promise<void> {
+  async exportExcel(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<void> {
     const { Workbook } = await import('exceljs');
     const workbook = new Workbook();
     const now = new Date();
     workbook.creator = 'NaviPort';
     workbook.created = now;
     workbook.modified = now;
-    workbook.subject = `Reporte gerencial · ${periodLabel}`;
-    workbook.title = 'Reporte gerencial NaviPort';
+    workbook.subject = `Reporte operativo · ${periodLabel}`;
+    workbook.title = 'Reporte operativo NaviPort';
 
     const summary = createWorksheet(
-      workbook, 'Resumen', 'NaviPort · Reporte gerencial', periodLabel, now,
+      workbook, 'Resumen', 'NaviPort · Reporte operativo', periodLabel, now,
       ['Indicador', 'Valor', 'Unidad', 'Detalle'], [30, 20, 14, 34],
     );
     const addSummaryRow = (
@@ -279,19 +317,22 @@ export class GerenteReportesExportService {
     }
     styleWorksheetRows(routes);
 
+    if (chart) {
+      const worksheet = workbook.addWorksheet('Gráfica', {
+        pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 },
+      });
+      worksheet.getCell('A1').value = chart.title;
+      worksheet.getCell('A1').font = { bold: true, size: 16 };
+      worksheet.getCell('A2').value = 'Evolución mensual · USD';
+      const image = workbook.addImage({ base64: chart.png, extension: 'png' });
+      const scale = Math.min(840 / chart.width, 320 / chart.height, 1);
+      worksheet.addImage(image, { tl: { col: 0, row: 3 }, ext: { width: chart.width * scale, height: chart.height * scale } });
+    }
+
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([new Uint8Array(buffer)], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    const filename = outputFilename(report.periodo, 'xlsx', now);
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = filename;
-    link.hidden = true;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), objectUrlReleaseDelayMs);
+    downloadReportFile({ blob, filename: outputFilename(report.periodo, 'xlsx', now) });
   }
 }

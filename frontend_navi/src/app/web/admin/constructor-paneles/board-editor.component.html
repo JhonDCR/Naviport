@@ -2,9 +2,9 @@
   <header class="editor-toolbar">
     <div class="board-select">
       <label for="active-board">Tablero</label>
-      <select #activeBoard id="active-board" [value]="layout().active" (change)="selectBoard(activeBoard.value)">
+      <select #activeBoard id="active-board" (change)="selectBoard(activeBoard.value)">
         @for (item of layout().boards; track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
+          <option [value]="item.id" [selected]="item.id === layout().active">{{ item.name }}</option>
         }
       </select>
     </div>
@@ -37,9 +37,7 @@
       <div class="catalog-items">
         @for (kind of catalogKinds; track kind) {
           <button type="button" class="catalog-card" (click)="addWidget(kind)">
-            <span class="catalog-mark" aria-hidden="true">{{ kind === 'kpi' ? '01' : kind === 'line' ? '↗' : kind === 'bar' ? '▥' : kind === 'area' ? '◒' : kind === 'donut' ? '◉' : '▤' }}</span>
             <span>{{ kindLabels[kind] }}</span>
-            <span class="catalog-add" aria-hidden="true">+</span>
           </button>
         }
       </div>
@@ -184,10 +182,10 @@
             </label>
             <label>
               Dato
-              <select #metricSelect [value]="widget.metric"
+              <select #metricSelect
                       (change)="setMetricFromInput(metricSelect.value)">
                 @for (metric of availableMetrics(); track metric) {
-                  <option [value]="metric">{{ metricLabels[metric] }}</option>
+                  <option [value]="metric" [selected]="metric === widget.metric">{{ metricLabels[metric] }}</option>
                 }
               </select>
             </label>

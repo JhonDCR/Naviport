@@ -15,7 +15,7 @@ Definir la aplicación web de NaviPort bajo `frontend_navi/src/app/web/`: navega
 Rutas verificadas contra `frontend_navi/src/app/app.routes.ts` y `app/web`:
 
 - **Cliente:** `/portal-cliente` (resumen), `/portal-cliente/envios`, `/portal-cliente/envios/:id`, `/portal-cliente/notificaciones`; protegido para Cliente y rol verificado con la API.
-- **Administrador:** `/admin` redirige a `/admin/buques`; `/admin/overview`, `/admin/puertos`, `/admin/viajes`, `/admin/usuarios` y `/admin/constructor-paneles` están protegidos para Administrador. Añadir reportes en este espacio.
+- **Administrador:** `/admin` redirige a `/admin/buques`; `/admin/overview`, `/admin/puertos`, `/admin/viajes`, `/admin/usuarios` y `/admin/constructor-paneles` están protegidos para Administrador. Reportes abre en `/admin/overview?vista=reportes`.
 - **Gerente:** `/gerente` redirige a `/gerente/dashboard` (visor de paneles asignados); `/gerente/resumen-operativo` conserva el resumen actual. También existen `/gerente/flota`, `/gerente/alertas` y `/gerente/reportes`.
 - **Acceso y público:** `/servicios` abre el acceso; `/login` redirige a `/servicios?acceso=login`. Existen `/rutas-maritimas`, `/seguimiento-maritimo`, `/preparar-embarque`, `/operacion-de-flota`, `/contenedores` y `/privacidad`. Los destinos revisados están registrados.
 
@@ -28,12 +28,12 @@ app/web/
     api/                 # cliente HTTP y lectura del sobre de respuesta
     charts/              # único WebChartComponent
     operacion/           # listas operativas y mapeo de filas
-    paneles/             # modelos y widgets compartidos
+    paneles/             # modelos, filtros y widgets compartidos
+    reportes/            # consulta, documentos y vista previa compartidos
     ui/                  # navegación, tema, progreso y esqueletos web
   cliente/               # portal independiente
   admin/
     constructor-paneles/
-    reportes/
     buques/ puertos/ viajes/ usuarios/
   gerente/
     paneles/              # visor de solo lectura y filtros

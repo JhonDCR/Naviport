@@ -36,8 +36,14 @@ Verificación de Fase 1: compilación de producción, lint y 21 pruebas automati
 
 ## Fase 4 · Tablero y reportes
 
-- [ ] Completar configuración, persistencia por cuenta, asignación, filtros globales y drill-down. La persistencia y asignación requieren un contrato de API.
-- [ ] Incorporar reportes al espacio Admin y revisar vista previa y paginación. Gerencia ya consulta KPIs y exporta CSV, PDF y Excel. Confirmar soporte de rango arbitrario de fechas.
+- [x] Habilitar todo el catálogo de widgets y aplicar un intervalo global por fecha de salida. El periodo de cada widget se cruza con el intervalo. El desglose de una gráfica abre su tabla de viajes y conserva el foco de teclado.
+- [x] Crear, duplicar, renombrar y restablecer tableros. Guardar borradores por ID de cuenta en este navegador y migrar las disposiciones anteriores asociadas al correo.
+- [x] Compartir Reportes entre Admin y Gerencia. En Admin se abre desde `/admin/overview?vista=reportes` dentro del espacio protegido.
+- [x] Generar vista previa del PDF descargable. PDF incluye encabezado, gráfica, tablas paginadas y pie. Excel agrega una hoja con la gráfica. CSV se descarga del endpoint existente.
+- [ ] Conectar la persistencia de servidor y la asignación de paneles a Gerencia cuando exista un contrato de API. El visor permanece en solo lectura con estado explícito de integración pendiente.
+- [ ] Rango arbitrario en reportes. La API admite mes, trimestre y año para indicadores y carga por ruta. La evolución mensual se rige por los meses que devuelve el servicio.
+
+Verificación de Fase 4: lint, build y 24 pruebas aprobadas en ejecución aislada. En Brave se verificaron el constructor, la navegación por teclado, el guardado tras recarga y los reportes con las dos cuentas. El PDF descargado coincide con la vista previa y Excel contiene la gráfica.
 
 ## Fase 5 · QA y pulido
 

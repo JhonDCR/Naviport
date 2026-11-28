@@ -4,8 +4,8 @@ import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { GerenteReportesExportService } from './gerente-reportes-export.service';
-import { GerenteReportesPage } from './gerente-reportes.page';
+import { ReportExportService } from './report-export.service';
+import { ReportWorkspaceComponent } from './report-workspace.component';
 
 const reportData = {
   periodo: 'mes' as const,
@@ -27,8 +27,8 @@ function jsonResponse(data: unknown): Response {
   } as Response;
 }
 
-describe('GerenteReportesPage', () => {
-  let fixture: ComponentFixture<GerenteReportesPage>;
+describe('ReportWorkspaceComponent', () => {
+  let fixture: ComponentFixture<ReportWorkspaceComponent>;
   let fetchMock: ReturnType<typeof vi.fn>;
   let reportExport: {
     exportPdf: ReturnType<typeof vi.fn>;
@@ -74,14 +74,14 @@ describe('GerenteReportesPage', () => {
     });
 
     await TestBed.configureTestingModule({
-      imports: [GerenteReportesPage],
+      imports: [ReportWorkspaceComponent],
       providers: [
         { provide: WebSessionService, useValue: { session, expire: vi.fn() } },
-        { provide: GerenteReportesExportService, useValue: reportExport },
+        { provide: ReportExportService, useValue: reportExport },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },
       ],
     }).compileComponents();
-    fixture = TestBed.createComponent(GerenteReportesPage);
+    fixture = TestBed.createComponent(ReportWorkspaceComponent);
     fixture.detectChanges();
   });
 

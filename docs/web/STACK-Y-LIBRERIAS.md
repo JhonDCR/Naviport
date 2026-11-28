@@ -15,7 +15,7 @@
 - **ExcelJS:** genera libros `.xlsx` con hojas de resumen, evolución y carga por ruta, formatos numéricos, filtros y encabezados congelados; se carga bajo demanda. Se eligió frente a SheetJS porque la versión revisada de `xlsx` reportaba vulnerabilidades altas sin arreglo disponible.
 - **Leaflet (planificado):** mapa de flota con marcadores y tiles web; es suficiente para el mapa operativo y no se encontró uso en `app/web`.
 
-GridStack y Leaflet siguen planificados. El manifiesto no los incluye. Para CSV, preferir el endpoint existente cuando corresponda, no reemplazarlo por datos de demostración.
+El constructor usa CSS Grid, controles de teclado y eventos nativos de arrastre y puntero. GridStack se mantiene como opción si la cuadrícula necesita más capacidades. Leaflet sigue planificado. El manifiesto no incluye ambas librerías. Para CSV, preferir el endpoint existente cuando corresponda, no reemplazarlo por datos de demostración.
 
 ## Regla de gráficas
 

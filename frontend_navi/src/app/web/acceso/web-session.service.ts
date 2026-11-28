@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { webRequest } from '../shared/api/web-api';
 
 interface WebAccount {
+  id?: string;
   nombre: string;
   correo: string;
   rol: string;

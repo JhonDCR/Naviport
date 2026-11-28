@@ -1,14 +1,21 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
+import { ReportWorkspaceComponent } from '../../shared/reportes/report-workspace.component';
+import { adminReportsQuery } from '../admin-navigation';
 
 @Component({
   selector: 'app-admin-overview',
   templateUrl: './admin-overview.page.html',
   styleUrls: ['./admin-overview.page.scss'],
-  imports: [IonIcon, RouterLink],
+  imports: [IonIcon, RouterLink, ReportWorkspaceComponent],
 })
 export class AdminOverviewPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  readonly showReports = computed(() => this.query().get('vista') === adminReportsQuery.vista);
+
   readonly modules = [
     {
       title: 'Gestión de Buques',

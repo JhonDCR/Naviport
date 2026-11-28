@@ -1,6 +1,5 @@
 <header class="g-page-head report-page-head">
   <div>
-    <p class="report-eyebrow">ANÁLISIS OPERATIVO</p>
     <h1>Reportes</h1>
     <p class="g-muted">Indicadores y evolución de la operación naviera.</p>
   </div>
@@ -12,20 +11,37 @@
       <ion-icon [icon]="icons.refreshOutline" aria-hidden="true"></ion-icon>
       Actualizar
     </button>
-    <button type="button" class="g-button" (click)="downloadPdf()" [disabled]="!report() || exporting() !== null || loading()">
+    <button type="button" class="g-button" (click)="openPreview()" [disabled]="!report() || exporting() !== null || loading()">
+      {{ exporting() === 'preview' ? 'Preparando vista previa…' : 'Vista previa' }}
+    </button>
+    <button type="button" class="g-button report-refresh" (click)="downloadPdf()" [disabled]="!report() || exporting() !== null || loading()">
       <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true"></ion-icon>
       {{ exporting() === 'pdf' ? 'Preparando PDF…' : 'Descargar PDF' }}
     </button>
-    <button type="button" class="g-button" (click)="downloadExcel()" [disabled]="!report() || exporting() !== null || loading()">
+    <button type="button" class="g-button report-refresh" (click)="downloadExcel()" [disabled]="!report() || exporting() !== null || loading()">
       <ion-icon [icon]="icons.gridOutline" aria-hidden="true"></ion-icon>
       {{ exporting() === 'excel' ? 'Preparando Excel…' : 'Descargar Excel' }}
     </button>
-    <button type="button" class="g-button" (click)="downloadCsv()" [disabled]="exporting() !== null || loading()">
+    <button type="button" class="g-button report-refresh" (click)="downloadCsv()" [disabled]="!report() || exporting() !== null || loading()">
       <ion-icon [icon]="icons.downloadOutline" aria-hidden="true"></ion-icon>
       {{ exporting() === 'csv' ? 'Generando CSV…' : 'Descargar CSV' }}
     </button>
   </div>
 </header>
+
+<div class="report-period">
+  <label class="g-control">
+    Periodo de indicadores
+    <select #periodSelect [value]="period()" (change)="setPeriod(periodSelect.value)" [disabled]="exporting() !== null">
+      @for (option of periods; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+  <p class="g-muted">El periodo se aplica a los indicadores y a la carga por ruta. La tendencia conserva los meses disponibles en la API.</p>
+</div>
+
+<app-report-preview />
 
 @if (exportError()) {
   <p class="g-panel report-feedback" role="alert">{{ exportError() }}</p>
@@ -71,14 +87,6 @@
       </div>
       <div class="report-controls">
         <label class="g-control">
-          Periodo de indicadores
-          <select #periodSelect [value]="period()" (change)="setPeriod(periodSelect.value)">
-            @for (option of periods; track option.value) {
-              <option [value]="option.value">{{ option.label }}</option>
-            }
-          </select>
-        </label>
-        <label class="g-control">
           Indicador de la gráfica
           <select #metricSelect [value]="metric().key" (change)="setMetric(metricSelect.value)">
             @for (option of metrics; track option.key) {
@@ -89,10 +97,16 @@
       </div>
     </header>
 
-    <p class="report-period-note">
-      Los indicadores y la carga por ruta corresponden al periodo seleccionado; la evolución mensual muestra ingresos y costos de los últimos meses disponibles.
-    </p>
-    <app-web-chart class="report-chart" [kind]="'line'" [points]="chart()" [unit]="metric().unit" />
+    <app-web-chart class="report-chart" [kind]="'line'" [points]="chart()" [unit]="metric().unit"
+      (selectPoint)="selectedMonthLabel.set($event)" />
+    @if (selectedMonth(); as month) {
+      <div class="report-month" role="status">
+        <strong>{{ month.mes }} {{ month.anio }}</strong>
+        <span>Ingresos {{ formatCurrency(month.ingresosUSD) }}</span>
+        <span>Costos {{ formatCurrency(month.costoOperativoUSD) }}</span>
+        <button class="g-button report-refresh" type="button" (click)="selectedMonthLabel.set('')">Cerrar detalle</button>
+      </div>
+    }
 
     @if (data.evolucionIngresos.length) {
       <details class="report-values">

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
+import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
 import type { Trip } from '../../shared/paneles/board-data';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
@@ -32,7 +33,7 @@ function isTripList(value: unknown): value is Trip[] {
   selector: 'app-constructor-paneles',
   templateUrl: './constructor-paneles.page.html',
   styleUrl: './constructor-paneles.page.scss',
-  imports: [BoardEditorComponent, BoardWidgetComponent, WebSkeletonComponent],
+  imports: [BoardDateFilterComponent, BoardEditorComponent, BoardWidgetComponent, WebSkeletonComponent],
 })
 export class ConstructorPanelesPage {
   private readonly sessions = inject(WebSessionService);
@@ -44,6 +45,8 @@ export class ConstructorPanelesPage {
     return account?.usuario.rol === 'admin' ? account : null;
   });
   readonly trips = signal<Trip[]>([]);
+  readonly dateRange = signal<BoardDateRange>({ from: '', to: '' });
+  readonly invalidDateRange = computed(() => invalidBoardRange(this.dateRange()));
   readonly loading = signal(true);
   readonly error = signal('');
 

@@ -3,7 +3,7 @@
   <div class="nav-web-workspace">
     <app-web-sidebar menuId="admin-menu" area="Administración" home="/admin" [items]="navItems" />
     <main class="nav-web-content" data-web-view>
-      @if (!isBuilder()) {
+      @if (!hasPageHeading()) {
         <header class="nav-web-title">
           <h1>{{ activeItem().label }}</h1>
         </header>

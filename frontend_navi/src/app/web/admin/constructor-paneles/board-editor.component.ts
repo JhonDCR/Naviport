@@ -40,8 +40,9 @@ const entries = <K extends string>(labels: Record<K, string>) =>
 })
 export class BoardEditorComponent {
   readonly userKey = input.required<string>();
+  readonly legacyKey = input('');
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
-  readonly layout = linkedSignal(() => readLayout(this.userKey()));
+  readonly layout = linkedSignal(() => readLayout(this.userKey(), this.legacyKey()));
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
   readonly editing = linkedSignal(() => { this.userKey(); return false; });
   readonly dragged = signal('');
@@ -51,7 +52,7 @@ export class BoardEditorComponent {
   readonly pending = signal<PendingAction | null>(null);
   readonly metricLabels = metricLabels;
   readonly kindLabels = kindLabels;
-  readonly catalogKinds: WidgetKind[] = ['kpi', 'line', 'bar', 'area', 'donut', 'table'];
+  readonly catalogKinds = Object.keys(kindLabels) as WidgetKind[];
   readonly templates = entries(templateLabels);
   readonly periods = entries(periodLabels);
   readonly periodLabels = periodLabels;
@@ -157,7 +158,7 @@ export class BoardEditorComponent {
   }
 
   dialogClosed(): void {
-    this.pending.set(null);
+    if (!this.dialog().nativeElement.open) this.pending.set(null);
   }
 
   dismissOnBackdrop(event: MouseEvent): void {

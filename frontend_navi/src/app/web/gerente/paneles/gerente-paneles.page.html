@@ -30,31 +30,17 @@
         @if (boards.length > 1) {
           <label class="g-panel viewer-board-select">
             Panel asignado
-            <select #boardChoice [value]="board.id" (change)="selectBoard(boardChoice.value)">
+            <select #boardChoice (change)="selectBoard(boardChoice.value)">
               @for (assigned of boards; track assigned.id) {
-                <option [value]="assigned.id">{{ assigned.name }}</option>
+                <option [value]="assigned.id" [selected]="assigned.id === board.id">{{ assigned.name }}</option>
               }
             </select>
           </label>
         }
 
-        <form class="g-panel viewer-filters" (submit)="$event.preventDefault()">
-          <label>
-            Desde
-            <input #startDate type="date" [value]="from()" [max]="to()" (change)="setFrom(startDate.value)">
-          </label>
-          <label>
-            Hasta
-            <input #endDate type="date" [value]="to()" [min]="from()" (change)="setTo(endDate.value)">
-          </label>
-          @if (from() || to()) {
-            <button type="button" class="g-button" (click)="clearDates()">Quitar filtro</button>
-          }
-        </form>
+        <app-board-date-filter [(range)]="dateRange" />
 
-        @if (invalidDateRange()) {
-          <p class="g-panel viewer-error" role="alert">La fecha inicial debe ser anterior a la fecha final.</p>
-        } @else {
+        @if (!invalidDateRange()) {
           <header class="g-panel-head viewer-title">
             <h2>{{ board.name }}</h2>
           </header>
@@ -64,8 +50,8 @@
                 [style.grid-column]="'span ' + widget.width"
                 [widget]="widget"
                 [trips]="tripRows"
-                [from]="from()"
-                [to]="to()"
+                [from]="dateRange().from"
+                [to]="dateRange().to"
               />
             } @empty {
               <p class="g-panel viewer-empty">Este panel no contiene widgets.</p>

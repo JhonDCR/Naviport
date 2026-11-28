@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, linkedSignal, signal, viewChild } from '@angular/core';
 import type { BoardWidget } from './board-layout';
 import { normalized, periodRows, printNumber, rowValue, states, tripRow, unitFor, widgetSeries, type Trip, type TripRow } from './board-data';
 import { WebChartComponent } from '../charts/web-chart.component';
@@ -14,6 +14,9 @@ const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base'
   imports: [WebChartComponent],
 })
 export class BoardWidgetComponent {
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly back = viewChild<ElementRef<HTMLButtonElement>>('back');
   readonly widget = input.required<BoardWidget>();
   readonly trips = input.required<readonly Trip[]>();
   readonly from = input('');
@@ -68,7 +71,15 @@ export class BoardWidgetComponent {
   readonly pageRows = computed(() => this.visibleRows().slice((this.page() - 1) * pageSize, this.page() * pageSize));
 
   select(label: string): void {
-    if (this.series().groups.some((group) => group.label === label)) this.selected.set(label);
+    if (!this.series().groups.some((group) => group.label === label)) return;
+    this.selected.set(label);
+    afterNextRender(() => this.back()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  closeDetail(): void {
+    this.selected.set(null);
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('app-web-chart summary')?.focus(),
+      { injector: this.injector });
   }
 
   sort(key: SortKey): void {

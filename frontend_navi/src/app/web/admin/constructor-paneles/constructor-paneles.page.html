@@ -21,15 +21,16 @@
   }
 
   @if (account(); as admin) {
+    <app-board-date-filter [(range)]="dateRange" />
     <ng-template #widgetContent let-widget>
       @if (loading()) {
         <app-web-skeleton label="Cargando datos de viajes…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
       } @else if (error()) {
         <p class="panel-builder__message">Vista previa sin datos.</p>
-      } @else {
-        <app-board-widget [widget]="widget" [trips]="trips()" />
+      } @else if (!invalidDateRange()) {
+        <app-board-widget [widget]="widget" [trips]="trips()" [from]="dateRange().from" [to]="dateRange().to" />
       }
     </ng-template>
-    <app-board-editor [userKey]="admin.usuario.correo" [widgetTemplate]="widgetContent" />
+    <app-board-editor [userKey]="admin.usuario.id ? 'id:' + admin.usuario.id : admin.usuario.correo" [legacyKey]="admin.usuario.id ? admin.usuario.correo : ''" [widgetTemplate]="widgetContent" />
   }
 </section>

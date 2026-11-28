@@ -95,6 +95,14 @@ export class WebChartComponent {
     });
   }
 
+  exportImage(): { png: string; width: number; height: number } | null {
+    const chart = this.chart();
+    if (!chart || !this.values().length) return null;
+    const backgroundColor = getComputedStyle(this.plot().nativeElement).getPropertyValue('--g-white').trim();
+    const png = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor });
+    return { png, width: chart.getWidth(), height: chart.getHeight() };
+  }
+
   format(value: number): string {
     return [number.format(value), this.unit()].filter(Boolean).join(' ');
   }

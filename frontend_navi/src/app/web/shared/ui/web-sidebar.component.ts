@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
-import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { boatOutline, logOutOutline, menuOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
@@ -10,6 +10,8 @@ export interface WebNavItem {
   label: string;
   icon: string;
   exact?: boolean;
+  query?: Params;
+  queryMatch?: boolean;
 }
 
 @Component({
@@ -27,6 +29,7 @@ export class WebSidebarComponent {
   readonly items = input.required<readonly WebNavItem[]>();
   readonly pageMatch: IsActiveMatchOptions = { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' };
   readonly sectionMatch: IsActiveMatchOptions = { ...this.pageMatch, paths: 'subset' };
+  readonly queryMatch: IsActiveMatchOptions = { ...this.pageMatch, queryParams: 'exact' };
   readonly home = input.required<string>();
   readonly menuId = input.required<string>();
   readonly compact = signal(false);

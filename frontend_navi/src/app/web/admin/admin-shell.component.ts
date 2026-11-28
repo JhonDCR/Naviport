@@ -3,10 +3,12 @@ import { Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { boatOutline, compassOutline, gridOutline, locationOutline, peopleOutline, statsChartOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
-import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
+import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
+import { adminOverviewPath, adminReportsQuery } from './admin-navigation';
 
 const builder = '/admin/constructor-paneles';
+const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/admin/buques' };
 
 @Component({
   selector: 'app-admin-shell',
@@ -17,9 +19,10 @@ const builder = '/admin/constructor-paneles';
 })
 export class AdminShellComponent {
   private readonly router = inject(Router);
-  readonly navItems = [
-    { label: 'Vista general', icon: statsChartOutline, path: '/admin/overview' },
-    { label: 'Directorio de buques', icon: boatOutline, path: '/admin/buques' },
+  readonly navItems: readonly WebNavItem[] = [
+    { label: 'Vista general', icon: compassOutline, path: adminOverviewPath, queryMatch: true },
+    { label: 'Reportes', icon: statsChartOutline, path: adminOverviewPath, query: adminReportsQuery, queryMatch: true },
+    fleetItem,
     { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
     { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
     { label: 'Usuarios y roles', icon: peopleOutline, path: '/admin/usuarios' },
@@ -27,7 +30,11 @@ export class AdminShellComponent {
   ];
   readonly activeItem = computed(() => {
     const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;
-    return this.navItems.find((item) => item.path === url.split(/[?#]/u, 1)[0]) ?? this.navItems[1];
+    return this.navItems.find((item) => item.path === url.split(/[?#]/u, 1)[0]) ?? fleetItem;
   });
-  readonly isBuilder = computed(() => this.activeItem().path === builder);
+  readonly hasPageHeading = computed(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url);
+    const path = this.activeItem().path;
+    return path === builder || (path === adminOverviewPath && url.queryParamMap.get('vista') === adminReportsQuery.vista);
+  });
 }

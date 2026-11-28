@@ -2,7 +2,7 @@
   @if (selected(); as group) {
     <div class="detail-heading">
       <strong>{{ group }}</strong>
-      <button type="button" (click)="selected.set(null)">Volver al gráfico</button>
+      <button #back type="button" (click)="closeDetail()">Volver al gráfico</button>
     </div>
   }
   <div class="table-tools">

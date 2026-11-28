@@ -28,8 +28,7 @@ describe('GerentePanelesPage', () => {
     expect(fixture.nativeElement.querySelector('app-board-editor')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Este panel no contiene widgets.');
 
-    fixture.componentInstance.setFrom('2026-11-20');
-    fixture.componentInstance.setTo('2026-11-10');
+    fixture.componentInstance.dateRange.set({ from: '2026-11-20', to: '2026-11-10' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
   });

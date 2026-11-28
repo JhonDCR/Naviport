@@ -89,15 +89,18 @@ function isBoard(value: unknown): value is Board {
     && new Set(widgets.map((widget) => widget.id)).size === widgets.length;
 }
 
-export function readLayout(user: string): BoardLayout {
+export function readLayout(user: string, legacyUser = ''): BoardLayout {
   try {
-    const source = localStorage.getItem(storageKey(user));
+    const current = localStorage.getItem(storageKey(user));
+    const source = current ?? (legacyUser ? localStorage.getItem(storageKey(legacyUser)) : null);
     const data: unknown = source && JSON.parse(source);
     if (isRecord(data)) {
       const { boards, active } = data;
       if (Array.isArray(boards) && boards.length && boards.every(isBoard)
         && new Set(boards.map((board) => board.id)).size === boards.length) {
-        return { boards, active: boards.find((board) => board.id === active)?.id ?? boards[0].id };
+        const layout = { boards, active: boards.find((board) => board.id === active)?.id ?? boards[0].id };
+        if (!current && legacyUser && writeLayout(user, layout)) localStorage.removeItem(storageKey(legacyUser));
+        return layout;
       }
     }
   } catch { /* A fresh board also works when browser storage is unavailable. */ }
