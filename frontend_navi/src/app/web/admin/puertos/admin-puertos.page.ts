@@ -1,11 +1,12 @@
-﻿import { Component } from '@angular/core';
+import { Component } from '@angular/core';
+import { OperationListComponent } from '../../shared/operacion/operation-list.component';
+import { portSource } from '../../shared/operacion/operation-sources';
 
 @Component({
   selector: 'app-admin-puertos',
-  template: `
-    <section class="navi-surface-panel" aria-label="Integración pendiente">
-      <p>El listado de terminales se habilitará al conectar la API de puertos.</p>
-    </section>
-  `,
+  template: '<app-operation-list [source]="source" role="admin" />',
+  imports: [OperationListComponent],
 })
-export class AdminPuertosPage {}
+export class AdminPuertosPage {
+  readonly source = portSource;
+}

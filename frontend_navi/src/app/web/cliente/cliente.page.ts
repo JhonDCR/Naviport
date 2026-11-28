@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { arrowForward, notificationsOutline } from 'ionicons/icons';
-import { environment } from '../../../environments/environment';
+import { webRequest } from '../shared/api/web-api';
 import { WebSessionService } from '../acceso/web-session.service';
 import { DetalleEnvioComponent, type DetalleEnvio } from './detalle-envio.component';
 import { MisEnviosComponent, shipmentDate, shipmentRoute, shipmentState, type EnvioWeb } from './mis-envios.component';
@@ -116,12 +116,7 @@ export class ClientePage {
   }
 
   private async api<T>(path: string, token: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
-    const timeout = AbortSignal.timeout(10_000);
-    const response = await fetch(`${environment.webApiBaseUrl}/cargas/${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}` },
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
+    const response = await webRequest(`cargas/${path}`, { method, token, signal });
 
     if (response.status === 401) {
       if (this.session.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });

@@ -1,6 +1,6 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { environment } from '../../../../environments/environment';
+import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
 import type { Trip } from '../../shared/paneles/board-data';
@@ -38,7 +38,10 @@ export class ConstructorPanelesPage {
   private readonly router = inject(Router);
   private readonly reloadRequest = signal(0);
 
-  readonly account = this.sessions.session;
+  readonly account = computed(() => {
+    const account = this.sessions.session();
+    return account?.usuario.rol === 'admin' ? account : null;
+  });
   readonly trips = signal<Trip[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -49,7 +52,7 @@ export class ConstructorPanelesPage {
       const account = this.account();
       this.trips.set([]);
       this.error.set('');
-      if (account?.usuario.rol !== 'admin') {
+      if (!account) {
         this.loading.set(false);
         return;
       }
@@ -69,10 +72,7 @@ export class ConstructorPanelesPage {
 
   private async loadTrips(token: string, signal: AbortSignal): Promise<void> {
     try {
-      const response = await fetch(`${environment.webApiBaseUrl}/viajes`, {
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-      });
+      const response = await webRequest('viajes', { token, signal });
       if (signal.aborted) return;
       if (response.status === 401) {
         if (this.sessions.expire(token)) void this.router.navigateByUrl(PANEL_MESSAGES.expiredSession);

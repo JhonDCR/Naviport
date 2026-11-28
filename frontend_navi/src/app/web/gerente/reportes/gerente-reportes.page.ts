@@ -3,14 +3,13 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { documentTextOutline, downloadOutline, gridOutline, refreshOutline } from 'ionicons/icons';
-import { environment } from '../../../../environments/environment';
+import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../../shared/charts/web-chart.component';
 import { GerenteReportesExportService } from './gerente-reportes-export.service';
 import { isCsvReport, isRecord, isReportData, isReportPeriod } from './gerente-reportes.models';
 import type { ReportData, ReportPeriod } from './gerente-reportes.models';
 
-const requestTimeoutMs = 10_000;
 const objectUrlReleaseDelayMs = 1_000;
 const periods = [
   { value: 'mes', label: 'Último mes' },
@@ -140,13 +139,7 @@ export class GerenteReportesPage {
     this.exportError.set('');
     try {
       const query = new URLSearchParams({ periodo: this.period() });
-      const response = await fetch(
-        `${environment.webApiBaseUrl}/kpis/reportes/exportar-csv?${query}`,
-        {
-          headers: { Authorization: `Bearer ${account.accessToken}` },
-          signal: AbortSignal.timeout(requestTimeoutMs),
-        },
-      );
+      const response = await webRequest(`kpis/reportes/exportar-csv?${query}`, { token: account.accessToken });
       if (response.status === 401) {
         this.expireSession(account.accessToken);
         return;
@@ -205,10 +198,7 @@ export class GerenteReportesPage {
   private async loadReport(token: string, period: ReportPeriod, signal: AbortSignal): Promise<void> {
     try {
       const query = new URLSearchParams({ periodo: period });
-      const response = await fetch(`${environment.webApiBaseUrl}/kpis/reportes?${query}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]),
-      });
+      const response = await webRequest(`kpis/reportes?${query}`, { token, signal });
       if (signal.aborted) return;
       if (response.status === 401) {
         this.expireSession(token);

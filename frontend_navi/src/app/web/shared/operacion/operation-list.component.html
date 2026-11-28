@@ -1,0 +1,51 @@
+<section class="operation-list" [attr.aria-label]="source().name">
+  @let current = state();
+  @switch (current.kind) {
+    @case ('loading') {
+      <p class="operation-notice" role="status">Consultando {{ source().name.toLowerCase() }}…</p>
+    }
+    @case ('error') {
+      <p class="operation-notice" role="alert">{{ current.message }}</p>
+      <button type="button" (click)="reload()">Reintentar</button>
+    }
+    @case ('ready') {
+      @if (current.rows.length) {
+        <div class="operation-tools">
+          <label>
+            Buscar en {{ source().name.toLowerCase() }}
+            <input #query type="search" [value]="search()" (input)="search.set(query.value)">
+          </label>
+          <p role="status">{{ filtered().length }} de {{ current.rows.length }} registros</p>
+        </div>
+        @if (filtered().length) {
+          <div class="operation-scroll" tabindex="0" role="region" [attr.aria-label]="'Tabla de ' + source().name.toLowerCase()">
+            <table>
+              <thead>
+                <tr>
+                  @for (column of source().columns; track column) {
+                    <th scope="col">{{ column }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of filtered(); track row.id) {
+                  <tr>
+                    <th scope="row">{{ row.cells[0] }}</th>
+                    @for (cell of row.cells.slice(1); track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="operation-notice">No hay coincidencias para esa búsqueda.</p>
+          <button type="button" (click)="search.set('')">Limpiar búsqueda</button>
+        }
+      } @else {
+        <p class="operation-notice" role="status">No hay registros disponibles.</p>
+      }
+    }
+  }
+</section>

@@ -1,6 +1,6 @@
-﻿import { inject } from '@angular/core';
+import { inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { webRequest } from '../shared/api/web-api';
 import { WebSessionService } from './web-session.service';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -18,10 +18,7 @@ export const requireWebRole = (expectedRole: 'admin' | 'gerente' | 'cliente'): C
 
   const token = account.accessToken;
   try {
-    const response = await fetch(`${environment.webApiBaseUrl}/auth/perfil`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(10_000),
-    });
+    const response = await webRequest('auth/perfil', { token });
     if ([401, 403, 404].includes(response.status)) sessions.expire(token);
     if (!response.ok) return login;
 

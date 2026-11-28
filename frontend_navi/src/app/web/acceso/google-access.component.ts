@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { webRequest } from '../shared/api/web-api';
 
 interface GoogleIdentity {
   initialize(options: {
@@ -102,10 +102,7 @@ export class GoogleAccessComponent implements AfterViewInit {
 
   private async prepare(): Promise<void> {
     try {
-      const response = await fetch(`${environment.webApiBaseUrl}/auth/google/challenge`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(10_000),
-      });
+      const response = await webRequest('auth/google/challenge', { method: 'POST' });
       if (!response.ok) throw new Error('Google challenge unavailable');
       const { data } = (await response.json()) as { data: { enabled: GoogleChallenge | null } };
       if (this.destroy.destroyed) return;

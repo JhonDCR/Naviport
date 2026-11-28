@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { webRequest } from '../shared/api/web-api';
 
 interface WebAccount {
   nombre: string;
@@ -37,11 +37,7 @@ export class WebSessionService {
     if (!active) return;
 
     this.setSession(null);
-    const response = await fetch(`${environment.webApiBaseUrl}/auth/logout`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${active.accessToken}` },
-      signal: AbortSignal.timeout(10_000),
-    });
+    const response = await webRequest('auth/logout', { token: active.accessToken, method: 'POST' });
     if (!response.ok && response.status !== 401) throw new Error('Logout failed');
   }
 
@@ -75,6 +71,7 @@ export class WebSessionService {
       if (session?.usuario.rol === 'gerente') {
         sessionStorage.setItem(managerSessionKey, JSON.stringify(session));
         sessionStorage.removeItem(adminSessionKey);
+        sessionStorage.removeItem(clientSessionKey);
       } else if (session?.usuario.rol === 'admin') {
         sessionStorage.setItem(adminSessionKey, JSON.stringify(session));
         sessionStorage.removeItem(managerSessionKey);

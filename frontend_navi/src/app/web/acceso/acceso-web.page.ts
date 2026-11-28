@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { boatOutline, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
-import { environment } from '../../../environments/environment';
+import { webRequest } from '../shared/api/web-api';
 import { GoogleAccessComponent } from './google-access.component';
 import { WebSessionService } from './web-session.service';
 
@@ -131,12 +131,7 @@ export class AccesoWebPage implements OnDestroy {
     this.busy.set(true);
 
     try {
-      const response = await fetch(`${environment.webApiBaseUrl}/auth/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
-      });
+      const response = await webRequest(`auth/${action}`, { method: 'POST', body, signal: request.signal });
       request.signal.throwIfAborted();
 
       if (!response.ok) {

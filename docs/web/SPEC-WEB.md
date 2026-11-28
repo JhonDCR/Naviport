@@ -25,8 +25,10 @@ Rutas verificadas contra `frontend_navi/src/app/app.routes.ts` y `app/web`:
 app/web/
   acceso/
   shared/
-    api/                 # sesión y cliente HTTP tipado de la web
+    api/                 # cliente HTTP y lectura del sobre de respuesta
     charts/              # único WebChartComponent
+    operacion/           # listas operativas y mapeo de filas
+    paneles/             # modelos y widgets compartidos
     components/          # filtros, tabla y estados de carga/vacío/error
   cliente/               # portal independiente
   admin/

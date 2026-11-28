@@ -1,10 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { environment } from '../../../../environments/environment';
+import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 
-const requestTimeoutMs = 10_000;
 const notificationPollIntervalMs = 30_000;
 const notificationToneHz = 740;
 const notificationMinimumGain = 0.0001;
@@ -74,7 +73,7 @@ export class GerenteAlertNotificationComponent {
 
   constructor() {
     const account = this.session.session();
-    if (!account) return;
+    if (account?.usuario.rol !== 'gerente') return;
 
     const controller = new AbortController();
     const knownIncidents = new Set<string>();
@@ -85,13 +84,7 @@ export class GerenteAlertNotificationComponent {
       if (requestInFlight || controller.signal.aborted) return;
       requestInFlight = true;
       try {
-        const response = await fetch(`${environment.webApiBaseUrl}/kpis/resumen`, {
-          headers: { Authorization: `Bearer ${account.accessToken}` },
-          signal: AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(requestTimeoutMs),
-          ]),
-        });
+        const response = await webRequest('kpis/resumen', { token: account.accessToken, signal: controller.signal });
         if (controller.signal.aborted) return;
         if (response.status === 401) {
           if (this.session.expire(account.accessToken)) {

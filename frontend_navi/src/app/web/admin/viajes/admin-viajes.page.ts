@@ -1,11 +1,12 @@
-﻿import { Component } from '@angular/core';
+import { Component } from '@angular/core';
+import { OperationListComponent } from '../../shared/operacion/operation-list.component';
+import { tripSource } from '../../shared/operacion/operation-sources';
 
 @Component({
   selector: 'app-admin-viajes',
-  template: `
-    <section class="navi-surface-panel" aria-label="Integración pendiente">
-      <p>La programación se habilitará al conectar la API de viajes.</p>
-    </section>
-  `,
+  template: '<app-operation-list [source]="source" role="admin" />',
+  imports: [OperationListComponent],
 })
-export class AdminViajesPage {}
+export class AdminViajesPage {
+  readonly source = tripSource;
+}

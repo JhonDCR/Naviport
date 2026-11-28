@@ -1,11 +1,12 @@
-﻿import { Component } from '@angular/core';
+import { Component } from '@angular/core';
+import { OperationListComponent } from '../../shared/operacion/operation-list.component';
+import { fleetSource } from '../../shared/operacion/operation-sources';
 
 @Component({
   selector: 'app-admin-buques',
-  template: `
-    <section class="navi-surface-panel" aria-label="Integración pendiente">
-      <p>El directorio de buques y sus operaciones se habilitarán al conectar la API de flota.</p>
-    </section>
-  `,
+  template: '<app-operation-list [source]="source" role="admin" />',
+  imports: [OperationListComponent],
 })
-export class AdminBuquesPage {}
+export class AdminBuquesPage {
+  readonly source = fleetSource;
+}

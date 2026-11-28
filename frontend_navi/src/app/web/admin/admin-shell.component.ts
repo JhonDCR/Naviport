@@ -1,4 +1,4 @@
-﻿import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
@@ -23,19 +23,19 @@ const ADMIN_HEADER_MAP: Record<string, AdminHeaderMeta> = {
   },
   buques: {
     title: 'Directorio de Buques',
-    subtitle: 'Administra la flota y capacidades',
+    subtitle: 'Consulta la flota y sus capacidades',
   },
   puertos: {
     title: 'Gestión de Puertos',
     subtitle: 'Terminales origen y destino habilitados en OceanTrack',
   },
   viajes: {
-    title: 'Programar Viajes',
+    title: 'Viajes',
     subtitle: 'Rutas marítimas, capitanes y ventanas de arribo',
   },
   usuarios: {
     title: 'Usuarios y Roles',
-    subtitle: 'Control de acceso y revocación inmediata de sesiones',
+    subtitle: 'Consulta las cuentas, sus roles y su estado',
   },
   'constructor-paneles': {
     title: 'Constructor de paneles',
@@ -64,7 +64,7 @@ export class AdminShellComponent {
     { label: 'Vista General', icon: 'stats-chart-outline', route: '/admin/overview' },
     { label: 'Gestión de Buques', icon: 'boat-outline', route: '/admin/buques' },
     { label: 'Gestión de Puertos', icon: 'location-outline', route: '/admin/puertos' },
-    { label: 'Programar Viajes', icon: 'compass-outline', route: '/admin/viajes' },
+    { label: 'Viajes', icon: 'compass-outline', route: '/admin/viajes' },
     { label: 'Usuarios y Roles', icon: 'people-outline', route: '/admin/usuarios' },
     { label: 'Constructor de paneles', icon: 'grid-outline', route: '/admin/constructor-paneles' },
   ];

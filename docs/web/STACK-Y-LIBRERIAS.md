@@ -3,7 +3,7 @@
 ## Stack comprobado
 
 - **Angular + Ionic Angular:** los componentes web usan Angular standalone, signals, Router, Reactive Forms y componentes de `@ionic/angular`. `DESIGN_SYSTEM.md` documenta Angular 22 e Ionic 9; el manifiesto declara Angular 22.1.7 e Ionic Angular ^9.0.0.
-- **API:** llamadas web con `fetch`, token Bearer y `environment.webApiBaseUrl`; objetivo: encapsularlas en un adaptador tipado de `app/web/shared/api`.
+- **API:** llamadas web con `fetch`, token Bearer y `environment.webApiBaseUrl`; encapsulados en `app/web/shared/api/web-api.ts`. Cada vista interpreta el contrato de su dominio.
 - **Gráficas actuales:** `echarts/core` y módulos ECharts se encapsulan en `shared/charts/web-chart.component.ts`; constructor, reportes y resumen de Gerencia reutilizan el mismo componente.
 
 ## Decisiones para la web

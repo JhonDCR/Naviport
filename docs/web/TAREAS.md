@@ -20,9 +20,12 @@ Verificación de Fase 1: compilación de producción, lint y 21 pruebas automati
 
 ## Fase 2 · Estructura e integración
 
-- [ ] Consolidar el constructor Admin, el visor Gerente de solo lectura y el componente de gráfica compartido que ya existen en el árbol inicial.
-- [ ] Conectar las páginas pendientes con endpoints verificados y centralizar acceso a datos y estados. Revisar contratos y autorización por rol.
-- [ ] Documentar el servicio pendiente de paneles asignados. El constructor guarda borradores en el navegador y el visor aún no puede consultar asignaciones.
+- [x] Constructor de Admin con vista previa de viajes reales y borradores locales. Actualizar los datos conserva la sesión de edición. El visor de Gerencia solo acepta paneles asignados y tiene filtros de fecha.
+- [x] Compartir el componente ECharts, los widgets, el cliente HTTP y la tabla de consulta con estados de carga, vacío, error y reintento.
+- [x] Conectar las consultas de Buques, Puertos, Viajes y Usuarios de Admin y Flota y Alertas de Gerencia. Verificar los cinco endpoints de lectura con cuentas locales.
+- [~] Gestión operativa de Admin. Las listas ya consultan la API. Faltan interfaces para altas, cambios, suspensión y eliminación.
+- [ ] Integrar persistencia y asignaciones cuando exista el contrato de servidor. El visor informa la dependencia y nunca carga borradores del navegador.
+- [x] Compilación de producción, lint y 21 pruebas automatizadas. Brave comprobó las seis vistas, la búsqueda, el reintento tras un 503 y el bloqueo de Administración con una cuenta de Gerencia. Siguen los avisos previos de Angular sobre navegadores antiguos y CommonJS de exportación.
 
 ## Fase 3 · Diseño y experiencia
 

@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { boatOutline, checkmarkCircleOutline, cubeOutline, speedometerOutline } from 'ionicons/icons';
-import { environment } from '../../../../environments/environment';
+import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../../shared/charts/web-chart.component';
 import type { Trip } from '../../shared/paneles/board-data';
@@ -160,13 +160,10 @@ export class GerenteResumenPage {
 
   private async load(token: string, signal: AbortSignal): Promise<void> {
     try {
-      const options = {
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-      };
+      const options = { token, signal };
       const [summary, voyages] = await Promise.all([
-        fetch(`${environment.webApiBaseUrl}/kpis/resumen`, options),
-        fetch(`${environment.webApiBaseUrl}/viajes`, options),
+        webRequest('kpis/resumen', options),
+        webRequest('viajes', options),
       ]);
       if (signal.aborted) return;
       if (summary.status === 401 || voyages.status === 401) {

@@ -23,8 +23,8 @@ export class AdminOverviewPage {
       icon: 'location-outline',
     },
     {
-      title: 'Programar Viajes',
-      detail: 'Rutas y programación de viajes.',
+      title: 'Viajes',
+      detail: 'Consulta rutas, estados y fechas de llegada.',
       route: '/admin/viajes',
       icon: 'compass-outline',
     },

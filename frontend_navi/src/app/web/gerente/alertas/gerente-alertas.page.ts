@@ -1,15 +1,15 @@
-﻿import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component } from '@angular/core';
+import { OperationListComponent } from '../../shared/operacion/operation-list.component';
+import { alertSource } from '../../shared/operacion/operation-sources';
 
 @Component({
   selector: 'app-gerente-alertas',
   template: `
     <header class="g-page-head"><h1>Alertas operativas</h1></header>
-    <section class="g-panel" aria-label="Integración pendiente">
-      <p>El listado de alertas está pendiente de integración. Puedes consultar los incidentes recientes en el resumen operativo.</p>
-      <a class="g-link" routerLink="/gerente/resumen-operativo">Abrir resumen operativo</a>
-    </section>
+    <app-operation-list [source]="source" role="gerente" />
   `,
-  imports: [RouterLink],
+  imports: [OperationListComponent],
 })
-export class GerenteAlertasPage {}
+export class GerenteAlertasPage {
+  readonly source = alertSource;
+}

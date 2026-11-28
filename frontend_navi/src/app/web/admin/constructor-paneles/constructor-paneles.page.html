@@ -20,11 +20,15 @@
     </p>
   }
 
-  @if (loading()) {
-    <p class="panel-builder__message" role="status">Cargando datos de viajes…</p>
-  } @else if (account(); as admin) {
+  @if (account(); as admin) {
     <ng-template #widgetContent let-widget let-dark="dark">
-      <app-board-widget [widget]="widget" [trips]="trips()" [dark]="dark" />
+      @if (loading()) {
+        <p class="panel-builder__message" role="status">Cargando datos de viajes…</p>
+      } @else if (error()) {
+        <p class="panel-builder__message">Vista previa sin datos.</p>
+      } @else {
+        <app-board-widget [widget]="widget" [trips]="trips()" [dark]="dark" />
+      }
     </ng-template>
     <app-board-editor [userKey]="admin.usuario.correo" [widgetTemplate]="widgetContent" />
   }
