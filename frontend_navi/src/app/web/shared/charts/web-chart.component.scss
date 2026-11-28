@@ -3,6 +3,10 @@
 .plot.spark { height: max(40px, calc(var(--widget-height, 132px) - 70px)); }
 .kpi strong { display: block; overflow-wrap: anywhere; font-size: clamp(1.5rem, 3vw, 2.5rem); line-height: 1.18; font-variant-numeric: tabular-nums; }
 .kpi small, .data summary span { opacity: 0.78; }
+.kpi-unit { display: block; font-size: 12px; color: var(--g-muted); margin-block: 3px 7px; }
+.kpi small { display: block; font-size: 11px; line-height: 1.5; }
+.kpi .trend-up { color: var(--web-link); }
+.kpi .trend-down { color: var(--web-warning-ink); }
 .data { margin-top: 6px; font-size: 0.78rem; }
 .data summary { width: fit-content; padding: 5px 0; cursor: pointer; }
 .data ul { margin: 4px 0 0; padding: 0; max-height: 190px; overflow: auto; list-style: none; }

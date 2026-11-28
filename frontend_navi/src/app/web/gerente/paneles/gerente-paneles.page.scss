@@ -1,7 +1,13 @@
 .assigned-viewer {
+  background: var(--g-bg, var(--g-white));
+  padding: 8px;
+  overflow: auto;
   display: grid;
   gap: 16px;
 }
+.local-notice { color: var(--g-muted); font-size: 12px; margin: 0; }
+.viewer-widget { min-width: 0; padding: 18px; background: var(--g-white); border: 1px solid var(--g-line); border-radius: 10px; }
+.viewer-widget h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
 
 .assigned-viewer h1,
 .viewer-title h2 {

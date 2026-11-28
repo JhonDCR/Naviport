@@ -1,0 +1,4 @@
+@import 'leaflet/dist/leaflet.css';
+app-board-map { display: block; min-width: 0; }
+app-board-map .board-map { height: 300px; border-radius: 8px; z-index: 0; }
+app-board-map small { font-size: 11px; color: var(--g-muted); }

@@ -1,4 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { IonIcon } from '@ionic/angular';
+import { barChartOutline, statsChartOutline, trendingUpOutline, pieChartOutline, speedometerOutline, mapOutline, gridOutline, funnelOutline, listOutline, pulseOutline } from 'ionicons/icons';
+import { ensureExample, publishBoard } from '../../shared/paneles/board-publication';
 import {
   Component, ElementRef, HostListener, TemplateRef, computed, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
@@ -34,11 +37,16 @@ const entries = <K extends string>(labels: Record<K, string>) =>
 
 @Component({
   selector: 'app-board-editor',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, IonIcon],
   templateUrl: './board-editor.component.html',
   styleUrl: './board-editor.component.scss',
 })
 export class BoardEditorComponent {
+  readonly kindIcons: Record<WidgetKind, string> = {
+    kpi: pulseOutline, line: trendingUpOutline, area: statsChartOutline, bar: barChartOutline,
+    stacked: statsChartOutline, donut: pieChartOutline, pie: pieChartOutline,
+    funnel: funnelOutline, heatmap: gridOutline, gauge: speedometerOutline, table: listOutline, map: mapOutline,
+  };
   readonly userKey = input.required<string>();
   readonly legacyKey = input('');
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
@@ -49,6 +57,12 @@ export class BoardEditorComponent {
   readonly over = signal('');
   readonly resizing = signal<ResizePreview | null>(null);
   readonly message = signal('');
+  readonly catalogOpen = signal(false);
+  readonly catalogSearch = signal('');
+  readonly recipient = signal('*');
+  readonly history = linkedSignal({ source: this.userKey, computation: (): BoardLayout[] => [] });
+  readonly future = linkedSignal({ source: this.userKey, computation: (): BoardLayout[] => [] });
+  readonly filteredKinds = computed(() => this.catalogKinds.filter(kind => kindLabels[kind].toLocaleLowerCase('es').includes(this.catalogSearch().toLocaleLowerCase('es'))));
   readonly pending = signal<PendingAction | null>(null);
   readonly metricLabels = metricLabels;
   readonly kindLabels = kindLabels;
@@ -73,6 +87,8 @@ export class BoardEditorComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   private save(layout: BoardLayout): void {
+    this.history.update(items => [...items.slice(-29), structuredClone(this.layout())]);
+    this.future.set([]);
     this.layout.set(layout);
     this.message.set(writeLayout(this.userKey(), layout) ? '' : 'El navegador no pudo guardar los cambios en este dispositivo.');
   }
@@ -100,11 +116,49 @@ export class BoardEditorComponent {
 
   toggleEdit(): void { this.editing.update((edit) => !edit); this.endDrag(); }
 
+  undo(): void {
+    const previous = this.history().at(-1);
+    if (!previous) return;
+    this.future.update(items => [...items, this.layout()]);
+    this.history.update(items => items.slice(0, -1));
+    this.layout.set(previous);
+    writeLayout(this.userKey(), previous);
+  }
+
+  redo(): void {
+    const next = this.future().at(-1);
+    if (!next) return;
+    this.history.update(items => [...items, this.layout()]);
+    this.future.update(items => items.slice(0, -1));
+    this.layout.set(next);
+    writeLayout(this.userKey(), next);
+  }
+
+  saveDraft(): void {
+    this.message.set(writeLayout(this.userKey(), this.layout()) ? 'Borrador guardado en este navegador.' : 'No se pudo guardar.');
+  }
+
+  publish(): void {
+    const recipient = this.recipient().trim();
+    if (recipient !== '*' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+      this.message.set('Indica el correo del gerente o * para todos.'); return;
+    }
+    ensureExample(this.userKey());
+    this.message.set(publishBoard(this.userKey(), this.board(), recipient)
+      ? 'Panel publicado para Gerencia en este navegador.' : 'No se pudo publicar.');
+  }
+
+  duplicateWidget(widget: BoardWidget): void {
+    this.updateWidgets([...this.board().widgets, { ...widget, id: crypto.randomUUID() }]);
+  }
+
   addWidget(kind: WidgetKind): void {
+    this.catalogOpen.set(false);
     this.open('widget', makeWidget(kind, metricsFor(kind)[0]));
   }
 
   open(action: Action, widget?: BoardWidget): void {
+    this.host.nativeElement.querySelectorAll<HTMLDetailsElement>('details[open]').forEach(menu => menu.open = false);
     const board = this.board();
     const name = action === 'duplicate' ? `${board.name.slice(0, 55)} (copia)` : action === 'rename' ? board.name : '';
     this.pending.set({

@@ -1,6 +1,6 @@
 export const kindLabels = {
-  kpi: 'Indicador', line: 'Línea', area: 'Área', bar: 'Barras', donut: 'Anillo',
-  funnel: 'Embudo', heatmap: 'Mapa de calor', gauge: 'Medidor', table: 'Tabla',
+  kpi: 'Indicador', line: 'Línea', area: 'Área', bar: 'Barras', stacked: 'Barras apiladas', pie: 'Torta', donut: 'Anillo',
+  funnel: 'Embudo', heatmap: 'Mapa de calor', gauge: 'Medidor', table: 'Tabla', map: 'Mapa de buques',
 } as const;
 export const metricLabels = {
   trips: 'Viajes', tonnes: 'Carga movilizada', containers: 'Contenedores', ontime: 'Arribos a tiempo',
@@ -35,9 +35,11 @@ export interface BoardLayout {
 }
 
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
+  if (kind === 'map') return ['trips'];
   if (kind === 'gauge') return ['occupancy', 'ontime'];
   if (kind === 'funnel') return ['trips', 'tonnes', 'containers'];
-  if (kind === 'donut') return ['states', 'routes', 'trips', 'tonnes', 'containers'];
+  if (kind === 'stacked') return ['trips', 'tonnes', 'containers'];
+  if (kind === 'donut' || kind === 'pie') return ['states', 'routes', 'trips', 'tonnes', 'containers'];
   if (kind === 'kpi') return ['trips', 'tonnes', 'containers', 'ontime', 'occupancy'];
   return Object.keys(metricLabels) as WidgetMetric[];
 }
@@ -81,7 +83,7 @@ function isWidget(value: unknown): value is BoardWidget {
     && typeof color === 'string' && /^#[\da-f]{6}$/i.test(color);
 }
 
-function isBoard(value: unknown): value is Board {
+export function isBoard(value: unknown): value is Board {
   if (!isRecord(value)) return false;
   const { id, name, template, widgets } = value;
   return typeof id === 'string' && id.length > 0 && typeof name === 'string' && !!name.trim()

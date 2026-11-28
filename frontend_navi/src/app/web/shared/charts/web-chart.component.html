@@ -1,7 +1,8 @@
 @if (values().length && kind() === 'kpi') {
   <div class="kpi">
-    <strong>{{ format(amount()) }}</strong>
-    @if (comparison()) { <small>{{ comparison() }}</small> }
+    <strong>{{ format(amount()).replace(unit(), '').trim() }}</strong>
+    <span class="kpi-unit">{{ unit() }}</span>
+    @if (comparison()) { <small [class.trend-down]="comparison().startsWith('-')" [class.trend-up]="comparison().startsWith('+')"><span aria-hidden="true">{{ comparison().startsWith('-') ? '↘' : '↗' }}</span> {{ comparison() }}</small> }
   </div>
 }
 <div #plot class="plot" [class.spark]="kind() === 'kpi'" [hidden]="!values().length" aria-hidden="true"></div>

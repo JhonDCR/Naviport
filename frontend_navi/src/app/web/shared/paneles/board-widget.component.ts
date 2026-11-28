@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, ElementRef, inject, Injector, inp
 import type { BoardWidget } from './board-layout';
 import { normalized, periodRows, printNumber, rowValue, states, tripRow, unitFor, widgetSeries, type Trip, type TripRow } from './board-data';
 import { WebChartComponent } from '../charts/web-chart.component';
+import { BoardMapComponent } from './board-map.component';
 
 type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
 const pageSize = 5;
@@ -11,7 +12,7 @@ const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base'
   selector: 'app-board-widget',
   templateUrl: './board-widget.component.html',
   styleUrl: './board-widget.component.scss',
-  imports: [WebChartComponent],
+  imports: [WebChartComponent, BoardMapComponent],
 })
 export class BoardWidgetComponent {
   private readonly injector = inject(Injector);
@@ -26,7 +27,14 @@ export class BoardWidgetComponent {
   private readonly rows = computed(() => this.trips().map(tripRow));
   private readonly filtered = computed(() => periodRows(this.rows(), this.from(), this.to(), this.widget().period));
   readonly series = computed(() => widgetSeries(this.filtered(), this.widget().kind, this.widget().metric));
-  readonly points = computed(() => this.series().groups.map(({ label, value }) => ({ label, value })));
+  readonly mapTrips = computed(() => {
+    const codes = new Set(this.filtered().map(row => row.code));
+    return this.trips().filter(trip => codes.has(trip.codigo) && trip.ultimaPosicion?.coordinates?.length === 2);
+  });
+  readonly points = computed(() => this.series().groups.map(({ label, value, rows }) => ({ label, value,
+    segments: this.widget().kind === 'stacked' ? Object.fromEntries(states.map(state => [state,
+      rows.filter(row => row.state === state).reduce((sum, row) => sum + (rowValue(row, this.widget().metric) ?? 0), 0)])) : undefined,
+  })));
   readonly selected = linkedSignal({
     source: () => [this.widget().kind, this.widget().metric, this.widget().period, this.from(), this.to()].join('|'),
     computation: (): string | null => null,

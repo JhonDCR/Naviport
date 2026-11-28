@@ -7,21 +7,22 @@ import type {
   BarSeriesOption, FunnelSeriesOption, GaugeSeriesOption, HeatmapSeriesOption,
   LineSeriesOption, PieSeriesOption,
 } from 'echarts/charts';
-import { GridComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
-import type { GridComponentOption, TooltipComponentOption, VisualMapComponentOption } from 'echarts/components';
+import { GridComponent, TooltipComponent, VisualMapComponent, LegendComponent } from 'echarts/components';
+import type { GridComponentOption, TooltipComponentOption, VisualMapComponentOption, LegendComponentOption } from 'echarts/components';
 import { init, use } from 'echarts/core';
 import type { ComposeOption, EChartsType } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { WebTheme } from '../ui/web-theme';
+import { naviportChartTheme } from './naviport-chart-theme';
 
 use([CanvasRenderer, BarChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart,
-  GridComponent, TooltipComponent, VisualMapComponent]);
+  GridComponent, TooltipComponent, VisualMapComponent, LegendComponent]);
 
 type ChartOption = ComposeOption<BarSeriesOption | FunnelSeriesOption | GaugeSeriesOption |
   HeatmapSeriesOption | LineSeriesOption | PieSeriesOption |
-  GridComponentOption | TooltipComponentOption | VisualMapComponentOption>;
+  GridComponentOption | TooltipComponentOption | VisualMapComponentOption | LegendComponentOption>;
 
-export interface ChartPoint { label: string; value: number; colorToken?: `--${string}` }
+export interface ChartPoint { label: string; value: number; colorToken?: `--${string}`; segments?: Record<string, number> }
 
 const number = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
@@ -117,17 +118,20 @@ export class WebChartComponent {
     const line = style.getPropertyValue('--g-line').trim();
     const surface = style.getPropertyValue('--g-white').trim();
     const accent = dark && this.color() === '#005cff' ? style.getPropertyValue('--web-link').trim() : this.color();
-    const palette = [...new Set([accent, '#ffb703', '#5186c2', '#778395', '#87b5ac', '#a296bc'])];
+    const theme = naviportChartTheme(dark, accent);
     const common: ChartOption = {
-      animation: !this.reducedMotion(), animationDuration: 260, animationDurationUpdate: 180,
-      color: palette, textStyle: { color: ink, fontFamily: 'Poppins, sans-serif' },
+      animation: !this.reducedMotion(), animationDuration: theme.animationDuration, animationDurationUpdate: theme.animationDurationUpdate,
+      color: theme.palette, textStyle: { ...theme.textStyle, color: ink },
+      legend: { show: ['donut', 'pie', 'stacked'].includes(kind), type: 'scroll', bottom: 0,
+        itemWidth: 8, itemHeight: 8, textStyle: { color: muted, fontSize: 10 }, pageTextStyle: { color: muted } },
       tooltip: {
         trigger: 'item', renderMode: 'richText', confine: true, backgroundColor: surface,
         borderColor: line, textStyle: { color: ink, fontSize: 12 },
         formatter: (params) => {
           const point = Array.isArray(params) ? params[0] : params;
           const item = kind === 'gauge' ? values.at(-1) : values[point.dataIndex];
-          return item ? `${item.label}\n${this.format(item.value)}` : '';
+          const value = kind === 'stacked' && item ? item.segments?.[point.seriesName ?? ''] ?? item.value : item?.value;
+          return item && value !== undefined ? `${item.label}\n${this.format(value)}` : '';
         },
       },
     };
@@ -138,7 +142,7 @@ export class WebChartComponent {
     });
     if (kind === 'donut' || kind === 'pie') {
       return { ...common, series: [{
-        type: 'pie', radius: kind === 'pie' ? '72%' : ['46%', '73%'], data,
+        type: 'pie', center: ['50%', '44%'], radius: kind === 'pie' ? '66%' : ['44%', '68%'], data,
         stillShowZeroSum: false, label: { show: false },
         itemStyle: { borderColor: surface, borderWidth: 2 },
         emphasis: { scaleSize: 4 },
@@ -181,7 +185,7 @@ export class WebChartComponent {
         ]), itemStyle: { borderWidth: 1, borderColor: line } }],
       };
     }
-    const horizontal = kind === 'bar';
+    const horizontal = kind === 'bar' || kind === 'stacked';
     const spark = kind === 'kpi';
     const categories = {
       type: 'category' as const, data: values.map(point => point.label), show: !spark,
@@ -191,15 +195,19 @@ export class WebChartComponent {
     };
     const numeric = {
       type: 'value' as const, show: !spark, splitNumber: 3, axisLabel: { color: muted, fontSize: 10,
-        formatter: (value: number) => compact.format(value) }, splitLine: { lineStyle: { color: line } },
+        formatter: (value: number) => compact.format(value) }, splitLine: { lineStyle: { color: line, opacity: 0.4, type: 'dashed' as const } },
     };
     return { ...common,
       grid: spark ? { top: 5, bottom: 5, left: 6, right: 6 }
         : { top: 12, bottom: 30, left: horizontal ? 112 : 42, right: 14 },
       xAxis: horizontal ? numeric : categories,
       yAxis: horizontal ? { ...categories, inverse: true } : numeric,
-      series: horizontal ? [{ type: 'bar', data, barMaxWidth: 22, itemStyle: { borderRadius: [0, 3, 3, 0] } }]
-        : [{ type: 'line', data, symbolSize: spark ? 4 : 7, lineStyle: { width: 2.5 },
+      series: kind === 'stacked' ? Object.keys(values[0].segments ?? {}).map(name => ({
+        type: 'bar' as const, name, stack: 'total', barMaxWidth: 18,
+        data: values.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0 })),
+        itemStyle: { borderRadius: 3 },
+      })) : horizontal ? [{ type: 'bar', data, barMaxWidth: 18, itemStyle: { borderRadius: [0, 5, 5, 0] } }]
+        : [{ type: 'line', data, smooth: 0.25, showSymbol: false, symbolSize: spark ? 4 : 7, lineStyle: { width: 2.5 },
           areaStyle: kind === 'area' || spark ? { color: {
             type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [{ offset: 0, color: accent }, { offset: 1, color: surface }],

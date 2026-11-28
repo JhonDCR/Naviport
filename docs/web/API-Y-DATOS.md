@@ -1,5 +1,13 @@
 # API y datos de la web
 
+## Constructor y visor: publicación temporal (28-11-2026)
+
+No hay colecciones/endpoints de paneles, widgets ni asignaciones en el contrato ni en el plan MongoDB. El cambio mínimo propuesto al equipo backend es un módulo `backend_navi/src/paneles/` (controlador, servicio y DTOs), un esquema `database/schemas/panel.schema.ts` y su registro en el módulo de aplicación. Debe persistir propietario, widgets/configuración/disposición, versión publicada y destinatarios; autorizar escritura Admin y consulta Gerente por asignación. No se modificó backend.
+
+Alternativa temporal aprobada: borradores por cuenta y publicaciones como instantáneas en `naviport.published-boards.v1`. Admin asigna a un correo de Gerencia o `*` (todos). Gerente lee solo publicaciones coincidentes, nunca los borradores. El constructor inicializa una sola vez «Resumen de operación» para todos con configuración de ejemplo y viajes reales de `GET /viajes`; no inventa mediciones. Las posiciones del mapa proceden de `ultimaPosicion.coordinates` (longitud, latitud); no hay seguimiento en vivo. Leaflet se carga bajo demanda y usa teselas de OpenStreetMap, que requieren conexión externa.
+
+Limitaciones: la asignación local sirve para evaluación en el mismo navegador/origen, no constituye autorización de servidor y puede editarse desde herramientas del navegador. No sincroniza equipos. La API sigue autorizando los datos por sesión/rol. No guardar secretos ni tokens en publicaciones. Sustituir esta alternativa por persistencia y autorización de servidor antes de producción. Un cambio de borrador no modifica la instantánea hasta publicar otra vez.
+
 ## Convenciones verificadas
 
 El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, statusCode, message, data, timestamp }` y autenticación `Authorization: Bearer <token>`. Los métodos/rutas se contrastaron con el contrato y los decoradores de ruta; no se inspeccionó la implementación del backend.
@@ -51,7 +59,7 @@ La pantalla de reportes para Admin y Gerencia consume `GET /kpis/reportes` para 
 
 No se inventan rutas futuras: backend debe definir métodos, autorización, DTOs y respuestas antes de integrarlas.
 
-El constructor conserva borradores por ID de cuenta en este navegador y migra claves anteriores basadas en correo. El visor de Gerencia tiene una estructura de solo lectura y filtros de fecha, pero permanece en estado de integración pendiente hasta que exista una fuente verificada de paneles asignados.
+El constructor conserva borradores por ID de cuenta en este navegador y migra claves anteriores basadas en correo. El visor carga las instantáneas publicadas y asignadas mediante la alternativa local descrita al inicio; la integración de servidor sigue pendiente.
 
 ## Widget -> fuente de datos
 

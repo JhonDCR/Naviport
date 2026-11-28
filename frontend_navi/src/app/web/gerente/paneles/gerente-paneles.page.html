@@ -1,7 +1,10 @@
 <section class="assigned-viewer">
   <header class="g-page-head">
     <h1>Mis paneles</h1>
+    <button type="button" (click)="fullscreen()">Pantalla completa</button>
   </header>
+  <p class="local-notice">Publicación local · asignaciones disponibles en este navegador.</p>
+  @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="reload()">Reintentar</button></p> }
 
   @if (assignedBoards() === null) {
     <section class="g-panel viewer-empty" role="status" aria-labelledby="viewer-empty-title">
@@ -23,7 +26,7 @@
       <section class="g-panel viewer-empty" role="status">
         <p>Tu cuenta aún no tiene paneles asignados.</p>
       </section>
-    } @else if (trips() === null) {
+    } @else if (trips() === null && !error()) {
       <app-web-skeleton label="Cargando los datos del panel…" kind="chart" />
     } @else if (trips(); as tripRows) {
       @if (activeBoard(); as board) {
@@ -46,13 +49,15 @@
           </header>
           <div class="viewer-grid">
             @for (widget of board.widgets; track widget.id) {
+              <article class="viewer-widget" [style.grid-column]="'span ' + widget.width">
+              <h3>{{ metricLabels[widget.metric] }}</h3>
               <app-board-widget
-                [style.grid-column]="'span ' + widget.width"
                 [widget]="widget"
                 [trips]="tripRows"
                 [from]="dateRange().from"
                 [to]="dateRange().to"
               />
+              </article>
             } @empty {
               <p class="g-panel viewer-empty">Este panel no contiene widgets.</p>
             }

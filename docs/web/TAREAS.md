@@ -1,5 +1,16 @@
 # Tareas de la web
 
+## Constructor Admin y visor Gerente · 28-11-2026
+
+- [x] Auditar plan MongoDB, requisitos y contrato: faltan persistencia y asignación de servidor; alternativa local documentada en API-Y-DATOS.
+- [x] Reducir barra a selector, edición, guardar, publicar y menú contextual. Paleta flotante buscable, propiedades laterales con vista previa real, duplicar widget, quitar con confirmación y deshacer/rehacer; conservar arrastre/redimensión y teclado existentes.
+- [x] Tema ECharts reutilizable con seis colores, líneas suaves, área tenue, barras redondeadas y ejes discretos. Añadir torta y barras apiladas por estado con agregación real. Separar unidades del valor KPI para evitar cortes.
+- [x] Publicar instantáneas por propietario y correo destinatario o todos; ejemplo inicial con configuración publicada y viajes de la API. Visor de solo lectura, selector, fechas, pantalla completa y reintento.
+- [x] Mapa Leaflet bajo demanda con posiciones registradas y estado vacío; detalle de series en lateral.
+- [ ] Persistencia/autorización de asignaciones en backend y sincronización entre equipos (dependencia del equipo backend).
+
+Prueba de flujo en Brave con API local: Admin inició sesión, creó «QA publicado», agregó mapa, publicó, cerró sesión; Gerente inició sesión, seleccionó ese panel y cargó sus nueve widgets con viajes reales. Capturas a 1440 y 390 px. Build y lint aprobados, 31 pruebas aprobadas. Pruebas nuevas cubren instantánea, destinatario, actualización sin duplicación y ejemplo único. Leaflet aporta 37,63 kB estimados de transferencia bajo demanda; se mantienen advertencias de compatibilidad de navegadores y CommonJS. Esta sección sustituye el estado histórico de «visor pendiente» de las fases anteriores; el servidor sigue pendiente.
+
 ## Fase 1 · Diagnóstico y limpieza
 
 - [x] Revisar requisitos, rutas, enlaces, dependencias web y páginas con datos de demostración.

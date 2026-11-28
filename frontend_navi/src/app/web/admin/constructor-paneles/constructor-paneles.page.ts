@@ -7,6 +7,7 @@ import { BoardWidgetComponent } from '../../shared/paneles/board-widget.componen
 import type { Trip } from '../../shared/paneles/board-data';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardEditorComponent } from './board-editor.component';
+import { ensureExample } from '../../shared/paneles/board-publication';
 
 const PANEL_MESSAGES = {
   loadFailed: 'No se pudieron cargar los viajes. Intenta actualizar de nuevo.',
@@ -62,6 +63,7 @@ export class ConstructorPanelesPage {
       }
 
       const controller = new AbortController();
+      ensureExample(account.usuario.id ? 'id:' + account.usuario.id : account.usuario.correo);
       this.loading.set(true);
       void this.loadTrips(account.accessToken, controller.signal).finally(() => {
         if (!controller.signal.aborted) this.loading.set(false);
