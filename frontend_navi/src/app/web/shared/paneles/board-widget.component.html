@@ -1,0 +1,56 @@
+@if (widget().kind === 'table' || selected() !== null) {
+  @if (selected(); as group) {
+    <div class="detail-heading">
+      <strong>{{ group }}</strong>
+      <button #back type="button" (click)="closeDetail()">Volver al gráfico</button>
+    </div>
+  }
+  <div class="table-tools">
+    <label>Buscar viaje
+      <input #searchInput type="search" maxlength="180" placeholder="Código, buque o puerto"
+        [value]="search()" (input)="search.set(searchInput.value)">
+    </label>
+    <label>Estado
+      <select #stateInput [value]="state()" (change)="state.set(stateInput.value)">
+        <option value="">Todos</option>
+        @for (item of states; track item) { <option [value]="item">{{ item }}</option> }
+      </select>
+    </label>
+  </div>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Viajes del periodo">
+    <table aria-label="Detalle de viajes">
+      <thead><tr>
+        <th scope="col" [attr.aria-sort]="ariaSort('code')"><button type="button" (click)="sort('code')">Viaje</button></th>
+        <th scope="col" [attr.aria-sort]="ariaSort('route')"><button type="button" (click)="sort('route')">Ruta</button></th>
+        <th scope="col" [attr.aria-sort]="ariaSort('date')"><button type="button" (click)="sort('date')">Salida</button></th>
+        <th scope="col" [attr.aria-sort]="ariaSort('state')"><button type="button" (click)="sort('state')">Estado</button></th>
+        <th scope="col" class="numeric" [attr.aria-sort]="ariaSort('value')"><button type="button" (click)="sort('value')">{{ columnName() }}</button></th>
+      </tr></thead>
+      <tbody>
+        @for (row of pageRows(); track row.code) {
+          <tr>
+            <th scope="row">{{ row.code }}<small>{{ row.vessel }}</small></th>
+            <td>{{ row.route }}</td>
+            <td><time [attr.datetime]="row.date || null">{{ row.date ? row.date.split('-').reverse().join('/') : 'Sin fecha' }}</time></td>
+            <td>{{ row.state }}</td><td class="numeric">{{ cellValue(row) }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5">No hay viajes que coincidan con los filtros.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <small aria-live="polite">{{ count() }} {{ count() === 1 ? 'viaje' : 'viajes' }} · Página {{ page() }} de {{ pages() }}</small>
+    @if (pages() > 1) {
+      <button type="button" (click)="requestedPage.set(page() - 1)" [disabled]="page() === 1">Anterior</button>
+      <button type="button" (click)="requestedPage.set(page() + 1)" [disabled]="page() === pages()">Siguiente</button>
+    }
+  </div>
+} @else if (series().total === null || !points().length) {
+  <p class="widget-empty">Sin datos evaluables en este periodo.</p>
+} @else {
+  <p class="chart-caption">{{ caption() }}</p>
+  <app-web-chart [kind]="widget().kind" [points]="points()" [total]="series().total" [color]="widget().color"
+    [unit]="series().unit" (selectPoint)="select($event)" />
+}

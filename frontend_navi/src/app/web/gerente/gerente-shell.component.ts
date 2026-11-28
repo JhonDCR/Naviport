@@ -1,19 +1,31 @@
-import { Component, ViewEncapsulation } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { IonContent } from '@ionic/angular';
+import { boatOutline, gridOutline, homeOutline, notificationsOutline, statsChartOutline } from 'ionicons/icons';
+import { WebActivityComponent } from '../shared/ui/web-activity.component';
+import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
+import { WebThemeHost } from '../shared/ui/web-theme';
+import { GerenteAlertNotificationComponent, INCIDENT_SUMMARY_ROUTE } from './alertas/gerente-alert-notification.component';
 
 @Component({
   selector: 'app-gerente-shell',
   templateUrl: './gerente-shell.component.html',
   styleUrl: './gerente-shell.component.scss',
   encapsulation: ViewEncapsulation.None,
-  imports: [IonContent, IonIcon, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [GerenteAlertNotificationComponent, IonContent, RouterOutlet, WebActivityComponent, WebSidebarComponent],
+  hostDirectives: [WebThemeHost],
 })
 export class GerenteShellComponent {
+  private readonly router = inject(Router);
   readonly navItems = [
-    { label: 'Resumen', icon: 'home-outline', route: '/gerente/dashboard' },
-    { label: 'Flota', icon: 'boat-outline', route: '/gerente/flota' },
-    { label: 'Alertas', icon: 'notifications-outline', route: '/gerente/alertas' },
-    { label: 'Reportes', icon: 'stats-chart-outline', route: '/gerente/reportes' },
+    { label: 'Mis paneles', icon: gridOutline, path: '/gerente/dashboard' },
+    { label: 'Resumen operativo', icon: homeOutline, path: INCIDENT_SUMMARY_ROUTE },
+    { label: 'Flota', icon: boatOutline, path: '/gerente/flota' },
+    { label: 'Alertas', icon: notificationsOutline, path: '/gerente/alertas' },
+    { label: 'Reportes', icon: statsChartOutline, path: '/gerente/reportes' },
   ];
+  readonly showAlertNotification = computed(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;
+    return url.split(/[?#]/u, 1)[0] !== INCIDENT_SUMMARY_ROUTE;
+  });
 }

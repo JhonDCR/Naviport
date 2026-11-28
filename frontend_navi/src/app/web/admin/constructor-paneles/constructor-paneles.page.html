@@ -1,0 +1,36 @@
+<section class="panel-builder">
+  <header class="panel-builder__heading">
+    <div>
+      <h1>Constructor de paneles</h1>
+      <p>Diseña tableros y organiza widgets para Gerencia.</p>
+    </div>
+    <button type="button" class="panel-builder__refresh" [disabled]="loading()" (click)="reload()">
+      {{ loading() ? 'Actualizando…' : 'Actualizar datos' }}
+    </button>
+  </header>
+
+  <p class="panel-builder__notice" role="note">
+    Los diseños se guardan en este navegador; la sincronización y asignación a Gerencia aún no están disponibles.
+  </p>
+
+  @if (error()) {
+    <p class="panel-builder__message" role="alert">
+      {{ error() }}
+      <button type="button" (click)="reload()">Reintentar</button>
+    </p>
+  }
+
+  @if (account(); as admin) {
+    <app-board-date-filter [(range)]="dateRange" />
+    <ng-template #widgetContent let-widget>
+      @if (loading()) {
+        <app-web-skeleton label="Cargando datos de viajes…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
+      } @else if (error()) {
+        <p class="panel-builder__message">Vista previa sin datos.</p>
+      } @else if (!invalidDateRange()) {
+        <app-board-widget [widget]="widget" [trips]="trips()" [from]="dateRange().from" [to]="dateRange().to" />
+      }
+    </ng-template>
+    <app-board-editor [userKey]="admin.usuario.id ? 'id:' + admin.usuario.id : admin.usuario.correo" [legacyKey]="admin.usuario.id ? admin.usuario.correo : ''" [widgetTemplate]="widgetContent" />
+  }
+</section>

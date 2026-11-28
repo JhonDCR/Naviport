@@ -2,11 +2,12 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { arrowForward, boatOutline, notificationsOutline } from 'ionicons/icons';
-import { environment } from '../../../environments/environment';
+import { arrowForward, notificationsOutline } from 'ionicons/icons';
+import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
+import { webRequest } from '../shared/api/web-api';
 import { WebSessionService } from '../acceso/web-session.service';
 import { DetalleEnvioComponent, type DetalleEnvio } from './detalle-envio.component';
-import { MisEnviosComponent, portCity, shipmentDate, shipmentState, type EnvioWeb } from './mis-envios.component';
+import { MisEnviosComponent, shipmentDate, shipmentRoute, shipmentState, type EnvioWeb } from './mis-envios.component';
 
 interface Resumen {
   totalContenedores: number;
@@ -33,7 +34,7 @@ type Vista =
   selector: 'app-portal-cliente',
   templateUrl: './cliente.page.html',
   styleUrl: './cliente.page.scss',
-  imports: [DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
+  imports: [WebSkeletonComponent, DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
 })
 export class ClientePage {
   private readonly session = inject(WebSessionService);
@@ -48,10 +49,10 @@ export class ClientePage {
   readonly avisoError = signal('');
   readonly pendingAviso = signal<string | null>(null);
   readonly onlyUnread = signal(false);
-  readonly portCity = portCity;
   readonly shipmentDate = shipmentDate;
+  readonly shipmentRoute = shipmentRoute;
   readonly shipmentState = shipmentState;
-  readonly icons = { arrowForward, boatOutline, notificationsOutline };
+  readonly icons = { arrowForward, notificationsOutline };
   readonly notifications = computed(() => {
     const view = this.vista();
     return view?.tipo === 'notificaciones' ? view.data : [];
@@ -96,11 +97,14 @@ export class ClientePage {
     this.avisoError.set('');
     try {
       await this.api(`notificaciones/${encodeURIComponent(aviso.id)}/leer`, active.accessToken, undefined, 'PATCH');
+      if (this.session.session()?.accessToken !== active.accessToken) return;
       this.vista.update((current) => current?.tipo === 'notificaciones'
         ? { tipo: 'notificaciones', data: current.data.map((item) => item.id === aviso.id ? { ...item, leida: true } : item) }
         : current);
     } catch (error) {
-      if (this.seccion() === 'notificaciones') this.avisoError.set(this.message(error));
+      if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
+        this.avisoError.set(this.message(error));
+      }
     } finally {
       this.pendingAviso.set(null);
     }
@@ -116,12 +120,7 @@ export class ClientePage {
   }
 
   private async api<T>(path: string, token: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
-    const timeout = AbortSignal.timeout(10_000);
-    const response = await fetch(`${environment.webApiBaseUrl}/cargas/${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}` },
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
+    const response = await webRequest(`cargas/${path}`, { method, token, signal });
 
     if (response.status === 401) {
       if (this.session.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });

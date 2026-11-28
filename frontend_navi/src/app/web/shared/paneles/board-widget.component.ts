@@ -1,0 +1,105 @@
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, linkedSignal, signal, viewChild } from '@angular/core';
+import type { BoardWidget } from './board-layout';
+import { normalized, periodRows, printNumber, rowValue, states, tripRow, unitFor, widgetSeries, type Trip, type TripRow } from './board-data';
+import { WebChartComponent } from '../charts/web-chart.component';
+
+type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
+const pageSize = 5;
+const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base' });
+
+@Component({
+  selector: 'app-board-widget',
+  templateUrl: './board-widget.component.html',
+  styleUrl: './board-widget.component.scss',
+  imports: [WebChartComponent],
+})
+export class BoardWidgetComponent {
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly back = viewChild<ElementRef<HTMLButtonElement>>('back');
+  readonly widget = input.required<BoardWidget>();
+  readonly trips = input.required<readonly Trip[]>();
+  readonly from = input('');
+  readonly to = input('');
+  readonly states = states;
+  readonly print = printNumber;
+  private readonly rows = computed(() => this.trips().map(tripRow));
+  private readonly filtered = computed(() => periodRows(this.rows(), this.from(), this.to(), this.widget().period));
+  readonly series = computed(() => widgetSeries(this.filtered(), this.widget().kind, this.widget().metric));
+  readonly points = computed(() => this.series().groups.map(({ label, value }) => ({ label, value })));
+  readonly selected = linkedSignal({
+    source: () => [this.widget().kind, this.widget().metric, this.widget().period, this.from(), this.to()].join('|'),
+    computation: (): string | null => null,
+  });
+  readonly search = linkedSignal({ source: this.selected, computation: () => '' });
+  readonly state = linkedSignal({ source: this.selected, computation: () => '' });
+  readonly sortKey = signal<SortKey>('date');
+  readonly descending = signal(true);
+  readonly tableMetric = computed(() => ['trips', 'states', 'routes'].includes(this.widget().metric) ? 'containers' : this.widget().metric);
+  readonly columnName = computed(() => {
+    switch (this.tableMetric()) {
+      case 'tonnes': return 'Carga (t)';
+      case 'occupancy': return 'Ocupación (%)';
+      case 'ontime': return 'En plazo';
+      default: return 'Contenedores';
+    }
+  });
+  private readonly visibleRows = computed(() => {
+    const selected = this.selected();
+    const all = selected === null ? this.filtered() : this.series().groups.find((group) => group.label === selected)?.rows ?? [];
+    const term = normalized(this.search());
+    const state = this.state();
+    const key = this.sortKey();
+    const metric = this.tableMetric();
+    const direction = this.descending() ? -1 : 1;
+    return all.filter((row) => (!state || state === row.state) && (!term || row.search.includes(term))).sort((a, b) => {
+      const left = key === 'value' ? rowValue(a, metric) : a[key];
+      const right = key === 'value' ? rowValue(b, metric) : b[key];
+      if (left === null || right === null) return Number(left === null) - Number(right === null);
+      const comparison = typeof left === 'number' && typeof right === 'number'
+        ? left - right : collator.compare(String(left), String(right));
+      return direction * comparison || collator.compare(a.code, b.code);
+    });
+  });
+  readonly count = computed(() => this.visibleRows().length);
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.count() / pageSize)));
+  readonly requestedPage = linkedSignal({
+    source: () => [this.search(), this.state(), this.sortKey(), this.descending(), this.selected(), this.from(), this.to(), this.widget().period],
+    computation: () => 1,
+  });
+  readonly page = computed(() => Math.min(this.requestedPage(), this.pages()));
+  readonly pageRows = computed(() => this.visibleRows().slice((this.page() - 1) * pageSize, this.page() * pageSize));
+
+  select(label: string): void {
+    if (!this.series().groups.some((group) => group.label === label)) return;
+    this.selected.set(label);
+    afterNextRender(() => this.back()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  closeDetail(): void {
+    this.selected.set(null);
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('app-web-chart summary')?.focus(),
+      { injector: this.injector });
+  }
+
+  sort(key: SortKey): void {
+    this.descending.set(this.sortKey() === key ? !this.descending() : key === 'date' || key === 'value');
+    this.sortKey.set(key);
+  }
+
+  ariaSort(key: SortKey): string | null {
+    return key !== this.sortKey() ? null : this.descending() ? 'descending' : 'ascending';
+  }
+
+  cellValue(row: TripRow): string {
+    const metric = this.tableMetric();
+    const value = rowValue(row, metric);
+    if (metric === 'ontime' && value !== null) return value === 100 ? 'Sí' : 'No';
+    return printNumber(value);
+  }
+
+  readonly caption = computed(() => {
+    const result = this.series();
+    return result.description + ' · ' + unitFor(this.widget().metric);
+  });
+}

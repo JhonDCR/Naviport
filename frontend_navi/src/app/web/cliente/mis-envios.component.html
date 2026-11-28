@@ -47,7 +47,7 @@
       <button class="retry-button" type="button" (click)="retry.emit()">Reintentar</button>
     </div>
   } @else if (loads() === null) {
-    <p class="envios-message" role="status">Consultando tus envíos…</p>
+    <app-web-skeleton label="Consultando tus envíos…" />
   } @else if (!loads()?.length) {
     <div class="envios-message" role="status">
       <h2>Aún no tienes envíos asociados</h2>
@@ -70,7 +70,9 @@
               <tr role="row">
                 <th scope="row" role="rowheader">
                   <a [routerLink]="['/portal-cliente/envios', load.id]"
-                    [attr.aria-label]="'Ver detalle de ' + load.codigoContenedor">{{ load.codigoContenedor }}</a>
+                    [attr.aria-label]="'Ver detalle de ' + load.codigoContenedor">
+                    {{ load.codigoContenedor }} <ion-icon [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
+                  </a>
                   @if (load.tipo) { <small>{{ load.tipo }}</small> }
                 </th>
                 <td role="cell">

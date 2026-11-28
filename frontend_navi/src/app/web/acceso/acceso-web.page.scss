@@ -1,5 +1,5 @@
 :host {
-  --access-blue: var(--navi-color-primary);
+  --access-blue: var(--web-link);
   --access-amber: var(--navi-color-accent);
   --access-white: var(--navi-surface-card);
   --access-ink: var(--navi-text-principal);
@@ -39,7 +39,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   background: var(--access-night);
-  color: var(--access-white);
+  color: var(--web-ink-on-navy);
 
   img {
     width: 100%;
@@ -198,15 +198,15 @@ form {
   padding: var(--web-control-padding);
   border: 0;
   border-radius: var(--web-control-radius);
-  background: var(--access-blue);
-  color: var(--access-white);
+  background: var(--web-action);
+  color: var(--web-ink-on-navy);
   font: inherit;
   font-size: var(--web-small);
   font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--ion-color-primary-shade);
+    background: var(--web-action-hover);
   }
 
   &:disabled {
@@ -216,8 +216,7 @@ form {
   }
 }
 
-.text-link,
-.demo-access a {
+.text-link {
   color: var(--access-blue);
   font: inherit;
   font-weight: 600;
@@ -233,8 +232,7 @@ button.text-link {
 }
 
 a:focus-visible,
-button:focus-visible,
-summary:focus-visible {
+button:focus-visible {
   outline: var(--web-focus);
   outline-offset: 3px;
 }
@@ -281,19 +279,12 @@ summary:focus-visible {
   margin-block: 18px 10px;
 }
 
-.demo-access {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--access-line);
-  color: var(--access-muted);
-  font-size: var(--web-label);
+.manager-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
-
-.demo-access summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.demo-access summary::-webkit-details-marker { display: none; }
-.demo-access summary:hover, .demo-access ion-icon { color: var(--access-blue); }
-.demo-access[open] ion-icon { rotate: 180deg; }
-.demo-access nav { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 8px; }
 
 @media (max-width: 680px) {
   .access-dialog {

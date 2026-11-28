@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { Component, Injectable, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
@@ -72,7 +73,7 @@ export function shipmentDate(value?: string | null): number | null {
 
 @Component({
   selector: 'app-mis-envios',
-  imports: [DatePipe, IonIcon, RouterLink],
+  imports: [WebSkeletonComponent, DatePipe, IonIcon, RouterLink],
   templateUrl: './mis-envios.component.html',
   styleUrl: './mis-envios.component.scss',
 })

@@ -1,0 +1,58 @@
+# Tareas de la web
+
+## Fase 1 · Diagnóstico y limpieza
+
+- [x] Revisar requisitos, rutas, enlaces, dependencias web y páginas con datos de demostración.
+- [x] Centralizar la validación de sesión y rol mediante `GET /auth/perfil` para Cliente, Administrador y Gerente en web.
+- [x] Quitar enlaces de demostración del acceso y datos ficticios de Buques, Puertos, Viajes, Usuarios, Flota y Alertas. Las rutas muestran la integración pendiente. Alertas enlaza al resumen operativo, que ya consulta incidentes.
+- [x] Eliminar plantillas, estilos y adaptador de demostración sin uso. Conservar ECharts, pdfmake y ExcelJS, usados en gráficas y exportaciones existentes.
+
+| Rol | Entrada web | Destinos |
+| --- | --- | --- |
+| Público | `/servicios` | `/login`, `/rutas-maritimas`, `/seguimiento-maritimo`, `/preparar-embarque`, `/operacion-de-flota`, `/contenedores`, `/privacidad` |
+| Cliente | `/portal-cliente` | Resumen, `envios`, `envios/:id`, `notificaciones` |
+| Administrador | `/admin` → `/admin/buques` | `overview`, `buques`, `puertos`, `viajes`, `usuarios`, `constructor-paneles` |
+| Gerente | `/gerente` → `/gerente/dashboard` | `dashboard`, `resumen-operativo`, `flota`, `alertas`, `reportes` |
+
+El navegador verifica el rol de Gerencia en todas sus rutas hijas. La configuración compartida conserva una condición específica para Capacitor. Queda fuera del alcance web.
+
+Verificación de Fase 1: compilación de producción, lint y 21 pruebas automatizadas. Angular advierte sobre navegadores antiguos y dependencias CommonJS de exportación.
+
+## Fase 2 · Estructura e integración
+
+- [x] Constructor de Admin con vista previa de viajes reales y borradores locales. Actualizar los datos conserva la sesión de edición. El visor de Gerencia solo acepta paneles asignados y tiene filtros de fecha.
+- [x] Compartir el componente ECharts, los widgets, el cliente HTTP y la tabla de consulta con estados de carga, vacío, error y reintento.
+- [x] Conectar las consultas de Buques, Puertos, Viajes y Usuarios de Admin y Flota y Alertas de Gerencia. Verificar los cinco endpoints de lectura con cuentas locales.
+- [~] Gestión operativa de Admin. Las listas ya consultan la API. Faltan interfaces para altas, cambios, suspensión y eliminación.
+- [ ] Integrar persistencia y asignaciones cuando exista el contrato de servidor. El visor informa la dependencia y nunca carga borradores del navegador.
+- [x] Compilación de producción, lint y 21 pruebas automatizadas. Brave comprobó las seis vistas, la búsqueda, el reintento tras un 503 y el bloqueo de Administración con una cuenta de Gerencia. Siguen los avisos previos de Angular sobre navegadores antiguos y CommonJS de exportación.
+
+## Fase 3 · Diseño y experiencia
+
+- [x] Unificar barra lateral, tipografía, colores y controles en Cliente, Administración y Gerencia. Portada, guías y acceso comparten el tema.
+- [x] Aplicar tema claro y oscuro a superficies, texto y ECharts. La preferencia sigue al sistema por defecto y se puede guardar en este navegador.
+- [x] Mostrar el arranque de rutas protegidas al validar una sesión existente, progreso entre páginas y esqueletos de listas y gráficas. Las transiciones respetan movimiento reducido.
+- [x] Verificar a 1440 y 390 px en Brave con cuentas locales, foco de teclado, persistencia del tema, apertura del menú compacto y estados de carga. Una muestra local de la transición a Puertos dio una mediana de 16,6 ms por fotograma. La medición en más vistas y equipos queda para QA.
+
+## Fase 4 · Tablero y reportes
+
+- [x] Habilitar todo el catálogo de widgets y aplicar un intervalo global por fecha de salida. El periodo de cada widget se cruza con el intervalo. El desglose de una gráfica abre su tabla de viajes y conserva el foco de teclado.
+- [x] Crear, duplicar, renombrar y restablecer tableros. Guardar borradores por ID de cuenta en este navegador y migrar las disposiciones anteriores asociadas al correo.
+- [x] Compartir Reportes entre Admin y Gerencia. En Admin se abre desde `/admin/overview?vista=reportes` dentro del espacio protegido.
+- [x] Generar vista previa del PDF descargable. PDF incluye encabezado, gráfica, tablas paginadas y pie. Excel agrega una hoja con la gráfica. CSV se descarga del endpoint existente.
+- [ ] Conectar la persistencia de servidor y la asignación de paneles a Gerencia cuando exista un contrato de API. El visor permanece en solo lectura con estado explícito de integración pendiente.
+- [ ] Rango arbitrario en reportes. La API admite mes, trimestre y año para indicadores y carga por ruta. La evolución mensual se rige por los meses que devuelve el servicio.
+
+Verificación de Fase 4: lint, build y 24 pruebas aprobadas en ejecución aislada. En Brave se verificaron el constructor, la navegación por teclado, el guardado tras recarga y los reportes con las dos cuentas. El PDF descargado coincide con la vista previa y Excel contiene la gráfica.
+
+## Fase 5 · QA y pulido
+
+- [x] Revisar flujos de Cliente, Administración y Gerencia en Brave con sesiones locales. Probar rutas de otro rol con la API local. Simular avisos vacíos, texto largo, sesión vencida, doble clic y recarga con exportación en curso.
+- [x] Bloquear exportaciones simultáneas y descartar la descarga cuando cambia la cuenta o se abandona la vista. Probar la generación de archivos por separado de la descarga.
+- [x] Revisar el tamaño inicial del build de producción, estimado en 214,44 kB de transferencia. Las dependencias de PDF y Excel se cargan bajo demanda. Los avisos previos de Angular sobre compatibilidad de navegadores y CommonJS siguen presentes.
+- [x] Añadir al detalle de Cliente un archivo de calendario con la fecha estimada del arribo. Los envíos finalizados quedan fuera de esta acción.
+- [x] Compartir reportes con el periodo incluido en el enlace. El destinatario necesita acceso al área correspondiente.
+- [x] Filtrar arribos en riesgo desde el resumen de Gerencia. El filtro incluye viajes retrasados y previsiones vencidas.
+- [ ] Pendientes de integración: asignaciones, persistencia de servidor, rango libre en reportes y acciones de edición operativa de Admin. Los borradores se guardan por cuenta en este navegador.
+
+Verificación de Fase 5: build de producción, lint y 28 pruebas aprobadas. Brave validó los tres roles a 320 px, el archivo de calendario, los enlaces de reportes con y sin permiso de portapapeles y los formatos PDF, Excel y CSV con la API local.

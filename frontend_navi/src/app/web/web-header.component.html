@@ -30,6 +30,7 @@
       @if (!session()) {
         <a class="account secondary" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }" (click)="open.set(null)">Registrarse</a>
       }
+      <app-web-theme-button />
       <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">{{ session() ? 'Mi cuenta' : 'Acceder' }}</a>
     </div>
   </div>

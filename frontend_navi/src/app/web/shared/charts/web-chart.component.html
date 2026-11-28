@@ -1,0 +1,21 @@
+@if (values().length && kind() === 'kpi') {
+  <div class="kpi">
+    <strong>{{ format(amount()) }}</strong>
+    @if (comparison()) { <small>{{ comparison() }}</small> }
+  </div>
+}
+<div #plot class="plot" [class.spark]="kind() === 'kpi'" [hidden]="!values().length" aria-hidden="true"></div>
+@if (values().length) {
+  <details class="data">
+    <summary>Explorar datos <span>({{ values().length }})</span></summary>
+    <ul>
+      @for (point of values(); track point.label) {
+        <li><button type="button" (click)="selectPoint.emit(point.label)">
+          <span>{{ point.label }}</span><strong>{{ format(point.value) }}</strong>
+        </button></li>
+      }
+    </ul>
+  </details>
+} @else {
+  <p class="empty">Sin datos para este periodo.</p>
+}

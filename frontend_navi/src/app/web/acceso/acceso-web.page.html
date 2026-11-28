@@ -1,4 +1,4 @@
-<dialog #dialog class="access-dialog" aria-labelledby="access-title" (cancel)="close()">
+﻿<dialog #dialog class="access-dialog" aria-labelledby="access-title" (cancel)="close()">
   @if (mode(); as currentMode) {
     @let active = session();
     <div class="access-layout">
@@ -31,14 +31,18 @@
         }
 
         @if (active) {
-          @if (active.usuario.rol === 'gerente' || active.usuario.rol === 'admin') {
-            <a class="text-link" [routerLink]="active.usuario.rol === 'gerente' ? '/gerente' : '/admin'">Abrir mi panel</a>
+          @if (active.usuario.rol === 'gerente') {
+            <a class="submit-button manager-entry" [routerLink]="managerDashboard">Ir al panel de gerencia</a>
+          } @else if (active.usuario.rol === 'admin') {
+            <a class="text-link" routerLink="/admin">Abrir mi panel</a>
           } @else if (active.usuario.rol === 'cliente') {
             <a class="text-link" routerLink="/portal-cliente">Abrir mi portal</a>
           } @else {
             <p class="account-note">Tu sesión está activa. Las herramientas de operador están en la app móvil.</p>
           }
-          <button type="button" class="submit-button account-button" (click)="signOut()">Cerrar sesión</button>
+          <button type="button" class="account-button"
+            [class.text-link]="active.usuario.rol === 'gerente'" [class.submit-button]="active.usuario.rol !== 'gerente'"
+            (click)="signOut()">Cerrar sesión</button>
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
             @let nombreInvalido = form.controls.nombre.touched && form.controls.nombre.value.trim().length < 2;
@@ -113,13 +117,6 @@
           <app-google-access [busy]="busy()" (credential)="signInWithGoogle($event)" />
         }
 
-        <details class="demo-access">
-          <summary>Ver paneles de demostración <ion-icon [icon]="icons.chevronDown" aria-hidden="true"></ion-icon></summary>
-          <nav aria-label="Accesos de demostración">
-            <a routerLink="/gerente">Gerencia</a>
-            <a routerLink="/admin">Administración</a>
-          </nav>
-        </details>
       </section>
     </div>
   }

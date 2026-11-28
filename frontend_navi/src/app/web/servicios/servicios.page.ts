@@ -6,12 +6,15 @@ import { arrowForward, chevronDown, clipboardOutline, cubeOutline, locateOutline
 import { AccesoWebPage } from '../acceso/acceso-web.page';
 import type { AccessMode } from '../acceso/acceso-web.page';
 import { WebHeaderComponent } from '../web-header.component';
+import { WebActivityComponent } from '../shared/ui/web-activity.component';
+import { WebThemeHost } from '../shared/ui/web-theme';
 
 @Component({
   selector: 'app-servicios',
   templateUrl: './servicios.page.html',
   styleUrl: './servicios.page.scss',
-  imports: [AccesoWebPage, IonContent, IonIcon, RouterLink, WebHeaderComponent],
+  imports: [AccesoWebPage, IonContent, IonIcon, RouterLink, WebHeaderComponent, WebActivityComponent],
+  hostDirectives: [WebThemeHost],
 })
 export class ServiciosPage {
   private readonly route = inject(ActivatedRoute);

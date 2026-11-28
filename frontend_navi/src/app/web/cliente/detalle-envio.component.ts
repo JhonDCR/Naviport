@@ -3,6 +3,8 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { arrowBack, calendarOutline } from 'ionicons/icons';
+import { downloadFile } from '../shared/ui/download-file';
+import { arrivalCalendar } from './arrival-calendar';
 import { shipmentDate, shipmentRoute, shipmentState, type EnvioWeb, type Viaje } from './mis-envios.component';
 
 export interface DetalleEnvio extends Omit<EnvioWeb, 'viaje'> {
@@ -31,10 +33,22 @@ export class DetalleEnvioComponent {
       date: real ?? shipmentDate(dates?.llegadaEstimada),
     };
   });
-  readonly timeline = computed(() => this.load().eventos.map((event) => ({
+  readonly timeline = computed(() => (this.load().eventos ?? []).map((event) => ({
     ...event,
     name: event.estado.replaceAll('_', ' '),
     date: shipmentDate(event.fecha),
   })).sort((a, b) => (b.date ?? 0) - (a.date ?? 0)));
   readonly latest = computed(() => this.timeline().find((event) => event.completado));
+  readonly calendarEta = computed(() => {
+    const voyage = this.load().viaje;
+    if (!voyage || voyage.estado === 'finalizado' || shipmentDate(voyage.fechas?.llegadaReal) !== null) return null;
+    return this.arrival().date;
+  });
+
+  downloadArrival(): void {
+    const eta = this.calendarEta();
+    if (eta === null) return;
+    const shipment = this.load();
+    downloadFile(arrivalCalendar({ id: shipment.id, code: shipment.codigoContenedor, destination: shipment.viaje?.destino }, eta));
+  }
 }

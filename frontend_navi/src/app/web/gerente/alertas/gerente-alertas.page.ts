@@ -1,18 +1,15 @@
-import { Component, computed, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { gerenteAlertsDemo } from '../gerente-demostracion';
+import { Component } from '@angular/core';
+import { OperationListComponent } from '../../shared/operacion/operation-list.component';
+import { alertSource } from '../../shared/operacion/operation-sources';
 
 @Component({
   selector: 'app-gerente-alertas',
-  templateUrl: './gerente-alertas.page.html',
-  styleUrl: './gerente-alertas.page.scss',
-  imports: [RouterLink],
+  template: `
+    <header class="g-page-head"><h1>Alertas operativas</h1></header>
+    <app-operation-list [source]="source" role="gerente" />
+  `,
+  imports: [OperationListComponent],
 })
 export class GerenteAlertasPage {
-  readonly codigo = input<string>();
-  readonly type = signal('');
-  readonly types = [...new Set(gerenteAlertsDemo.map(({ badge }) => badge))];
-  readonly alerts = computed(() => gerenteAlertsDemo.filter(({ badge }) =>
-    !this.type() || badge === this.type(),
-  ));
+  readonly source = alertSource;
 }

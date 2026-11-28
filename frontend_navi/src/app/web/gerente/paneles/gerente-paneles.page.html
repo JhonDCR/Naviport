@@ -1,0 +1,64 @@
+<section class="assigned-viewer">
+  <header class="g-page-head">
+    <h1>Mis paneles</h1>
+  </header>
+
+  @if (assignedBoards() === null) {
+    <section class="g-panel viewer-empty" role="status" aria-labelledby="viewer-empty-title">
+      <span class="viewer-empty-icon" aria-hidden="true">
+        <ion-icon [icon]="gridOutline"></ion-icon>
+      </span>
+      <div class="viewer-empty-copy">
+        <p class="viewer-empty-label">Visor de solo lectura</p>
+        <h2 id="viewer-empty-title">Tus paneles aún no están disponibles</h2>
+        <p>
+          El servicio todavía no permite consultar los paneles asignados a tu cuenta. Cuando esté
+          habilitado, aquí verás tus paneles y podrás filtrar sus datos por fecha. No mostramos
+          borradores locales ni datos de demostración.
+        </p>
+      </div>
+    </section>
+  } @else if (assignedBoards(); as boards) {
+    @if (boards.length === 0) {
+      <section class="g-panel viewer-empty" role="status">
+        <p>Tu cuenta aún no tiene paneles asignados.</p>
+      </section>
+    } @else if (trips() === null) {
+      <app-web-skeleton label="Cargando los datos del panel…" kind="chart" />
+    } @else if (trips(); as tripRows) {
+      @if (activeBoard(); as board) {
+        @if (boards.length > 1) {
+          <label class="g-panel viewer-board-select">
+            Panel asignado
+            <select #boardChoice (change)="selectBoard(boardChoice.value)">
+              @for (assigned of boards; track assigned.id) {
+                <option [value]="assigned.id" [selected]="assigned.id === board.id">{{ assigned.name }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <app-board-date-filter [(range)]="dateRange" />
+
+        @if (!invalidDateRange()) {
+          <header class="g-panel-head viewer-title">
+            <h2>{{ board.name }}</h2>
+          </header>
+          <div class="viewer-grid">
+            @for (widget of board.widgets; track widget.id) {
+              <app-board-widget
+                [style.grid-column]="'span ' + widget.width"
+                [widget]="widget"
+                [trips]="tripRows"
+                [from]="dateRange().from"
+                [to]="dateRange().to"
+              />
+            } @empty {
+              <p class="g-panel viewer-empty">Este panel no contiene widgets.</p>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</section>

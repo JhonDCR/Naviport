@@ -1,7 +1,4 @@
-@use '../web-public-theme' as web;
-
 :host {
-  @include web.tokens;
   display: block;
   color: var(--navi-text-principal);
 }
@@ -15,11 +12,11 @@
   margin-bottom: var(--web-gap);
   padding: clamp(16px, 3vw, 32px);
   border-radius: var(--navi-radius-container);
-  background: var(--navi-navbar-dark);
-  color: var(--navi-surface-card);
+  background: var(--web-rail);
+  color: var(--web-ink-on-navy);
 }
 .shipments-heading h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.75rem); }
-.shipments-heading p { margin-top: 5px; color: var(--navi-bg-app); }
+.shipments-heading p { margin-top: 5px; color: var(--web-muted-on-navy); }
 .shipments-heading .next-arrival {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -36,7 +33,7 @@
   text-decoration: none;
 }
 .next-arrival:hover { background: var(--navi-blue-soft-bg); }
-.next-arrival > ion-icon { color: var(--navi-color-primary); font-size: var(--web-icon-size); }
+.next-arrival > ion-icon { color: var(--web-link); font-size: var(--web-icon-size); }
 .next-arrival > span { display: grid; gap: 2px; min-width: 0; }
 .arrival-route { overflow-wrap: anywhere; }
 .next-arrival time { font-size: 1.05rem; }
@@ -95,14 +92,14 @@
   font-weight: 600;
   cursor: pointer;
 }
-.envios button:hover, .envios button[aria-pressed='true'], .envios .clear-filters { color: var(--navi-color-primary); }
+.envios button:hover, .envios button[aria-pressed='true'], .envios .clear-filters { color: var(--web-link); }
 .envios button[aria-pressed='true'] { border-block-end: 2px solid currentColor; }
 .envios :is(button, a):focus-visible, .next-arrival:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
 .envios small, .envios-label { color: var(--navi-text-secundario); font-size: var(--web-label); }
 .envios-message { padding: clamp(20px, 5vw, 44px); }
 .envios-message h2 { font-size: var(--web-subheading); }
 .envios-message p { margin-top: 6px; }
-.envios-message .retry-button { margin-top: 12px; border-radius: var(--web-control-radius); background: var(--navi-color-primary); color: white; }
+.envios-message .retry-button { margin-top: 12px; border-radius: var(--web-control-radius); background: var(--web-action); color: var(--web-ink-on-navy); }
 .envios-message .retry-button:hover { background: var(--ion-color-primary-shade); }
 
 table { table-layout: fixed; }
@@ -116,8 +113,9 @@ tbody tr:focus-within { background: var(--navi-bg-app); }
 @media (hover: hover) {
   tbody tr:hover { background: var(--navi-bg-app); }
 }
-tbody th a { display: inline-flex; min-height: 24px; align-items: center; font-size: var(--web-small); }
-tbody small { display: block; margin-top: 3px; font-weight: 400; }
+tbody th a { display: inline-flex; min-height: 28px; align-items: center; gap: 6px; font-size: var(--web-small); }
+tbody th a ion-icon { flex: none; font-size: 0.9rem; }
+tbody small { display: block; margin-top: 2px; font-weight: 400; }
 .shipment-route { font-weight: 500; }
 .envios-label { display: none; }
 .envios-state { display: inline-flex; align-items: center; gap: 8px; font-size: var(--web-small); font-weight: 500; }

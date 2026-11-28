@@ -8,6 +8,7 @@ import {
 } from 'ionicons/icons';
 import { filter } from 'rxjs';
 import { WebSessionService } from './acceso/web-session.service';
+import { WebThemeButtonComponent } from './shared/ui/web-theme-button.component';
 
 let nextHeaderId = 0;
 
@@ -33,7 +34,7 @@ const groups = [
 
 @Component({
   selector: 'app-web-header',
-  imports: [IonIcon, RouterLink, RouterLinkActive],
+  imports: [IonIcon, RouterLink, RouterLinkActive, WebThemeButtonComponent],
   templateUrl: './web-header.component.html',
   styleUrl: './web-header.component.scss',
   host: {

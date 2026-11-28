@@ -1,82 +1,40 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
-import { filter } from 'rxjs';
-import {
-  DesktopSidebarComponent,
-  SidebarNavItem,
-} from '../../shared/components/desktop-sidebar/desktop-sidebar.component';
-import { DesktopTopbarComponent } from '../../shared/components/desktop-topbar/desktop-topbar.component';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { IonContent } from '@ionic/angular';
+import { boatOutline, compassOutline, gridOutline, locationOutline, peopleOutline, statsChartOutline } from 'ionicons/icons';
+import { WebActivityComponent } from '../shared/ui/web-activity.component';
+import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
+import { WebThemeHost } from '../shared/ui/web-theme';
+import { adminOverviewPath, adminReportsQuery } from './admin-navigation';
 
-interface AdminHeaderMeta {
-  title: string;
-  subtitle: string;
-}
-
-const ADMIN_HEADER_MAP: Record<string, AdminHeaderMeta> = {
-  overview: {
-    title: 'Vista General',
-    subtitle: 'Resumen operativo del panel de administración',
-  },
-  buques: {
-    title: 'Directorio de Buques',
-    subtitle: 'Administra la flota y capacidades',
-  },
-  puertos: {
-    title: 'Gestión de Puertos',
-    subtitle: 'Terminales origen y destino habilitados en OceanTrack',
-  },
-  viajes: {
-    title: 'Programar Viajes',
-    subtitle: 'Rutas marítimas, capitanes y ventanas de arribo',
-  },
-  usuarios: {
-    title: 'Usuarios y Roles',
-    subtitle: 'Control de acceso y revocación inmediata de sesiones',
-  },
-};
+const builder = '/admin/constructor-paneles';
+const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/admin/buques' };
 
 @Component({
   selector: 'app-admin-shell',
   templateUrl: './admin-shell.component.html',
-  styleUrls: ['./admin-shell.component.scss'],
-  imports: [
-    IonContent,
-    IonIcon,
-    RouterOutlet,
-    DesktopSidebarComponent,
-    DesktopTopbarComponent,
-  ],
+  imports: [IonContent, RouterOutlet, WebActivityComponent, WebSidebarComponent],
+  hostDirectives: [WebThemeHost],
+  styles: `.workspace-scroll { --background: var(--g-bg); }`,
 })
 export class AdminShellComponent {
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly navItems: SidebarNavItem[] = [
-    { label: 'Vista General', icon: 'stats-chart-outline', route: '/admin/overview' },
-    { label: 'Gestión de Buques', icon: 'boat-outline', route: '/admin/buques' },
-    { label: 'Gestión de Puertos', icon: 'location-outline', route: '/admin/puertos' },
-    { label: 'Programar Viajes', icon: 'compass-outline', route: '/admin/viajes' },
-    { label: 'Usuarios y Roles', icon: 'people-outline', route: '/admin/usuarios' },
+  readonly navItems: readonly WebNavItem[] = [
+    { label: 'Vista general', icon: compassOutline, path: adminOverviewPath, queryMatch: 'exact' },
+    { label: 'Reportes', icon: statsChartOutline, path: adminOverviewPath, query: adminReportsQuery, queryMatch: 'subset' },
+    fleetItem,
+    { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
+    { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
+    { label: 'Usuarios y roles', icon: peopleOutline, path: '/admin/usuarios' },
+    { label: 'Constructor de paneles', icon: gridOutline, path: builder },
   ];
-
-  readonly currentUrl = signal(this.router.url);
-
-  readonly headerMeta = computed(() => {
-    const url = this.currentUrl();
-    const match = Object.keys(ADMIN_HEADER_MAP).find((key) => url.includes(`/admin/${key}`));
-    return ADMIN_HEADER_MAP[match ?? 'buques'];
+  readonly activeItem = computed(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;
+    return this.navItems.find((item) => item.path === url.split(/[?#]/u, 1)[0]) ?? fleetItem;
   });
-
-  constructor() {
-    this.router.events
-      .pipe(
-        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((event) => {
-        this.currentUrl.set(event.urlAfterRedirects);
-      });
-  }
+  readonly hasPageHeading = computed(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url);
+    const path = this.activeItem().path;
+    return path === builder || (path === adminOverviewPath && url.queryParamMap.get('vista') === adminReportsQuery.vista);
+  });
 }

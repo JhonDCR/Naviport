@@ -33,13 +33,13 @@
 .nav-trigger { min-height: 72px; gap: 5px; border: 0; background: transparent; color: inherit; }
 .nav-trigger ion-icon { font-size: 0.75rem; }
 .nav-trigger[aria-expanded='true'] {
-  color: var(--navi-color-primary);
+  color: var(--web-link);
   box-shadow: inset 0 -3px var(--navi-color-accent);
 }
 .nav-trigger[aria-expanded='true'] ion-icon { rotate: 180deg; }
 .public-header .nav-trigger[aria-expanded='true'] { box-shadow: inset 0 -3px currentColor; }
 .public-header .has-current .nav-trigger[aria-expanded='false'] {
-  color: var(--navi-color-primary);
+  color: var(--web-link);
   box-shadow: inset 0 -2px currentColor;
 }
 
@@ -68,7 +68,7 @@
 .nav-panel strong, .nav-panel small { display: block; }
 .nav-panel strong { font-size: var(--web-small, 0.87rem); }
 .nav-panel small { margin-top: 2px; color: var(--navi-text-secundario); font-size: var(--web-label, 0.77rem); }
-.nav-panel ion-icon { color: var(--navi-color-primary); }
+.nav-panel ion-icon { color: var(--web-link); }
 .nav-panel a > ion-icon:first-child { background: var(--navi-bg-app); border-radius: var(--web-control-radius, 8px); padding: var(--web-icon-padding, 8px); font-size: var(--web-icon-size, 1.15rem); }
 .public-header .nav-panel a > ion-icon:first-child { background: var(--navi-blue-soft-bg); }
 
@@ -76,10 +76,10 @@
 .account-actions { gap: 8px; }
 .account { border: 1px solid transparent; border-radius: 7px; }
 .public-header .account { min-height: var(--web-control-height); padding: var(--web-control-padding); font-size: var(--web-small); border-radius: var(--web-control-radius); }
-.primary { background: var(--navi-color-primary); color: white; }
-.primary:hover { background: var(--ion-color-primary-shade); }
+.primary { background: var(--web-action); color: var(--web-ink-on-navy); }
+.primary:hover { background: var(--web-action-hover); }
 .secondary { background: var(--navi-surface-card); border-color: var(--web-line, var(--navi-progress-track)); }
-.secondary:hover { color: var(--navi-color-primary); border-color: currentColor; }
+.secondary:hover { color: var(--web-link); border-color: currentColor; }
 :is(a, button):focus-visible { outline: var(--web-focus, 2px solid var(--navi-color-primary)); outline-offset: -2px; }
 
 @media (prefers-reduced-motion: no-preference) {

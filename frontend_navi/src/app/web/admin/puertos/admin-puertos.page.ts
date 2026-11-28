@@ -1,13 +1,12 @@
-import { Component, signal } from '@angular/core';
-import { IonBadge } from '@ionic/angular';
-import { ADMIN_PORTS_MOCK } from '../../../shared/mock-data';
+import { Component } from '@angular/core';
+import { OperationListComponent } from '../../shared/operacion/operation-list.component';
+import { portSource } from '../../shared/operacion/operation-sources';
 
 @Component({
   selector: 'app-admin-puertos',
-  templateUrl: './admin-puertos.page.html',
-  styleUrls: ['./admin-puertos.page.scss'],
-  imports: [IonBadge],
+  template: '<app-operation-list [source]="source" role="admin" />',
+  imports: [OperationListComponent],
 })
 export class AdminPuertosPage {
-  readonly ports = signal(ADMIN_PORTS_MOCK);
+  readonly source = portSource;
 }
