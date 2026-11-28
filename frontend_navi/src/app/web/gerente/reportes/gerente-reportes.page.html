@@ -32,10 +32,7 @@
 }
 
 @if (loading() && !report()) {
-  <section class="g-panel report-state" role="status">
-    <span class="report-loader" aria-hidden="true"></span>
-    <div><h2>Consultando reportes</h2><p class="g-muted">Cargando indicadores y datos del periodo seleccionado.</p></div>
-  </section>
+  <app-web-skeleton label="Consultando reportes…" kind="chart" />
 } @else if (error() && !report()) {
   <section class="g-panel report-state report-state-error">
     <div><h2>No se pudo cargar el reporte</h2><p role="alert">{{ error() }}</p></div>

@@ -1,5 +1,5 @@
-﻿:host {
-  --access-blue: var(--navi-color-primary);
+:host {
+  --access-blue: var(--web-link);
   --access-amber: var(--navi-color-accent);
   --access-white: var(--navi-surface-card);
   --access-ink: var(--navi-text-principal);
@@ -39,7 +39,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   background: var(--access-night);
-  color: var(--access-white);
+  color: var(--web-ink-on-navy);
 
   img {
     width: 100%;
@@ -198,15 +198,15 @@ form {
   padding: var(--web-control-padding);
   border: 0;
   border-radius: var(--web-control-radius);
-  background: var(--access-blue);
-  color: var(--access-white);
+  background: var(--web-action);
+  color: var(--web-ink-on-navy);
   font: inherit;
   font-size: var(--web-small);
   font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--ion-color-primary-shade);
+    background: var(--web-action-hover);
   }
 
   &:disabled {

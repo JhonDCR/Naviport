@@ -1,6 +1,4 @@
-@use '../web-public-theme' as web;
-
-:host { @include web.tokens; display: block; }
+:host { display: block; }
 
 .detail-back { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 10px; font-size: var(--web-small); font-weight: 600; }
 .detail-heading {
@@ -11,11 +9,11 @@
   gap: 14px 24px;
   padding: clamp(16px, 3vw, 32px);
   border-radius: var(--navi-radius-container);
-  background: var(--navi-navbar-dark);
-  color: var(--navi-surface-card);
+  background: var(--web-rail);
+  color: var(--web-ink-on-navy);
 }
 .detail-heading h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.75rem); }
-.detail-identification { display: flex; flex-wrap: wrap; gap: 1px 10px; margin-top: 5px; color: var(--navi-bg-app); overflow-wrap: anywhere; }
+.detail-identification { display: flex; flex-wrap: wrap; gap: 1px 10px; margin-top: 5px; color: var(--web-muted-on-navy); overflow-wrap: anywhere; }
 .detail-state { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--web-small); }
 .detail-state::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--state-color, var(--navi-blue-soft-bg)); }
 .detail-state.delayed { --state-color: var(--navi-color-accent); }
@@ -32,7 +30,7 @@
   background: var(--navi-surface-card);
   color: var(--navi-text-principal);
 }
-.detail-arrival ion-icon { color: var(--navi-color-primary); font-size: var(--web-icon-size); }
+.detail-arrival ion-icon { color: var(--web-link); font-size: var(--web-icon-size); }
 .detail-arrival p { color: var(--navi-text-secundario); font-size: var(--web-label); }
 .detail-arrival time { font-weight: 700; font-variant-numeric: tabular-nums; }
 

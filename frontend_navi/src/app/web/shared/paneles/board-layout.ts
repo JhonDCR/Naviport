@@ -32,7 +32,6 @@ export interface Board {
 export interface BoardLayout {
   boards: Board[];
   active: string;
-  dark: boolean;
 }
 
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
@@ -95,15 +94,15 @@ export function readLayout(user: string): BoardLayout {
     const source = localStorage.getItem(storageKey(user));
     const data: unknown = source && JSON.parse(source);
     if (isRecord(data)) {
-      const { boards, active, dark } = data;
+      const { boards, active } = data;
       if (Array.isArray(boards) && boards.length && boards.every(isBoard)
         && new Set(boards.map((board) => board.id)).size === boards.length) {
-        return { boards, active: boards.find((board) => board.id === active)?.id ?? boards[0].id, dark: dark === true };
+        return { boards, active: boards.find((board) => board.id === active)?.id ?? boards[0].id };
       }
     }
   } catch { /* A fresh board also works when browser storage is unavailable. */ }
   const board = createBoard('operation', 'Operación');
-  return { boards: [board], active: board.id, dark: false };
+  return { boards: [board], active: board.id };
 }
 
 export function writeLayout(user: string, layout: BoardLayout): boolean {

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
 import { webRequest } from '../shared/api/web-api';
 import { WebSessionService } from './web-session.service';
+import { showWebStartup } from '../shared/ui/web-startup';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -16,6 +17,7 @@ export const requireWebRole = (expectedRole: 'admin' | 'gerente' | 'cliente'): C
   const account = sessions.session();
   if (account?.usuario.rol !== expectedRole) return login;
 
+  showWebStartup();
   const token = account.accessToken;
   try {
     const response = await webRequest('auth/perfil', { token });

@@ -1,20 +1,13 @@
-﻿<ion-content [fullscreen]="true">
-  <div class="navi-desktop-shell">
-    <app-desktop-sidebar
-      brandSub="NaviPort"
-      brandMain="Tracker"
-      ariaLabel="Menú Administración"
-      [items]="navItems"
-    />
-
-    <main class="navi-main-canvas">
-      <app-desktop-topbar
-        [title]="headerMeta().title"
-        [subtitle]="headerMeta().subtitle"
-        [userName]="userName()"
-        userRole="Administrador"
-      />
-
+<app-web-activity />
+<ion-content class="workspace-scroll" [fullscreen]="true">
+  <div class="nav-web-workspace">
+    <app-web-sidebar menuId="admin-menu" area="Administración" home="/admin" [items]="navItems" />
+    <main class="nav-web-content" data-web-view>
+      @if (!isBuilder()) {
+        <header class="nav-web-title">
+          <h1>{{ activeItem().label }}</h1>
+        </header>
+      }
       <router-outlet />
     </main>
   </div>

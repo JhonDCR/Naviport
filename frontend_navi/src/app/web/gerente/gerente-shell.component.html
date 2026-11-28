@@ -1,34 +1,9 @@
+<app-web-activity />
 <ion-content class="gerencia-content" [fullscreen]="true">
-  <div class="gerencia">
-    <aside class="gerencia-sidebar">
-      <a class="gerencia-brand" routerLink="/gerente/dashboard">
-        <ion-icon name="boat-outline" aria-hidden="true"></ion-icon>
-        <span>NaviPort <small>Gerencia</small></span>
-      </a>
-
-      <nav aria-label="Menú de gerencia">
-        @for (item of navItems; track item.route) {
-          <a [routerLink]="item.route" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
-            {{ item.label }}
-          </a>
-        }
-      </nav>
-
-      <a class="gerencia-exit" routerLink="/login">
-        <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
-        Mi cuenta
-      </a>
-    </aside>
-
-    <main class="gerencia-main">
-      <div class="gerencia-context">
-        <span>Operación naviera</span>
-        <span>Panel de Gerencia</span>
-      </div>
-      <div class="gerencia-workspace">
-        <router-outlet />
-      </div>
+  <div class="gerencia nav-web-workspace">
+    <app-web-sidebar menuId="gerente-menu" area="Gerencia" home="/gerente/dashboard" [items]="navItems" />
+    <main class="nav-web-content" data-web-view>
+      <router-outlet />
     </main>
   </div>
   <app-gerente-alert-notification [hidden]="!showAlertNotification()" />

@@ -2,10 +2,14 @@ import { Component, ViewEncapsulation, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { WebHeaderComponent } from '../web-header.component';
+import { WebActivityComponent } from '../shared/ui/web-activity.component';
+import { WebThemeHost } from '../shared/ui/web-theme';
 
 @Component({
   selector: 'app-web-frame',
+  hostDirectives: [WebThemeHost],
   template: `
+    @if (!portal()) { <app-web-activity /> }
     <ion-content class="reference" [class.web-public]="!portal()" [class.client-portal]="portal()"
       [class.list-viewport]="portal() && listViewport()">
       @if (!portal()) { <app-web-header /> }
@@ -22,7 +26,7 @@ import { WebHeaderComponent } from '../web-header.component';
   `,
   styleUrl: './web-frame.component.scss',
   encapsulation: ViewEncapsulation.None,
-  imports: [IonContent, RouterLink, WebHeaderComponent],
+  imports: [IonContent, RouterLink, WebHeaderComponent, WebActivityComponent],
 })
 export class WebFrameComponent {
   readonly portal = input(false);

@@ -1,0 +1,31 @@
+<header class="compact-bar nav-web-theme-rail">
+  <button type="button" [attr.popovertarget]="menuId()">
+    <ion-icon [icon]="menu" aria-hidden="true" /> Menú
+  </button>
+  <span>NaviPort <small>{{ area() }}</small></span>
+  <app-web-theme-button />
+</header>
+
+<aside #sidebar class="rail nav-web-theme-rail" [id]="menuId()" [attr.popover]="compact() ? 'auto' : null">
+  <a class="brand" [routerLink]="home()" (click)="close()">
+    <ion-icon [icon]="boat" aria-hidden="true" />
+    <span>NaviPort <small>{{ area() }}</small></span>
+  </a>
+
+  <nav [attr.aria-label]="area()">
+    @for (item of items(); track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="current" ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="item.exact === false ? sectionMatch : pageMatch" (click)="close()">
+        <ion-icon [icon]="item.icon" aria-hidden="true" /> {{ item.label }}
+      </a>
+    }
+  </nav>
+
+  <div class="utilities">
+    @if (name()) { <p class="account">{{ name() }}</p> }
+    <app-web-theme-button [showLabel]="true" />
+    <button type="button" (click)="signOut()">
+      <ion-icon [icon]="exit" aria-hidden="true" /> Cerrar sesión
+    </button>
+  </div>
+</aside>

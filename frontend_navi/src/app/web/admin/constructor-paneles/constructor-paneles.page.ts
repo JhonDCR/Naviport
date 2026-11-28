@@ -4,6 +4,7 @@ import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
 import type { Trip } from '../../shared/paneles/board-data';
+import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardEditorComponent } from './board-editor.component';
 
 const PANEL_MESSAGES = {
@@ -31,7 +32,7 @@ function isTripList(value: unknown): value is Trip[] {
   selector: 'app-constructor-paneles',
   templateUrl: './constructor-paneles.page.html',
   styleUrl: './constructor-paneles.page.scss',
-  imports: [BoardEditorComponent, BoardWidgetComponent],
+  imports: [BoardEditorComponent, BoardWidgetComponent, WebSkeletonComponent],
 })
 export class ConstructorPanelesPage {
   private readonly sessions = inject(WebSessionService);

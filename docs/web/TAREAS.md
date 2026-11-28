@@ -29,7 +29,10 @@ Verificación de Fase 1: compilación de producción, lint y 21 pruebas automati
 
 ## Fase 3 · Diseño y experiencia
 
-- [ ] Unificar tokens y modo claro/oscuro en las tres áreas. Añadir carga inicial, transiciones de ruta, esqueletos y estados accesibles con movimiento reducido.
+- [x] Unificar barra lateral, tipografía, colores y controles en Cliente, Administración y Gerencia. Portada, guías y acceso comparten el tema.
+- [x] Aplicar tema claro y oscuro a superficies, texto y ECharts. La preferencia sigue al sistema por defecto y se puede guardar en este navegador.
+- [x] Mostrar el arranque de rutas protegidas al validar una sesión existente, progreso entre páginas y esqueletos de listas y gráficas. Las transiciones respetan movimiento reducido.
+- [x] Verificar a 1440 y 390 px en Brave con cuentas locales, foco de teclado, persistencia del tema, apertura del menú compacto y estados de carga. Una muestra local de la transición a Puertos dio una mediana de 16,6 ms por fotograma. La medición en más vistas y equipos queda para QA.
 
 ## Fase 4 · Tablero y reportes
 

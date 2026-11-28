@@ -29,7 +29,7 @@ app/web/
     charts/              # único WebChartComponent
     operacion/           # listas operativas y mapeo de filas
     paneles/             # modelos y widgets compartidos
-    components/          # filtros, tabla y estados de carga/vacío/error
+    ui/                  # navegación, tema, progreso y esqueletos web
   cliente/               # portal independiente
   admin/
     constructor-paneles/

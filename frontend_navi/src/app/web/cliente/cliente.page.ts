@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { arrowForward, notificationsOutline } from 'ionicons/icons';
+import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { webRequest } from '../shared/api/web-api';
 import { WebSessionService } from '../acceso/web-session.service';
 import { DetalleEnvioComponent, type DetalleEnvio } from './detalle-envio.component';
@@ -33,7 +34,7 @@ type Vista =
   selector: 'app-portal-cliente',
   templateUrl: './cliente.page.html',
   styleUrl: './cliente.page.scss',
-  imports: [DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
+  imports: [WebSkeletonComponent, DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
 })
 export class ClientePage {
   private readonly session = inject(WebSessionService);

@@ -14,9 +14,6 @@
       <button type="button" (click)="open('duplicate')">Duplicar</button>
       <button type="button" [disabled]="layout().boards.length < 2" (click)="open('delete')">Eliminar</button>
       <button type="button" (click)="open('reset')">Restablecer</button>
-      <button type="button" class="theme-toggle" [attr.aria-pressed]="layout().dark" (click)="toggleTheme()">
-        {{ layout().dark ? 'Modo claro' : 'Modo oscuro' }}
-      </button>
       <button type="button" class="edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEdit()">
         {{ editing() ? 'Terminar edición' : 'Editar tablero' }}
       </button>
@@ -49,7 +46,7 @@
     </section>
   }
 
-  <div #grid class="board-grid" [class.is-editing]="editing()" [class.is-dark]="layout().dark"
+  <div #grid class="board-grid" [class.is-editing]="editing()"
        [attr.aria-label]="editing() ? 'Cuadrícula editable del tablero' : 'Widgets del tablero'">
     @for (widget of board().widgets; track widget.id; let index = $index) {
       <article class="board-tile"
@@ -87,7 +84,7 @@
         </header>
         <div class="tile-content">
           <ng-container [ngTemplateOutlet]="widgetTemplate()"
-                        [ngTemplateOutletContext]="{ $implicit: widget, dark: layout().dark }" />
+                        [ngTemplateOutletContext]="{ $implicit: widget }" />
         </div>
         @if (editing()) {
           <button type="button" class="resize-handle"

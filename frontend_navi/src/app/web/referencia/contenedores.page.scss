@@ -2,7 +2,7 @@
   margin-bottom: var(--web-section);
   padding: var(--web-panel-padding);
   border-radius: var(--navi-radius-container);
-  background: var(--navi-navbar-dark);
+  background: var(--web-rail);
   color: var(--navi-surface-card);
 }
 
@@ -33,7 +33,7 @@
   cursor: pointer;
 }
 
-.catalog button:hover:not(:disabled) { border-color: var(--navi-color-primary); color: var(--navi-color-primary); }
+.catalog button:hover:not(:disabled) { border-color: var(--navi-color-primary); color: var(--web-link); }
 .catalog button[aria-pressed='true'] { background: var(--navi-blue-soft-bg); border-color: var(--navi-color-primary); color: var(--navi-text-principal); }
 .catalog button:disabled { background: var(--navi-bg-app); color: var(--navi-text-secundario); cursor: not-allowed; }
 
@@ -45,7 +45,7 @@
 
 .equipment-card.picked { border-color: var(--navi-color-primary); }
 .equipment-top { margin-bottom: 4px; }
-.equipment-top ion-icon { padding: var(--web-icon-padding); border-radius: var(--web-control-radius); background: var(--navi-blue-soft-bg); color: var(--navi-color-primary); font-size: var(--web-icon-size); }
+.equipment-top ion-icon { padding: var(--web-icon-padding); border-radius: var(--web-control-radius); background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: var(--web-icon-size); }
 .catalog .equipment-card > :is(h3, p) { margin: 0; }
 .equipment-card p { flex: 1; font-size: var(--web-small); }
 .catalog .equipment-measure { margin: 4px 0; padding: var(--web-control-padding); border-radius: var(--web-control-radius); background: var(--navi-bg-app); }
@@ -53,10 +53,10 @@
 .equipment-measure dd { margin: 2px 0 0; font-size: var(--web-subheading); font-weight: 700; font-variant-numeric: tabular-nums; }
 .equipment-actions :is(a, button) { display: inline-flex; align-items: center; gap: 5px; }
 .equipment-actions a { min-height: var(--web-control-height); font-size: var(--web-small); }
-.equipment-actions ion-icon { color: var(--navi-color-primary); font-size: 1rem; }
+.equipment-actions ion-icon { color: var(--web-link); font-size: 1rem; }
 .comparison { display: grid; gap: 12px; }
 .comparison-heading h2 { scroll-margin-block-start: 20px; }
-.catalog .comparison-shortcut { border-color: var(--navi-color-primary); color: var(--navi-color-primary); }
+.catalog .comparison-shortcut { border-color: var(--navi-color-primary); color: var(--web-link); }
 .comparison-heading .reference-tag { background: var(--navi-blue-soft-bg); }
 .comparison-picks { list-style: none; padding: 0; margin: 0; }
 .comparison-picks button { display: inline-flex; align-items: center; gap: 8px; }

@@ -1,6 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { gridOutline } from 'ionicons/icons';
+import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
 import type { Board } from '../../shared/paneles/board-layout';
 import type { Trip } from '../../shared/paneles/board-data';
@@ -9,7 +10,7 @@ import type { Trip } from '../../shared/paneles/board-data';
   selector: 'app-gerente-paneles',
   templateUrl: './gerente-paneles.page.html',
   styleUrl: './gerente-paneles.page.scss',
-  imports: [BoardWidgetComponent, IonIcon],
+  imports: [WebSkeletonComponent, BoardWidgetComponent, IonIcon],
 })
 export class GerentePanelesPage {
   readonly gridOutline = gridOutline;

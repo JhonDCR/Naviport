@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { documentTextOutline, downloadOutline, gridOutline, refreshOutline } from 'ionicons/icons';
+import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../../shared/charts/web-chart.component';
@@ -25,7 +26,7 @@ const metrics = [
   selector: 'app-gerente-reportes',
   templateUrl: './gerente-reportes.page.html',
   styleUrl: './gerente-reportes.page.scss',
-  imports: [DatePipe, IonIcon, WebChartComponent],
+  imports: [WebSkeletonComponent, DatePipe, IonIcon, WebChartComponent],
 })
 export class GerenteReportesPage {
   private readonly session = inject(WebSessionService);

@@ -3,9 +3,10 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { boatOutline, checkmarkCircleOutline, cubeOutline, speedometerOutline } from 'ionicons/icons';
+import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { WebChartComponent } from '../../shared/charts/web-chart.component';
+import { type ChartPoint, WebChartComponent } from '../../shared/charts/web-chart.component';
 import type { Trip } from '../../shared/paneles/board-data';
 
 const stages = [
@@ -37,7 +38,7 @@ interface DashboardData {
   selector: 'app-gerente-resumen',
   templateUrl: './gerente-resumen.page.html',
   styleUrl: './gerente-resumen.page.scss',
-  imports: [DatePipe, IonIcon, RouterLink, WebChartComponent],
+  imports: [WebSkeletonComponent, DatePipe, IonIcon, RouterLink, WebChartComponent],
 })
 export class GerenteResumenPage {
   private readonly session = inject(WebSessionService);
@@ -64,8 +65,8 @@ export class GerenteResumenPage {
   readonly stages = computed(() => stages.map(({ key, label }) => ({
     key, label, count: this.summary()?.distribucionEstadoViajes[key] ?? 0,
   })));
-  readonly stagePoints = computed(() => this.stages()
-    .map(({ label, count }) => ({ label, value: count })));
+  readonly stagePoints = computed<ChartPoint[]>(() => this.stages()
+    .map(({ key, label, count }) => ({ label, value: count, colorToken: `--state-${key}` })));
   readonly tripTotal = computed(() => this.stages().reduce((total, stage) => total + stage.count, 0));
   readonly active = computed(() => this.trips()
     .filter(({ estado, fechas }) => (estado === 'en_ruta' || estado === 'retrasado') && !fechas?.llegadaReal));

@@ -76,18 +76,6 @@
   border-inline-start: 4px solid var(--g-amber);
 }
 
-.report-loader {
-  width: 28px;
-  aspect-ratio: 1;
-  border: 3px solid var(--g-line);
-  border-top-color: var(--g-blue);
-  border-radius: 50%;
-  animation: report-spin 0.8s linear infinite;
-}
-
-@keyframes report-spin {
-  to { transform: rotate(1turn); }
-}
 
 .report-kpis {
   display: grid;
@@ -262,11 +250,5 @@
 
   .report-chart {
     --widget-height: 220px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .report-loader {
-    animation: none;
   }
 }

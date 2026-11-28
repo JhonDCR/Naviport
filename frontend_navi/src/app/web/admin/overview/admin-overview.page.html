@@ -1,17 +1,9 @@
-<section class="overview-grid">
+<section class="admin-directory" aria-label="Módulos de administración">
   @for (mod of modules; track mod.route) {
-    <a [routerLink]="mod.route" class="navi-surface-panel overview-card">
-      <div class="overview-top">
-        <div class="ov-icon">
-          <ion-icon [name]="mod.icon" aria-hidden="true"></ion-icon>
-        </div>
-      </div>
-      <h2>{{ mod.title }}</h2>
-      <p>{{ mod.detail }}</p>
-      <span class="ov-link">
-        Abrir módulo
-        <ion-icon name="arrow-forward"></ion-icon>
-      </span>
+    <a [routerLink]="mod.route">
+      <ion-icon [name]="mod.icon" aria-hidden="true"></ion-icon>
+      <span><strong>{{ mod.title }}</strong><small>{{ mod.detail }}</small></span>
+      <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
     </a>
   }
 </section>

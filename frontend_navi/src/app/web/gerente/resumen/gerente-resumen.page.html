@@ -15,10 +15,8 @@
   </section>
 } @else if (summary(); as data) {
   <div class="workspace-nav">
-    <div class="update-tools">
-      <small>Actualizado {{ updatedAt() | date:'HH:mm:ss' }}</small>
-      <button type="button" [disabled]="refreshing()" (click)="reload()">{{ refreshing() ? 'Actualizando…' : 'Actualizar' }}</button>
-    </div>
+    <small>Actualizado {{ updatedAt() | date:'HH:mm:ss' }}</small>
+    <button class="g-button summary-refresh" type="button" [disabled]="refreshing()" (click)="reload()">{{ refreshing() ? 'Actualizando…' : 'Actualizar' }}</button>
   </div>
   @if (error()) { <p role="alert" class="g-panel">Falló la actualización. Mostrando la última consulta disponible.</p> }
   <dl class="g-panel dashboard-metrics" aria-label="Indicadores operativos">
@@ -145,8 +143,5 @@
     </ul>
   </section>
 } @else {
-  <div role="status" class="board-loading">
-    <p>Consultando viajes e indicadores…</p>
-    <div aria-hidden="true"><i></i><i></i><i></i></div>
-  </div>
+  <app-web-skeleton label="Consultando viajes e indicadores…" kind="chart" />
 }

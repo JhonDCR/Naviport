@@ -1,5 +1,5 @@
 import {
-  afterNextRender, Component, computed, DestroyRef, effect, ElementRef,
+  afterNextRender, afterRenderEffect, Component, computed, DestroyRef, ElementRef,
   inject, input, NgZone, output, signal, viewChild,
 } from '@angular/core';
 import { BarChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart } from 'echarts/charts';
@@ -12,6 +12,7 @@ import type { GridComponentOption, TooltipComponentOption, VisualMapComponentOpt
 import { init, use } from 'echarts/core';
 import type { ComposeOption, EChartsType } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { WebTheme } from '../ui/web-theme';
 
 use([CanvasRenderer, BarChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart,
   GridComponent, TooltipComponent, VisualMapComponent]);
@@ -20,7 +21,7 @@ type ChartOption = ComposeOption<BarSeriesOption | FunnelSeriesOption | GaugeSer
   HeatmapSeriesOption | LineSeriesOption | PieSeriesOption |
   GridComponentOption | TooltipComponentOption | VisualMapComponentOption>;
 
-export interface ChartPoint { label: string; value: number }
+export interface ChartPoint { label: string; value: number; colorToken?: `--${string}` }
 
 const number = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
@@ -35,7 +36,6 @@ export class WebChartComponent {
   readonly kind = input.required<string>();
   readonly points = input.required<readonly ChartPoint[]>();
   readonly color = input('#005cff');
-  readonly dark = input(false);
   readonly unit = input('');
   readonly total = input<number | null>(null);
   readonly selectPoint = output<string>();
@@ -54,6 +54,7 @@ export class WebChartComponent {
   private readonly chart = signal<EChartsType | null>(null);
   private readonly reducedMotion = signal(false);
   private readonly zone = inject(NgZone);
+  private readonly theme = inject(WebTheme);
   private readonly destroy = inject(DestroyRef);
 
   constructor() {
@@ -86,7 +87,7 @@ export class WebChartComponent {
         this.chart()?.dispose();
       });
     }));
-    effect(() => {
+    afterRenderEffect(() => {
       const chart = this.chart();
       if (!chart) return;
       const options = this.options();
@@ -101,11 +102,13 @@ export class WebChartComponent {
   private options(): ChartOption {
     const values = this.values();
     const kind = this.kind();
-    const ink = this.dark() ? '#f3f6f8' : '#1f2937';
-    const muted = this.dark() ? '#b6c1cf' : '#566171';
-    const line = this.dark() ? '#384455' : '#dce1e7';
-    const surface = this.dark() ? '#1f2937' : '#ffffff';
-    const accent = this.color();
+    const dark = this.theme.dark();
+    const style = getComputedStyle(this.plot().nativeElement);
+    const ink = style.getPropertyValue('--g-ink').trim();
+    const muted = style.getPropertyValue('--g-muted').trim();
+    const line = style.getPropertyValue('--g-line').trim();
+    const surface = style.getPropertyValue('--g-white').trim();
+    const accent = dark && this.color() === '#005cff' ? style.getPropertyValue('--web-link').trim() : this.color();
     const palette = [...new Set([accent, '#ffb703', '#5186c2', '#778395', '#87b5ac', '#a296bc'])];
     const common: ChartOption = {
       animation: !this.reducedMotion(), animationDuration: 260, animationDurationUpdate: 180,
@@ -121,7 +124,10 @@ export class WebChartComponent {
       },
     };
     if (!values.length) return common;
-    const data = values.map(point => ({ name: point.label, value: point.value }));
+    const data = values.map(point => {
+      const color = point.colorToken && style.getPropertyValue(point.colorToken).trim();
+      return { name: point.label, value: point.value, itemStyle: color ? { color } : undefined };
+    });
     if (kind === 'donut' || kind === 'pie') {
       return { ...common, series: [{
         type: 'pie', radius: kind === 'pie' ? '72%' : ['46%', '73%'], data,

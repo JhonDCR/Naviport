@@ -24,7 +24,7 @@
         <p>Tu cuenta aún no tiene paneles asignados.</p>
       </section>
     } @else if (trips() === null) {
-      <p class="g-panel viewer-empty" role="status">Cargando los datos del panel…</p>
+      <app-web-skeleton label="Cargando los datos del panel…" kind="chart" />
     } @else if (trips(); as tripRows) {
       @if (activeBoard(); as board) {
         @if (boards.length > 1) {

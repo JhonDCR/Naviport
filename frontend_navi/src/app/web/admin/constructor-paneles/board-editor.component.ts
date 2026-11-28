@@ -37,11 +37,10 @@ const entries = <K extends string>(labels: Record<K, string>) =>
   imports: [NgTemplateOutlet],
   templateUrl: './board-editor.component.html',
   styleUrl: './board-editor.component.scss',
-  host: { '[class.dark]': 'layout().dark' },
 })
 export class BoardEditorComponent {
   readonly userKey = input.required<string>();
-  readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget; dark: boolean }>>();
+  readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
   readonly layout = linkedSignal(() => readLayout(this.userKey()));
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
   readonly editing = linkedSignal(() => { this.userKey(); return false; });
@@ -98,7 +97,6 @@ export class BoardEditorComponent {
     if (this.layout().boards.some((board) => board.id === id)) this.save({ ...this.layout(), active: id });
   }
 
-  toggleTheme(): void { this.save({ ...this.layout(), dark: !this.layout().dark }); }
   toggleEdit(): void { this.editing.update((edit) => !edit); this.endDrag(); }
 
   addWidget(kind: WidgetKind): void {

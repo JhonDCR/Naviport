@@ -2,10 +2,10 @@
   @let current = state();
   @switch (current.kind) {
     @case ('loading') {
-      <p class="operation-notice" role="status">Consultando {{ source().name.toLowerCase() }}…</p>
+      <app-web-skeleton [label]="'Consultando ' + source().name.toLowerCase() + '…'" />
     }
     @case ('error') {
-      <p class="operation-notice" role="alert">{{ current.message }}</p>
+      <p class="operation-notice operation-error" role="alert">{{ current.message }}</p>
       <button type="button" (click)="reload()">Reintentar</button>
     }
     @case ('ready') {

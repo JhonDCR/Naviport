@@ -1,8 +1,10 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { IonIcon } from '@ionic/angular';
-import { boatOutline, cubeOutline, listOutline, logOutOutline, menuOutline, notificationsOutline } from 'ionicons/icons';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { cubeOutline, listOutline, notificationsOutline } from 'ionicons/icons';
+import { WebActivityComponent } from '../shared/ui/web-activity.component';
+import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
+import { WebThemeHost } from '../shared/ui/web-theme';
 import { WebSessionService } from '../acceso/web-session.service';
 import { WebFrameComponent } from '../referencia/web-frame.component';
 import type { ClientePage } from './cliente.page';
@@ -25,37 +27,29 @@ function inPortal(path: string): boolean {
 
 @Component({
   selector: 'app-portal-cliente-shell',
-  imports: [IonIcon, RouterLink, RouterLinkActive, RouterOutlet, WebFrameComponent],
+  imports: [RouterOutlet, WebFrameComponent, WebSidebarComponent, WebActivityComponent],
+  hostDirectives: [WebThemeHost],
   templateUrl: './portal-cliente-shell.component.html',
   styleUrl: './portal-cliente-shell.component.scss',
 })
 export class PortalClienteShellComponent {
   private readonly router = inject(Router);
   private readonly account = inject(WebSessionService);
-  private readonly destroy = inject(DestroyRef);
   private readonly frame = viewChild.required(WebFrameComponent);
   private readonly view = viewChild<ElementRef<HTMLElement>>('view');
   private readonly scroll = signal<HTMLElement | null>(null);
   private readonly positions = new Map<string, number>();
   private readonly pendingTop = signal<number | null>(null);
-  private readonly sidebar = viewChild.required<ElementRef<HTMLElement>>('sidebar');
   readonly activeView = signal<ClientePage | null>(null);
   readonly listViewport = computed(() => {
     const section = this.activeView()?.seccion();
     return section === 'envios' || section === 'notificaciones';
   });
-  readonly compact = signal(false);
   readonly navigation = navigation;
-  readonly icons = { boatOutline, logOutOutline, menuOutline };
 
   constructor() {
     afterNextRender(() => {
       void this.frame().getScrollElement().then((element) => this.scroll.set(element));
-      const breakpoint = window.matchMedia('(max-width: 800px)');
-      const sync = () => this.compact.set(breakpoint.matches);
-      sync();
-      breakpoint.addEventListener('change', sync);
-      this.destroy.onDestroy(() => breakpoint.removeEventListener('change', sync));
     });
     effect(() => {
       this.account.session();
@@ -63,7 +57,6 @@ export class PortalClienteShellComponent {
     });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) {
-        this.closeSidebar();
         this.rememberScroll(pathname(event.url));
       }
       if (event instanceof NavigationEnd) {
@@ -85,18 +78,6 @@ export class PortalClienteShellComponent {
       scroll.scrollTo({ top, behavior: 'instant' });
       this.pendingTop.set(null);
     });
-  }
-
-  closeSidebar(): void {
-    if (this.compact() && this.sidebar().nativeElement.matches(':popover-open')) {
-      this.sidebar().nativeElement.hidePopover();
-    }
-  }
-
-  async signOut(): Promise<void> {
-    this.closeSidebar();
-    await this.account.signOut().catch(() => undefined);
-    await this.router.navigateByUrl('/servicios');
   }
 
   private rememberScroll(next: string): void {

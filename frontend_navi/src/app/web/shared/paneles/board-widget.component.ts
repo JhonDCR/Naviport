@@ -16,7 +16,6 @@ const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base'
 export class BoardWidgetComponent {
   readonly widget = input.required<BoardWidget>();
   readonly trips = input.required<readonly Trip[]>();
-  readonly dark = input(false);
   readonly from = input('');
   readonly to = input('');
   readonly states = states;

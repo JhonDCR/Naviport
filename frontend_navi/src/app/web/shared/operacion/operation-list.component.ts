@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { readWebData, webRequest } from '../api/web-api';
+import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { OperationSource, operationRows } from './operation-sources';
 
 type ListState =
@@ -12,6 +13,7 @@ type ListState =
 
 @Component({
   selector: 'app-operation-list',
+  imports: [WebSkeletonComponent],
   templateUrl: './operation-list.component.html',
   styleUrl: './operation-list.component.scss',
 })

@@ -1,4 +1,4 @@
-@use '../web-public-theme' as web;
+
 
 app-web-frame {
   display: block;
@@ -6,17 +6,12 @@ app-web-frame {
 
   .reference {
     --background: var(--navi-bg-app);
-    --ref-line: color-mix(in srgb, var(--navi-text-secundario) 26%, white);
+    --ref-line: var(--web-line);
     color: var(--navi-text-principal);
   }
 
-  .web-public {
-    @include web.tokens;
-    --ref-line: var(--web-line);
-  }
-
   .reference-width {
-    width: var(--web-width, min(calc(100% - 40px), 1120px));
+    width: var(--web-width);
     margin-inline: auto;
   }
 
@@ -29,14 +24,15 @@ app-web-frame {
 
   .reference-footer { justify-content: space-between; }
 
-  :is(.reference-main, .reference-footer) a, .reference-link, summary { color: var(--navi-color-primary); text-underline-offset: 3px; }
+  :is(.reference-main, .reference-footer) a, .reference-link, summary { color: var(--web-link); text-underline-offset: 3px; }
 
   .reference-main :is(a, button, select, input, summary, [tabindex]):focus-visible { outline: var(--web-focus, 2px solid var(--navi-color-primary)); outline-offset: 3px; }
 
   .reference-main { padding-block: var(--web-section, clamp(22px, 5vw, 62px)); }
   .reference-footer { border-top: 1px solid var(--ref-line); padding-block: 20px; font-size: var(--web-small); }
   .reference-footer a { color: var(--navi-text-secundario); }
-  .client-portal .reference-main { padding-block: clamp(20px, 3vw, 36px); }
+  .client-portal .reference-main { width: min(100%, var(--web-workspace)); padding: clamp(22px, 3vw, 36px) var(--web-gutter); }
+  .client-portal h1 { font-size: var(--web-page-title); }
   .client-portal::part(scroll) { overflow-anchor: none; scrollbar-gutter: stable; }
 
   @media (min-height: 540px) {
@@ -69,14 +65,14 @@ app-web-frame {
   .reference-date, .reference-metric { font-variant-numeric: tabular-nums; }
   .reference-metric { display: block; font-size: 1.7rem; font-weight: 700; }
   .reference-tag { display: inline-block; color: var(--navi-text-principal); background: var(--navi-bg-app); padding: 3px 7px; border-radius: 4px; font-size: 0.73rem; }
-  .reference-tag.attention { background: color-mix(in srgb, var(--navi-color-accent) 38%, white); }
+  .reference-tag.attention { background: var(--navi-warning-bg); }
   .web-public .reference-tag { padding: 4px 8px; border-radius: var(--navi-radius-badge); font-size: var(--web-label); }
 
   .reference-filters { align-items: end; margin-bottom: 12px; }
   .reference-filters label { display: grid; gap: 5px; font-size: 0.83rem; font-weight: 600; }
-  .reference-filters :is(input, select), .reference-button { background: white; border: 1px solid var(--ref-line); border-radius: 5px; color: inherit; padding: 7px 10px; font: inherit; min-height: 40px; max-width: 100%; }
+  .reference-filters :is(input, select), .reference-button { background: var(--g-white); border: 1px solid var(--ref-line); border-radius: var(--web-control-radius); color: inherit; padding: 7px 10px; font: inherit; min-height: 40px; max-width: 100%; }
   .reference-button { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; text-decoration: none; cursor: pointer; }
-  .reference-main .reference-button.primary { background: var(--navi-color-primary); border-color: var(--navi-color-primary); color: white; }
+  .reference-main .reference-button.primary { background: var(--web-action); border-color: var(--web-action); color: var(--web-ink-on-navy); }
   .web-public .reference-button {
     min-height: var(--web-control-height);
     border-radius: var(--web-control-radius);
