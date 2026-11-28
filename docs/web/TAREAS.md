@@ -47,5 +47,12 @@ Verificación de Fase 4: lint, build y 24 pruebas aprobadas en ejecución aislad
 
 ## Fase 5 · QA y pulido
 
-- [ ] Probar cada rol y los casos límite, revisar rendimiento y completar pruebas críticas.
-- [ ] Proponer tres funciones diferenciadoras y ejecutar las viables.
+- [x] Revisar flujos de Cliente, Administración y Gerencia en Brave con sesiones locales. Probar rutas de otro rol con la API local. Simular avisos vacíos, texto largo, sesión vencida, doble clic y recarga con exportación en curso.
+- [x] Bloquear exportaciones simultáneas y descartar la descarga cuando cambia la cuenta o se abandona la vista. Probar la generación de archivos por separado de la descarga.
+- [x] Revisar el tamaño inicial del build de producción, estimado en 214,44 kB de transferencia. Las dependencias de PDF y Excel se cargan bajo demanda. Los avisos previos de Angular sobre compatibilidad de navegadores y CommonJS siguen presentes.
+- [x] Añadir al detalle de Cliente un archivo de calendario con la fecha estimada del arribo. Los envíos finalizados quedan fuera de esta acción.
+- [x] Compartir reportes con el periodo incluido en el enlace. El destinatario necesita acceso al área correspondiente.
+- [x] Filtrar arribos en riesgo desde el resumen de Gerencia. El filtro incluye viajes retrasados y previsiones vencidas.
+- [ ] Pendientes de integración: asignaciones, persistencia de servidor, rango libre en reportes y acciones de edición operativa de Admin. Los borradores se guardan por cuenta en este navegador.
+
+Verificación de Fase 5: build de producción, lint y 28 pruebas aprobadas. Brave validó los tres roles a 320 px, el archivo de calendario, los enlaces de reportes con y sin permiso de portapapeles y los formatos PDF, Excel y CSV con la API local.

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import type { Workbook, Worksheet } from 'exceljs';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { DownloadableFile } from '../ui/download-file';
 import type { ReportData, ReportPeriod } from './report.models';
 
 const pdfColors = {
@@ -30,31 +31,12 @@ const filenameDateFormat = new Intl.DateTimeFormat('sv-SE', {
   month: '2-digit',
   day: '2-digit',
 });
-const objectUrlReleaseDelayMs = 1_000;
 
 export interface ReportChartImage {
   title: string;
   png: string;
   width: number;
   height: number;
-}
-
-export interface ReportFile {
-  blob: Blob;
-  filename: string;
-}
-
-export function downloadReportFile({ blob, filename }: ReportFile): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.hidden = true;
-  document.body.append(link);
-  try { link.click(); } finally {
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), objectUrlReleaseDelayMs);
-  }
 }
 
 function percentage(value: number): string {
@@ -150,11 +132,7 @@ function styleWorksheetRows(worksheet: Worksheet): void {
 
 @Injectable({ providedIn: 'root' })
 export class ReportExportService {
-  async exportPdf(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<void> {
-    downloadReportFile(await this.createPdf(report, periodLabel, totalViajes, chart));
-  }
-
-  async createPdf(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<ReportFile> {
+  async createPdf(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<DownloadableFile> {
     const [pdfMakeModule, { default: virtualFileSystem }] = await Promise.all([
       import('pdfmake/build/pdfmake'),
       import('pdfmake/build/vfs_fonts'),
@@ -248,7 +226,7 @@ export class ReportExportService {
     return { blob, filename: outputFilename(report.periodo, 'pdf', now) };
   }
 
-  async exportExcel(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<void> {
+  async createExcel(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<DownloadableFile> {
     const { Workbook } = await import('exceljs');
     const workbook = new Workbook();
     const now = new Date();
@@ -333,6 +311,6 @@ export class ReportExportService {
     const blob = new Blob([new Uint8Array(buffer)], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    downloadReportFile({ blob, filename: outputFilename(report.periodo, 'xlsx', now) });
+    return { blob, filename: outputFilename(report.periodo, 'xlsx', now) };
   }
 }

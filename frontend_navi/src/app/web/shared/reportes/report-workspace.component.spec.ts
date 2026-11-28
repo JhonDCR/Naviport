@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { WebSessionService } from '../../acceso/web-session.service';
@@ -30,16 +31,19 @@ function jsonResponse(data: unknown): Response {
 describe('ReportWorkspaceComponent', () => {
   let fixture: ComponentFixture<ReportWorkspaceComponent>;
   let fetchMock: ReturnType<typeof vi.fn>;
+  let query: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let reportExport: {
-    exportPdf: ReturnType<typeof vi.fn>;
-    exportExcel: ReturnType<typeof vi.fn>;
+    createPdf: ReturnType<typeof vi.fn>;
+    createExcel: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
+    const file = { blob: new Blob(['archivo']), filename: 'naviport.pdf' };
     reportExport = {
-      exportPdf: vi.fn().mockResolvedValue(undefined),
-      exportExcel: vi.fn().mockResolvedValue(undefined),
+      createPdf: vi.fn().mockResolvedValue(file),
+      createExcel: vi.fn().mockResolvedValue(file),
     };
+    query = new BehaviorSubject(convertToParamMap({}));
     const session = signal({
       accessToken: 'manager-token',
       usuario: { nombre: 'Gerente', correo: 'gerente@example.test', rol: 'gerente' },
@@ -78,7 +82,14 @@ describe('ReportWorkspaceComponent', () => {
       providers: [
         { provide: WebSessionService, useValue: { session, expire: vi.fn() } },
         { provide: ReportExportService, useValue: reportExport },
-        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value } } },
+        { provide: Router, useValue: {
+          navigateByUrl: vi.fn(),
+          navigate: vi.fn((_commands, options) => {
+            query.next(convertToParamMap(options.queryParams));
+            return Promise.resolve(true);
+          }),
+        } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ReportWorkspaceComponent);
@@ -134,11 +145,44 @@ describe('ReportWorkspaceComponent', () => {
   it('exports the loaded report to PDF and Excel', async () => {
     await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('mes'));
 
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     await fixture.componentInstance.downloadPdf();
     await fixture.componentInstance.downloadExcel();
 
-    expect(reportExport.exportPdf).toHaveBeenCalledWith(reportData, 'Último mes', 2);
-    expect(reportExport.exportExcel).toHaveBeenCalledWith(reportData, 'Último mes', 2);
+    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined);
+    expect(reportExport.createExcel).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined);
+    expect(click).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the report period from a shared link and preserves the admin query', async () => {
+    query.next(convertToParamMap({ vista: 'reportes', periodo: 'anio' }));
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('anio'));
+
+    fixture.componentInstance.setPeriod('trimestre');
+    const router = TestBed.inject(Router);
+    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
+      queryParams: { periodo: 'trimestre' }, queryParamsHandling: 'merge',
+    }));
+  });
+
+  it('prevents duplicate exports and discards the file after leaving the view', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.report()).not.toBeNull());
+    let finish!: (value: { blob: Blob; filename: string }) => void;
+    reportExport.createPdf.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    const first = fixture.componentInstance.downloadPdf();
+    await fixture.componentInstance.downloadPdf();
+    expect(reportExport.createPdf).toHaveBeenCalledOnce();
+
+    fixture.destroy();
+    finish({ blob: new Blob(['archivo']), filename: 'naviport.pdf' });
+    await first;
+    expect(createObjectUrl).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
   });
 
   it('does not show the API fallback punctuality when there are no trips', async () => {

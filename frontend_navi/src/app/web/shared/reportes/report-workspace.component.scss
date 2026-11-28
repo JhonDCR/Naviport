@@ -92,6 +92,9 @@
   p { max-width: 64ch; margin-block-end: 3px; }
 }
 
+.share-message { margin-block: 0 8px; color: var(--g-muted); font-size: var(--web-small); }
+.share-url { width: min(100%, 480px); margin-bottom: 12px; padding: 8px; }
+
 .report-month {
   align-items: center;
   margin-block: 12px;

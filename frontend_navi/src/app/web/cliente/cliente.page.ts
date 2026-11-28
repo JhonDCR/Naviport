@@ -97,11 +97,14 @@ export class ClientePage {
     this.avisoError.set('');
     try {
       await this.api(`notificaciones/${encodeURIComponent(aviso.id)}/leer`, active.accessToken, undefined, 'PATCH');
+      if (this.session.session()?.accessToken !== active.accessToken) return;
       this.vista.update((current) => current?.tipo === 'notificaciones'
         ? { tipo: 'notificaciones', data: current.data.map((item) => item.id === aviso.id ? { ...item, leida: true } : item) }
         : current);
     } catch (error) {
-      if (this.seccion() === 'notificaciones') this.avisoError.set(this.message(error));
+      if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
+        this.avisoError.set(this.message(error));
+      }
     } finally {
       this.pendingAviso.set(null);
     }

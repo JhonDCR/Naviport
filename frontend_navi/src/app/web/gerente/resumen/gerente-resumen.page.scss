@@ -68,6 +68,7 @@
 
 .trip-distribution { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 14px; }
 .arrival-row { display: flex; justify-content: space-between; gap: 6px 12px; font-size: 0.85rem; overflow-wrap: anywhere; }
+.arrival-filter[aria-pressed='true'] { color: var(--web-warning-ink); border-color: var(--g-amber); }
 .arrival-list li { padding-block: 9px; border-top: 1px solid var(--g-line); }
 .arrival-row > :last-child { flex: none; text-align: end; }
 .arrival-list :is(time, span) { display: block; }

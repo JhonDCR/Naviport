@@ -11,7 +11,7 @@ export interface WebNavItem {
   icon: string;
   exact?: boolean;
   query?: Params;
-  queryMatch?: boolean;
+  queryMatch?: 'exact' | 'subset';
 }
 
 @Component({
@@ -29,7 +29,8 @@ export class WebSidebarComponent {
   readonly items = input.required<readonly WebNavItem[]>();
   readonly pageMatch: IsActiveMatchOptions = { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' };
   readonly sectionMatch: IsActiveMatchOptions = { ...this.pageMatch, paths: 'subset' };
-  readonly queryMatch: IsActiveMatchOptions = { ...this.pageMatch, queryParams: 'exact' };
+  readonly queryExact: IsActiveMatchOptions = { ...this.pageMatch, queryParams: 'exact' };
+  readonly querySubset: IsActiveMatchOptions = { ...this.pageMatch, queryParams: 'subset' };
   readonly home = input.required<string>();
   readonly menuId = input.required<string>();
   readonly compact = signal(false);

@@ -15,7 +15,7 @@
   <nav [attr.aria-label]="area()">
     @for (item of items(); track item.label) {
       <a [routerLink]="item.path" [queryParams]="item.query" routerLinkActive="current" ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="item.queryMatch ? queryMatch : item.exact === false ? sectionMatch : pageMatch" (click)="close()">
+        [routerLinkActiveOptions]="item.queryMatch === 'exact' ? queryExact : item.queryMatch === 'subset' ? querySubset : item.exact === false ? sectionMatch : pageMatch" (click)="close()">
         <ion-icon [icon]="item.icon" aria-hidden="true" /> {{ item.label }}
       </a>
     }

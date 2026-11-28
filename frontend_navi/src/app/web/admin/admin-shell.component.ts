@@ -20,8 +20,8 @@ const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/ad
 export class AdminShellComponent {
   private readonly router = inject(Router);
   readonly navItems: readonly WebNavItem[] = [
-    { label: 'Vista general', icon: compassOutline, path: adminOverviewPath, queryMatch: true },
-    { label: 'Reportes', icon: statsChartOutline, path: adminOverviewPath, query: adminReportsQuery, queryMatch: true },
+    { label: 'Vista general', icon: compassOutline, path: adminOverviewPath, queryMatch: 'exact' },
+    { label: 'Reportes', icon: statsChartOutline, path: adminOverviewPath, query: adminReportsQuery, queryMatch: 'subset' },
     fleetItem,
     { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
     { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },

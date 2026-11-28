@@ -38,8 +38,12 @@
       }
     </select>
   </label>
+  <button type="button" class="g-button report-refresh" (click)="shareReport()">Copiar enlace</button>
   <p class="g-muted">El periodo se aplica a los indicadores y a la carga por ruta. La tendencia conserva los meses disponibles en la API.</p>
 </div>
+
+@if (shareMessage()) { <p class="share-message" role="status">{{ shareMessage() }}</p> }
+@if (shareUrl()) { <input #link class="share-url" aria-label="Enlace al reporte" readonly [value]="shareUrl()" (focus)="link.select()"> }
 
 <app-report-preview />
 

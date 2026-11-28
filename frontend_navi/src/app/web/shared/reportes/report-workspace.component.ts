@@ -1,13 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { documentTextOutline, downloadOutline, gridOutline, refreshOutline } from 'ionicons/icons';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { webRequest } from '../api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../charts/web-chart.component';
-import { downloadReportFile, ReportExportService, type ReportChartImage } from './report-export.service';
+import { downloadFile } from '../ui/download-file';
+import { ReportExportService, type ReportChartImage } from './report-export.service';
 import { ReportPreviewComponent } from './report-preview.component';
 import { isCsvReport, isRecord, isReportData, isReportPeriod } from './report.models';
 import type { ReportData, ReportPeriod } from './report.models';
@@ -31,22 +33,29 @@ const metrics = [
 export class ReportWorkspaceComponent {
   private readonly session = inject(WebSessionService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly reportExport = inject(ReportExportService);
   private readonly refreshRequest = signal(0);
-  private readonly destroyed = inject(DestroyRef);
+  private readonly lifetime = new AbortController();
   private readonly preview = viewChild.required(ReportPreviewComponent);
   private readonly trend = viewChild(WebChartComponent);
 
   readonly periods = periods;
   readonly metrics = metrics;
   readonly icons = { documentTextOutline, downloadOutline, gridOutline, refreshOutline };
-  readonly period = signal<ReportPeriod>('mes');
+  readonly period = computed<ReportPeriod>(() => {
+    const value = this.query().get('periodo') ?? '';
+    return isReportPeriod(value) ? value : 'mes';
+  });
   readonly metric = signal<(typeof metrics)[number]>(metrics[0]);
   readonly report = signal<ReportData | null>(null);
   readonly loading = signal(true);
   readonly exporting = signal<'csv' | 'pdf' | 'excel' | 'preview' | null>(null);
   readonly error = signal('');
   readonly exportError = signal('');
+  readonly shareUrl = signal('');
+  readonly shareMessage = signal('');
   readonly updatedAt = signal<Date | null>(null);
   readonly chart = computed(() => {
     const report = this.report();
@@ -87,6 +96,7 @@ export class ReportWorkspaceComponent {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
     effect((onCleanup) => {
       const account = this.session.session();
       const period = this.period();
@@ -94,6 +104,8 @@ export class ReportWorkspaceComponent {
       this.report.set(null);
       this.error.set('');
       this.exportError.set('');
+      this.shareUrl.set('');
+      this.shareMessage.set('');
       this.updatedAt.set(null);
 
       if (account?.usuario.rol !== 'gerente' && account?.usuario.rol !== 'admin') {
@@ -110,7 +122,24 @@ export class ReportWorkspaceComponent {
   }
 
   setPeriod(value: string): void {
-    if (isReportPeriod(value)) this.period.set(value);
+    if (!isReportPeriod(value) || this.exporting()) return;
+    void this.router.navigate([], {
+      relativeTo: this.route, queryParams: { periodo: value }, queryParamsHandling: 'merge', replaceUrl: true,
+    });
+  }
+
+  async shareReport(): Promise<void> {
+    const url = new URL(window.location.href);
+    url.hash = '';
+    url.searchParams.set('periodo', this.period());
+    this.shareUrl.set('');
+    try {
+      await navigator.clipboard.writeText(url.href);
+      this.shareMessage.set('Enlace copiado.');
+    } catch {
+      this.shareUrl.set(url.href);
+      this.shareMessage.set('Selecciona y copia el enlace.');
+    }
   }
 
   setMetric(value: string): void {
@@ -146,7 +175,7 @@ export class ReportWorkspaceComponent {
     this.exportError.set('');
     try {
       const query = new URLSearchParams({ periodo: this.period() });
-      const response = await webRequest(`kpis/reportes/exportar-csv?${query}`, { token: account.accessToken });
+      const response = await webRequest(`kpis/reportes/exportar-csv?${query}`, { token: account.accessToken, signal: this.lifetime.signal });
       if (response.status === 401) {
         this.expireSession(account.accessToken);
         return;
@@ -157,13 +186,13 @@ export class ReportWorkspaceComponent {
       if (!isRecord(payload) || !isCsvReport(payload['data'])) {
         throw new Error('Invalid CSV response');
       }
-      if (this.destroyed.destroyed || this.session.session()?.accessToken !== account.accessToken) return;
+      if (!this.canDownload(account.accessToken)) return;
       const csv = payload['data'];
       const blob = new Blob(['\uFEFF', csv.csvContent], { type: csv.mimeType });
       const filename = csv.filename.split(/[\\/]/u).at(-1) || `naviport-reporte-${this.period()}.csv`;
-      downloadReportFile({ blob, filename });
+      downloadFile({ blob, filename });
     } catch {
-      this.exportError.set('No pudimos generar el CSV. Inténtalo de nuevo.');
+      if (!this.lifetime.signal.aborted) this.exportError.set('No pudimos generar el CSV. Inténtalo de nuevo.');
     } finally {
       this.exporting.set(null);
     }
@@ -192,16 +221,11 @@ export class ReportWorkspaceComponent {
       const image = this.trend()?.exportImage();
       const chart: ReportChartImage | undefined = image ? { ...image, title: this.metric().label } : undefined;
       const details = [report, this.periodLabel(), this.totalViajes()] as const;
-      if (format === 'preview') {
-        const file = await this.reportExport.createPdf(...details, chart);
-        if (!this.destroyed.destroyed && this.session.session()?.accessToken === account.accessToken) {
-          this.preview().open(file);
-        }
-      } else {
-        const exportReport = format === 'pdf' ? this.reportExport.exportPdf : this.reportExport.exportExcel;
-        if (chart) await exportReport.call(this.reportExport, ...details, chart);
-        else await exportReport.call(this.reportExport, ...details);
-      }
+      const create = format === 'excel' ? this.reportExport.createExcel : this.reportExport.createPdf;
+      const file = await create.call(this.reportExport, ...details, chart);
+      if (!this.canDownload(account.accessToken)) return;
+      if (format === 'preview') this.preview().open(file);
+      else downloadFile(file);
     } catch {
       this.exportError.set(format === 'preview'
         ? 'No pudimos abrir la vista previa. Inténtalo de nuevo.'
@@ -209,6 +233,10 @@ export class ReportWorkspaceComponent {
     } finally {
       this.exporting.set(null);
     }
+  }
+
+  private canDownload(token: string): boolean {
+    return !this.lifetime.signal.aborted && this.session.session()?.accessToken === token;
   }
 
   private async loadReport(token: string, period: ReportPeriod, signal: AbortSignal): Promise<void> {

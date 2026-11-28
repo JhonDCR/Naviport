@@ -91,9 +91,11 @@
     <section class="dashboard-stages" aria-labelledby="arrivals-title">
       <header class="g-panel-head">
         <div><h2 id="arrivals-title">Arribos previstos</h2><p class="g-muted">Viajes activos con fecha estimada</p></div>
+        <button class="g-button summary-refresh arrival-filter" type="button" [attr.aria-pressed]="riskOnly()"
+          (click)="riskOnly.set(!riskOnly())">En riesgo · {{ riskCount() }}</button>
       </header>
       <ul class="arrival-list">
-        @for (trip of arrivals(); track trip.codigo) {
+        @for (trip of visibleArrivals(); track trip.codigo) {
           <li>
             <div class="arrival-row">
               <div>
@@ -116,7 +118,7 @@
               </details>
             }
           </li>
-        } @empty { <li class="g-muted">No hay arribos activos con fecha estimada.</li> }
+        } @empty { <li class="g-muted" role="status">{{ riskOnly() ? 'No hay arribos en riesgo con fecha estimada.' : 'No hay arribos activos con fecha estimada.' }}</li> }
       </ul>
     </section>
   </div>

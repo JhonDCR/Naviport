@@ -22,7 +22,8 @@
 .detail-arrival {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
+  flex-wrap: wrap;
   min-width: min(100%, 240px);
   padding: 12px 14px;
   border-inline-start: 3px solid var(--navi-color-primary);
@@ -33,6 +34,20 @@
 .detail-arrival ion-icon { color: var(--web-link); font-size: var(--web-icon-size); }
 .detail-arrival p { color: var(--navi-text-secundario); font-size: var(--web-label); }
 .detail-arrival time { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.calendar-button {
+  min-height: var(--web-control-height);
+  padding: 6px 10px;
+  color: var(--web-link);
+  font: inherit;
+  font-size: var(--web-small);
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-control-radius);
+  cursor: pointer;
+}
+.calendar-button:hover { background: var(--g-bg); }
 
 .detail-layout {
   display: grid;
@@ -66,7 +81,21 @@
 .detail-facts a { font-size: var(--web-small); }
 
 @media (max-width: 700px) {
-  .detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .calendar-button {
+  min-height: var(--web-control-height);
+  padding: 6px 10px;
+  color: var(--web-link);
+  font: inherit;
+  font-size: var(--web-small);
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-control-radius);
+  cursor: pointer;
+}
+.calendar-button:hover { background: var(--g-bg); }
+
+.detail-layout { grid-template-columns: minmax(0, 1fr); }
   .detail-facts { border-inline-start: 0; padding-inline-start: 0; }
   .detail-arrival { width: 100%; }
 }

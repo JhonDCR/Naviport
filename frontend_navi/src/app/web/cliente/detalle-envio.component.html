@@ -25,6 +25,9 @@
         <strong>Por confirmar</strong>
       }
     </div>
+    @if (calendarEta() !== null) {
+      <button class="calendar-button" type="button" (click)="downloadArrival()">Añadir al calendario</button>
+    }
   </div>
 </header>
 

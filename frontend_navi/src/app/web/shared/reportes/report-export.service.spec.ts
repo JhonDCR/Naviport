@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ReportExportService } from './report-export.service';
 import type { ReportData } from './report.models';
 
@@ -19,23 +19,11 @@ const report: ReportData = {
 const exportTimeoutMs = 15_000;
 
 describe('ReportExportService', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('creates a PDF download from the report data', async () => {
-    let exportedBlob: Blob | undefined;
-    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
-      exportedBlob = blob as Blob;
-      return 'blob:pdf-report';
-    });
-    const service = new ReportExportService();
-
-    await service.exportPdf(report, 'Último mes', 2);
-
-    expect(createObjectUrl).toHaveBeenCalledOnce();
-    expect(exportedBlob?.type).toBe('application/pdf');
-  });
+  it('builds a PDF file from the report data', async () => {
+    const file = await new ReportExportService().createPdf(report, 'Último mes', 2);
+    expect(file.blob.type).toBe('application/pdf');
+    expect(file.filename).toMatch(/\.pdf$/);
+  }, exportTimeoutMs);
 
   it('paginates an extended route table in the generated PDF', async () => {
     const routes = Array.from({ length: 72 }, (_, index) => ({
@@ -50,21 +38,11 @@ describe('ReportExportService', () => {
   }, exportTimeoutMs);
 
   it('creates a formatted workbook with summary, evolution, and route data', async () => {
-    let exportedBlob: Blob | undefined;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
-      exportedBlob = blob as Blob;
-      return 'blob:excel-report';
-    });
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    const service = new ReportExportService();
-
-    await service.exportExcel(report, 'Último mes', 2);
-
-    expect(exportedBlob?.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const file = await new ReportExportService().createExcel(report, 'Último mes', 2);
+    expect(file.blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     const { Workbook } = await import('exceljs');
     const workbook = new Workbook();
-    await workbook.xlsx.load(await exportedBlob!.arrayBuffer());
+    await workbook.xlsx.load(await file.blob.arrayBuffer());
 
     expect(workbook.worksheets.map(({ name }) => name)).toEqual([
       'Resumen',

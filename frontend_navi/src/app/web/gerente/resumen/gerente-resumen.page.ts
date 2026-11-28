@@ -104,6 +104,7 @@ export class GerenteResumenPage {
   });
   readonly routePoints = computed(() => this.routes()
     .map(({ route, count }) => ({ label: route, value: count })));
+  readonly riskOnly = signal(false);
   readonly arrivals = computed(() => {
     const now = Date.now();
     return this.active().flatMap((trip) => {
@@ -113,10 +114,12 @@ export class GerenteResumenPage {
       const position = Math.abs(lon) <= 180 && Math.abs(lat) <= 90
         ? `${this.formatCoordinate(Math.abs(lat))}° ${lat < 0 ? 'S' : 'N'} · ${this.formatCoordinate(Math.abs(lon))}° ${lon < 0 ? 'O' : 'E'}`
         : null;
-      return [{ ...trip, eta, overdue: eta < now, position }];
-    }).sort((a, b) => Number(a.overdue) - Number(b.overdue) || (a.overdue ? b.eta - a.eta : a.eta - b.eta))
-      .slice(0, 5);
+      const overdue = eta < now;
+      return [{ ...trip, eta, overdue, atRisk: overdue || trip.estado === 'retrasado', position }];
+    }).sort((a, b) => Number(a.overdue) - Number(b.overdue) || (a.overdue ? b.eta - a.eta : a.eta - b.eta));
   });
+  readonly riskCount = computed(() => this.arrivals().filter((trip) => trip.atRisk).length);
+  readonly visibleArrivals = computed(() => this.arrivals().filter((trip) => !this.riskOnly() || trip.atRisk).slice(0, 5));
   readonly incidents = computed(() => (this.summary()?.enviosYAlertasRecientes ?? [])
     .filter((event) => event.tipoRegistro === 'alerta_incidente'));
 

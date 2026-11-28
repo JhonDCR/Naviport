@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
-import { downloadReportFile, type ReportFile } from './report-export.service';
+import { downloadFile, type DownloadableFile } from '../ui/download-file';
 
 @Component({
   selector: 'app-report-preview',
@@ -43,7 +43,7 @@ import { downloadReportFile, type ReportFile } from './report-export.service';
 export class ReportPreviewComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private document: ReportFile | null = null;
+  private document: DownloadableFile | null = null;
   private objectUrl: string | null = null;
   readonly preview = signal<SafeResourceUrl | null>(null);
 
@@ -51,7 +51,7 @@ export class ReportPreviewComponent {
     inject(DestroyRef).onDestroy(() => this.release());
   }
 
-  open(file: ReportFile): void {
+  open(file: DownloadableFile): void {
     this.release();
     this.document = file;
     this.objectUrl = URL.createObjectURL(file.blob);
@@ -64,7 +64,7 @@ export class ReportPreviewComponent {
   }
 
   download(): void {
-    if (this.document) downloadReportFile(this.document);
+    if (this.document) downloadFile(this.document);
   }
 
   onClose(): void {
