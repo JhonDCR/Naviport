@@ -1,0 +1,157 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../../environments/environment';
+import { WebSessionService } from '../../acceso/web-session.service';
+import { GerenteReportesExportService } from './gerente-reportes-export.service';
+import { GerenteReportesPage } from './gerente-reportes.page';
+
+const reportData = {
+  periodo: 'mes' as const,
+  ingresosUSD: 1800,
+  costoOperativoUSD: 800,
+  margenOperativoUSD: 1000,
+  margenPorcentaje: 55.5,
+  viajesCompletados: 5,
+  puntualidad: 80,
+  evolucionIngresos: [],
+  cargaPorRuta: [{ ruta: 'Guayaquil → Callao', toneladas: 12, viajes: 2 }],
+};
+
+function jsonResponse(data: unknown): Response {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => data,
+  } as Response;
+}
+
+describe('GerenteReportesPage', () => {
+  let fixture: ComponentFixture<GerenteReportesPage>;
+  let fetchMock: ReturnType<typeof vi.fn>;
+  let reportExport: {
+    exportPdf: ReturnType<typeof vi.fn>;
+    exportExcel: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(async () => {
+    reportExport = {
+      exportPdf: vi.fn().mockResolvedValue(undefined),
+      exportExcel: vi.fn().mockResolvedValue(undefined),
+    };
+    const session = signal({
+      accessToken: 'manager-token',
+      usuario: { nombre: 'Gerente', correo: 'gerente@example.test', rol: 'gerente' },
+    });
+
+    fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const requestUrl = new URL(input.toString());
+      const period = requestUrl.searchParams.get('periodo') ?? 'mes';
+      if (requestUrl.pathname.endsWith('/exportar-csv')) {
+        return Promise.resolve(jsonResponse({
+          data: {
+            filename: `naviport-reporte-${period}.csv`,
+            mimeType: 'text/csv;charset=utf-8',
+            totalRegistros: 1,
+            csvContent: 'Codigo\nV-001',
+          },
+        }));
+      }
+      const data = { ...reportData, periodo: period };
+      return Promise.resolve(jsonResponse({ data }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(_callback: ResizeObserverCallback) {}
+      observe(): void {}
+      disconnect(): void {}
+    });
+
+    await TestBed.configureTestingModule({
+      imports: [GerenteReportesPage],
+      providers: [
+        { provide: WebSessionService, useValue: { session, expire: vi.fn() } },
+        { provide: GerenteReportesExportService, useValue: reportExport },
+        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(GerenteReportesPage);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('loads period data from the reports API using the manager token', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('mes'));
+    fixture.detectChanges();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${environment.webApiBaseUrl}/kpis/reportes?periodo=mes`,
+      expect.objectContaining({ headers: { Authorization: 'Bearer manager-token' } }),
+    );
+    expect(fixture.nativeElement.textContent).toContain('Margen operativo');
+    expect(fixture.nativeElement.textContent).toContain('Guayaquil → Callao');
+  });
+
+  it('reloads report data when the selected period changes', async () => {
+    fixture.componentInstance.setPeriod('trimestre');
+    fixture.detectChanges();
+
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('trimestre'));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${environment.webApiBaseUrl}/kpis/reportes?periodo=trimestre`,
+      expect.objectContaining({ headers: { Authorization: 'Bearer manager-token' } }),
+    );
+  });
+
+  it('downloads the selected period CSV from the reports API', async () => {
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    fixture.componentInstance.setPeriod('trimestre');
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('trimestre'));
+    await fixture.componentInstance.downloadCsv();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${environment.webApiBaseUrl}/kpis/reportes/exportar-csv?periodo=trimestre`,
+      expect.objectContaining({ headers: { Authorization: 'Bearer manager-token' } }),
+    );
+    expect(createObjectUrl).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it('exports the loaded report to PDF and Excel', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('mes'));
+
+    await fixture.componentInstance.downloadPdf();
+    await fixture.componentInstance.downloadExcel();
+
+    expect(reportExport.exportPdf).toHaveBeenCalledWith(reportData, 'Último mes', 2);
+    expect(reportExport.exportExcel).toHaveBeenCalledWith(reportData, 'Último mes', 2);
+  });
+
+  it('does not show the API fallback punctuality when there are no trips', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('mes'));
+    fixture.componentInstance.report.set({
+      ...reportData,
+      viajesCompletados: 0,
+      puntualidad: 100,
+      cargaPorRuta: [],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.punctualitySummary()).toBe('Sin viajes para calcular puntualidad');
+    expect(fixture.nativeElement.textContent).not.toContain('100 %');
+  });
+});

@@ -1,0 +1,31 @@
+<section class="panel-builder">
+  <header class="panel-builder__heading">
+    <div>
+      <h1>Constructor de paneles</h1>
+      <p>Diseña tableros y organiza widgets para Gerencia.</p>
+    </div>
+    <button type="button" class="panel-builder__refresh" [disabled]="loading()" (click)="reload()">
+      {{ loading() ? 'Actualizando…' : 'Actualizar datos' }}
+    </button>
+  </header>
+
+  <p class="panel-builder__notice" role="note">
+    Los diseños se guardan en este navegador; la sincronización y asignación a Gerencia aún no están disponibles.
+  </p>
+
+  @if (error()) {
+    <p class="panel-builder__message" role="alert">
+      {{ error() }}
+      <button type="button" (click)="reload()">Reintentar</button>
+    </p>
+  }
+
+  @if (loading()) {
+    <p class="panel-builder__message" role="status">Cargando datos de viajes…</p>
+  } @else if (account(); as admin) {
+    <ng-template #widgetContent let-widget let-dark="dark">
+      <app-board-widget [widget]="widget" [trips]="trips()" [dark]="dark" />
+    </ng-template>
+    <app-board-editor [userKey]="admin.usuario.correo" [widgetTemplate]="widgetContent" />
+  }
+</section>

@@ -1,19 +1,14 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
-import { WebSessionService } from '../acceso/web-session.service';
+﻿import { Routes } from '@angular/router';
+import { requireWebRole } from '../acceso/web-role.guard';
 
-const cliente: CanActivateFn = (_route, state) =>
-  inject(WebSessionService).session()?.usuario.rol === 'cliente' ||
-  inject(Router).createUrlTree(['/servicios'], {
-    queryParams: { acceso: 'login', destino: state.url },
-  });
+export const requireClient = requireWebRole('cliente');
 
 const loadComponent = () => import('./cliente.page').then((m) => m.ClientePage);
 
 export const clienteRoutes: Routes = [
   {
     path: '',
-    canActivateChild: [cliente],
+    canActivateChild: [requireClient],
     loadComponent: () => import('./portal-cliente-shell.component').then((m) => m.PortalClienteShellComponent),
     children: [
       { path: '', pathMatch: 'full', title: 'NaviPort | Mi resumen', data: { seccion: 'resumen' }, loadComponent },

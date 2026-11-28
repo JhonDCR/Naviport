@@ -3,9 +3,8 @@
     <a [routerLink]="mod.route" class="navi-surface-panel overview-card">
       <div class="overview-top">
         <div class="ov-icon">
-          <ion-icon [name]="mod.icon"></ion-icon>
+          <ion-icon [name]="mod.icon" aria-hidden="true"></ion-icon>
         </div>
-        <ion-badge class="navi-badge" [class]="mod.tone">{{ mod.badge }}</ion-badge>
       </div>
       <h2>{{ mod.title }}</h2>
       <p>{{ mod.detail }}</p>

@@ -262,21 +262,6 @@ app-gerente-shell {
     }
   }
 
-  .g-status {
-    display: inline-block;
-    padding: 3px 7px;
-    border-radius: 4px;
-    background: var(--g-bg);
-    color: var(--g-ink);
-    font-size: 0.73rem;
-    font-weight: 600;
-    white-space: nowrap;
-
-    &.is-attention {
-      background: color-mix(in srgb, var(--g-amber) 32%, var(--g-white));
-    }
-  }
-
   @media (max-width: 850px) {
     .gerencia {
       grid-template-columns: 1fr;

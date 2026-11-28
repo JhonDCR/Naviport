@@ -1,0 +1,90 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WebSessionService } from '../../acceso/web-session.service';
+import { GerenteAlertNotificationComponent } from './gerente-alert-notification.component';
+
+const initialIncident = {
+  tipoRegistro: 'alerta_incidente',
+  referencia: '#AL-204',
+  buque: 'Buque Guayas',
+  ruta: 'Miami → Guayaquil',
+  gravedad: 'Retraso por oleaje',
+  fecha: '2026-11-28T15:00:00.000Z',
+};
+
+function jsonResponse(incidents: unknown[]): Response {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ data: { enviosYAlertasRecientes: incidents } }),
+  } as Response;
+}
+
+describe('GerenteAlertNotificationComponent', () => {
+  let fixture: ComponentFixture<GerenteAlertNotificationComponent>;
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(async () => {
+    const session = signal({
+      accessToken: 'manager-token',
+      usuario: { nombre: 'Gerente', correo: 'gerente@example.test', rol: 'gerente' },
+    });
+    fetchMock = vi.fn().mockResolvedValue(jsonResponse([initialIncident]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await TestBed.configureTestingModule({
+      imports: [GerenteAlertNotificationComponent],
+      providers: [
+        provideRouter([]),
+        { provide: WebSessionService, useValue: { session, expire: vi.fn() } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(GerenteAlertNotificationComponent);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows recent incidents and links to the operational summary', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-204'));
+    fixture.detectChanges();
+
+    const summary = fixture.nativeElement.querySelector('.manager-alert-toast__summary') as HTMLButtonElement;
+    summary.click();
+    fixture.detectChanges();
+
+    expect(summary.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain('Ver incidentes del resumen');
+    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toContain('/gerente/resumen-operativo');
+  });
+
+  it('notifies when the API reports a new incident', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-204'));
+    fetchMock.mockResolvedValueOnce(jsonResponse([
+      { ...initialIncident, referencia: '#AL-205', fecha: '2026-11-28T15:01:00.000Z' },
+      initialIncident,
+    ]));
+
+    await fixture.componentInstance.refreshAlerts();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-205');
+    expect(fixture.componentInstance.isNew()).toBe(true);
+  });
+
+  it('dismisses the floating notification', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-204'));
+    fixture.detectChanges();
+    const close = fixture.nativeElement.querySelector('[aria-label="Cerrar notificación"]') as HTMLButtonElement;
+    close.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.manager-alert-toast')).toBeNull();
+  });
+});

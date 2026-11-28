@@ -1,0 +1,14 @@
+:host { display: block; min-width: 0; color: inherit; }
+.plot { width: 100%; height: var(--widget-height, 208px); }
+.plot.spark { height: max(40px, calc(var(--widget-height, 132px) - 70px)); }
+.kpi strong { display: block; overflow-wrap: anywhere; font-size: clamp(1.5rem, 3vw, 2.5rem); line-height: 1.18; font-variant-numeric: tabular-nums; }
+.kpi small, .data summary span { opacity: 0.78; }
+.data { margin-top: 6px; font-size: 0.78rem; }
+.data summary { width: fit-content; padding: 5px 0; cursor: pointer; }
+.data ul { margin: 4px 0 0; padding: 0; max-height: 190px; overflow: auto; list-style: none; }
+.data button { display: flex; width: 100%; min-height: 36px; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px; color: inherit; background: transparent; border: 0; border-bottom: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 18%, transparent); text-align: start; font: inherit; cursor: pointer; }
+.data button span { overflow-wrap: anywhere; }
+.data button strong { flex: none; font-variant-numeric: tabular-nums; }
+.data button:hover, .data summary:hover { text-decoration: underline; }
+.data :is(button,summary):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.empty { display: grid; align-items: center; min-height: 100px; font-size: 0.88rem; }

@@ -1,13 +1,11 @@
-import { Component, signal } from '@angular/core';
-import { IonBadge } from '@ionic/angular';
-import { ADMIN_VOYAGES_MOCK } from '../../../shared/mock-data';
+﻿import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-admin-viajes',
-  templateUrl: './admin-viajes.page.html',
-  styleUrls: ['./admin-viajes.page.scss'],
-  imports: [IonBadge],
+  template: `
+    <section class="navi-surface-panel" aria-label="Integración pendiente">
+      <p>La programación se habilitará al conectar la API de viajes.</p>
+    </section>
+  `,
 })
-export class AdminViajesPage {
-  readonly voyages = signal(ADMIN_VOYAGES_MOCK);
-}
+export class AdminViajesPage {}

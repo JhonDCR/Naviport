@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, afterRenderEffect, inject, input, out
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { boatOutline, chevronDown, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
+import { boatOutline, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
 import { environment } from '../../../environments/environment';
 import { GoogleAccessComponent } from './google-access.component';
 import { WebSessionService } from './web-session.service';
@@ -27,6 +27,7 @@ export class AccesoWebPage implements OnDestroy {
   readonly changeMode = output<AccessMode>();
   readonly closed = output<void>();
   readonly session = this.webSession.session;
+  readonly managerDashboard = '/gerente/dashboard';
   readonly form = this.forms.group({
     nombre: ['', [Validators.minLength(2), Validators.maxLength(120)]],
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
@@ -36,7 +37,7 @@ export class AccesoWebPage implements OnDestroy {
   readonly busy = signal(false);
   readonly message = signal('');
   readonly notice = signal('');
-  readonly icons = { boatOutline, chevronDown, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline };
+  readonly icons = { boatOutline, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline };
 
   constructor() {
     afterRenderEffect(() => {
@@ -158,10 +159,18 @@ export class AccesoWebPage implements OnDestroy {
       const role = data.usuario.rol;
       const destination = this.router.parseUrl(this.router.url).queryParamMap.get('destino') ?? '';
       const clientPage = /^\/portal-cliente(?:[/?#]|$)/.test(destination) ? destination : '/portal-cliente';
-      const next = role === 'cliente' ? clientPage : role === 'gerente' ? '/gerente' : role === 'admin' ? '/admin' : null;
+      const managerPage = /^\/gerente\/(?:dashboard|resumen-operativo|flota|alertas|reportes)(?:[?#]|$)/.test(destination)
+        ? destination : this.managerDashboard;
+      const adminPage = /^\/admin(?:\/(?:overview|buques|puertos|viajes|usuarios|constructor-paneles))?(?:[?#]|$)/.test(destination)
+        ? destination : '/admin';
+      const next = role === 'cliente' ? clientPage : role === 'gerente' ? managerPage : role === 'admin' ? adminPage : null;
       if (next) {
-        this.dismissForNavigation();
-        await this.router.navigateByUrl(next, { replaceUrl: true });
+        const navigated = await this.router.navigateByUrl(next, { replaceUrl: true }).catch(() => false);
+        if (navigated) {
+          this.dismissForNavigation();
+        } else {
+          this.message.set('Tu sesión está activa. Abre tu panel desde Mi cuenta.');
+        }
       }
     } catch {
       if (!request.signal.aborted) {

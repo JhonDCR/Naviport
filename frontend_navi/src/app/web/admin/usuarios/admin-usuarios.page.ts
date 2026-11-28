@@ -1,21 +1,11 @@
-import { Component, signal } from '@angular/core';
-import { IonBadge, IonToast, IonToggle } from '@ionic/angular';
-import { ADMIN_USERS_MOCK } from '../../../shared/mock-data';
+﻿import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-admin-usuarios',
-  templateUrl: './admin-usuarios.page.html',
-  styleUrls: ['./admin-usuarios.page.scss'],
-  imports: [IonBadge, IonToggle, IonToast],
+  template: `
+    <section class="navi-surface-panel" aria-label="Integración pendiente">
+      <p>La gestión de cuentas y permisos requiere conectar el servicio de usuarios.</p>
+    </section>
+  `,
 })
-export class AdminUsuariosPage {
-  readonly users = signal(ADMIN_USERS_MOCK);
-  readonly toastMessage = signal<string | null>(null);
-
-  toggleUserActive(email: string): void {
-    this.users.update((list) =>
-      list.map((u) => (u.email === email ? { ...u, active: !u.active } : u)),
-    );
-    this.toastMessage.set(`Estado de sesión actualizado para ${email}.`);
-  }
-}
+export class AdminUsuariosPage {}

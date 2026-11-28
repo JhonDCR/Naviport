@@ -1,62 +1,152 @@
 <header class="g-page-head">
-  <div>
-    <h1>Resumen operativo</h1>
-    <p class="g-muted">Estado de la flota y actividad de los embarques.</p>
-  </div>
-  <a class="g-link" routerLink="/gerente/reportes">Abrir reportes</a>
+  <h1>Resumen operativo</h1>
+  @if (summary()) { <a class="g-link dashboard-link" routerLink="/gerente/reportes">Abrir reportes</a> }
 </header>
 
-<section class="summary-metrics" aria-label="Indicadores operativos">
-  <article class="g-panel">
-    <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
-    <h2>Puntualidad</h2>
-    <strong>{{ latestMonth.punctuality }} %</strong>
-    <p class="g-muted">Octubre de 2026</p>
-  </article>
-  <article class="g-panel">
-    <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
-    <h2>Carga movilizada</h2>
-    <strong>{{ latestMonth.tonnes | number }} <small>t</small></strong>
-    <p class="g-muted">Octubre de 2026</p>
-  </article>
-  <a class="g-panel metric-link" routerLink="/gerente/flota" [queryParams]="{ estado: 'EN RUTA' }">
-    <ion-icon name="boat-outline" aria-hidden="true"></ion-icon>
-    <h2>Buques en ruta</h2>
-    <strong>{{ shipsAtSea }}</strong>
-    <p class="g-link">Ver flota en ruta</p>
-  </a>
-  <a class="g-panel metric-link attention" routerLink="/gerente/alertas">
-    <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
-    <h2>Alertas pendientes</h2>
-    <strong>{{ alerts.length }}</strong>
-    <p class="g-link">Revisar alertas</p>
-  </a>
-</section>
-
-<div class="summary-detail">
-  <section class="g-panel" aria-labelledby="trend-title">
-    <header class="g-panel-head">
-      <div>
-        <h2 id="trend-title">Carga por mes</h2>
-        <p class="g-muted">Mayo a octubre de 2026 · Toneladas</p>
-      </div>
-    </header>
-    <app-gerente-grafica [points]="trend" unit="t" />
+@if (!account()) {
+  <section class="g-panel dashboard-message">
+    <p>Inicia sesión con tu cuenta de gerencia para consultar el resumen.</p>
+    <a class="g-link dashboard-link" routerLink="/login">Iniciar sesión</a>
   </section>
+} @else if (error() && !summary()) {
+  <section class="g-panel dashboard-message">
+    <p role="alert">{{ error() }}</p>
+    <button class="g-button" type="button" [disabled]="refreshing()" (click)="reload()">Reintentar</button>
+  </section>
+} @else if (summary(); as data) {
+  <div class="workspace-nav">
+    <div class="update-tools">
+      <small>Actualizado {{ updatedAt() | date:'HH:mm:ss' }}</small>
+      <button type="button" [disabled]="refreshing()" (click)="reload()">{{ refreshing() ? 'Actualizando…' : 'Actualizar' }}</button>
+    </div>
+  </div>
+  @if (error()) { <p role="alert" class="g-panel">Falló la actualización. Mostrando la última consulta disponible.</p> }
+  <dl class="g-panel dashboard-metrics" aria-label="Indicadores operativos">
+    <div>
+      <dt><ion-icon [icon]="icons.cubeOutline" aria-hidden="true"></ion-icon> Contenedores en tránsito</dt>
+      <dd>
+        <strong>{{ formatNumber(inTransit()) }}</strong>
+        <span class="g-muted">En {{ formatNumber(active().length) }} {{ active().length === 1 ? 'viaje activo' : 'viajes activos' }}</span>
+      </dd>
+    </div>
+    <div>
+      <dt><ion-icon [icon]="icons.boatOutline" aria-hidden="true"></ion-icon> Buques activos</dt>
+      <dd>
+        <strong>{{ formatNumber(data.buquesActivos) }}</strong>
+        <span class="g-muted">De {{ formatNumber(data.totalBuques) }} buques registrados</span>
+      </dd>
+    </div>
+    <div>
+      @let load = occupancy();
+      <dt><ion-icon [icon]="icons.speedometerOutline" aria-hidden="true"></ion-icon> Ocupación promedio</dt>
+      <dd>
+        <strong>{{ load.rate === null ? '—' : formatNumber(load.rate) + ' %' }}</strong>
+        <span class="g-muted">{{ load.count ? 'Por peso · ' + load.count + ' de ' + active().length + ' viajes' : 'Sin datos de carga y capacidad' }}</span>
+      </dd>
+    </div>
+    <div>
+      @let delivery = onTime();
+      <dt><ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true"></ion-icon> Arribos a tiempo</dt>
+      <dd>
+        <strong>{{ delivery.rate === null ? '—' : formatNumber(delivery.rate) + ' %' }}</strong>
+        <span class="g-muted">{{ delivery.total ? delivery.count + ' de ' + delivery.total + ' con fecha real' : 'Sin arribos con fecha real' }}</span>
+      </dd>
+    </div>
+  </dl>
 
-  <section class="g-panel" aria-labelledby="summary-alerts-title">
+  <div class="g-panel dashboard-analysis">
+    <section aria-labelledby="trend-title">
+      <header class="g-panel-head">
+        <div><h2 id="trend-title">Carga mensual</h2><p class="g-muted">{{ trendPeriod() }}</p></div>
+      </header>
+      @if (trendPoints().length) {
+        <app-web-chart [kind]="'area'" [points]="trendPoints()" unit="t" />
+      } @else { <p class="g-muted">Todavía no hay registros mensuales.</p> }
+    </section>
+
+    <section class="dashboard-stages" aria-labelledby="stages-title">
+      <header class="g-panel-head">
+        <h2 id="stages-title">Estado de los viajes</h2>
+      </header>
+      <div class="trip-distribution">
+        @if (tripTotal()) {
+          <app-web-chart [kind]="'donut'" [points]="stagePoints()" [total]="tripTotal()" unit="viajes" />
+        } @else { <p class="g-muted">No hay viajes por estado para mostrar.</p> }
+        <dl aria-label="Viajes por estado">
+          @for (stage of stages(); track stage.key) {
+            <div><dt [attr.data-state]="stage.key">{{ stage.label }}</dt><dd>{{ formatNumber(stage.count) }}</dd></div>
+          }
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  <div class="g-panel dashboard-analysis">
+    <section aria-labelledby="routes-title">
+      <header class="g-panel-head">
+        <div><h2 id="routes-title">Rutas con más contenedores</h2><p class="g-muted">Viajes activos · unidades asignadas</p></div>
+      </header>
+      @if (routePoints().length) {
+        <app-web-chart [kind]="'bar'" [points]="routePoints()" unit="contenedores" />
+      } @else { <p class="g-muted">No hay rutas activas con origen y destino registrados.</p> }
+    </section>
+    <section class="dashboard-stages" aria-labelledby="arrivals-title">
+      <header class="g-panel-head">
+        <div><h2 id="arrivals-title">Arribos previstos</h2><p class="g-muted">Viajes activos con fecha estimada</p></div>
+      </header>
+      <ul class="arrival-list">
+        @for (trip of arrivals(); track trip.codigo) {
+          <li>
+            <div class="arrival-row">
+              <div>
+                <strong>{{ trip.buqueId?.nombre || trip.codigo }}</strong>
+                <p class="g-muted">{{ trip.origenId?.ciudad || 'Origen por confirmar' }} → {{ trip.destinoId?.ciudad || 'Destino por confirmar' }}</p>
+              </div>
+              <div>
+                <time [attr.datetime]="trip.fechas?.llegadaEstimada">{{ trip.eta | date:'dd/MM/yyyy':'-0500' }}</time>
+                <span class="g-muted" [class.overdue]="trip.overdue">{{ trip.overdue ? 'Previsión vencida' : trip.estado === 'retrasado' ? 'Retrasado' : 'En ruta' }}</span>
+              </div>
+            </div>
+            @if (trip.position) {
+              <details class="arrival-position">
+                <summary class="g-link">Ver posición registrada</summary>
+                <dl aria-label="Esquema de viaje">
+                  <div><dt>Origen</dt><dd>{{ trip.origenId?.ciudad || 'Por confirmar' }}</dd></div>
+                  <div><dt>Última posición</dt><dd>{{ trip.position }}</dd></div>
+                  <div><dt>Destino</dt><dd>{{ trip.destinoId?.ciudad || 'Por confirmar' }}</dd></div>
+                </dl>
+              </details>
+            }
+          </li>
+        } @empty { <li class="g-muted">No hay arribos activos con fecha estimada.</li> }
+      </ul>
+    </section>
+  </div>
+
+  <section class="g-panel dashboard-activity" aria-labelledby="activity-title">
     <header class="g-panel-head">
-      <h2 id="summary-alerts-title">Pendientes de atención</h2>
-      <a class="g-link" routerLink="/gerente/alertas">Ver todas</a>
+      <h2 id="activity-title">Incidentes recientes</h2>
+      <span class="g-muted">{{ formatNumber(data.incidentesPendientes) }} pendientes</span>
     </header>
-    <ul class="summary-alerts">
-      @for (alert of alerts; track alert.code) {
+    <ul>
+      @for (incident of incidents(); track incident) {
         <li>
-          <span class="g-status is-attention">{{ alert.badge }}</span>
-          <a class="g-link" routerLink="/gerente/alertas" [queryParams]="{ codigo: alert.code }">{{ alert.vessel }}</a>
-          <p class="g-muted">{{ alert.eta }}</p>
+          <div>
+            <p><strong>{{ incident.buque !== 'N/A' ? incident.buque : 'Viaje ' + incident.referencia }}</strong>
+              @if (incident.gravedad) { <span class="incident-severity">Gravedad {{ incident.gravedad }}</span> }
+            </p>
+            <p class="g-muted">{{ incident.ruta }}</p>
+          </div>
+          <time [attr.datetime]="incident.fecha">{{ incident.fecha | date:'dd/MM/yyyy':'-0500' }}</time>
         </li>
+      } @empty {
+        <li class="g-muted">No hay incidentes recientes pendientes de atención.</li>
       }
     </ul>
   </section>
-</div>
+} @else {
+  <div role="status" class="board-loading">
+    <p>Consultando viajes e indicadores…</p>
+    <div aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+}

@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { movilRoutes } from './movil/movil.routes';
+import { requireManager } from './web/gerente/gerente.guard';
+import { requireAdmin } from './web/admin/admin.guard';
 
 export const isNative = Capacitor.isNativePlatform();
 const redirectToStart = isNative ? '/introduccion' : '/servicios';
@@ -57,12 +59,21 @@ export const routes: Routes = [
   ] : []),
   {
     path: 'gerente',
+    canActivateChild: isNative ? [] : [requireManager],
     loadComponent: () =>
       withNaviIcons(import('./web/gerente/gerente-shell.component').then((m) => m.GerenteShellComponent)),
     children: [
       {
         path: 'dashboard',
-        title: 'NaviPort | Resumen de gerencia',
+        title: 'NaviPort | Paneles de gerencia',
+        loadComponent: () =>
+          import('./web/gerente/paneles/gerente-paneles.page').then(
+            (m) => m.GerentePanelesPage,
+          ),
+      },
+      {
+        path: 'resumen-operativo',
+        title: 'NaviPort | Resumen operativo',
         loadComponent: () =>
           import('./web/gerente/resumen/gerente-resumen.page').then(
             (m) => m.GerenteResumenPage,
@@ -97,9 +108,18 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivateChild: [requireAdmin],
     loadComponent: () =>
       withNaviIcons(import('./web/admin/admin-shell.component').then((m) => m.AdminShellComponent)),
     children: [
+      {
+        path: 'constructor-paneles',
+        title: 'NaviPort | Constructor de paneles',
+        loadComponent: () =>
+          import('./web/admin/constructor-paneles/constructor-paneles.page').then(
+            (m) => m.ConstructorPanelesPage,
+          ),
+      },
       {
         path: 'overview',
         loadComponent: () =>

@@ -1,13 +1,11 @@
-import { Component, signal } from '@angular/core';
-import { IonBadge } from '@ionic/angular';
-import { ADMIN_PORTS_MOCK } from '../../../shared/mock-data';
+﻿import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-admin-puertos',
-  templateUrl: './admin-puertos.page.html',
-  styleUrls: ['./admin-puertos.page.scss'],
-  imports: [IonBadge],
+  template: `
+    <section class="navi-surface-panel" aria-label="Integración pendiente">
+      <p>El listado de terminales se habilitará al conectar la API de puertos.</p>
+    </section>
+  `,
 })
-export class AdminPuertosPage {
-  readonly ports = signal(ADMIN_PORTS_MOCK);
-}
+export class AdminPuertosPage {}
