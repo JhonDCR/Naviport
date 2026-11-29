@@ -30,6 +30,9 @@ interface ResizePreview {
   rowStep: number;
 }
 const columns = 12;
+const sizePresets = [
+  { label: 'S', width: 3 }, { label: 'M', width: 4 }, { label: 'L', width: 6 }, { label: 'XL', width: 12 },
+] as const;
 const widgetHeights: BoardWidget['height'][] = ['compact', 'normal', 'tall'];
 const maxBoardNameLength = 64;
 const normalizeText = (value: string) =>
@@ -44,6 +47,7 @@ const entries = <K extends string>(labels: Record<K, string>) =>
   styleUrl: './board-editor.component.scss',
 })
 export class BoardEditorComponent {
+  readonly sizePresets = sizePresets;
   readonly miniatures: Record<WidgetKind, string> = {
     kpi: 'M3 3h42v25H3z M9 10h12m-12 10h19m6 0l3-4 3 4',
     line: 'M3 4v21h42M6 21l9-8 9 4 9-10 10 3',
@@ -80,6 +84,10 @@ export class BoardEditorComponent {
     return pending?.newWidget && pending.widget ? [...widgets, pending.widget] : widgets;
   });
   readonly editing = linkedSignal(() => { this.token(); return false; });
+
+  chooseSize(width: BoardWidget['width']): void {
+    this.patchWidget({ width });
+  }
 
   async present(): Promise<void> {
     if (this.editing()) return;

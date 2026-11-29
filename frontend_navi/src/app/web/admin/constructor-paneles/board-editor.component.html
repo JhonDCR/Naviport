@@ -254,6 +254,13 @@
                 }
               </select>
             </label>
+            <fieldset class="size-presets">
+              <legend>Ancho</legend>
+              @for (size of sizePresets; track size.label) {
+                <button type="button" [attr.aria-label]="size.label + ', ' + size.width + ' columnas'"
+                  [attr.aria-pressed]="widget.width === size.width" (click)="chooseSize(size.width)">{{ size.label }}</button>
+              }
+            </fieldset>
             @if (widget.kind === 'kpi') {
               <label>
                 Presentación

@@ -181,6 +181,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue B2: modo presentación a pantalla completa.
 - B2 hecho: Vista y Edición conservan controles separados, y el lienzo entra y sale de pantalla completa. Angular compiló; Brave comprobó ambos anchos.
 - Sigue B3: tamaños de rejilla y acomodo automático.
+- B3 hecho: tamaños S/M/L/XL y ajuste automático en 12 columnas con separación de 12 px. Angular compiló; Brave comprobó los cuatro tamaños a 1366 y 1920 px.
+- Sigue B4: plantillas operativas conectadas.
 
 ## Widget Mapa · 29-11-2026
 
