@@ -68,6 +68,8 @@ export class BoardEditorComponent {
   readonly token = input.required<string>();
   readonly initialLayout = input.required<BoardLayout>();
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
+  readonly filterTemplate = input.required<TemplateRef<unknown>>();
+  readonly filtersOpen = signal(false);
   readonly layout = linkedSignal(() => this.initialLayout());
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
   readonly displayedWidgets = computed(() => {

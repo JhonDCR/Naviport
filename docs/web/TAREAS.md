@@ -177,6 +177,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue A5: miniaturas diferenciadas en el catálogo flotante.
 - A5 hecho: 19 miniaturas propias en el selector, una por visual. Angular compiló y Brave confirmó las 19 a 1366 y 1920 px.
 - Sigue B1: lienzo a ancho completo y filtros plegables.
+- B1 hecho: barra de tablero a ancho completo, filtros plegables a la izquierda e inspector a la derecha al seleccionar. Angular compiló y Brave verificó encaje a 1366 y 1920 px.
+- Sigue B2: modo presentación a pantalla completa.
 
 ## Widget Mapa · 29-11-2026
 

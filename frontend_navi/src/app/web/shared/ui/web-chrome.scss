@@ -276,6 +276,11 @@
   padding: clamp(22px, 3vw, 36px) var(--web-gutter) 48px;
 }
 
+.nav-web-content:has(> app-constructor-paneles) {
+  width: 100%;
+  padding: 0;
+}
+
 .nav-web-title {
   margin: 0 0 20px;
   padding: clamp(18px, 3vw, 30px);

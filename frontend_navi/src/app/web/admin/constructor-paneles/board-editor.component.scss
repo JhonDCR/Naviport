@@ -17,6 +17,29 @@ button:focus-visible { outline: 2px solid var(--board-series-1); outline-offset:
   gap: 10px 16px;
 }
 
+.editor-body {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  gap: 12px;
+}
+.editor-body.with-filters { grid-template-columns: minmax(160px, 200px) minmax(0, 1fr); }
+.filter-control { margin-block: 8px; }
+.filter-control button {
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--board-line);
+  background: var(--board-surface);
+  font-size: 13px;
+}
+@media (min-width: 1160px) {
+  :host:has(.inspector[open]) .editor-body { margin-inline-end: 380px; }
+  .widget-dialog.inspector::backdrop { background: transparent; }
+}
+@media (max-width: 860px) {
+  .editor-body.with-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
 .editor-hint, .editor-message { margin: 4px 0 0; color: var(--board-muted); font-size: 13px; }
 .editor-message { margin: 0 0 12px; }
 .board-select { display: grid; min-width: min(100%, 220px); gap: 4px; }

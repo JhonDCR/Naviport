@@ -25,7 +25,7 @@
       @if (editing()) {
         <div class="catalog-anchor">
           <button type="button" class="add-visual" [attr.aria-expanded]="catalogOpen()"
-                  (click)="catalogOpen() ? closeCatalog() : openCatalog()">Agregar visual</button>
+                  (click)="catalogOpen() ? closeCatalog() : openCatalog()">+ Agregar visual</button>
           @if (catalogOpen()) {
             <section class="widget-catalog" role="dialog" aria-labelledby="catalog-title">
               <header class="catalog-header">
@@ -74,7 +74,15 @@
     <p class="editor-message" role="status">{{ message() }}</p>
   }
 
-  <div #grid class="board-grid" [class.is-editing]="editing()"
+  <div class="filter-control">
+    <button type="button" [attr.aria-expanded]="filtersOpen()" aria-controls="dashboard-filters"
+      (click)="filtersOpen.set(!filtersOpen())">Filtros</button>
+  </div>
+  <div class="editor-body" [class.with-filters]="filtersOpen()">
+    <div id="dashboard-filters" [hidden]="!filtersOpen()">
+      <ng-container [ngTemplateOutlet]="filterTemplate()" />
+    </div>
+    <div #grid class="board-grid" [class.is-editing]="editing()"
        [attr.aria-label]="editing() ? 'Cuadrícula editable del tablero' : 'Widgets del tablero'">
     @for (widget of displayedWidgets(); track widget.id; let index = $index) {
       <article class="board-tile"
@@ -135,6 +143,7 @@
     }
   </div>
 
+  </div>
   <dialog #dialog class="widget-dialog" [class.inspector]="pending()?.action === 'widget'" aria-labelledby="widget-dialog-title"
           (close)="dialogClosed()" (click)="dismissOnBackdrop($event)">
     @if (pending(); as form) {

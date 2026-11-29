@@ -10,6 +10,7 @@
   </header>
 
   <div class="builder-layout">
+    <ng-template #filters>
     <aside class="filter-panel" aria-labelledby="filter-title">
       <h2 id="filter-title">Filtros</h2>
       <app-board-date-filter [range]="dateRange()" (rangeChange)="dateRange.set($event); crossFilter.set(null)" />
@@ -41,6 +42,7 @@
         </div>
       }
     </aside>
+    </ng-template>
 
     <div class="builder-content">
       @if (error()) {
@@ -67,7 +69,8 @@
       @if (migrationNotice()) { <p class="builder-message" role="status">{{ migrationNotice() }}</p> }
       @if (account(); as admin) {
         @if (drafts(); as workspace) {
-          <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace" [widgetTemplate]="widgetContent" />
+          <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace"
+            [widgetTemplate]="widgetContent" [filterTemplate]="filters" />
         } @else if (draftError()) {
           <p class="builder-message" role="alert">
             {{ draftError() }}

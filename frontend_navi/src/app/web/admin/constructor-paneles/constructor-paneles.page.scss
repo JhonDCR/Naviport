@@ -56,11 +56,8 @@
 .refresh-button:disabled { opacity: .6; cursor: wait; }
 
 .builder-layout {
-  display: grid;
-  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
   padding: 12px;
+  min-width: 0;
 }
 
 .filter-panel {
@@ -135,13 +132,8 @@
 .builder-message { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .builder-message[role="alert"] { color: var(--board-status-danger); }
 
-@media (max-width: 800px) {
-  .builder-layout { grid-template-columns: minmax(160px, 190px) minmax(0, 1fr); }
-}
-
 @media (max-width: 620px) {
   .builder-header { min-height: 52px; flex-wrap: wrap; padding-block: 8px; }
   .builder-header__meta { flex-wrap: wrap; justify-content: flex-start; }
-  .builder-layout { grid-template-columns: 1fr; }
   .filter-panel { grid-template-columns: 1fr; }
 }
