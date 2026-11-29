@@ -22,4 +22,16 @@ describe('Borradores de paneles', () => {
     writeLayout(account, { boards: [board], active: board.id });
     expect(readLayout(otherAccount).boards.map(({ name }) => name)).toEqual(['Operación']);
   });
+
+  it('prepara el resumen ejecutivo con ocho widgets y puntualidad con meta del 90 %', () => {
+    const board = createBoard('executive', 'Resumen ejecutivo');
+    expect(board.widgets).toHaveLength(8);
+    expect(board.widgets.map(widget => widget.kind)).toEqual([
+      'kpi', 'kpi', 'stackedArea', 'gauge', 'dual', 'donut', 'map', 'table',
+    ]);
+    expect(board.widgets[0].groupMetrics).toEqual(['activeTrips', 'monthTonnes', 'ontime']);
+    expect(board.widgets[1].groupMetrics).toEqual(['estimatedMargin', 'alerts']);
+    expect(board.widgets[3].target).toBe(90);
+    expect(board.widgets[7].metric).toBe('alerts');
+  });
 });

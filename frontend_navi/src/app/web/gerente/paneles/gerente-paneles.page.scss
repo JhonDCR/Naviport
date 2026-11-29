@@ -85,6 +85,8 @@
 .viewer-controls label { min-width: min(150px, 100%); }
 .viewer-controls select { max-width: min(280px, 80vw); }
 .viewer-title { margin: 0 0 12px; }
+.executive-insight { margin: -4px 0 16px; color: var(--g-muted); font-size: 14px; }
+.viewer-cross-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--g-muted); }
 
 .viewer-grid {
   display: grid;

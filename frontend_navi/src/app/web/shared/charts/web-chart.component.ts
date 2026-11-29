@@ -40,6 +40,8 @@ const number = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
 const weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const targetMarkerWidth = 0.008;
+const dualPrimaryLabel = 'Ingresos estimados';
+const dualSecondaryLabel = 'Margen estimado';
 const dateLabel = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeZone: 'America/Guayaquil' });
 const radarLabels = ['Ocupación', 'Puntualidad', 'Finalización'];
 const stackedBars = ['stacked', 'stackedHorizontal'];
@@ -194,7 +196,7 @@ export class WebChartComponent {
             return `${item.label}\n${details.join('\n')}\nTotal: ${this.format(total)}`;
           }
           if (kind === 'dual') {
-            return `${item.label}\nCarga: ${this.format(item.value)}\nPuntualidad: ${item.secondary == null ? '—' : number.format(item.secondary) + ' %'}`;
+            return `${item.label}\n${dualPrimaryLabel}: ${this.format(item.value)}\n${dualSecondaryLabel}: ${item.secondary == null ? '—' : number.format(item.secondary) + ' %'}`;
           }
           if (item.dimensions) return item.label + '\n' + this.describe(item);
           if (kind === 'gauge') {
@@ -448,10 +450,10 @@ export class WebChartComponent {
       dataZoom: zoom ? [{ type: 'slider', height: 14, bottom: legend ? 23 : 2 }, { type: 'inside' }] : [],
       xAxis: horizontal ? numeric : categories,
       yAxis: horizontal ? { ...categories, inverse: true } : kind === 'dual'
-        ? [{ ...numeric, name: 't' }, { ...numeric, name: '%', max: 100, splitLine: { show: false } }] : numeric,
+        ? [{ ...numeric, name: 'USD' }, { ...numeric, name: '%', max: 100, splitLine: { show: false } }] : numeric,
       series: kind === 'dual' ? [
-        { type: 'bar', name: 'Carga', data, barMaxWidth: 36 },
-        { type: 'line', name: 'Puntualidad', data: chartValues.map(point => point.secondary ?? null), yAxisIndex: 1, connectNulls: false },
+        { type: 'bar', name: dualPrimaryLabel, data, barMaxWidth: 36 },
+        { type: 'line', name: dualSecondaryLabel, data: chartValues.map(point => point.secondary ?? null), yAxisIndex: 1, connectNulls: false },
       ] : kind === 'bar' || isStacked ? barSeries : kind === 'stackedArea' ? stackArea : [lineSeries],
     };
   }

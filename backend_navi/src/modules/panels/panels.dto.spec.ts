@@ -59,4 +59,41 @@ describe('Configuración de paneles', () => {
 
     expect(() => validateLayout(layout)).toThrow('La métrica del grupo no es compatible con el KPI');
   });
+
+  it('acepta las métricas y visuales del resumen ejecutivo', () => {
+    const layout = {
+      active: '11111111-1111-4111-8111-111111111111',
+      boards: [{
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Resumen ejecutivo',
+        template: 'executive',
+        widgets: [{
+          id: '22222222-2222-4222-8222-222222222222',
+          kind: 'kpi',
+          metric: 'activeTrips',
+          period: 'all',
+          width: 6,
+          height: 'compact',
+          kpiVariant: 'group',
+          groupMetrics: ['activeTrips', 'monthTonnes', 'ontime'],
+        }, {
+          id: '33333333-3333-4333-8333-333333333333',
+          kind: 'dual',
+          metric: 'estimatedRevenue',
+          period: 'all',
+          width: 6,
+          height: 'normal',
+        }, {
+          id: '44444444-4444-4444-8444-444444444444',
+          kind: 'table',
+          metric: 'alerts',
+          period: 'all',
+          width: 12,
+          height: 'normal',
+        }],
+      }],
+    } as LayoutDto;
+
+    expect(() => validateLayout(layout)).not.toThrow();
+  });
 });

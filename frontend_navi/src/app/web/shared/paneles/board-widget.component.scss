@@ -34,6 +34,7 @@ thead button { padding: 4px 0; border: 0; background: transparent; font-weight: 
 thead button:hover { text-decoration: underline; }
 tbody th { font-weight: 600; }
 tbody small { display: block; font-weight: 400; }
+.attention-reference { padding: 0; border: 0; background: transparent; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 tbody tr:nth-child(even) { background: var(--board-table-stripe, #F8F8F8); }
 tfoot th, tfoot td { border-top: 1px solid var(--board-table-head); font-weight: 700; }
 time, .numeric { white-space: nowrap; }

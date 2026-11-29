@@ -14,6 +14,7 @@ export interface Trip {
   estado: keyof typeof tripStatusLabels;
   fechas?: { salida?: string; llegadaEstimada?: string; llegadaReal?: string };
   resumenCarga?: { contenedores?: number; toneladas?: number };
+  finanzas?: { ingresosEstimadosUSD?: number; costoOperativoUSD?: number };
   buqueId?: { nombre: string; capacidadToneladas?: number } | null;
   origenId?: { ciudad?: string } | null;
   destinoId?: { ciudad?: string } | null;
@@ -45,6 +46,8 @@ export function tripRow(trip: Trip) {
   const estimate = Date.parse(trip.fechas?.llegadaEstimada ?? '');
   const tonnes = measurement(trip.resumenCarga?.toneladas);
   const capacity = measurement(trip.buqueId?.capacidadToneladas);
+  const revenue = measurement(trip.finanzas?.ingresosEstimadosUSD);
+  const cost = measurement(trip.finanzas?.costoOperativoUSD);
   const vessel = trip.buqueId?.nombre || 'Buque por confirmar';
   const route = tripRoute(trip);
   const state = tripStatusLabels[trip.estado] ?? 'Por confirmar';
@@ -53,6 +56,8 @@ export function tripRow(trip: Trip) {
     departureMs, estimate,
     transitDays: Number.isFinite(actual) && actual >= departureMs ? (actual - departureMs) / dayMs : null,
     containers: measurement(trip.resumenCarga?.contenedores), tonnes,
+    estimatedRevenue: revenue,
+    estimatedMargin: revenue !== null && cost !== null ? revenue - cost : null,
     occupancy: capacity && tonnes !== null ? tonnes / capacity * 100 : null,
     ontime: trip.estado === 'finalizado' && Number.isFinite(actual) && Number.isFinite(estimate)
       ? Number(actual <= estimate) * 100 : null,
@@ -82,7 +87,9 @@ export function periodRows(rows: readonly TripRow[], from: string, to: string, p
 
 const sourceEndpoints = {
   fleet: 'buques', ports: 'puertos', cargo: 'cargas', alerts: 'kpis/alertas-activas',
-  incidents: 'incidentes', quotes: 'cotizaciones',
+  incidents: 'incidentes', quotes: 'cotizaciones', maintenance: 'mantenimientos',
+  customs: 'cargas', scans: 'scanner/historial?page=1&limit=100',
+  shifts: 'auth/turnos', operators: 'auth/turnos', customers: 'cargas',
 };
 
 const inFlight = new Map<string, Promise<unknown>>();
@@ -99,11 +106,20 @@ function readSource(path: string, token: string): Promise<unknown> {
   return pending;
 }
 
+function sourceRows(data: unknown): Record<string, unknown>[] | null {
+  if (Array.isArray(data) && data.every(isRecord)) return data;
+  if (isRecord(data) && Array.isArray(data['items']) && data['items'].every(isRecord)) {
+    return data['items'];
+  }
+  return null;
+}
+
 export interface SourceValue {
   total: number;
   unit: string;
   scope: string;
   points: { label: string; value: number }[];
+  items?: Record<string, unknown>[];
 }
 
 export async function sourceValue(metric: SourceMetric, token: string, from: string, to: string,
@@ -119,16 +135,40 @@ export async function sourceValue(metric: SourceMetric, token: string, from: str
     return { total: data.ingresosUSD, unit: 'USD', scope: lower ? 'Intervalo seleccionado' : 'Reporte anual',
       points: data.evolucionIngresos.map(month => ({ label: `${month.mes} ${month.anio}`, value: month.ingresosUSD })) };
   }
-  const data = await readSource(sourceEndpoints[metric], token);
-  if (!Array.isArray(data) || !data.every(isRecord)) throw new Error('La fuente devolvió datos inválidos.');
-  const count = metric === 'quotes' ? data.filter(row => row['estado'] === 'pendiente').length : data.length;
-  return { total: count, unit: '', points: [], scope: metric === 'quotes' ? 'Consulta actual · hasta 100 pendientes' : 'Consulta actual · sin filtro por fecha' };
+  const rows = sourceRows(await readSource(sourceEndpoints[metric], token));
+  if (!rows) throw new Error('La fuente devolvió datos inválidos.');
+  const count = metric === 'quotes'
+    ? rows.filter(row => row['estado'] === 'pendiente').length
+    : metric === 'customs'
+      ? rows.filter(row => isRecord(row['manifiestoAduanero'])
+        && row['manifiestoAduanero']['estadoAduana'] === 'pendiente').length
+      : metric === 'customers'
+        ? new Set(rows.map(row => row['clienteId'] ? String(row['clienteId']) : '').filter(Boolean)).size
+        : metric === 'operators'
+          ? new Set(rows.filter(row => row['estado'] === 'activo')
+            .map(row => row['operadorId'] ? String(row['operadorId']) : '').filter(Boolean)).size
+          : rows.length;
+  return {
+    total: count,
+    unit: '',
+    points: [],
+    items: rows,
+    scope: metric === 'quotes'
+      ? 'Consulta actual · hasta 100 pendientes'
+      : metric === 'customers'
+        ? 'Clientes identificados por cargas asociadas'
+        : 'Consulta actual · sin filtro por fecha',
+  };
 }
 
 export function rowValue(row: TripRow, metric: Metric): number | null {
   switch (metric) {
+    case 'activeTrips': return row.status === 'en_ruta' || row.status === 'retrasado' ? 1 : null;
+    case 'monthTonnes': return row.date.slice(0, 7) === localDay.format(Date.now()).slice(0, 7) ? row.tonnes : null;
     case 'containers': return row.containers;
     case 'tonnes': return row.tonnes;
+    case 'estimatedRevenue': return row.estimatedRevenue;
+    case 'estimatedMargin': return row.estimatedMargin;
     case 'occupancy': return row.occupancy;
     case 'ontime': return row.ontime;
     default: return 1;
@@ -139,6 +179,9 @@ export function unitFor(metric: Metric): string {
   switch (metric) {
     case 'containers': return 'contenedores';
     case 'tonnes': return 't';
+    case 'monthTonnes': return 't';
+    case 'estimatedRevenue':
+    case 'estimatedMargin': return 'USD';
     case 'ontime':
     case 'occupancy': return '%';
     default: return 'viajes';
@@ -157,6 +200,49 @@ function aggregate(rows: readonly TripRow[], metric: Metric): number {
   return metric === 'ontime' || metric === 'occupancy' ? sum / rows.length : sum;
 }
 
+function punctualityRate(rows: readonly TripRow[]): number | null {
+  const completed = rows.filter(row => row.status === 'finalizado');
+  if (!completed.length || completed.some(row => row.ontime === null)) return null;
+  return completed.reduce((sum, row) => sum + (row.ontime ?? 0), 0) / completed.length;
+}
+
+const maxRouteSeries = 6;
+const otherRouteLabel = 'Otros';
+
+export function routeSeriesLabels(rows: readonly TripRow[], metric: Metric): string[] {
+  const totals = Array.from(grouped(rows, row => row.route), ([label, members]) => ({
+    label,
+    value: members.reduce((sum, row) => sum + (rowValue(row, metric) ?? 0), 0),
+  })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'es'));
+  if (totals.length <= maxRouteSeries) return totals.map(({ label }) => label);
+  return [...totals.slice(0, maxRouteSeries - 1).map(({ label }) => label), otherRouteLabel];
+}
+
+export function stackedSegments(
+  rows: readonly TripRow[],
+  metric: Metric,
+  byRoute: boolean,
+  routeLabels?: readonly string[],
+): Record<string, number> {
+  if (!byRoute) {
+    const buckets = grouped(rows, row => row.state);
+    return Object.fromEntries(Array.from(buckets, ([label, members]) => [
+      label,
+      members.reduce((sum, row) => sum + (rowValue(row, metric) ?? 0), 0),
+    ]));
+  }
+  const labels = routeLabels ?? routeSeriesLabels(rows, metric);
+  const includesOther = labels.includes(otherRouteLabel);
+  const selectedRoutes = new Set(labels.filter(label => label !== otherRouteLabel));
+  return Object.fromEntries(labels.map(label => [
+    label,
+    rows.filter(row => label === otherRouteLabel
+      ? includesOther && !selectedRoutes.has(row.route)
+      : row.route === label)
+      .reduce((sum, row) => sum + (rowValue(row, metric) ?? 0), 0),
+  ]));
+}
+
 function grouped(rows: readonly TripRow[], key: (row: TripRow) => string): Map<string, TripRow[]> {
   const result = new Map<string, TripRow[]>();
   for (const row of rows) {
@@ -171,7 +257,9 @@ function grouped(rows: readonly TripRow[], key: (row: TripRow) => string): Map<s
 
 export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metric) {
   const eligible = rows.filter((row) => rowValue(row, metric) !== null);
-  const total = eligible.length ? aggregate(eligible, metric) : null;
+  const total = metric === 'ontime'
+    ? punctualityRate(rows)
+    : eligible.length ? aggregate(eligible, metric) : null;
   let groups: Group[] = [];
   let description = '';
   const make = (label: string, members: TripRow[]): Group => ({

@@ -2,12 +2,11 @@ import { Component, computed, effect, ElementRef, inject, signal, viewChild } fr
 import { WebSessionService } from '../../acceso/web-session.service';
 import { loadAssigned } from '../../shared/paneles/board-api';
 import { webRequest, readWebData } from '../../shared/api/web-api';
-import { metricLabels } from '../../shared/paneles/board-layout';
+import { metricLabels, punctualityTarget, type Board, type BoardWidget } from '../../shared/paneles/board-layout';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
-import type { Board } from '../../shared/paneles/board-layout';
-import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
+import { periodRows, tripRoute, tripRow, tripStatusLabels, widgetSeries, type Trip } from '../../shared/paneles/board-data';
 
 @Component({
   selector: 'app-gerente-paneles',
@@ -71,12 +70,44 @@ export class GerentePanelesPage {
   readonly dateRange = signal<BoardDateRange>({ from: '', to: '' });
   readonly routeFilter = signal('');
   readonly statusFilter = signal('');
+  readonly selectedCodes = signal<ReadonlySet<string> | null>(null);
+  readonly selectedLabel = signal('');
   readonly statusChoices = Object.entries(tripStatusLabels);
   readonly routes = computed(() => [...new Set((this.trips() ?? []).map(tripRoute))].sort((a, b) => a.localeCompare(b, 'es')));
   readonly filteredTrips = computed(() => {
+    const dateRange = this.dateRange();
+    const dateRows = periodRows(
+      (this.trips() ?? []).map(tripRow),
+      dateRange.from,
+      dateRange.to,
+      'all',
+    );
+    const visibleCodes = new Set(dateRows.map(row => row.code));
+    const selected = this.selectedCodes();
     const route = this.routeFilter();
     const status = this.statusFilter();
-    return (this.trips() ?? []).filter(trip => (!route || tripRoute(trip) === route) && (!status || trip.estado === status));
+    return (this.trips() ?? []).filter(trip =>
+      visibleCodes.has(trip.codigo)
+      && (!selected || selected.has(trip.codigo))
+      && (!route || tripRoute(trip) === route)
+      && (!status || trip.estado === status));
+  });
+  readonly interpretation = computed(() => {
+    const rows = this.filteredTrips().map(tripRow);
+    const rate = widgetSeries(rows, 'kpi', 'ontime').total;
+    if (rate === null) return '';
+    const delta = Math.round(rate - punctualityTarget);
+    const comparison = delta < 0
+      ? `${Math.abs(delta)} pts bajo la meta`
+      : delta > 0
+        ? `${delta} pts sobre la meta`
+        : 'en la meta';
+    const delayedByRoute = new Map<string, number>();
+    for (const row of rows.filter(item => item.status === 'retrasado')) {
+      delayedByRoute.set(row.route, (delayedByRoute.get(row.route) ?? 0) + 1);
+    }
+    const topDelayedRoute = [...delayedByRoute].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))[0];
+    return `Puntualidad ${Math.round(rate)} %, ${comparison}${topDelayedRoute ? `; la ruta con más retrasos es ${topDelayedRoute[0]}` : ''}.`;
   });
 
   readonly activeBoard = computed(() => {
@@ -86,7 +117,32 @@ export class GerentePanelesPage {
   readonly invalidDateRange = computed(() => invalidBoardRange(this.dateRange()));
 
   selectBoard(id: string): void {
-    if (this.assignedBoards()?.some((board) => board.id === id)) this.selectedBoardId.set(id);
+    if (this.assignedBoards()?.some((board) => board.id === id)) {
+      this.selectedBoardId.set(id);
+      this.clearCrossFilter();
+    }
+  }
+
+  selectCrossFilter(selection: { label: string; codes: string[] }): void {
+    this.selectedCodes.set(new Set(selection.codes));
+    this.selectedLabel.set(selection.label);
+  }
+
+  clearCrossFilter(): void {
+    this.selectedCodes.set(null);
+    this.selectedLabel.set('');
+  }
+
+  widgetTitle(board: Board, widget: BoardWidget): string {
+    if (board.template !== 'executive') return this.metricLabels[widget.metric];
+    if (widget.kind === 'kpi') return widget.metric === 'activeTrips' ? 'Indicadores clave' : 'Resultado estimado';
+    if (widget.kind === 'stackedArea') return 'Toneladas por ruta';
+    if (widget.kind === 'gauge') return 'Puntualidad';
+    if (widget.kind === 'dual') return 'Ingresos y margen estimados';
+    if (widget.kind === 'donut') return 'Viajes por estado';
+    if (widget.kind === 'map') return 'Viajes activos';
+    if (widget.kind === 'table') return 'Requiere atención';
+    return this.metricLabels[widget.metric];
   }
 
 }

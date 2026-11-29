@@ -57,6 +57,9 @@ El enlace del aviso abre la solicitud en `/portal-cliente/cotizaciones?solicitud
 | `GET /viajes` | Viajes de Admin, Resumen de Gerencia y widgets del constructor | Lista con estado, fechas, carga, buque, origen/destino y posición. |
 | `GET /buques` | Directorio de Admin y Flota de Gerencia | Lista con IMO, capacidad, estado operativo y capitán. Ambos roles verificados. |
 | `GET /puertos` | Terminales de Admin | Lista con nombre, ciudad y país. |
+| `GET /mantenimientos` | Fuente del constructor para mantenimiento de flota | Registros con buque, fechas, costo, tipo y estado; Admin/Gerente. |
+| `GET /scanner/historial?page=1&limit=100` | Fuente del constructor para inspecciones IA | Historial paginado de lecturas, daños y confianza; Gerente/Admin. |
+| `GET /auth/turnos` | Fuente del constructor para turnos y operadores | Historial de turnos operativos; Gerente/Admin. |
 | `GET /auth/usuarios` | Usuarios de Admin | Lista con nombre, correo, rol y estado activo. La API devuelve 403 para Gerencia. |
 | `GET /kpis/alertas-activas` | Alertas de Gerencia | Lista de alertas con ID, tipo y referencia. |
 
@@ -115,4 +118,16 @@ No se inventan rutas futuras: backend debe definir métodos, autorización, DTOs
 | Tabla | Carga y viajes por ruta | `GET /kpis/reportes` (`cargaPorRuta`). | Conectado en Reportes de Admin y Gerencia y filtrado por `periodo`. |
 | Anillo | Estado de viajes | `GET /kpis/resumen` (`distribucionEstadoViajes`) o `GET /viajes`. | Resumen existente; asignación a paneles pendiente. |
 | Tabla | Viajes / cargas | `GET /viajes`, `GET /cargas` o `GET /cargas/mis-cargas` según rol. | Respetar alcance de datos por rol; campos de tabla **(por confirmar)**. |
-| KPI / tabla | Flota | `GET /buques/resumen-flota` / `GET /buques`. | Listado conectado en los dos roles. KPIs de resumen de flota pendientes. |
+| KPI / tabla | Flota | `GET /buques/resumen-flota` / `GET /buques` / `GET /mantenimientos`. | Buques y mantenimientos disponibles desde el constructor. |
+| KPI / tabla | Aduanas | `GET /cargas`. | Cuenta manifiestos pendientes y conserva los registros para desgloses posteriores. |
+| KPI / tabla | Escáner IA | `GET /scanner/historial?page=1&limit=100`. | Historial disponible para análisis de lecturas, daños y confianza. |
+| KPI / tabla | Operadores y turnos | `GET /auth/turnos` / `GET /scanner/historial?page=1&limit=100`. | Turnos y actividad de escaneo disponibles para análisis; el constructor cuenta operadores por ID. |
+| KPI / tabla | Clientes | `GET /cargas`. | Clientes identificados por `clienteId`; nombres no expuestos en este origen. |
+
+`board-data.ts` normaliza respuestas directas y paginadas con `items`. Las fuentes de mantenimientos, aduanas, escáner, turnos y clientes reutilizan endpoints existentes con acceso de Gerente/Admin.
+
+## Definiciones de métricas para paneles ejecutivos
+
+- **Puntualidad**: viajes completados con llegada real menor o igual a la estimada, divididos para todos los viajes completados. La meta es **90 %**; si falta una fecha de llegada en un viaje completado, se omite el indicador en vez de estimarlo.
+- **Finanzas**: ingresos, costos y margen se presentan siempre como **estimados**. El margen estimado es ingresos estimados menos costos operativos estimados.
+- **Toneladas por mes**: se agrupan por la fecha de salida del viaje, en el mes de Ecuador continental.

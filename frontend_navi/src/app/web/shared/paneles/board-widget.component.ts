@@ -1,6 +1,6 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceMetric } from './board-layout';
-import { normalized, periodRows, printNumber, rowValue, sourceValue, states, tripRow, unitFor, widgetSeries, type SourceValue, type Trip, type TripRow } from './board-data';
+import { normalized, periodRows, printNumber, routeSeriesLabels, rowValue, sourceValue, stackedSegments, states, tripRow, unitFor, widgetSeries, type SourceValue, type Trip, type TripRow } from './board-data';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { NgTemplateOutlet } from '@angular/common';
@@ -9,8 +9,15 @@ import { BoardMapComponent } from './board-map.component';
 
 type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
 const pageSize = 5;
+const maxAttentionRows = 5;
 const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base' });
 type SourceState = { value: SourceValue } | { error: string };
+interface AttentionRow {
+  reference: string;
+  route: string;
+  date: string;
+  attention: string;
+}
 
 @Component({
   selector: 'app-board-widget',
@@ -81,13 +88,58 @@ export class BoardWidgetComponent {
   }
   readonly mapTrips = computed(() => {
     const codes = new Set(this.filtered().map(row => row.code));
-    return this.trips().filter(trip => codes.has(trip.codigo) && trip.ultimaPosicion?.coordinates?.length === 2);
+    return this.trips().filter(trip => codes.has(trip.codigo)
+      && (trip.estado === 'en_ruta' || trip.estado === 'retrasado')
+      && trip.ultimaPosicion?.coordinates?.length === 2);
   });
-  readonly points = computed(() => this.series().groups.map(({ label, value, rows, dimensions }) => ({ label, value, dimensions,
-    secondary: this.widget().kind === 'dual' ? widgetSeries(rows, 'kpi', 'ontime').total : undefined,
-    segments: ['stacked', 'stackedHorizontal', 'stackedArea'].includes(this.widget().kind) ? Object.fromEntries(states.map(state => [state,
-      rows.filter(row => row.state === state).reduce((sum, row) => sum + (rowValue(row, this.widget().metric) ?? 0), 0)])) : undefined,
-  })));
+  readonly points = computed(() => {
+    const widget = this.widget();
+    const routeLabels = widget.kind === 'stackedArea'
+      ? routeSeriesLabels(this.filtered(), widget.metric)
+      : undefined;
+    return this.series().groups.map(({ label, value, rows, dimensions }) => ({
+      label,
+      value,
+      dimensions,
+      secondary: widget.kind === 'dual'
+        ? (() => {
+          const revenue = widgetSeries(rows, 'kpi', 'estimatedRevenue').total;
+          const margin = widgetSeries(rows, 'kpi', 'estimatedMargin').total;
+          return revenue && margin !== null ? margin / revenue * 100 : null;
+        })()
+        : undefined,
+      segments: ['stacked', 'stackedHorizontal', 'stackedArea'].includes(widget.kind)
+        ? stackedSegments(rows, widget.metric, widget.kind === 'stackedArea', routeLabels)
+        : undefined,
+    }));
+  });
+  readonly attentionRows = computed<AttentionRow[]>(() => {
+    const alertState = this.sources().alerts;
+    const alerts = alertState && 'value' in alertState ? alertState.value.items ?? [] : [];
+    const trips = this.filtered();
+    const byCode = new Map(trips.map(row => [row.code, row]));
+    const seen = new Set<string>();
+    const rows: AttentionRow[] = [];
+    for (const alert of alerts) {
+      const reference = String(alert['referencia'] ?? alert['reference'] ?? '');
+      if (!reference || seen.has(reference)) continue;
+      seen.add(reference);
+      const trip = byCode.get(reference);
+      const type = String(alert['tipo'] ?? alert['type'] ?? 'Alerta crítica');
+      rows.push({
+        reference,
+        route: trip?.route ?? '',
+        date: trip?.date ?? '',
+        attention: `Alerta crítica · ${type}`,
+      });
+    }
+    for (const trip of trips) {
+      if (trip.status !== 'retrasado' || seen.has(trip.code)) continue;
+      seen.add(trip.code);
+      rows.push({ reference: trip.code, route: trip.route, date: trip.date, attention: 'Viaje retrasado' });
+    }
+    return rows.slice(0, maxAttentionRows);
+  });
   readonly selected = linkedSignal({
     source: () => [this.widget().kind, this.widget().metric, this.widget().period, this.from(), this.to()].join('|'),
     computation: (): string | null => null,
@@ -156,6 +208,10 @@ export class BoardWidgetComponent {
   selectTrip(code: string): void {
     const trip = this.trips().find(item => item.codigo === code);
     if (trip) this.filterSelection.emit({ label: trip.codigo, codes: [trip.codigo] });
+  }
+
+  selectAttention(reference: string): void {
+    this.selectTrip(reference);
   }
 
   closeDetail(): void {

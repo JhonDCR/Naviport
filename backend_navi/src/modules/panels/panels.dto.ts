@@ -18,19 +18,27 @@ import {
 import { BadRequestException } from '@nestjs/common';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const tripMetrics = ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', 'routes', 'states'];
-const sourceMetrics = ['fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue'];
+const tripMetrics = [
+  'trips', 'tonnes', 'containers', 'ontime', 'occupancy', 'routes', 'states',
+  'activeTrips', 'monthTonnes', 'estimatedRevenue', 'estimatedMargin',
+];
+const sourceMetrics = [
+  'fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue',
+  'maintenance', 'customs', 'scans', 'shifts', 'operators', 'customers',
+];
 const metrics = [...tripMetrics, ...sourceMetrics];
 const basicMetrics = metrics.slice(0, 3);
+const kpiMetrics = [...tripMetrics.slice(0, 5), ...tripMetrics.slice(7), ...sourceMetrics];
 const kpiVariants = ['card', 'trend', 'target', 'status', 'group'];
 const maxGroupMetrics = 3;
 const specificMetrics: Record<string, string[]> = {
   map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
   pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
-  kpi: [...tripMetrics.slice(0, 5), ...sourceMetrics],
+  kpi: kpiMetrics,
   line: [...tripMetrics, 'revenue'], area: [...tripMetrics, 'revenue'],
   stackedHorizontal: basicMetrics, stackedArea: basicMetrics,
-  dual: ['tonnes'], scatter: ['tonnes'], radar: ['routes'], gantt: ['trips'],
+  table: ['trips', 'alerts'],
+  dual: ['estimatedRevenue'], scatter: ['tonnes'], radar: ['routes'], gantt: ['trips'],
   rose: ['states', 'routes', ...basicMetrics],
 };
 

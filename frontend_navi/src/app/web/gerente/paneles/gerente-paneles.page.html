@@ -42,6 +42,12 @@
             </select>
           </label>
         </div>
+        @if (selectedLabel()) {
+          <div class="viewer-cross-filter" role="status">
+            <span>Filtro cruzado: {{ selectedLabel() }}</span>
+            <button type="button" class="g-button g-button-secondary" (click)="clearCrossFilter()">Limpiar filtro</button>
+          </div>
+        }
 
         @if (!invalidDateRange()) {
           <div #presentation class="dashboard-presentation">
@@ -49,15 +55,19 @@
             <h2>{{ board.name }}</h2>
             @if (presenting()) { <button type="button" class="g-button" (click)="fullscreen()">Salir de pantalla completa</button> }
           </header>
+          @if (board.template === 'executive' && interpretation()) {
+            <p class="executive-insight">{{ interpretation() }}</p>
+          }
           <div class="viewer-grid">
             @for (widget of board.widgets; track widget.id) {
               <article class="viewer-widget" [style.grid-column]="'span ' + widget.width">
-              <h3>{{ metricLabels[widget.metric] }}</h3>
+              <h3>{{ widgetTitle(board, widget) }}</h3>
               <app-board-widget
                 [widget]="widget"
                 [trips]="filteredTrips()"
                 [from]="dateRange().from"
                 [to]="dateRange().to"
+                (filterSelection)="selectCrossFilter($event)"
               />
               </article>
             } @empty {

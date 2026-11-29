@@ -26,20 +26,33 @@ export const kindDescriptions: Record<keyof typeof kindLabels, string> = {
   gantt: 'Fechas estimadas de viajes programados',
 };
 export const metricLabels = {
-  trips: 'Viajes', tonnes: 'Carga movilizada', containers: 'Contenedores', ontime: 'Arribos a tiempo',
+  trips: 'Viajes', activeTrips: 'Viajes activos', monthTonnes: 'Toneladas del mes',
+  tonnes: 'Carga movilizada', containers: 'Contenedores', ontime: 'Puntualidad',
+  estimatedRevenue: 'Ingresos estimados', estimatedMargin: 'Margen estimado',
   occupancy: 'Ocupación por peso', routes: 'Rutas', states: 'Estado de los viajes',
   fleet: 'Buques registrados', ports: 'Puertos registrados', cargo: 'Cargas registradas',
   alerts: 'Alertas activas', incidents: 'Incidentes registrados', quotes: 'Cotizaciones pendientes (Admin)',
-  revenue: 'Ingresos operativos',
+  maintenance: 'Mantenimientos', customs: 'Manifiestos pendientes', scans: 'Escaneos IA',
+  shifts: 'Turnos', operators: 'Operadores activos', customers: 'Clientes con cargas',
+  revenue: 'Ingresos estimados',
 } as const;
 export type WidgetKind = keyof typeof kindLabels;
 export type WidgetMetric = keyof typeof metricLabels;
-export const sourceMetrics = ['fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue'] as const;
+export const sourceMetrics = [
+  'fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue',
+  'maintenance', 'customs', 'scans', 'shifts', 'operators', 'customers',
+] as const;
 export type SourceMetric = typeof sourceMetrics[number];
+export const punctualityTarget = 90;
 export function isSourceMetric(metric: WidgetMetric): metric is SourceMetric {
   return sourceMetrics.some(item => item === metric);
 }
-export const defaultTargets: Partial<Record<WidgetMetric, number>> = { occupancy: 80, ontime: 95 };
+export const defaultTargets: Partial<Record<WidgetMetric, number>> = { occupancy: 80, ontime: punctualityTarget };
+const kpiMetrics: WidgetMetric[] = [
+  'trips', 'tonnes', 'containers', 'ontime', 'occupancy',
+  'activeTrips', 'monthTonnes', 'estimatedRevenue', 'estimatedMargin',
+  ...sourceMetrics,
+];
 export const maxGroupMetrics = 3;
 export const kpiVariantLabels = {
   card: 'Tarjeta',
@@ -101,12 +114,14 @@ export function metricsFor(kind: WidgetKind): WidgetMetric[] {
   if (kind === 'map') return ['trips'];
   if (kind === 'gantt') return ['trips'];
   if (kind === 'radar') return ['routes'];
-  if (kind === 'dual' || kind === 'scatter') return ['tonnes'];
+  if (kind === 'dual') return ['estimatedRevenue'];
+  if (kind === 'scatter') return ['tonnes'];
   if (kind === 'gauge') return ['occupancy', 'ontime'];
   if (kind === 'funnel') return ['trips', 'tonnes', 'containers'];
   if (kind === 'stacked' || kind === 'stackedHorizontal' || kind === 'stackedArea') return ['trips', 'tonnes', 'containers'];
+  if (kind === 'table') return ['trips', 'alerts'];
   if (kind === 'donut' || kind === 'pie' || kind === 'rose') return ['states', 'routes', 'trips', 'tonnes', 'containers'];
-  if (kind === 'kpi') return ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', ...sourceMetrics];
+  if (kind === 'kpi') return kpiMetrics;
   const tripMetrics = (Object.keys(metricLabels) as WidgetMetric[]).filter(metric => !isSourceMetric(metric));
   return kind === 'line' || kind === 'area' ? [...tripMetrics, 'revenue'] : tripMetrics;
 }
@@ -155,11 +170,20 @@ export function createBoard(template: BoardTemplate, name: string): Board {
       ];
       break;
     case 'executive':
+      const executiveKpi = (metrics: WidgetMetric[], width: BoardWidget['width']): BoardWidget => ({
+        ...makeWidget('kpi', metrics[0], width),
+        kpiVariant: 'group',
+        groupMetrics: metrics,
+      });
       widgets = [
-        makeWidget('kpi', 'revenue', 3), makeWidget('kpi', 'ontime', 3),
-        makeWidget('kpi', 'occupancy', 3), makeWidget('kpi', 'trips', 3),
-        makeWidget('dual', 'tonnes', 8), makeWidget('donut', 'states', 4),
-        makeWidget('stackedArea', 'containers', 12),
+        executiveKpi(['activeTrips', 'monthTonnes', 'ontime'], 6),
+        executiveKpi(['estimatedMargin', 'alerts'], 6),
+        makeWidget('stackedArea', 'tonnes', 8),
+        { ...makeWidget('gauge', 'ontime', 4), target: punctualityTarget },
+        makeWidget('dual', 'estimatedRevenue', 6),
+        makeWidget('donut', 'states', 3),
+        makeWidget('map', 'trips', 3),
+        makeWidget('table', 'alerts', 12),
       ];
       break;
     case 'routes':

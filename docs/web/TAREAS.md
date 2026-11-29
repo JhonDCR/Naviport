@@ -191,6 +191,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue B7: calendario de rango, tablas, encuadre de mapa y retiro del tablero de prueba identificado.
 - B7 hecho: calendario propio, tablas sin cortes de palabra y mapa con encuadre inicial y al cambiar de tamaño. Se retiró el borrador y la publicación `QA servidor 1795915833408`; no hay papelera en la API.
 - Sigue: sin ítems pendientes de A ni B. Angular y Nest compilaron; lint y 35 pruebas pasaron. Brave verificó 1366 y 1920 px, además de publicar Flota con doble eje y abrirlo en Gerencia con la API actualizada.
+- [x] Preparar «Resumen ejecutivo» con datos reales de viajes, alertas y finanzas estimadas; extender fuentes disponibles y semilla idempotente para los próximos paneles.
+- [ ] Siguiente panel: «Operaciones y rutas»; mantener una plantilla por iteración.
 
 ## Widget Mapa · 29-11-2026
 
