@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 @Component({
   selector: 'app-desktop-topbar',
@@ -8,7 +8,7 @@ import { Component, input } from '@angular/core';
 export class DesktopTopbarComponent {
   readonly title = input.required<string>();
   readonly subtitle = input.required<string>();
-  readonly userName = input<string>('Gary Barreiro');
-  readonly userRole = input<string>('Gerente General');
-  readonly avatarLetter = input<string>('G');
+  readonly userName = input.required<string>();
+  readonly userRole = input.required<string>();
+  readonly avatarLetter = computed(() => this.userName().trim().charAt(0).toUpperCase() || 'U');
 }
