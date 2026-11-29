@@ -1,9 +1,12 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { downloadFile } from '../ui/download-file';
+import { quoteCsvCell } from './quote-share';
 
 type Status = 'pendiente' | 'aprobada' | 'rechazada';
 type Decision = Exclude<Status, 'pendiente'>;
@@ -33,18 +36,26 @@ export class QuotesPage {
   private readonly session = inject(WebSessionService);
   private readonly lifetime = new AbortController();
   private readonly reloadRequest = signal(0);
-  readonly client = inject(ActivatedRoute).snapshot.data['quoteRole'] === 'cliente';
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  readonly client = this.route.snapshot.data['quoteRole'] === 'cliente';
+  readonly selectedId = computed(() => {
+    const id = this.query().get('solicitud');
+    return this.client && id && /^[a-f\d]{24}$/i.test(id) ? id : '';
+  });
   readonly quotes = signal<Quote[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly formError = signal('');
   readonly notice = signal('');
+  readonly copiedText = signal('');
   readonly filter = signal<Status | ''>(this.client ? '' : 'pendiente');
   readonly decision = signal<{ id: string; status: Decision } | null>(null);
   readonly labels = statusLabels;
   readonly statuses = ['pendiente', 'aprobada', 'rechazada'] as const;
-  readonly visible = computed(() => this.quotes().filter(item => !this.filter() || item.estado === this.filter()));
+  readonly visible = computed(() => this.quotes().filter(item => this.selectedId()
+    ? item._id === this.selectedId() : !this.filter() || item.estado === this.filter()));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
@@ -65,6 +76,33 @@ export class QuotesPage {
   }
 
   reload(): void { this.reloadRequest.update(value => value + 1); }
+
+  async copyQuote(quote: Quote): Promise<void> {
+    const amount = quote.montoUSD === undefined ? '' : new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(quote.montoUSD);
+    const text = [
+      'NaviPort · ' + this.labels[quote.estado],
+      quote.origen + ' → ' + quote.destino,
+      `${quote.cantidad} · Tipo ${quote.tipo}`,
+      amount, quote.mensaje,
+    ].filter(Boolean).join('\n');
+    this.copiedText.set('');
+    try {
+      await navigator.clipboard.writeText(text);
+      if (!this.lifetime.signal.aborted) this.notice.set('Resumen copiado.');
+    } catch {
+      if (!this.lifetime.signal.aborted) this.copiedText.set(text);
+    }
+  }
+
+  exportCsv(): void {
+    const rows = this.visible();
+    if (this.client || !rows.length) return;
+    const fields = [['Cliente', 'Origen', 'Destino', 'Tipo', 'Cantidad', 'Estado', 'Total USD', 'Fecha de solicitud'],
+      ...rows.map(item => [item.clienteNombre ?? '', item.origen, item.destino, item.tipo, item.cantidad,
+        this.labels[item.estado], item.montoUSD ?? '', item.createdAt])];
+    const csv = fields.map(row => row.map(quoteCsvCell).join(',')).join('\r\n');
+    downloadFile({ blob: new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), filename: 'naviport-cotizaciones.csv' });
+  }
 
   setFilter(value: string): void {
     this.filter.set(this.statuses.find(item => item === value) ?? '');

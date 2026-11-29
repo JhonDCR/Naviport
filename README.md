@@ -6,12 +6,12 @@ NaviPort es una aplicación para seguir contenedores de importación y gestionar
 
 | Rol | Para qué usa NaviPort |
 | --- | --- |
-| Cliente | Consulta sus envíos, la fecha estimada de llegada, el historial de cada carga y las notificaciones. |
+| Cliente | Consulta envíos y notificaciones, solicita cotizaciones y recibe la decisión en su portal. |
 | Operador | Consulta su jornada y el historial de inspecciones. La API permite registrar turnos e incidentes con evidencia fotográfica. |
-| Gerente | Consulta el estado de la flota, los indicadores de operación, las alertas y los reportes. |
-| Administrador | Gestiona buques, puertos, viajes y usuarios. La API también incluye operaciones de mantenimiento y auditoría. |
+| Gerente | Consulta paneles asignados, atiende alertas y exporta reportes por periodo o rango. |
+| Administrador | Gestiona buques, puertos, viajes y usuarios. Publica paneles, responde cotizaciones y consulta auditoría. |
 
-**Estado actual en `develop`.** Los paneles usan datos de ejemplo. El acceso web permite verificar credenciales con la API o abrir la demostración. En la app híbrida, el acceso selecciona un rol y el escáner simula la lectura. La API se puede probar por separado desde Swagger y guarda sus propios datos en MongoDB. El servicio de inspección registra imágenes y resultados recibidos, con valores de ejemplo cuando faltan algunos datos.
+La web usa cuentas y datos del servidor. Una instalación local nueva carga una operación de ejemplo con los tres roles web. La app híbrida conserva su propio acceso.
 
 ## Cómo está organizado
 
@@ -22,7 +22,7 @@ NaviPort es una aplicación para seguir contenedores de importación y gestionar
 | [`frontend_navi/src/app/login/`](frontend_navi/src/app/login/) | Acceso de demostración de la app híbrida. La web y la app móvil usan el mismo proyecto Ionic + Angular. |
 | [`frontend_navi/src/app/shared/`](frontend_navi/src/app/shared/) | Menús, encabezados, iconos y datos de ejemplo compartidos. [`app.routes.ts`](frontend_navi/src/app/app.routes.ts) define la navegación y [`src/theme/`](frontend_navi/src/theme/) concentra variables visuales. |
 | [`backend_navi/src/modules/`](backend_navi/src/modules/) | API de NestJS organizada por función: acceso y usuarios, seguimiento, escáner, incidentes, indicadores, flota y soporte. |
-| [`backend_navi/src/database/`](backend_navi/src/database/) | Modelos de las 12 colecciones de MongoDB y datos iniciales de demostración. |
+| [`backend_navi/src/database/`](backend_navi/src/database/) | Modelos compartidos de MongoDB y datos iniciales de demostración. |
 | [`backend_navi/src/redis/`](backend_navi/src/redis/) | Sesiones, alertas y consultas rápidas, como los indicadores del gerente. |
 | [`backend_navi/test/`](backend_navi/test/) | Prueba de disponibilidad de la API y guion de verificación del flujo con el servidor levantado. |
 | [`docs/`](docs/) y [`.github/workflows/`](.github/workflows/) | Documentación del equipo y tareas automáticas de GitHub. |
@@ -30,9 +30,7 @@ NaviPort es una aplicación para seguir contenedores de importación y gestionar
 
 ### Cómo viajan los datos
 
-En la interfaz actual, cuando un cliente abre el detalle de una carga, la pantalla lee el envío de [`mock-data.ts`](frontend_navi/src/app/shared/mock-data.ts) y muestra sus eventos.
-
-Al probar el mismo flujo desde la API, primero se inicia sesión para obtener un token de acceso. Al pedir las cargas, NestJS comprueba la sesión y el rol, consulta MongoDB y devuelve la respuesta. Redis ayuda a validar sesiones y a reutilizar resultados frecuentes, como el resumen de indicadores.
+Al abrir un envío en el portal web, Angular solicita su detalle a NestJS. La API comprueba la sesión, el rol y la propiedad del envío antes de leer MongoDB. Redis valida sesiones, conserva el flujo de alertas y reutiliza consultas frecuentes. El contrato de la web está en [API y datos](docs/web/API-Y-DATOS.md).
 
 ## Cómo abrirlo en tu equipo
 
@@ -51,7 +49,7 @@ npm start -- --port 8100
 - [Inicio web](http://localhost:8100/) abre la [página pública de servicios](http://localhost:8100/servicios).
 - El menú web abre paneles al pasar el cursor y también funciona con clic y teclado. Cada opción lleva a su propia página, como [Rutas marítimas](http://localhost:8100/rutas-maritimas) y [Cómo preparar la carga](http://localhost:8100/preparar-embarque).
 - En la app instalada con Capacitor, la bienvenida se abre en `/introduccion`. Las pantallas de cliente y operador se abren dentro de esa app.
-- Los botones **Acceder** y **Registrarse** abren el formulario sobre la portada. El registro público crea cuentas de cliente. Los paneles de Gerencia y Administración también se pueden explorar en modo de demostración.
+- Los botones **Acceder** y **Registrarse** abren el formulario sobre la portada. El registro público crea cuentas de cliente. Cada panel requiere una cuenta con su rol.
 - [Catálogo de contenedores](http://localhost:8100/contenedores) para comparar medidas interiores, puertas y capacidades.
 - [Portal del cliente](http://localhost:8100/portal-cliente) para revisar las cargas y notificaciones asociadas a una cuenta de cliente.
 - [Aviso de privacidad](http://localhost:8100/privacidad) del prototipo académico.
@@ -76,6 +74,29 @@ npm run start:dev
 - [Mongo Express](http://localhost:8081) permite ver los datos guardados.
 
 En una base nueva, el servidor carga datos de demostración. Para consultar las cargas del cliente en Swagger, usa `POST /auth/login` con `correo` igual a `contacto@garyindustries.com` y `password` igual a `naviport123`, los valores locales definidos en los [datos iniciales](backend_navi/src/database/seeder.service.ts). Copia `data.accessToken` en el botón **Authorize** y ejecuta `GET /cargas/mis-cargas`.
+
+## Demostración web de cinco minutos
+
+Levanta MongoDB, Redis, NestJS y Angular con las instrucciones anteriores. En una terminal dentro de `backend_navi`, ejecuta `node test/seed-web-demo.cjs` para preparar una cotización pendiente y una aprobada para la cuenta local de Cliente. Si ya respondiste la cotización pendiente en un ensayo, crea otra desde el portal al comenzar.
+
+| Perfil del navegador | Cuenta local |
+| --- | --- |
+| Cliente | `contacto@garyindustries.com` |
+| Administrador | `admin@naviport.com` |
+| Gerente | `gerente@naviport.com` |
+
+La contraseña semilla de las tres cuentas locales es `naviport123`. Prepara un perfil de navegador por rol para pasar de uno a otro durante la demo. Usa estas cuentas únicamente en la instalación de práctica.
+
+| Tiempo | Qué mostrar |
+| --- | --- |
+| 0:00–0:50 | Como Cliente, abre **Cotizaciones** y solicita dos contenedores refrigerados de Shanghái a Guayaquil. Muestra la solicitud pendiente. |
+| 0:50–1:45 | Como Admin, abre **Cotizaciones**, aprueba la solicitud con monto y mensaje. Abre **Auditoría** y filtra por `DECIDIR_COTIZACION`. |
+| 1:45–2:20 | Vuelve a Cliente. En **Notificaciones**, sigue **Ver cotización**, lee el monto y copia el resumen. |
+| 2:20–3:25 | Como Admin, abre **Constructor de paneles**, elige Operación, ajusta un widget y publica para Gerencia. Cambia al navegador de Gerente y selecciona el panel. |
+| 3:25–4:10 | En Gerencia, muestra **Alertas**, atiende una alerta activa y abre su historial. Si ya se atendió durante un ensayo, muestra su historial guardado. |
+| 4:10–5:00 | En **Reportes**, aplica un rango que incluya la salida de un viaje visible, selecciona las secciones y abre la vista previa del PDF. |
+
+Para ensayar las integraciones desde `backend_navi`, ejecuta `node --test test/web-demo.test.cjs`. Usa una base local de práctica. La prueba restaura borradores previos y retira el viaje temporal. Deja la cotización y sus registros históricos identificados como QA. Puedes indicar otras cuentas locales con `NAVIPORT_DEMO_ADMIN`, `NAVIPORT_DEMO_GERENTE`, `NAVIPORT_DEMO_CLIENTE` y `NAVIPORT_DEMO_PASSWORD`.
 
 ## Aportes de los últimos commits
 

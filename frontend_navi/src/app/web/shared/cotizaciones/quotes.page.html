@@ -22,6 +22,9 @@
     </details>
   }
   <div class="quote-heading">
+    @if (selectedId()) {
+      <a routerLink="/portal-cliente/cotizaciones">Ver todas las cotizaciones</a>
+    } @else {
     <label>Estado de la solicitud
       <select #statusFilter (change)="setFilter(statusFilter.value)" [disabled]="saving()">
         <option value="" [selected]="!filter()">Todos</option>
@@ -30,8 +33,15 @@
         }
       </select>
     </label>
+    }
+    @if (!client) { <button type="button" (click)="exportCsv()" [disabled]="loading() || !visible().length">Exportar vista a CSV</button> }
     <button type="button" (click)="reload()" [disabled]="loading() || saving()">Actualizar</button>
   </div>
+  @if (copiedText()) {
+    <label>Resumen para copiar
+      <textarea #copy rows="5" readonly [value]="copiedText()" (focus)="copy.select()"></textarea>
+    </label>
+  }
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
   @if (error()) { <p class="failure" role="alert">{{ error() }}</p> }
   @if (loading()) {
@@ -55,6 +65,9 @@
             @if (quote.montoUSD !== undefined) {
               <p><strong>Total cotizado</strong> {{ quote.montoUSD | currency:'USD':'code':'1.2-2' }}</p>
             }
+          }
+          @if (client && quote.estado !== 'pendiente') {
+            <div class="actions"><button type="button" (click)="copyQuote(quote)">Copiar resumen</button></div>
           }
           @if (!client && quote.estado === 'pendiente') {
             @if (decision(); as choice) {
@@ -84,7 +97,7 @@
           }
         </li>
       } @empty {
-        <li class="quote-panel">No hay cotizaciones para este estado.</li>
+        <li class="quote-panel">{{ selectedId() ? 'La cotización no está disponible en esta cuenta.' : 'No hay cotizaciones para este estado.' }}</li>
       }
     </ul>
   }

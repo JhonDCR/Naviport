@@ -95,6 +95,9 @@
                   <div class="notification-body">
                     <h3>{{ aviso.titulo }}</h3>
                     <p>{{ aviso.mensaje }}</p>
+                    @if (quoteFromNotice(aviso); as quoteId) {
+                      <a class="client-link" routerLink="/portal-cliente/cotizaciones" [queryParams]="{ solicitud: quoteId }">Ver cotización</a>
+                    }
                   </div>
                   <div class="notification-meta">
                     <time [attr.datetime]="aviso.fecha">{{ aviso.fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}</time>

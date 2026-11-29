@@ -42,7 +42,18 @@ Esta sección actualiza el estado de persistencia mencionado en las fases histó
 - [x] Agregar bandeja de Admin con filtro, aprobación con monto en USD, rechazo con motivo y registro de auditoría.
 - [x] Entregar el aviso en las notificaciones existentes del Cliente. Reintentar entregas pendientes y evitar avisos duplicados.
 - [x] Probar en Brave solicitud, aprobación, rechazo y estados. Confirmar permisos, privacidad entre dos cuentas Cliente e idempotencia mediante la API local.
-- [ ] Queda la Fase 6 de preparación para la demo.
+- [x] Continuar con la Fase 6 de preparación para la demo.
+
+## Fase 6 · Preparación para la demo (28-11-2026)
+
+- [x] Preparar dos cotizaciones de ejemplo con las cuentas semilla existentes. Ejecutar el script dos veces para comprobar que conserva los ejemplos sin duplicarlos.
+- [x] Documentar en README los perfiles de Cliente, Admin y Gerente y un guion de cinco minutos.
+- [x] Implementar tres mejoras. Enlace directo desde el aviso a la cotización, copia del resumen con alternativa al portapapeles y CSV de la bandeja filtrada de Admin.
+- [x] Pasar tres escenarios automatizados contra MongoDB y Redis. Abarcan publicación de panel, alerta y auditoría, reportes y cotización con aviso.
+- [x] Compilar Angular y NestJS. Aprobar lint web, 33 pruebas web y 32 de backend. En Brave verificar las tres mejoras, foco de teclado y ausencia de desbordamiento en la cotización a 390 px.
+- [x] Revisar el build de producción. Transferencia inicial estimada de 216,91 kB. PDF, Excel, mapas y pantallas de cotización se cargan bajo demanda. Se mantienen las advertencias existentes de navegadores antiguos y CommonJS.
+
+No quedan fases del plan web de seis entregas. El guion usa datos de la instalación local.
 
 ## Constructor Admin y visor Gerente · 28-11-2026
 

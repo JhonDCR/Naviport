@@ -32,6 +32,8 @@ El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, sta
 
 El aviso usa `notificaciones` con un destinatario individual y se consulta mediante `GET /cargas/notificaciones`. Si la escritura falla, el servidor guarda la decisión y reintenta el aviso cada 20 segundos. Las solicitudes de cotización no crean cargas ni reservan espacio en buques.
 
+El enlace del aviso abre la solicitud en `/portal-cliente/cotizaciones?solicitud=<id>`. El portal la selecciona de la respuesta de `GET /cotizaciones/mias`, que aplica propiedad en el servidor. El CSV de Admin se genera a partir de las filas ya cargadas y filtradas en la pantalla.
+
 ## Endpoints que usa actualmente `app/web`
 
 | Método y ruta | Uso web | Datos devueltos |

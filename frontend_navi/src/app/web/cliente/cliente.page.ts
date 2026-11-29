@@ -18,6 +18,7 @@ interface Resumen {
 
 interface Aviso {
   id: string;
+  tipo?: string;
   titulo: string;
   mensaje: string;
   fecha: string;
@@ -53,6 +54,10 @@ export class ClientePage {
   readonly shipmentRoute = shipmentRoute;
   readonly shipmentState = shipmentState;
   readonly icons = { arrowForward, notificationsOutline };
+  quoteFromNotice(notice: Aviso): string | null {
+    return notice.tipo === 'sistema' && /^Cotización (aprobada|rechazada)$/u.test(notice.titulo)
+      && /^[a-f\d]{24}$/i.test(notice.id) ? notice.id : null;
+  }
   readonly notifications = computed(() => {
     const view = this.vista();
     return view?.tipo === 'notificaciones' ? view.data : [];

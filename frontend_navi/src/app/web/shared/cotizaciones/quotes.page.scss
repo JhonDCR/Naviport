@@ -26,3 +26,4 @@ button:disabled { opacity:.55; cursor:default; }
 .decision { margin-top:12px; padding-top:8px; border-top:1px solid var(--web-line); }
 .notice { color:var(--web-link); }
 :user-invalid { border-color:var(--web-warning-ink); }
+:is(a,button,input,select,textarea,summary):focus-visible { outline:2px solid var(--web-link); outline-offset:2px; }
