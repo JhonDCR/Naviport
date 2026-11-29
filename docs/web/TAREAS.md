@@ -166,6 +166,10 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Bundle inicial estimado: 216,88 → 217,62 kB; la carga diferida retira el bloque de gráficos de las pantallas del portal que no lo usan.
 - Lint, compilación de producción y 33 pruebas web aprobadas en ambos bloques.
 
+### Rediseño de dashboards
+- A1 hecho: KPI textual, grupos conservados y guía de cinco líneas. Build aprobado; Brave verificó el KPI en Administración a 1366 y 1920 px y su publicación a Gerencia.
+- Sigue A2: ampliar el catálogo de ECharts, conectar las series y verificar cada visual.
+
 ## Widget Mapa · 29-11-2026
 
 - [x] Inicializar Leaflet cuando la tarjeta tenga dimensiones visibles e invalidar el tamaño al redimensionarla.

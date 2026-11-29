@@ -20,7 +20,7 @@
     } @else {
       <p class="chart-caption">{{ result.value.scope }}</p>
       <app-web-chart [kind]="widget().kind"
-        [points]="result.value.points.length || widget().kind !== 'kpi' ? result.value.points : [{ label: 'Total', value: result.value.total }]"
+        [points]="result.value.points"
         [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" />
     }
   } @else { <app-web-skeleton label="Consultando fuente…" kind="chart" /> }
@@ -81,7 +81,7 @@
     }
   </div>
   </section>
-} @else if (series().total === null || !points().length) {
+} @else if (series().total === null || (widget().kind !== 'kpi' && !points().length)) {
   <p class="widget-empty">Sin datos para este filtro.</p>
 } @else {
   @if (widget().kind !== 'kpi') { <p class="chart-caption">{{ caption() }}</p> }

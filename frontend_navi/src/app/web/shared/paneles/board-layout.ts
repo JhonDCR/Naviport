@@ -34,7 +34,7 @@ export const defaultTargets: Partial<Record<WidgetMetric, number>> = { occupancy
 export const maxGroupMetrics = 3;
 export const kpiVariantLabels = {
   card: 'Tarjeta',
-  trend: 'Tarjeta con tendencia',
+  trend: 'Tarjeta con variación',
   target: 'KPI con meta',
   status: 'KPI de estado',
   group: 'Grupo de tarjetas',

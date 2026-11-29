@@ -42,7 +42,6 @@ const targetMarkerWidth = 0.008;
 export class WebChartComponent {
   readonly kind = input.required<string>();
   readonly points = input.required<readonly ChartPoint[]>();
-  readonly kpiLabel = input('');
   readonly kpiVariant = input<KpiVariant>('trend');
   readonly target = input<number | null>(null);
   readonly unit = input('');
@@ -68,7 +67,6 @@ export class WebChartComponent {
     return `${change > 0 ? '+' : ''}${number.format(change)} % · ${last.label} frente a ${previous.label}`;
   });
   readonly targetMet = computed(() => this.target() !== null && this.amount() >= (this.target() ?? 0));
-  readonly showSparkline = computed(() => this.kind() !== 'kpi' || ['trend', 'target'].includes(this.kpiVariant()));
 
   private readonly plot = viewChild.required<ElementRef<HTMLDivElement>>('plot');
   private readonly chart = signal<EChartsType | null>(null);
@@ -86,7 +84,7 @@ export class WebChartComponent {
       motion.addEventListener('change', updateMotion);
       // Ionic may cache pages with zero-size layouts. Initialize on the first visible size.
       const resize = new ResizeObserver(() => {
-        if (!element.clientWidth || !element.clientHeight) return;
+        if (this.kind() === 'kpi' || !element.clientWidth || !element.clientHeight) return;
         const chart = this.chart();
         if (chart) {
           chart.resize();
@@ -113,7 +111,7 @@ export class WebChartComponent {
     }));
     afterRenderEffect(() => {
       const chart = this.chart();
-      if (!chart) return;
+      if (!chart || this.kind() === 'kpi') return;
       const options = this.options();
       this.zone.runOutsideAngular(() => chart.setOption(options, { notMerge: true }));
     });
@@ -147,7 +145,6 @@ export class WebChartComponent {
     const surface = style.getPropertyValue('--g-white').trim();
     const theme = naviportChartTheme(dark);
     const accent = theme.palette[0];
-    const isSpark = kind === 'kpi';
     const common: ChartOption = {
       animation: !this.reducedMotion(),
       animationDuration: theme.animationDuration,
@@ -156,7 +153,7 @@ export class WebChartComponent {
       legend: { show: ['donut', 'pie', 'stacked'].includes(kind), type: 'scroll', bottom: 0,
         itemWidth: 8, itemHeight: 8, textStyle: { color: muted, fontSize: 13 }, pageTextStyle: { color: muted } },
       tooltip: {
-        trigger: ['bar', 'stacked', 'line', 'area', 'kpi', 'heatmap'].includes(kind) ? 'axis' : 'item',
+        trigger: ['bar', 'stacked', 'line', 'area', 'heatmap'].includes(kind) ? 'axis' : 'item',
         renderMode: 'richText', confine: true, backgroundColor: surface, borderColor: line,
         borderWidth: 1, padding: [9, 12], textStyle: { color: ink, fontSize: 13, fontFamily: theme.textStyle.fontFamily },
         formatter: (params) => {
@@ -340,7 +337,7 @@ export class WebChartComponent {
     const maxLabelLength = Math.max(...chartValues.map(point => point.label.length));
     const horizontal = kind === 'bar' && maxLabelLength > 14;
     const categories = {
-      type: 'category' as const, data: chartValues.map(point => point.label), show: !isSpark,
+      type: 'category' as const, data: chartValues.map(point => point.label),
       axisTick: { show: false }, axisLine: { show: true, lineStyle: { color: line } },
       axisLabel: {
         color: muted, fontSize: 13, hideOverlap: true,
@@ -348,7 +345,7 @@ export class WebChartComponent {
       },
     };
     const numeric = {
-      type: 'value' as const, show: !isSpark, splitNumber: 4,
+      type: 'value' as const, splitNumber: 4,
       axisLine: { show: true, lineStyle: { color: line } }, axisTick: { show: false },
       axisLabel: { color: muted, fontSize: 12, formatter: (value: number) => compact.format(value) },
       splitLine: { show: true, lineStyle: { color: theme.gridColor, type: 'solid' as const } },
@@ -374,15 +371,14 @@ export class WebChartComponent {
       }];
     const lineSeries: LineSeriesOption = {
       type: 'line', data: lineData, smooth: false, showSymbol: true, symbol: 'circle',
-      symbolSize: isSpark ? 3 : 5, lineStyle: { width: 2, color: accent },
+      symbolSize: 5, lineStyle: { width: 2, color: accent },
       itemStyle: { color: accent },
       label: { show: true, position: 'top', color: ink, fontSize: 12, formatter: lastLabel(chartValues.length - 1) },
-      areaStyle: kind === 'area' || isSpark ? { color: accent, opacity: 0.2 } : undefined,
+      areaStyle: kind === 'area' ? { color: accent, opacity: 0.2 } : undefined,
     };
     return {
       ...common,
-      grid: isSpark ? { top: 10, bottom: 8, left: 8, right: 8 }
-        : { top: 28, bottom: 38, left: horizontal ? 128 : 48, right: 20 },
+      grid: { top: 28, bottom: 38, left: horizontal ? 128 : 48, right: 20 },
       xAxis: horizontal ? numeric : categories,
       yAxis: horizontal ? { ...categories, inverse: true } : numeric,
       series: kind === 'bar' ? barSeries : kind === 'stacked' ? barSeries : [lineSeries],

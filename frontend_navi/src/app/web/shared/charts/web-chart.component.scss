@@ -11,23 +11,15 @@
   height: var(--widget-height, 208px);
 }
 
-.plot.spark {
-  height: 48px;
-}
-
 .kpi {
+  container-type: inline-size;
   display: grid;
-  gap: 2px;
-}
-
-.kpi-label {
-  color: var(--g-muted);
-  font-size: 13px;
+  gap: 4px;
 }
 
 .kpi strong {
-  overflow-wrap: anywhere;
-  font-size: clamp(36px, 3vw, 42px);
+  white-space: nowrap;
+  font-size: clamp(18px, 14cqi, 36px);
   font-weight: 600;
   line-height: 1.15;
 }
@@ -35,34 +27,13 @@
 .kpi-unit { font-size: 13px; font-weight: 400; }
 
 .kpi small {
+  color: var(--g-muted);
   font-size: 13px;
   line-height: 1.4;
 }
 
-.kpi-target, .kpi-status, .kpi-trend {
-  color: var(--g-muted);
-}
-
-.target-met, .trend-up { color: var(--board-status-success); }
-
-.target-missed, .trend-down { color: var(--board-status-danger); }
-
-.kpi-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.status-point {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--g-muted);
-}
-
-.target-met .status-point { background: var(--board-status-success); }
-.target-missed .status-point { background: var(--board-status-danger); }
+.kpi .trend-up { color: var(--board-status-success); }
+.kpi .trend-down { color: var(--board-status-danger); }
 
 .data {
   margin-top: 6px;
