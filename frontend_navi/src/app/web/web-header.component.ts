@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import {
-  arrowForward, boatOutline, chevronDown, clipboardOutline, cubeOutline, locateOutline,
-  mapOutline, notificationsOutline, shieldCheckmarkOutline, statsChartOutline,
+  arrowForward, boatOutline, chevronDown, clipboardOutline, cubeOutline, locateOutline, logOutOutline,
+  mapOutline, notificationsOutline, personCircleOutline, shieldCheckmarkOutline, statsChartOutline,
 } from 'ionicons/icons';
 import { filter } from 'rxjs';
 import { WebSessionService } from './acceso/web-session.service';
@@ -54,7 +54,11 @@ export class WebHeaderComponent {
   });
   readonly open = signal<{ name: string; preview: boolean } | null>(null);
   readonly id = `web-nav-${++nextHeaderId}`;
-  readonly icons = { arrowForward, boatOutline, chevronDown };
+  readonly icons = { arrowForward, boatOutline, chevronDown, logOutOutline, personCircleOutline };
+  readonly profilePath = computed(() => {
+    const role = this.session()?.usuario.rol;
+    return role === 'admin' ? '/admin/perfil' : role === 'gerente' ? '/gerente/perfil' : '/portal-cliente/perfil';
+  });
 
   constructor() {
     this.router.events.pipe(
@@ -92,6 +96,12 @@ export class WebHeaderComponent {
 
   dismissOutside(event: MouseEvent): void {
     if (this.open() && !this.host.contains(event.target as Node)) this.open.set(null);
+  }
+
+  signOut(): void {
+    this.open.set(null);
+    void this.account.signOut().catch(() => undefined);
+    void this.router.navigateByUrl('/servicios', { replaceUrl: true });
   }
 
 }

@@ -31,7 +31,16 @@
         <a class="account secondary" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }" (click)="open.set(null)">Registrarse</a>
       }
       <app-web-theme-button />
-      <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">{{ session() ? 'Mi cuenta' : 'Acceder' }}</a>
+      @if (session()) {
+        <a class="account primary" [routerLink]="profilePath()" (click)="open.set(null)">
+          <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true"></ion-icon> Perfil
+        </a>
+        <button class="account sign-out" type="button" (click)="signOut()" aria-label="Cerrar sesión">
+          <ion-icon [icon]="icons.logOutOutline" aria-hidden="true"></ion-icon><span>Cerrar sesión</span>
+        </button>
+      } @else {
+        <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">Acceder</a>
+      }
     </div>
   </div>
 </header>

@@ -1,5 +1,71 @@
 # Tareas de la web
 
+## Fase 1 · Paneles en el servidor (28-11-2026)
+
+- [x] Guardar el avance local e integrar `origin/develop` en `feature/front/paneles-servidor`. El remoto incorporó el PR #7 sin cambios adicionales de archivos.
+- [x] Persistir borradores, configuración y publicaciones en MongoDB. Verificar propiedad, roles y destinatarios en la API. Publicar el ejemplo «Resumen de operación».
+- [x] Conectar constructor y visor al servidor, importar el almacenamiento previo por cuenta y conservar deshacer, rehacer, duplicación y plantillas.
+- [x] Verificar con dos perfiles separados de Brave que Admin publica y que Gerente abre ese panel con datos reales. Comprobar HTTP 400, 401, 403 y 404.
+- [x] Continuar con los formularios de viajes y buques en la Fase 2.
+
+Esta sección actualiza el estado de persistencia mencionado en las fases históricas.
+
+## Fase 2 · Administración operativa (28-11-2026)
+
+- [x] Ejecutar el Paso 0. `develop` ya estaba integrado y no llegaron commits nuevos. Angular y NestJS compilaron y respondieron en sus puertos locales.
+- [x] Crear, editar y eliminar viajes programados, buques y puertos. Reutilizar catálogos, tabla y formulario con búsqueda, filtros de estado y confirmación antes de eliminar.
+- [x] Crear usuarios, cambiar el rol, activar y suspender. La web protege el cambio de rol y estado de la propia cuenta.
+- [x] Probar en Brave altas, ediciones y bajas operativas, validación de puertos, filtro de viajes y alta, cambio de rol, suspensión y reactivación de usuarios. La API devolvió 403 a un cliente al intentar las cuatro altas.
+- [x] Aprobar lint, compilación de producción y 31 pruebas web. NestJS conserva su compilación verificada en el Paso 0.
+- [x] Continuar con auditoría administrativa y ciclo de atención de alertas.
+
+## Fase 3 · Auditoría y alertas (28-11-2026)
+
+- [x] Abrir Auditoría desde Administración y filtrar hasta 200 eventos por usuario, acción y fechas.
+- [x] Registrar las operaciones administrativas exitosas de viajes, buques, puertos y paneles. Usuarios mantiene su auditoría existente.
+- [x] Guardar en MongoDB el historial de nuevas alertas, atención y resolución. Proteger las transiciones con rol Gerente y estado esperado.
+- [x] Recuperar eventos por cursor de Redis y conservarlos ante reconexiones durante la sesión del navegador.
+- [x] Compilar Angular y NestJS. Pasar lint y 31 pruebas web. En Brave, filtrar un alta real en Auditoría y atender y resolver la alerta asociada con historial. Verificar dos eventos entre consultas y respuestas 400, 403 y 409.
+- [x] Continuar con la Fase 4 de Reportes.
+
+## Fase 4 · Reportes (28-11-2026)
+
+- [x] Agregar rango personalizado en reportes y CSV con días inclusivos en Ecuador continental. Conservar los periodos de mes, trimestre y año.
+- [x] Reutilizar el filtro de fechas de paneles y compartir el intervalo aplicado en el enlace de Admin o Gerencia.
+- [x] Seleccionar secciones para vista previa y PDF. Incluir identidad NaviPort, fechas, numeración y tablas con encabezados repetidos y filas completas.
+- [x] Verificar en Brave los dos roles, un PDF con una sección y el límite de medianoche entre dos viajes en JSON y CSV. Compilar frontend y backend. Aprobar lint y pruebas de Reportes.
+- [x] Continuar con la Fase 5 de Cliente conectado.
+
+## Fase 5 · Cliente conectado (28-11-2026)
+
+- [x] Agregar solicitud de cotización en el portal. Persistir datos, estado y respuesta por cliente en MongoDB.
+- [x] Agregar bandeja de Admin con filtro, aprobación con monto en USD, rechazo con motivo y registro de auditoría.
+- [x] Entregar el aviso en las notificaciones existentes del Cliente. Reintentar entregas pendientes y evitar avisos duplicados.
+- [x] Probar en Brave solicitud, aprobación, rechazo y estados. Confirmar permisos, privacidad entre dos cuentas Cliente e idempotencia mediante la API local.
+- [x] Continuar con la Fase 6 de preparación para la demo.
+
+## Fase 6 · Preparación para la demo (28-11-2026)
+
+- [x] Preparar dos cotizaciones de ejemplo con las cuentas semilla existentes. Ejecutar el script dos veces para comprobar que conserva los ejemplos sin duplicarlos.
+- [x] Documentar en README los perfiles de Cliente, Admin y Gerente y un guion de cinco minutos.
+- [x] Implementar tres mejoras. Enlace directo desde el aviso a la cotización, copia del resumen con alternativa al portapapeles y CSV de la bandeja filtrada de Admin.
+- [x] Pasar tres escenarios automatizados contra MongoDB y Redis. Abarcan publicación de panel, alerta y auditoría, reportes y cotización con aviso.
+- [x] Compilar Angular y NestJS. Aprobar lint web, 33 pruebas web y 32 de backend. En Brave verificar las tres mejoras, foco de teclado y ausencia de desbordamiento en la cotización a 390 px.
+- [x] Revisar el build de producción. Transferencia inicial estimada de 216,91 kB. PDF, Excel, mapas y pantallas de cotización se cargan bajo demanda. Se mantienen las advertencias existentes de navegadores antiguos y CommonJS.
+
+No quedan fases del plan web de seis entregas. El guion usa datos de la instalación local.
+
+## Constructor Admin y visor Gerente · 28-11-2026
+
+- [x] Auditar plan MongoDB, requisitos y contrato: faltan persistencia y asignación de servidor; alternativa local documentada en API-Y-DATOS.
+- [x] Reducir barra a selector, edición, guardar, publicar y menú contextual. Paleta flotante buscable, propiedades laterales con vista previa real, duplicar widget, quitar con confirmación y deshacer/rehacer; conservar arrastre/redimensión y teclado existentes.
+- [x] Tema ECharts compartido con ocho colores Power BI, líneas rectas, área lisa tenue, barras planas y ejes discretos. Añadir torta y barras apiladas por estado con agregación real. Separar unidades del valor KPI para evitar cortes.
+- [x] Publicar instantáneas por propietario y correo destinatario o todos; ejemplo inicial con configuración publicada y viajes de la API. Visor de solo lectura, selector, fechas, pantalla completa y reintento.
+- [x] Mapa Leaflet bajo demanda con posiciones registradas y estado vacío; detalle de series en lateral.
+- [x] Persistencia, autorización por cuenta y asignación de paneles en backend; sincronización de borradores entre equipos.
+
+Prueba de flujo en Brave con API local: Admin inició sesión, creó «QA publicado», agregó mapa, publicó, cerró sesión; Gerente inició sesión, seleccionó ese panel y cargó sus nueve widgets con viajes reales. Capturas a 1440 y 390 px. Build y lint aprobados, 31 pruebas aprobadas. Pruebas nuevas cubren instantánea, destinatario, actualización sin duplicación y ejemplo único. Leaflet aporta 37,63 kB estimados de transferencia bajo demanda; se mantienen advertencias de compatibilidad de navegadores y CommonJS. Esta sección sustituye el estado histórico de «visor pendiente» de las fases anteriores; el servidor sigue pendiente.
+
 ## Fase 1 · Diagnóstico y limpieza
 
 - [x] Revisar requisitos, rutas, enlaces, dependencias web y páginas con datos de demostración.
@@ -38,7 +104,7 @@ Verificación de Fase 1: compilación de producción, lint y 21 pruebas automati
 
 - [x] Habilitar todo el catálogo de widgets y aplicar un intervalo global por fecha de salida. El periodo de cada widget se cruza con el intervalo. El desglose de una gráfica abre su tabla de viajes y conserva el foco de teclado.
 - [x] Crear, duplicar, renombrar y restablecer tableros. Guardar borradores por ID de cuenta en este navegador y migrar las disposiciones anteriores asociadas al correo.
-- [x] Compartir Reportes entre Admin y Gerencia. En Admin se abre desde `/admin/overview?vista=reportes` dentro del espacio protegido.
+- [x] Compartir Reportes entre Admin y Gerencia en `/admin/reportes`, dentro del espacio protegido. Se eliminó la vista general redundante; `/admin` abre directamente el directorio de Buques.
 - [x] Generar vista previa del PDF descargable. PDF incluye encabezado, gráfica, tablas paginadas y pie. Excel agrega una hoja con la gráfica. CSV se descarga del endpoint existente.
 - [ ] Conectar la persistencia de servidor y la asignación de paneles a Gerencia cuando exista un contrato de API. El visor permanece en solo lectura con estado explícito de integración pendiente.
 - [ ] Rango arbitrario en reportes. La API admite mes, trimestre y año para indicadores y carga por ruta. La evolución mensual se rige por los meses que devuelve el servicio.
@@ -56,3 +122,88 @@ Verificación de Fase 4: lint, build y 24 pruebas aprobadas en ejecución aislad
 - [ ] Pendientes de integración: asignaciones, persistencia de servidor, rango libre en reportes y acciones de edición operativa de Admin. Los borradores se guardan por cuenta en este navegador.
 
 Verificación de Fase 5: build de producción, lint y 28 pruebas aprobadas. Brave validó los tres roles a 320 px, el archivo de calendario, los enlaces de reportes con y sin permiso de portapapeles y los formatos PDF, Excel y CSV con la API local.
+
+# Unificación visual web · 28-11-2026
+
+## Fase A · Sistema de diseño unificado
+
+- [x] Llevar el encabezado azul oscuro del portal Cliente a Administración y Gerencia desde la capa compartida.
+- [x] Centralizar estados semánticos: activo/aprobado, error/rechazado, pendiente y estado informativo, con variantes clara y oscura.
+- [x] Unificar botones, controles, radios, foco y tablas; corregir alineación vertical en listados operativos como Buques.
+- [x] Sustituir colores aislados de envíos, cotizaciones y resumen operativo por los tokens compartidos.
+
+## Fase B · Portal del Cliente
+
+- [x] Convertir la solicitud de cotización en modal validado, con confirmación y sin desplazar la página.
+- [x] Unificar Mis cotizaciones con Notificaciones, aplicar estados semánticos y retirar el acceso redundante a avisos.
+- [x] Separar Resumen de Mis envíos con indicadores, envío destacado, arribos, actividad, cotizaciones y una gráfica ECharts.
+- [x] Cambiar Mi cuenta por Perfil y cierre visible en la cabecera pública, con destino según rol.
+- [x] Añadir Mi perfil a Cliente, Administración y Gerencia con lectura y edición mediante el endpoint existente `PATCH /auth/perfil`.
+- [x] Verificar Resumen, Cotizaciones, modal y Mi perfil en Brave a 1440 y 390 px; confirmar el guardado real del perfil.
+
+Verificación de Fases A y B: lint limpio, build de producción aprobado y 33 pruebas web aprobadas. La revisión en Brave confirmó jerarquía, modal sin desbordamiento, navegación por rol y edición de perfil con la API local.
+
+## Constructor de paneles · estilo Power BI · 29-11-2026
+
+- [x] Aplicar lienzo gris, visuales rectangulares planos, tipografía del sistema y paleta Power BI mediante el tema ECharts compartido.
+- [x] Adaptar el catálogo a mosaicos de cuatro columnas, búsqueda y categorías; conservar navegación por teclado y apertura de propiedades.
+- [x] Añadir variantes de KPI, metas y grupos de hasta tres métricas; mantener filtros cruzados y configuración compatible con paneles guardados.
+- [x] Alinear la validación del backend con el ancho mínimo y los campos nuevos de KPI. `color` queda opcional únicamente para cargar configuraciones antiguas; la web no permite colores por visual.
+- [x] Verificar build y lint web, 33 pruebas web, build backend y 2 pruebas específicas del DTO de paneles.
+- [ ] Revisión visual autenticada en navegador: la ruta de Administración redirigió al inicio de sesión y el navegador registró una respuesta 502; falta una sesión de Admin con API disponible.
+
+El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 bytes sobre el presupuesto CSS existente de Leaflet.
+
+### Fase 1 · Constructor con datos reales
+- Paso 0: avance local guardado en `048ae79`; `origin/develop` ya estaba integrado tras el fetch.
+- Segmentación por ruta y nuevas métricas de fuentes reales en el constructor y el visor, con validación al guardar. Los catálogos y alertas son una consulta actual; los ingresos usan el rango completo o el reporte anual.
+- Brave: Administración creó y publicó un KPI de buques, Gerencia lo abrió y se comprobaron los endpoints por rol. Lint, builds de Angular y NestJS, 33 pruebas web y 2 del DTO aprobadas.
+- Cotizaciones es una fuente exclusiva de Administración; Gerencia indica la restricción. Pendiente Fase 2, previa confirmación.
+
+### Fase 2 · Limpieza y carga web
+- Reutilizados los lectores de respuesta de la API; retirados estilos y campos sin referencias. Se conservaron las dependencias con consumidores y la migración de paneles previos.
+- ECharts se carga al mostrar Resumen de Cliente. Brave confirmó con la API local que Envíos prescinde del bloque de gráficos y Resumen lo renderiza.
+- Bundle inicial estimado: 216,88 → 217,62 kB; la carga diferida retira el bloque de gráficos de las pantallas del portal que no lo usan.
+- Lint, compilación de producción y 33 pruebas web aprobadas en ambos bloques.
+
+### Rediseño de dashboards
+- A1 hecho: KPI textual, grupos conservados y guía de cinco líneas. Build aprobado; Brave verificó el KPI en Administración a 1366 y 1920 px y su publicación a Gerencia.
+- Sigue A2: ampliar el catálogo de ECharts, conectar las series y verificar cada visual.
+- A2 hecho: variantes apiladas, doble eje, rosa, radar, dispersión y Gantt; medidor, embudo y matriz actualizados. Builds aprobados; Brave verificó tarjetas o estados vacíos a 1366 y 1920 px.
+- Sigue A3: herramientas, cambio de tipo y validación de interacción.
+- A3 hecho: descarga PNG, cambio de tipo compatible, leyendas y zoom temporal; build aprobado y acciones verificadas en Brave a 1366 y 1920 px.
+- Sigue A4: completar el histórico local de demostración y comprobar series con datos.
+- A4 hecho: `backend_navi/test/seed-dashboard-demo.cjs` prepara 12 meses; dos ejecuciones dieron 6 puertos, 8 buques, 72 viajes, 72 cargas, 12 incidentes y una alerta de demo. Nest compiló y Brave dibujó los visuales con datos a 1366 y 1920 px.
+- Sigue A5: miniaturas diferenciadas en el catálogo flotante.
+- A5 hecho: 19 miniaturas propias en el selector, una por visual. Angular compiló y Brave confirmó las 19 a 1366 y 1920 px.
+- Sigue B1: lienzo a ancho completo y filtros plegables.
+- B1 hecho: barra de tablero a ancho completo, filtros plegables a la izquierda e inspector a la derecha al seleccionar. Angular compiló y Brave verificó encaje a 1366 y 1920 px.
+- Sigue B2: modo presentación a pantalla completa.
+- B2 hecho: Vista y Edición conservan controles separados, y el lienzo entra y sale de pantalla completa. Angular compiló; Brave comprobó ambos anchos.
+- Sigue B3: tamaños de rejilla y acomodo automático.
+- B3 hecho: tamaños S/M/L/XL y ajuste automático en 12 columnas con separación de 12 px. Angular compiló; Brave comprobó los cuatro tamaños a 1366 y 1920 px.
+- Sigue B4: plantillas operativas conectadas.
+- B4 hecho: Operación, Flota, Comercial y Ejecutivo cargan widgets preconfigurados; DTO y builds aprobados. Brave confirmó las cuatro plantillas a 1366 y 1920 px.
+- Sigue B5: mantener el lienzo visible mientras se exploran los datos en un lateral.
+- B5 hecho: datos y detalle de viaje se abren en un lateral y conservan el gráfico. Angular compiló y Brave verificó interacción y encaje en ambos anchos.
+- Sigue B6: visor de Gerencia con el lienzo de presentación y filtros superiores.
+- B6 hecho: Gerencia comparte widgets y modo de presentación, con filtros arriba y acceso de lectura. Angular compiló; navegador verificó publicación, filtros y pantalla completa en ambos anchos.
+- Sigue B7: calendario de rango, tablas, encuadre de mapa y retiro del tablero de prueba identificado.
+- B7 hecho: calendario propio, tablas sin cortes de palabra y mapa con encuadre inicial y al cambiar de tamaño. Se retiró el borrador y la publicación `QA servidor 1795915833408`; no hay papelera en la API.
+- Sigue: sin ítems pendientes de A ni B. Angular y Nest compilaron; lint y 35 pruebas pasaron. Brave verificó 1366 y 1920 px, además de publicar Flota con doble eje y abrirlo en Gerencia con la API actualizada.
+
+## Widget Mapa · 29-11-2026
+
+- [x] Inicializar Leaflet cuando la tarjeta tenga dimensiones visibles e invalidar el tamaño al redimensionarla.
+- [x] Mostrar un error con opción de reintento si falla la carga o inicialización del mapa.
+- [x] Verificar build, lint y 33 pruebas web.
+- [ ] Confirmar el mapa en el tablero autenticado; las páginas compartidas continúan en la pantalla pública.
+
+## Revisión visual por rol · 28-11-2026
+
+- [x] Revisar los paneles de Cliente, Administración y Gerencia con cuentas locales autorizadas; conservar accesos rápidos que aportan un atajo contextual.
+- [x] Quitar el total repetido junto a la gráfica del resumen de Cliente y evitar repetir el envío destacado en Próximos arribos.
+- [x] Ordenar la navegación del Cliente para mostrar primero Resumen y dar estilo de botón del sistema al control de pantalla completa de Gerencia.
+- [x] Quitar el acceso duplicado a Reportes en el encabezado del resumen de Gerencia; permanece en la navegación lateral.
+- [x] Reemplazar nombres de icono de texto en la Vista general de Administración por referencias de Ionicons, eliminando iconos faltantes y avisos en consola.
+- [x] Evitar el título duplicado de Mi perfil en Administración: la página conserva su encabezado descriptivo y el shell no añade otro igual.

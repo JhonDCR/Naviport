@@ -1,7 +1,12 @@
 .assigned-viewer {
+  background: var(--g-bg, var(--g-white));
+  padding: 12px;
   display: grid;
   gap: 16px;
 }
+.local-notice { color: var(--g-muted); font-size: 12px; margin: 0; }
+.viewer-widget { min-width: 0; padding: 12px; background: var(--board-surface); border: 1px solid var(--board-line); border-radius: 0; }
+.viewer-widget h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
 
 .assigned-viewer h1,
 .viewer-title h2 {
@@ -76,14 +81,16 @@
 
 
 
-.viewer-title {
-  margin: 0;
-}
+.viewer-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.viewer-controls label { min-width: min(150px, 100%); }
+.viewer-controls select { max-width: min(280px, 80vw); }
+.viewer-title { margin: 0 0 12px; }
 
 .viewer-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
+  grid-auto-flow: row dense;
 }
 
 @media (max-width: 760px) {

@@ -1,0 +1,30 @@
+@import 'leaflet/dist/leaflet.css';
+
+app-board-map { display: block; min-width: 0; }
+app-board-map .board-map { height: 300px; border: 1px solid var(--board-line); z-index: 0; }
+app-board-map .leaflet-tile { filter: grayscale(1); }
+app-board-map .leaflet-tooltip {
+  border: 1px solid var(--board-line);
+  border-radius: 0;
+  background: var(--board-surface);
+  box-shadow: none;
+  color: var(--board-ink);
+  font: 12px "Segoe UI", system-ui, sans-serif;
+}
+app-board-map small { color: var(--board-muted); font: 12px "Segoe UI", system-ui, sans-serif; }
+app-board-map .map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0;
+  padding: 0;
+  color: var(--board-ink);
+  font: 12px "Segoe UI", system-ui, sans-serif;
+  list-style: none;
+}
+app-board-map .map-legend li { display: inline-flex; align-items: center; gap: 6px; }
+app-board-map .map-dot { width: 7px; height: 7px; border-radius: 50%; }
+app-board-map .state-en_ruta { background: var(--board-series-1); }
+app-board-map .state-programado { background: var(--board-status-warning); }
+app-board-map .state-finalizado { background: var(--board-status-success); }
+app-board-map .state-retrasado { background: var(--board-status-danger); }

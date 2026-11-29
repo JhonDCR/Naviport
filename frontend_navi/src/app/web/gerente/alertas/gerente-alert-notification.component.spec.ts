@@ -6,19 +6,17 @@ import { WebSessionService } from '../../acceso/web-session.service';
 import { GerenteAlertNotificationComponent } from './gerente-alert-notification.component';
 
 const initialIncident = {
-  tipoRegistro: 'alerta_incidente',
-  referencia: '#AL-204',
-  buque: 'Buque Guayas',
-  ruta: 'Miami → Guayaquil',
-  gravedad: 'Retraso por oleaje',
-  fecha: '2026-11-28T15:00:00.000Z',
+  id: '1-0',
+  reference: 'incidente:#AL-204',
+  state: 'nueva',
+  at: '2026-11-28T15:00:00.000Z',
 };
 
-function jsonResponse(incidents: unknown[]): Response {
+function jsonResponse(events: unknown[], cursor = '1-0'): Response {
   return {
     ok: true,
     status: 200,
-    json: async () => ({ data: { enviosYAlertasRecientes: incidents } }),
+    json: async () => ({ data: { events, cursor } }),
   } as Response;
 }
 
@@ -27,6 +25,7 @@ describe('GerenteAlertNotificationComponent', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    sessionStorage.removeItem('naviport.alert-cursor:gerente@example.test');
     const session = signal({
       accessToken: 'manager-token',
       usuario: { nombre: 'Gerente', correo: 'gerente@example.test', rol: 'gerente' },
@@ -51,7 +50,7 @@ describe('GerenteAlertNotificationComponent', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows recent incidents and links to the operational summary', async () => {
+  it('shows the latest alert and links to its workspace', async () => {
     await vi.waitFor(() => expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-204'));
     fixture.detectChanges();
 
@@ -60,22 +59,23 @@ describe('GerenteAlertNotificationComponent', () => {
     fixture.detectChanges();
 
     expect(summary.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.textContent).toContain('Ver incidentes del resumen');
-    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toContain('/gerente/resumen-operativo');
+    expect(fixture.nativeElement.textContent).toContain('Ver alertas operativas');
+    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toContain('/gerente/alertas');
   });
 
   it('notifies when the API reports a new incident', async () => {
     await vi.waitFor(() => expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-204'));
     fetchMock.mockResolvedValueOnce(jsonResponse([
-      { ...initialIncident, referencia: '#AL-205', fecha: '2026-11-28T15:01:00.000Z' },
-      initialIncident,
-    ]));
+      { ...initialIncident, id: '2-0', reference: 'incidente:#AL-205', at: '2026-11-28T15:01:00.000Z' },
+    ], '2-0'));
 
     await fixture.componentInstance.refreshAlerts();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.alert()?.referencia).toBe('#AL-205');
     expect(fixture.componentInstance.isNew()).toBe(true);
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toContain('eventos?desde=1-0');
+    expect(sessionStorage.getItem('naviport.alert-cursor:gerente@example.test')).toBe('2-0');
   });
 
   it('dismisses the floating notification', async () => {

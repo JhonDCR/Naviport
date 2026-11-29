@@ -100,6 +100,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'perfil',
+        title: 'NaviPort | Mi perfil',
+        loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full',
@@ -113,6 +118,17 @@ export const routes: Routes = [
       withNaviIcons(import('./web/admin/admin-shell.component').then((m) => m.AdminShellComponent)),
     children: [
       {
+        path: 'auditoria',
+        title: 'NaviPort | Auditoría',
+        loadComponent: () => import('./web/admin/auditoria/admin-auditoria.page').then(m => m.AdminAuditoriaPage),
+      },
+      {
+        path: 'cotizaciones',
+        title: 'NaviPort | Cotizaciones',
+        data: { quoteRole: 'admin' },
+        loadComponent: () => import('./web/shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
+      },
+      {
         path: 'constructor-paneles',
         title: 'NaviPort | Constructor de paneles',
         loadComponent: () =>
@@ -121,10 +137,12 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'overview',
+        path: 'reportes',
+        title: 'NaviPort | Reportes',
         loadComponent: () =>
-          import('./web/admin/overview/admin-overview.page').then((m) => m.AdminOverviewPage),
+          import('./web/admin/reportes/admin-reportes.page').then((m) => m.AdminReportsPage),
       },
+      { path: 'overview', redirectTo: 'reportes', pathMatch: 'full' },
       {
         path: 'buques',
         loadComponent: () =>
@@ -144,6 +162,11 @@ export const routes: Routes = [
         path: 'usuarios',
         loadComponent: () =>
           import('./web/admin/usuarios/admin-usuarios.page').then((m) => m.AdminUsuariosPage),
+      },
+      {
+        path: 'perfil',
+        title: 'NaviPort | Mi perfil',
+        loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
       },
       {
         path: '',

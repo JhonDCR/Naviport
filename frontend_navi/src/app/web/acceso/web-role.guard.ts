@@ -1,12 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
-import { webRequest } from '../shared/api/web-api';
+import { isRecord, webRequest } from '../shared/api/web-api';
 import { WebSessionService } from './web-session.service';
 import { showWebStartup } from '../shared/ui/web-startup';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 export const requireWebRole = (expectedRole: 'admin' | 'gerente' | 'cliente'): CanActivateChildFn => async (_route, state) => {
   const sessions = inject(WebSessionService);

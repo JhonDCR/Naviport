@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
-import { boatOutline, gridOutline, homeOutline, notificationsOutline, statsChartOutline } from 'ionicons/icons';
+import { boatOutline, gridOutline, homeOutline, notificationsOutline, personCircleOutline, statsChartOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -23,6 +23,7 @@ export class GerenteShellComponent {
     { label: 'Flota', icon: boatOutline, path: '/gerente/flota' },
     { label: 'Alertas', icon: notificationsOutline, path: '/gerente/alertas' },
     { label: 'Reportes', icon: statsChartOutline, path: '/gerente/reportes' },
+    { label: 'Mi perfil', icon: personCircleOutline, path: '/gerente/perfil' },
   ];
   readonly showAlertNotification = computed(() => {
     const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;

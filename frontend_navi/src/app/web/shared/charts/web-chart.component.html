@@ -1,21 +1,42 @@
-@if (values().length && kind() === 'kpi') {
+@if (kind() === 'kpi' && (total() !== null || values().length)) {
   <div class="kpi">
-    <strong>{{ format(amount()) }}</strong>
-    @if (comparison()) { <small>{{ comparison() }}</small> }
+    <strong>{{ formatValue(amount()) }}@if (unit()) { <span class="kpi-unit"> {{ unit() }}</span> }</strong>
+    @if ((kpiVariant() === 'target' || kpiVariant() === 'status') && target() !== null) {
+      <small>Meta {{ format(target() ?? 0) }} · {{ targetMet() ? 'Cumple' : 'No cumple' }}</small>
+    } @else if (kpiVariant() === 'trend' && comparison()) {
+      <small class="kpi-trend" [class.trend-down]="comparison().startsWith('-')" [class.trend-up]="comparison().startsWith('+')">
+        {{ comparison() }}
+      </small>
+    }
   </div>
 }
-<div #plot class="plot" [class.spark]="kind() === 'kpi'" [hidden]="!values().length" aria-hidden="true"></div>
-@if (values().length) {
-  <details class="data">
-    <summary>Explorar datos <span>({{ values().length }})</span></summary>
+<div #plot class="plot" [hidden]="kind() === 'kpi' || !values().length" aria-hidden="true"></div>
+@if (values().length && kind() !== 'kpi') {
+  <div class="chart-tools" role="group" aria-label="Herramientas del gráfico">
+    <button type="button" class="open-chart-data" (click)="dataPanel.showModal()">Explorar datos</button>
+    @if (showTools()) {
+      <button type="button" (click)="saveImage()">Guardar PNG</button>
+      @if (compatibleKinds().length) {
+        <select aria-label="Tipo de gráfico" [value]="activeKind()" (change)="activeKind.set($any($event.target).value)">
+          @for (option of compatibleKinds(); track option.kind) {
+            <option [value]="option.kind" [selected]="option.kind === activeKind()">{{ option.label }}</option>
+          }
+        </select>
+      }
+    }
+  </div>
+  <dialog #dataPanel class="data board-data-drawer" aria-label="Datos del gráfico">
+    <header><strong>Datos del gráfico · {{ values().length }}</strong>
+      <button type="button" (click)="dataPanel.close()">Cerrar</button>
+    </header>
     <ul>
       @for (point of values(); track point.label) {
-        <li><button type="button" (click)="selectPoint.emit(point.label)">
-          <span>{{ point.label }}</span><strong>{{ format(point.value) }}</strong>
+        <li><button type="button" (click)="dataPanel.close(); selectPoint.emit(point.label)">
+          <span>{{ point.label }}</span><strong>{{ point.dimensions ? describe(point) : format(point.value) }}</strong>
         </button></li>
       }
     </ul>
-  </details>
-} @else {
+  </dialog>
+} @else if (!values().length && (kind() !== 'kpi' || total() === null)) {
   <p class="empty">Sin datos para este periodo.</p>
 }

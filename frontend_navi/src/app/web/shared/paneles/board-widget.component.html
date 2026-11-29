@@ -1,10 +1,50 @@
-@if (widget().kind === 'table' || selected() !== null) {
-  @if (selected(); as group) {
+@if (widget().kind === 'map') {
+  @if (mapTrips().length) { <app-board-map [trips]="mapTrips()" (selectTrip)="selectTrip($event)" /> }
+  @else { <p class="widget-empty">Sin datos para este filtro.</p> }
+} @else if (widget().kind === 'kpi' && kpiVariant() === 'group') {
+  <div class="kpi-group">
+    @for (card of kpiCards(); track card.metric) {
+      <div class="kpi-group__item">
+        <span>{{ metricLabels[card.metric] }}</span>
+        <strong>{{ card.value === null ? '—' : print(card.value) + ' ' + card.unit }}</strong>
+        @if (card.note) { <small>{{ card.note }}</small> }
+      </div>
+    }
+  </div>
+  @if (sourceGroupError()) { <button type="button" class="g-button g-button-secondary" (click)="retrySource.set(retrySource() + 1)">Reintentar consulta</button> }
+} @else if (external()) {
+  @if (source(); as result) {
+    @if ('error' in result) {
+      <p class="widget-empty" role="alert">{{ result.error }}</p>
+      <button class="g-button g-button-secondary" type="button" (click)="retrySource.set(retrySource() + 1)">Reintentar</button>
+    } @else {
+      <p class="chart-caption">{{ result.value.scope }}</p>
+      <app-web-chart [kind]="widget().kind"
+        [points]="result.value.points"
+        [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" [showTools]="true" />
+    }
+  } @else { <app-web-skeleton label="Consultando fuente…" kind="chart" /> }
+} @else if (widget().kind === 'table') {
+  <ng-container [ngTemplateOutlet]="tripTable" />
+} @else if (series().total === null || (widget().kind !== 'kpi' && !points().length)) {
+  <p class="widget-empty">Sin datos para este filtro.</p>
+} @else {
+  <app-web-chart [kind]="widget().kind" [points]="points()" [total]="series().total"
+    [unit]="series().unit" [kpiVariant]="kpiVariant()" [target]="target()" [showTools]="true"
+    (selectPoint)="select($event)" />
+}
+
+@if (selected(); as group) {
+  <dialog #detail class="board-data-drawer widget-detail" aria-label="Viajes del punto seleccionado" (close)="closeDetail()">
     <div class="detail-heading">
       <strong>{{ group }}</strong>
       <button #back type="button" (click)="closeDetail()">Volver al gráfico</button>
     </div>
-  }
+    <ng-container [ngTemplateOutlet]="tripTable" />
+  </dialog>
+}
+
+<ng-template #tripTable>
   <div class="table-tools">
     <label>Buscar viaje
       <input #searchInput type="search" maxlength="180" placeholder="Código, buque o puerto"
@@ -28,16 +68,22 @@
       </tr></thead>
       <tbody>
         @for (row of pageRows(); track row.code) {
-          <tr>
+          <tr tabindex="0" [attr.aria-label]="'Filtrar visuales por el viaje ' + row.code"
+            (click)="selectTrip(row.code)" (keydown.enter)="selectTrip(row.code)">
             <th scope="row">{{ row.code }}<small>{{ row.vessel }}</small></th>
             <td>{{ row.route }}</td>
             <td><time [attr.datetime]="row.date || null">{{ row.date ? row.date.split('-').reverse().join('/') : 'Sin fecha' }}</time></td>
-            <td>{{ row.state }}</td><td class="numeric">{{ cellValue(row) }}</td>
+            <td><span class="state-point" [class]="statusClass(row.status)" aria-hidden="true"></span>{{ row.state }}</td>
+            <td class="numeric">{{ cellValue(row) }}</td>
           </tr>
         } @empty {
           <tr><td colspan="5">No hay viajes que coincidan con los filtros.</td></tr>
         }
       </tbody>
+      <tfoot><tr>
+        <th scope="row" colspan="4">{{ tableTotalLabel() }}</th>
+        <td class="numeric">{{ print(tableTotal()) }}</td>
+      </tr></tfoot>
     </table>
   </div>
   <div class="pagination">
@@ -47,10 +93,4 @@
       <button type="button" (click)="requestedPage.set(page() + 1)" [disabled]="page() === pages()">Siguiente</button>
     }
   </div>
-} @else if (series().total === null || !points().length) {
-  <p class="widget-empty">Sin datos evaluables en este periodo.</p>
-} @else {
-  <p class="chart-caption">{{ caption() }}</p>
-  <app-web-chart [kind]="widget().kind" [points]="points()" [total]="series().total" [color]="widget().color"
-    [unit]="series().unit" (selectPoint)="select($event)" />
-}
+</ng-template>

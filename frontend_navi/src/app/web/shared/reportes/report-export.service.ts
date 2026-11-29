@@ -1,8 +1,17 @@
 import { Injectable } from '@angular/core';
+import { boatOutline } from 'ionicons/icons';
 import type { Workbook, Worksheet } from 'exceljs';
-import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { DownloadableFile } from '../ui/download-file';
 import type { ReportData, ReportPeriod } from './report.models';
+
+export const pdfSections = [
+  { id: 'resumen', label: 'Resumen ejecutivo' },
+  { id: 'evolucion', label: 'Evolución mensual' },
+  { id: 'rutas', label: 'Carga por ruta' },
+] as const;
+export type PdfSection = typeof pdfSections[number]['id'];
+const reportLogo = boatOutline.slice(boatOutline.indexOf('<svg')).replaceAll('currentColor', '#005cff');
 
 const pdfColors = {
   ink: '#1f2937',
@@ -54,8 +63,9 @@ function outputFilename(period: ReportPeriod, extension: string, date: Date): st
   return `naviport-reporte-${period}-${filenameDateFormat.format(date)}.${extension}`;
 }
 
-function makePdfTable(headers: string[], rows: string[][], widths: Array<string | number>): Content {
-  const body: Content[][] = [
+function makePdfTable(title: string, headers: string[], rows: string[][], widths: Array<string | number>): Content {
+  const body: TableCell[][] = [
+    [{ text: title, style: 'tableTitle', colSpan: headers.length }, ...headers.slice(1).map(() => '')],
     headers.map((text) => ({ text, style: 'tableHeader' })),
     ...rows.map((row) => row.map((text, index) => ({
       text,
@@ -63,9 +73,14 @@ function makePdfTable(headers: string[], rows: string[][], widths: Array<string 
     }))),
   ];
   return {
-    table: { headerRows: 1, keepWithHeaderRows: 1, dontBreakRows: true, widths, body },
+    table: { headerRows: 2, keepWithHeaderRows: 1, dontBreakRows: true, widths, body },
     layout: 'lightHorizontalLines',
+    margin: [0, 10, 0, 0],
   };
+}
+
+function emptySection(title: string, text: string): Content {
+  return { unbreakable: true, stack: [{ text: title, style: 'section' }, { text, style: 'empty' }] };
 }
 
 function createWorksheet(
@@ -132,7 +147,11 @@ function styleWorksheetRows(worksheet: Worksheet): void {
 
 @Injectable({ providedIn: 'root' })
 export class ReportExportService {
-  async createPdf(report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage): Promise<DownloadableFile> {
+  async createPdf(
+    report: ReportData, periodLabel: string, totalViajes: number, chart?: ReportChartImage,
+    sections: readonly PdfSection[] = pdfSections.map(item => item.id),
+  ): Promise<DownloadableFile> {
+    if (!sections.length) throw new Error('Selecciona al menos una sección del PDF.');
     const [pdfMakeModule, { default: virtualFileSystem }] = await Promise.all([
       import('pdfmake/build/pdfmake'),
       import('pdfmake/build/vfs_fonts'),
@@ -170,20 +189,21 @@ export class ReportExportService {
     }] : [];
     const content: Content[] = [
       { text: 'Reporte operativo', style: 'title' },
-      { text: `Periodo: ${periodLabel}  ·  Generado: ${generatedDate(now)}`, style: 'subtitle' },
-      { text: 'Resumen ejecutivo', style: 'section' },
-      makePdfTable(['Indicador', 'Resultado'], summaryRows, ['*', 'auto']),
-      ...chartContent,
-      { text: 'Evolución mensual', style: 'section' },
-      report.evolucionIngresos.length
-        ? makePdfTable(['Mes', 'Ingresos', 'Costos'], monthlyRows, ['*', 'auto', 'auto'])
-        : { text: 'No hay evolución mensual disponible.', style: 'empty' },
-      { text: 'Carga por ruta', style: 'section' },
-      report.cargaPorRuta.length
-        ? makePdfTable(['Ruta', 'Toneladas', 'Viajes'], routeRows, ['*', 'auto', 'auto'])
-        : { text: 'No hay carga por ruta en este periodo.', style: 'empty' },
-      { text: 'La puntualidad mensual no se incluye porque el servicio no informa el tamaño de muestra por mes.', style: 'note' },
+      { text: `Fechas de salida · ${periodLabel}`, style: 'subtitle' },
     ];
+    if (sections.includes('resumen')) {
+      content.push(makePdfTable('Resumen ejecutivo', ['Indicador', 'Resultado'], summaryRows, ['*', 'auto']));
+    }
+    if (sections.includes('evolucion')) {
+      content.push(...chartContent, monthlyRows.length
+        ? makePdfTable('Evolución mensual', ['Mes', 'Ingresos', 'Costos'], monthlyRows, ['*', 'auto', 'auto'])
+        : emptySection('Evolución mensual', 'No hay datos mensuales para el periodo.'));
+    }
+    if (sections.includes('rutas')) {
+      content.push(routeRows.length
+        ? makePdfTable('Carga por ruta', ['Ruta', 'Toneladas', 'Viajes'], routeRows, ['*', 'auto', 'auto'])
+        : emptySection('Carga por ruta', 'No hay carga por ruta en este periodo.'));
+    }
 
     const document: TDocumentDefinitions = {
       info: {
@@ -194,9 +214,15 @@ export class ReportExportService {
       pageSize: 'A4',
       pageMargins: [40, 70, 40, 56],
       header: {
-        columns: [
-          { text: 'NaviPort', style: 'brand' },
-          { text: `REPORTE OPERATIVO · ${periodLabel.toLocaleUpperCase('es-EC')}`, style: 'pageMeta', alignment: 'right' },
+        stack: [
+          {
+            columns: [
+              { svg: reportLogo, width: 19, height: 19 },
+              { text: 'NaviPort', style: 'brand', margin: [5, 3, 0, 0] },
+              { text: periodLabel, style: 'pageMeta', alignment: 'right', margin: [0, 5, 0, 0] },
+            ],
+          },
+          { canvas: [{ type: 'line', x1: 0, x2: 515, y1: 0, y2: 0, lineColor: pdfColors.border }], margin: [0, 8, 0, 0] },
         ],
         margin: [40, 24, 40, 0],
       },
@@ -216,8 +242,8 @@ export class ReportExportService {
         subtitle: { color: pdfColors.muted, fontSize: 9, margin: [0, 0, 0, 16] },
         section: { bold: true, color: pdfColors.navy, fontSize: 13, margin: [0, 16, 0, 8] },
         tableHeader: { bold: true, color: '#ffffff', fillColor: pdfColors.navy },
+        tableTitle: { bold: true, color: pdfColors.navy, fontSize: 13, margin: [0, 3, 0, 4] },
         empty: { color: pdfColors.muted, italics: true, margin: [0, 2, 0, 8] },
-        note: { color: pdfColors.muted, fontSize: 8, italics: true, margin: [0, 16, 0, 0] },
         footer: { color: pdfColors.muted, fontSize: 8 },
       },
     };

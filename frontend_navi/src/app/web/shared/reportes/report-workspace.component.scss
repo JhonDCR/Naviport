@@ -91,6 +91,12 @@
   margin-block: 0 20px;
   p { max-width: 64ch; margin-block-end: 3px; }
 }
+.report-range { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.report-range app-board-date-filter { margin:0; }
+.pdf-sections { padding:10px 0 16px; }
+.pdf-sections summary { cursor:pointer; width:fit-content; color:var(--web-link); }
+.pdf-sections fieldset { margin:8px 0 0; display:flex; flex-wrap:wrap; gap:8px 16px; border:1px solid var(--g-line); padding:8px 12px; border-radius:8px; }
+.pdf-sections label { display:flex; align-items:center; gap:5px; }
 
 .share-message { margin-block: 0 8px; color: var(--g-muted); font-size: var(--web-small); }
 .share-url { width: min(100%, 480px); margin-bottom: 12px; padding: 8px; }

@@ -8,6 +8,7 @@ export interface OperationSource {
   endpoint: string;
   columns: readonly string[];
   cells: (row: Row) => readonly Cell[];
+  filters?: readonly { key: string; label: string; type?: 'date'; match: (row: Row, value: string) => boolean }[];
 }
 
 const number = new Intl.NumberFormat('es-EC');
@@ -77,20 +78,33 @@ export const accountSource: OperationSource = {
   ],
 };
 
-export const alertSource: OperationSource = {
-  name: 'Alertas activas',
-  endpoint: 'kpis/alertas-activas',
-  columns: ['Referencia', 'Tipo'],
-  cells: (row) => [text(row['referencia']), label(row['tipo'])],
+const auditDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit' });
+function auditDate(row: Row): string {
+  const time = Date.parse(String(row['fecha'] ?? row['timestamp']));
+  return Number.isFinite(time) ? auditDay.format(time) : '';
+}
+
+export const auditSource: OperationSource = {
+  name: 'Auditoría',
+  endpoint: 'auth/auditoria?limite=200',
+  columns: ['Acción', 'Usuario', 'Entidad', 'Referencia', 'Fecha'],
+  cells: row => [text(row['accion']), text(row['usuarioId']), text(row['entidad']), text(row['entidadId']),
+    arrival(row['fecha'] ?? row['timestamp'])],
+  filters: [
+    { key: 'usuario', label: 'ID o correo del usuario', match: (row, value) => String(row['usuarioId']).toLowerCase().includes(value) },
+    { key: 'accion', label: 'Acción', match: (row, value) => String(row['accion']).toLowerCase().includes(value) },
+    { key: 'desde', label: 'Desde', type: 'date', match: (row, value) => auditDate(row) >= value },
+    { key: 'hasta', label: 'Hasta', type: 'date', match: (row, value) => !!auditDate(row) && auditDate(row) <= value },
+  ],
 };
 
 export function operationRows(data: unknown, source: OperationSource) {
   if (!Array.isArray(data)) throw new Error('Invalid list response');
-  return data.map((row: unknown) => {
+  return data.map((row: unknown, index: number) => {
     if (!isRecord(row)) throw new Error('Invalid list row');
-    const id = row['_id'] ?? row['id'];
+    const id = row['_id'] ?? row['id'] ?? (source === auditSource ? 'evento-' + index : undefined);
     const cells = source.cells(row);
     if (typeof id !== 'string' || !id || cells[0] === '—') throw new Error('Invalid list row');
-    return { id, cells };
+    return { id, cells, data: row };
   });
 }

@@ -12,14 +12,12 @@ import { Component, input } from '@angular/core';
   `,
   styles: `
     :host { display: block; }
-    section { padding: var(--web-card-padding); border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--g-white); }
-    span { display: block; margin-bottom: 12px; font-size: var(--web-small); color: var(--g-muted); }
+    section { padding: 16px; border: 1px solid var(--board-line); border-radius: 0; background: var(--board-surface); }
+    span { display: block; margin-bottom: 12px; font: 13px "Segoe UI", system-ui, sans-serif; color: var(--board-muted); }
     div { display: grid; gap: 10px; }
-    i { display: block; height: 16px; width: 88%; border-radius: 4px; background: var(--g-line); opacity: .55; animation: nav-web-pulse 1.2s ease-in-out infinite alternate; }
+    i { display: block; height: 16px; width: 88%; border-radius: 0; background: var(--board-line); opacity: .7; }
     i:nth-child(even) { width: 67%; }
     .chart i { width: 100%; height: 136px; }
-    @keyframes nav-web-pulse { from { opacity: .38; } to { opacity: .72; } }
-    @media (prefers-reduced-motion: reduce) { i { animation: none; } }
   `,
 })
 export class WebSkeletonComponent {

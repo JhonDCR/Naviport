@@ -51,7 +51,7 @@ describe('ReportWorkspaceComponent', () => {
 
     fetchMock = vi.fn((input: RequestInfo | URL) => {
       const requestUrl = new URL(input.toString());
-      const period = requestUrl.searchParams.get('periodo') ?? 'mes';
+      const period = requestUrl.pathname.includes('/rango') ? 'rango' : requestUrl.searchParams.get('periodo') ?? 'mes';
       if (requestUrl.pathname.endsWith('/exportar-csv')) {
         return Promise.resolve(jsonResponse({
           data: {
@@ -62,7 +62,10 @@ describe('ReportWorkspaceComponent', () => {
           },
         }));
       }
-      const data = { ...reportData, periodo: period };
+      const data = {
+        ...reportData, periodo: period,
+        ...(period === 'rango' ? { desde: requestUrl.searchParams.get('desde'), hasta: requestUrl.searchParams.get('hasta') } : {}),
+      };
       return Promise.resolve(jsonResponse({ data }));
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -151,7 +154,7 @@ describe('ReportWorkspaceComponent', () => {
     await fixture.componentInstance.downloadPdf();
     await fixture.componentInstance.downloadExcel();
 
-    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined);
+    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined, ['resumen', 'evolucion', 'rutas']);
     expect(reportExport.createExcel).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined);
     expect(click).toHaveBeenCalledTimes(2);
   });
@@ -166,6 +169,27 @@ describe('ReportWorkspaceComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
       queryParams: { periodo: 'trimestre' }, queryParamsHandling: 'merge',
     }));
+  });
+
+  it('applies a complete range and forwards only the chosen sections to PDF', async () => {
+    const workspace = fixture.componentInstance;
+    workspace.setPeriod('rango');
+    fixture.detectChanges();
+    expect(workspace.rangePending()).toBe(true);
+    workspace.draftRange.set({ from: '2026-11-01', to: '2026-11-30' });
+    workspace.applyRange();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(workspace.report()?.periodo).toBe('rango'));
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${environment.webApiBaseUrl}/kpis/reportes/rango?desde=2026-11-01&hasta=2026-11-30`);
+    workspace.toggleSection('evolucion', false);
+    workspace.toggleSection('rutas', false);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    await workspace.downloadPdf();
+    expect(reportExport.createPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ periodo: 'rango' }), '01/11/2026 – 30/11/2026', 2, undefined, ['resumen'],
+    );
   });
 
   it('prevents duplicate exports and discards the file after leaving the view', async () => {
