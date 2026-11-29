@@ -6,9 +6,18 @@
 - [x] Persistir borradores, configuración y publicaciones en MongoDB. Verificar propiedad, roles y destinatarios en la API. Publicar el ejemplo «Resumen de operación».
 - [x] Conectar constructor y visor al servidor, importar el almacenamiento previo por cuenta y conservar deshacer, rehacer, duplicación y plantillas.
 - [x] Verificar con dos perfiles separados de Brave que Admin publica y que Gerente abre ese panel con datos reales. Comprobar HTTP 400, 401, 403 y 404.
-- [ ] Fase 2 pendiente. Continuar por formularios de viajes y buques.
+- [x] Continuar con los formularios de viajes y buques en la Fase 2.
 
 Esta sección actualiza el estado de persistencia mencionado en las fases históricas.
+
+## Fase 2 · Administración operativa (28-11-2026)
+
+- [x] Ejecutar el Paso 0. `develop` ya estaba integrado y no llegaron commits nuevos. Angular y NestJS compilaron y respondieron en sus puertos locales.
+- [x] Crear, editar y eliminar viajes programados, buques y puertos. Reutilizar catálogos, tabla y formulario con búsqueda, filtros de estado y confirmación antes de eliminar.
+- [x] Crear usuarios, cambiar el rol, activar y suspender. La web protege el cambio de rol y estado de la propia cuenta.
+- [x] Probar en Brave altas, ediciones y bajas operativas, validación de puertos, filtro de viajes y alta, cambio de rol, suspensión y reactivación de usuarios. La API devolvió 403 a un cliente al intentar las cuatro altas.
+- [x] Aprobar lint, compilación de producción y 31 pruebas web. NestJS conserva su compilación verificada en el Paso 0.
+- [ ] Fase 3 pendiente. Auditoría administrativa y ciclo de atención de alertas.
 
 ## Constructor Admin y visor Gerente · 28-11-2026
 

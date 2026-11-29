@@ -91,6 +91,6 @@ export function operationRows(data: unknown, source: OperationSource) {
     const id = row['_id'] ?? row['id'];
     const cells = source.cells(row);
     if (typeof id !== 'string' || !id || cells[0] === '—') throw new Error('Invalid list row');
-    return { id, cells };
+    return { id, cells, data: row };
   });
 }

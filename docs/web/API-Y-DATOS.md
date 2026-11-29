@@ -46,6 +46,19 @@ El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, sta
 
 La notificación flotante de Gerencia consulta `GET /kpis/resumen` cada 30 segundos y detecta nuevas entradas `alerta_incidente` en `enviosYAlertasRecientes`; el primer resultado solo presenta el incidente reciente y no emite sonido. No se verificó un contrato push ni un cursor de lectura, así que una alerta que salga de la ventana de eventos entre consultas podría no detectarse. La vista Alertas consulta alertas operativas activas. El aviso flotante consulta incidentes recientes del resumen.
 
+## Escrituras operativas utilizadas por Administración
+
+| Ruta existente | Operación en la web | Roles admitidos por la API |
+|---|---|---|
+| `POST /viajes`, `PATCH /viajes/:id` | Alta y edición de buque, puertos, fechas y estado. Fechas del formulario en UTC. | Admin, Gerente |
+| `DELETE /viajes/:id` | Eliminar un viaje programado tras confirmación. El servidor bloquea la eliminación si tiene cargas vinculadas. | Admin |
+| `POST /buques`, `DELETE /buques/:id` | Alta y eliminación. El servidor bloquea la eliminación con viajes asociados. | Admin |
+| `PATCH /buques/:id` | Edición de datos de registro y estado operativo. | Admin, Gerente |
+| `POST /puertos`, `PATCH /puertos/:id`, `DELETE /puertos/:id` | Alta, edición de ubicación `[longitud, latitud]` y eliminación sin viajes vinculados. | Admin |
+| `POST /auth/usuarios`, `PATCH /auth/usuarios/:id`, `PATCH /auth/usuarios/:id/estado` | Alta, cambio de nombre o rol y activación o suspensión. | Admin |
+
+Los formularios se muestran en la web de Administración. Los permisos del servidor y las rutas existentes se conservan.
+
 ## Endpoints existentes aún no conectados por la web
 
 | Método y ruta | Contrato disponible |

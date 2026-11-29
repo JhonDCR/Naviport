@@ -1,10 +1,15 @@
-import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { readWebData, webRequest } from '../api/web-api';
+import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { OperationSource, operationRows } from './operation-sources';
+import { fieldError, fieldValue, operationPayload, relationError, type Field, type OperationEdit } from './operation-edit';
+
+type RecordRow = ReturnType<typeof operationRows>[number];
+type Editor = { action: 'create' | 'edit' | 'delete' | 'status'; row?: RecordRow };
+type Lookup = 'buques' | 'puertos';
 
 type ListState =
   | { kind: 'loading' }
@@ -23,10 +28,36 @@ export class OperationListComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly retry = signal(0);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private lookupRequest?: AbortController;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
   private readonly result = signal<{ token: string; state: ListState } | null>(null);
 
   readonly source = input.required<OperationSource>();
   readonly role = input.required<'admin' | 'gerente'>();
+  readonly management = input<OperationEdit>();
+  readonly admin = computed(() => this.role() === 'admin' && this.sessions.session()?.usuario.rol === 'admin'
+    ? this.management() : undefined);
+  readonly filter = signal('');
+  readonly editor = signal<Editor | null>(null);
+  readonly values = signal<Record<string, string>>({});
+  readonly initial = signal<Record<string, string>>({});
+  readonly touched = signal<ReadonlySet<string>>(new Set());
+  readonly busy = signal(false);
+  readonly lookupBusy = signal(false);
+  readonly lookupFailed = signal(false);
+  readonly options = signal<Partial<Record<Lookup, [string, string][]>>>({});
+  readonly formError = signal('');
+  readonly notice = signal('');
+  readonly fields = computed(() => {
+    const editor = this.editor();
+    if (editor?.action !== 'create' && editor?.action !== 'edit') return [];
+    return this.admin()?.fields.filter(field => editor.action === 'create' || !field.createOnly) ?? [];
+  });
+  readonly relationError = computed(() => relationError(this.values()));
+  readonly invalid = computed(() => this.fields().some(field => !!this.errorFor(field)) || !!this.relationError());
   readonly search = linkedSignal(() => this.query().get('q') ?? '');
   readonly state = computed<ListState>(() => {
     const account = this.sessions.session();
@@ -40,10 +71,14 @@ export class OperationListComponent {
     const state = this.state();
     if (state.kind !== 'ready') return [];
     const query = this.search().trim().toLocaleLowerCase('es-EC');
-    return state.rows.filter(({ cells }) => cells.some((cell) => String(cell).toLocaleLowerCase('es-EC').includes(query)));
+    const filter = this.filter();
+    const readFilter = this.admin()?.filter?.read;
+    return state.rows.filter(({ cells, data }) => (!filter || readFilter?.(data) === filter)
+      && cells.some((cell) => String(cell).toLocaleLowerCase('es-EC').includes(query)));
   });
 
   constructor() {
+    this.destroy.onDestroy(() => { this.lookupRequest?.abort(); clearTimeout(this.noticeTimer); });
     effect((onCleanup) => {
       const account = this.sessions.session();
       const source = this.source();
@@ -61,6 +96,132 @@ export class OperationListComponent {
 
   reload(): void {
     this.retry.update((value) => value + 1);
+  }
+
+  isOwnAccount(row: RecordRow): boolean {
+    const user = this.sessions.session()?.usuario;
+    return user?.id === row.id || user?.correo === row.data['correo'];
+  }
+
+  errorFor(field: Field): string {
+    return fieldError(field, this.values()[field.key] ?? '');
+  }
+
+  change(field: string, value: string): void {
+    this.values.update(values => ({ ...values, [field]: value }));
+    this.touched.update(touched => new Set([...touched, field]));
+    this.formError.set('');
+  }
+
+  open(action: Editor['action'], row?: RecordRow): void {
+    if (!this.admin() || this.busy()) return;
+    this.editor.set({ action, row });
+    const initial = Object.fromEntries(this.fields().map(field => [field.key, fieldValue(field, row?.data)]));
+    this.initial.set(initial);
+    this.values.set(initial);
+    this.touched.set(new Set());
+    this.formError.set('');
+    this.lookupFailed.set(false);
+    afterNextRender(() => this.dialog()?.nativeElement.showModal(), { injector: this.injector });
+    if (this.fields().some(field => field.lookup)) {
+      this.options.set({});
+      void this.loadOptions();
+    }
+  }
+
+  close(): void {
+    if (!this.busy()) this.dialog()?.nativeElement.close();
+  }
+
+  closed(): void {
+    this.lookupRequest?.abort();
+    this.lookupBusy.set(false);
+    this.editor.set(null);
+    this.values.set({});
+    this.initial.set({});
+  }
+
+  async loadOptions(): Promise<void> {
+    const token = this.sessions.session()?.accessToken;
+    if (!token) return;
+    this.lookupRequest?.abort();
+    const request = new AbortController();
+    this.lookupRequest = request;
+    this.lookupBusy.set(true);
+    this.lookupFailed.set(false);
+    this.formError.set('');
+    try {
+      const paths = [...new Set(this.fields().flatMap(field => field.lookup ? [field.lookup] : []))];
+      const pairs = await Promise.all(paths.map(async path => {
+        const response = await webRequest(path, { token, signal: request.signal });
+        if (!response.ok) throw new Error('Catálogo no disponible');
+        const data = await readWebData(response);
+        if (!Array.isArray(data)) throw new Error('Catálogo no válido');
+        const choices = data.filter(isRecord).flatMap(entry => {
+          const id = entry['_id'] ?? entry['id'];
+          const name = entry['nombre'];
+          return typeof id === 'string' && typeof name === 'string' ? [[id, name] as [string, string]] : [];
+        });
+        return [path, choices] as const;
+      }));
+      if (!request.signal.aborted) this.options.set(Object.fromEntries(pairs));
+    } catch {
+      if (!request.signal.aborted) {
+        this.options.set({});
+        this.lookupFailed.set(true);
+      }
+    } finally {
+      if (!request.signal.aborted) this.lookupBusy.set(false);
+    }
+  }
+
+  async submit(): Promise<void> {
+    const editor = this.editor();
+    const account = this.sessions.session();
+    if (!editor || !this.admin() || !account || this.busy() || this.lookupBusy() || this.lookupFailed()) return;
+    if (this.invalid()) {
+      this.touched.set(new Set(this.fields().map(field => field.key)));
+      return;
+    }
+    if (this.fields().some(field => field.lookup && !this.options()[field.lookup]?.some(([id]) => id === this.values()[field.key]))) {
+      this.formError.set('Selecciona un buque y puertos del catálogo vigente.');
+      return;
+    }
+    const { action, row } = editor;
+    const endpoint = this.source().endpoint + (row ? '/' + encodeURIComponent(row.id) : '');
+    const payload = action === 'status' ? { activo: row?.data['activo'] !== true }
+      : operationPayload(this.fields(), this.values(), row ? this.initial() : undefined);
+    if (action === 'edit' && !Object.keys(payload).length) { this.close(); return; }
+    if (row && this.admin()?.accounts && this.isOwnAccount(row) && (action === 'status' || 'rol' in payload)) {
+      this.formError.set('Tu propia cuenta requiere otro administrador para cambiar de rol o estado.');
+      return;
+    }
+    this.busy.set(true);
+    this.formError.set('');
+    this.notice.set('');
+    try {
+      const response = await webRequest(endpoint + (action === 'status' ? '/estado' : ''), {
+        token: account.accessToken,
+        method: action === 'create' ? 'POST' : action === 'delete' ? 'DELETE' : 'PATCH',
+        body: action === 'delete' ? undefined : payload,
+      });
+      if (!response.ok) {
+        const error: unknown = await response.json().catch(() => null);
+        const message = isRecord(error) ? error['message'] : undefined;
+        throw new Error(typeof message === 'string' ? message
+          : Array.isArray(message) ? message.filter(item => typeof item === 'string').join(' ') : 'No se pudo guardar el cambio.');
+      }
+      if (this.sessions.session()?.accessToken !== account.accessToken) return;
+      this.dialog()?.nativeElement.close();
+      this.notice.set(action === 'delete' ? 'Registro eliminado.' : 'Cambios guardados.');
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = setTimeout(() => this.notice.set(''), 4500);
+      this.reload();
+    } catch (error) {
+      this.formError.set(error instanceof Error ? error.message : 'No se pudo completar la operación.');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private async load(source: OperationSource, token: string, signal: AbortSignal): Promise<ListState> {
