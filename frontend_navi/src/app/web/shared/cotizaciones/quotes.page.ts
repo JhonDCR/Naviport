@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
@@ -38,6 +38,7 @@ export class QuotesPage {
   private readonly reloadRequest = signal(0);
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
   readonly client = this.route.snapshot.data['quoteRole'] === 'cliente';
   readonly selectedId = computed(() => {
     const id = this.query().get('solicitud');
@@ -52,6 +53,7 @@ export class QuotesPage {
   readonly copiedText = signal('');
   readonly filter = signal<Status | ''>(this.client ? '' : 'pendiente');
   readonly decision = signal<{ id: string; status: Decision } | null>(null);
+  readonly quoteValid = signal(false);
   readonly labels = statusLabels;
   readonly statuses = ['pendiente', 'aprobada', 'rechazada'] as const;
   readonly visible = computed(() => this.quotes().filter(item => this.selectedId()
@@ -76,6 +78,25 @@ export class QuotesPage {
   }
 
   reload(): void { this.reloadRequest.update(value => value + 1); }
+
+  openRequest(): void {
+    this.formError.set('');
+    this.quoteValid.set(false);
+    this.requestDialog()?.nativeElement.showModal();
+  }
+
+  closeRequest(): void {
+    if (!this.saving()) this.requestDialog()?.nativeElement.close();
+  }
+
+  validateQuote(form: HTMLFormElement): void {
+    const input = new FormData(form);
+    const origin = String(input.get('origen') ?? '').trim();
+    const destination = String(input.get('destino') ?? '').trim();
+    const same = origin.length >= 2 && origin.toLocaleLowerCase('es') === destination.toLocaleLowerCase('es');
+    this.quoteValid.set(form.checkValidity() && !same);
+    this.formError.set(same ? 'El origen y el destino deben ser distintos.' : '');
+  }
 
   async copyQuote(quote: Quote): Promise<void> {
     const amount = quote.montoUSD === undefined ? '' : new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(quote.montoUSD);
@@ -135,6 +156,8 @@ export class QuotesPage {
       detalle: String(input.get('detalle') ?? '').trim() };
     if (await this.save('cotizaciones', 'POST', payload)) {
       form.reset();
+      this.requestDialog()?.nativeElement.close();
+      this.quoteValid.set(false);
       this.filter.set('');
       this.notice.set('Solicitud enviada. Puedes seguir su estado aquí.');
     }

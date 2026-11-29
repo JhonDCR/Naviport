@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
-import { boatOutline, compassOutline, documentTextOutline, gridOutline, listOutline, locationOutline, peopleOutline, statsChartOutline } from 'ionicons/icons';
+import { boatOutline, compassOutline, documentTextOutline, gridOutline, listOutline, locationOutline, peopleOutline, personCircleOutline, statsChartOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -29,6 +29,7 @@ export class AdminShellComponent {
     { label: 'Cotizaciones', icon: documentTextOutline, path: '/admin/cotizaciones' },
     { label: 'Auditoría', icon: listOutline, path: '/admin/auditoria' },
     { label: 'Constructor de paneles', icon: gridOutline, path: builder },
+    { label: 'Mi perfil', icon: personCircleOutline, path: '/admin/perfil' },
   ];
   readonly activeItem = computed(() => {
     const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;

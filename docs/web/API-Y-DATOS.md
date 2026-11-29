@@ -43,6 +43,7 @@ El enlace del aviso abre la solicitud en `/portal-cliente/cotizaciones?solicitud
 | `POST /auth/google/challenge`, `POST /auth/google` | Acceso Google | El frontend envía `credential`; contrato de respuesta **(por confirmar)**. |
 | `POST /auth/logout` | Cierre de sesión | Invalida sesión; forma exacta de respuesta **(por confirmar)**. |
 | `GET /auth/perfil` | Guardias de Cliente, Administrador y Gerencia | Perfil y rol; los guards comprueban `data.rol`. |
+| `PATCH /auth/perfil` | Perfil propio de los tres roles web | Actualiza `nombre` y los campos admitidos de `detallesPerfil`; el servidor obtiene la cuenta desde el JWT. |
 | `GET /cargas/resumen-cliente` | Resumen del Cliente | `totalContenedores`, `enCurso`, `completados`, `cargaDestacada`. |
 | `GET /cargas/mis-cargas` | Mis envíos | Cargas del cliente: código, tipo, peso y datos de viaje/arribo. |
 | `GET /cargas/:id` | Detalle del envío | Datos técnicos del contenedor; estructura completa **(por confirmar)**. |

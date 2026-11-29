@@ -100,6 +100,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'perfil',
+        title: 'NaviPort | Mi perfil',
+        loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full',
@@ -155,6 +160,11 @@ export const routes: Routes = [
         path: 'usuarios',
         loadComponent: () =>
           import('./web/admin/usuarios/admin-usuarios.page').then((m) => m.AdminUsuariosPage),
+      },
+      {
+        path: 'perfil',
+        title: 'NaviPort | Mi perfil',
+        loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
       },
       {
         path: '',

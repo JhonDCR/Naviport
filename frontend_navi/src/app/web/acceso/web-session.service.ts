@@ -27,6 +27,11 @@ export class WebSessionService {
     this.setSession(session);
   }
 
+  updateAccount(changes: Partial<Pick<WebAccount, 'nombre'>>): void {
+    const active = this.current();
+    if (active) this.setSession({ ...active, usuario: { ...active.usuario, ...changes } });
+  }
+
   expire(token: string): boolean {
     if (this.current()?.accessToken !== token) return false;
     this.setSession(null);

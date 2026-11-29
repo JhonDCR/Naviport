@@ -1,0 +1,37 @@
+<header class="g-page-head">
+  <div><h1>Mi perfil</h1><p>Datos de identificación y contacto de tu cuenta.</p></div>
+  @if (profile()) { <span class="profile-role">{{ role() }}</span> }
+</header>
+
+@if (loading()) {
+  <app-web-skeleton label="Cargando tu perfil…" />
+} @else if (profile(); as current) {
+  <form class="g-panel profile-form" #profileForm (submit)="$event.preventDefault(); save(profileForm)">
+    <div class="profile-fields">
+      <label>Nombre o razón social
+        <input name="nombre" required minlength="2" maxlength="120" [value]="current.nombre" [disabled]="saving()">
+      </label>
+      <label>Correo electrónico
+        <input type="email" [value]="current.correo" disabled>
+        <small>El correo de acceso no se modifica desde esta pantalla.</small>
+      </label>
+      <label>Empresa
+        <input name="empresa" maxlength="140" [value]="current.detallesPerfil?.empresa ?? ''" [disabled]="saving()">
+      </label>
+      <label>Teléfono
+        <input name="telefono" type="tel" maxlength="40" [value]="current.detallesPerfil?.telefono ?? ''" [disabled]="saving()">
+      </label>
+      <label>RUC
+        <input name="ruc" maxlength="20" [value]="current.detallesPerfil?.ruc ?? ''" [disabled]="saving()">
+      </label>
+      <label>Dirección
+        <input name="direccionLegal" maxlength="180" [value]="current.detallesPerfil?.direccionLegal ?? ''" [disabled]="saving()">
+      </label>
+    </div>
+    @if (error()) { <p class="profile-error" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="profile-success" role="status">{{ notice() }}</p> }
+    <footer><button class="g-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></footer>
+  </form>
+} @else {
+  <section class="g-panel profile-empty"><p role="alert">{{ error() }}</p><button class="g-button" type="button" (click)="retry()">Reintentar</button></section>
+}

@@ -131,3 +131,14 @@ Verificación de Fase 5: build de producción, lint y 28 pruebas aprobadas. Brav
 - [x] Centralizar estados semánticos: activo/aprobado, error/rechazado, pendiente y estado informativo, con variantes clara y oscura.
 - [x] Unificar botones, controles, radios, foco y tablas; corregir alineación vertical en listados operativos como Buques.
 - [x] Sustituir colores aislados de envíos, cotizaciones y resumen operativo por los tokens compartidos.
+
+## Fase B · Portal del Cliente
+
+- [x] Convertir la solicitud de cotización en modal validado, con confirmación y sin desplazar la página.
+- [x] Unificar Mis cotizaciones con Notificaciones, aplicar estados semánticos y retirar el acceso redundante a avisos.
+- [x] Separar Resumen de Mis envíos con indicadores, envío destacado, arribos, actividad, cotizaciones y una gráfica ECharts.
+- [x] Cambiar Mi cuenta por Perfil y cierre visible en la cabecera pública, con destino según rol.
+- [x] Añadir Mi perfil a Cliente, Administración y Gerencia con lectura y edición mediante el endpoint existente `PATCH /auth/perfil`.
+- [x] Verificar Resumen, Cotizaciones, modal y Mi perfil en Brave a 1440 y 390 px; confirmar el guardado real del perfil.
+
+Verificación de Fases A y B: lint limpio, build de producción aprobado y 33 pruebas web aprobadas. La revisión en Brave confirmó jerarquía, modal sin desbordamiento, navegación por rol y edición de perfil con la API local.

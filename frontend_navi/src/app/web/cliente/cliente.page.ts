@@ -5,6 +5,7 @@ import { IonIcon } from '@ionic/angular';
 import { arrowForward, notificationsOutline } from 'ionicons/icons';
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { webRequest } from '../shared/api/web-api';
+import { WebChartComponent, type ChartPoint } from '../shared/charts/web-chart.component';
 import { WebSessionService } from '../acceso/web-session.service';
 import { DetalleEnvioComponent, type DetalleEnvio } from './detalle-envio.component';
 import { MisEnviosComponent, shipmentDate, shipmentRoute, shipmentState, type EnvioWeb } from './mis-envios.component';
@@ -25,8 +26,11 @@ interface Aviso {
   leida: boolean;
 }
 
+interface QuoteSummary { _id: string; estado: 'pendiente' | 'aprobada' | 'rechazada'; createdAt: string; }
+interface ResumenVista extends Resumen { cargas: EnvioWeb[]; avisos: Aviso[]; cotizaciones: QuoteSummary[]; }
+
 type Vista =
-  | { tipo: 'resumen'; data: Resumen }
+  | { tipo: 'resumen'; data: ResumenVista }
   | { tipo: 'envios'; data: EnvioWeb[] }
   | { tipo: 'detalle'; data: DetalleEnvio }
   | { tipo: 'notificaciones'; data: Aviso[] };
@@ -35,7 +39,7 @@ type Vista =
   selector: 'app-portal-cliente',
   templateUrl: './cliente.page.html',
   styleUrl: './cliente.page.scss',
-  imports: [WebSkeletonComponent, DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
+  imports: [WebSkeletonComponent, WebChartComponent, DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
 })
 export class ClientePage {
   private readonly session = inject(WebSessionService);
@@ -62,6 +66,25 @@ export class ClientePage {
     const view = this.vista();
     return view?.tipo === 'notificaciones' ? view.data : [];
   });
+
+  summaryPoints(summary: ResumenVista): ChartPoint[] {
+    return [
+      { label: 'En curso', value: summary.enCurso, colorToken: '--web-status-info' },
+      { label: 'Completados', value: summary.completados, colorToken: '--web-status-success' },
+    ];
+  }
+
+  upcoming(summary: ResumenVista): EnvioWeb[] {
+    const now = Date.now();
+    return summary.cargas.filter(item => item.viaje.estado !== 'finalizado'
+      && (shipmentDate(item.viaje.llegadaEstimada) ?? 0) >= now)
+      .sort((a, b) => (shipmentDate(a.viaje.llegadaEstimada) ?? 0) - (shipmentDate(b.viaje.llegadaEstimada) ?? 0))
+      .slice(0, 3);
+  }
+
+  pendingQuotes(summary: ResumenVista): number {
+    return summary.cotizaciones.filter(item => item.estado === 'pendiente').length;
+  }
   readonly unread = computed(() => this.notifications().filter((item) => !item.leida));
   readonly cargas = computed(() => {
     const view = this.vista();
@@ -117,7 +140,15 @@ export class ClientePage {
 
   private async load(section: Vista['tipo'], id: string, token: string, signal: AbortSignal): Promise<Vista> {
     switch (section) {
-      case 'resumen': return { tipo: section, data: await this.api<Resumen>('resumen-cliente', token, signal) };
+      case 'resumen': {
+        const [summary, cargas, avisos, cotizaciones] = await Promise.all([
+          this.api<Resumen>('resumen-cliente', token, signal),
+          this.api<EnvioWeb[]>('mis-cargas', token, signal),
+          this.api<Aviso[]>('notificaciones', token, signal),
+          this.data<QuoteSummary[]>('cotizaciones/mias', token, signal),
+        ]);
+        return { tipo: section, data: { ...summary, cargas, avisos, cotizaciones } };
+      }
       case 'envios': return { tipo: section, data: await this.api<EnvioWeb[]>('mis-cargas', token, signal) };
       case 'detalle': return { tipo: section, data: await this.api<DetalleEnvio>(encodeURIComponent(id), token, signal) };
       case 'notificaciones': return { tipo: section, data: await this.api<Aviso[]>('notificaciones', token, signal) };
@@ -125,7 +156,11 @@ export class ClientePage {
   }
 
   private async api<T>(path: string, token: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
-    const response = await webRequest(`cargas/${path}`, { method, token, signal });
+    return this.data<T>(`cargas/${path}`, token, signal, method);
+  }
+
+  private async data<T>(path: string, token: string, signal?: AbortSignal, method = 'GET'): Promise<T> {
+    const response = await webRequest(path, { method, token, signal });
 
     if (response.status === 401) {
       if (this.session.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });

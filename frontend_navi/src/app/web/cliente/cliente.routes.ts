@@ -19,6 +19,10 @@ export const clienteRoutes: Routes = [
         path: 'cotizaciones', title: 'NaviPort | Mis cotizaciones', data: { quoteRole: 'cliente' },
         loadComponent: () => import('../shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
       },
+      {
+        path: 'perfil', title: 'NaviPort | Mi perfil',
+        loadComponent: () => import('../shared/perfil/profile.page').then(m => m.ProfilePage),
+      },
     ],
   },
 ];
