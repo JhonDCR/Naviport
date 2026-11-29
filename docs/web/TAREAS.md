@@ -160,6 +160,12 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Brave: Administración creó y publicó un KPI de buques, Gerencia lo abrió y se comprobaron los endpoints por rol. Lint, builds de Angular y NestJS, 33 pruebas web y 2 del DTO aprobadas.
 - Cotizaciones es una fuente exclusiva de Administración; Gerencia indica la restricción. Pendiente Fase 2, previa confirmación.
 
+### Fase 2 · Limpieza y carga web
+- Reutilizados los lectores de respuesta de la API; retirados estilos y campos sin referencias. Se conservaron las dependencias con consumidores y la migración de paneles previos.
+- ECharts se carga al mostrar Resumen de Cliente. Brave confirmó con la API local que Envíos prescinde del bloque de gráficos y Resumen lo renderiza.
+- Bundle inicial estimado: 216,88 → 217,62 kB; la carga diferida retira el bloque de gráficos de las pantallas del portal que no lo usan.
+- Lint, compilación de producción y 33 pruebas web aprobadas en ambos bloques.
+
 ## Widget Mapa · 29-11-2026
 
 - [x] Inicializar Leaflet cuando la tarjeta tenga dimensiones visibles e invalidar el tamaño al redimensionarla.
