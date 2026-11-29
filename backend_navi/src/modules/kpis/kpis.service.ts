@@ -10,6 +10,7 @@ import {
   ViajeDocument,
 } from '../../database/schemas';
 import { RedisService } from '../../redis/redis.service';
+import { ecuadorOffsetMs, type ReportRange } from './kpis-report-range';
 
 export type PeriodoReporte = 'mes' | 'trimestre' | 'anio';
 
@@ -45,7 +46,9 @@ export interface AlertaActivaItem {
 }
 
 export interface ReporteGerencialData {
-  periodo: PeriodoReporte;
+  periodo: PeriodoReporte | 'rango';
+  desde?: string;
+  hasta?: string;
   ingresosUSD: number;
   costoOperativoUSD: number;
   margenOperativoUSD: number;
@@ -188,6 +191,7 @@ export class KpisService {
   private construirSerieMensual(
     viajes: PopulatedViajeReporte[],
     cantidadMeses = 6,
+    filtrarRango = false,
   ) {
     const ahora = new Date();
     const mapa = new Map<
@@ -203,7 +207,7 @@ export class KpisService {
       }
     >();
 
-    for (let i = cantidadMeses - 1; i >= 0; i -= 1) {
+    for (let i = filtrarRango ? -1 : cantidadMeses - 1; i >= 0; i -= 1) {
       const d = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       mapa.set(key, {
@@ -220,8 +224,15 @@ export class KpisService {
     for (const v of viajes) {
       if (!v.fechas?.salida) continue;
       const d = new Date(v.fechas.salida);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      const bucket = mapa.get(key);
+      const local = filtrarRango ? new Date(d.getTime() - ecuadorOffsetMs) : d;
+      const year = filtrarRango ? local.getUTCFullYear() : local.getFullYear();
+      const month = filtrarRango ? local.getUTCMonth() : local.getMonth();
+      const key = `${year}-${month}`;
+      let bucket = mapa.get(key);
+      if (filtrarRango && !bucket) {
+        bucket = { mes: MESES_CORTOS[month], anio: year, toneladas: 0, ingresosUSD: 0, costoOperativoUSD: 0, total: 0, puntuales: 0 };
+        mapa.set(key, bucket);
+      }
       if (bucket) {
         bucket.toneladas += v.resumenCarga?.toneladas ?? 0;
         bucket.ingresosUSD += v.finanzas?.ingresosEstimadosUSD ?? 0;
@@ -233,7 +244,8 @@ export class KpisService {
       }
     }
 
-    return Array.from(mapa.values());
+    const rows = Array.from(mapa.values());
+    return filtrarRango ? rows.sort((a, b) => a.anio - b.anio || MESES_CORTOS.indexOf(a.mes) - MESES_CORTOS.indexOf(b.mes)) : rows;
   }
 
   async obtenerResumen(): Promise<KpiResumenData> {
@@ -344,9 +356,9 @@ export class KpisService {
     };
   }
 
-  async obtenerReportes(periodoRaw?: string): Promise<ReporteGerencialData> {
+  async obtenerReportes(periodoRaw?: string, range?: ReportRange): Promise<ReporteGerencialData> {
     const periodo = this.normalizarPeriodo(periodoRaw);
-    const cached = await this.redisService.obtenerKpiReportes<
+    const cached = range ? null : await this.redisService.obtenerKpiReportes<
       Omit<ReporteGerencialData, 'origenCache'>
     >(periodo);
 
@@ -357,23 +369,23 @@ export class KpisService {
       };
     }
 
-    const fechaCorte = this.obtenerFechaCorte(periodo);
+    const salidas = range ? { $gte: range.start, $lt: range.endExclusive } : { $gte: this.obtenerFechaCorte(periodo) };
     const [viajesFiltrados, viajesTodos, enviosYAlertasRecientes] =
       await Promise.all([
         this.viajeModel
-          .find({ 'fechas.salida': { $gte: fechaCorte } })
+          .find({ 'fechas.salida': salidas })
           .populate('buqueId')
           .populate('origenId')
           .populate('destinoId')
           .lean()
           .exec(),
-        this.viajeModel
+        range ? [] : this.viajeModel
           .find()
           .populate('origenId')
           .populate('destinoId')
           .lean()
           .exec(),
-        this.obtenerEnviosYAlertasRecientes(),
+        range ? [] : this.obtenerEnviosYAlertasRecientes(),
       ]);
 
     const viajesPop =
@@ -420,12 +432,13 @@ export class KpisService {
         : 100;
 
     const serieMensual = this.construirSerieMensual(
-      viajesTodos as unknown as PopulatedViajeReporte[],
+      range ? viajesPop : viajesTodos as unknown as PopulatedViajeReporte[],
       6,
+      !!range,
     );
 
     const payload: Omit<ReporteGerencialData, 'origenCache'> = {
-      periodo,
+      ...(range ? { periodo: 'rango' as const, desde: range.desde, hasta: range.hasta } : { periodo }),
       ingresosUSD,
       costoOperativoUSD,
       margenOperativoUSD,
@@ -446,7 +459,7 @@ export class KpisService {
       enviosYAlertasRecientes,
     };
 
-    await this.redisService.guardarKpiReportes(periodo, payload, 300);
+    if (!range) await this.redisService.guardarKpiReportes(periodo, payload, 300);
 
     return {
       ...payload,
@@ -454,12 +467,12 @@ export class KpisService {
     };
   }
 
-  async exportarReportesCsv(periodoRaw?: string) {
+  async exportarReportesCsv(periodoRaw?: string, range?: ReportRange) {
     const periodo = this.normalizarPeriodo(periodoRaw);
-    const fechaCorte = this.obtenerFechaCorte(periodo);
+    const salidas = range ? { $gte: range.start, $lt: range.endExclusive } : { $gte: this.obtenerFechaCorte(periodo) };
 
     const viajes = (await this.viajeModel
-      .find({ 'fechas.salida': { $gte: fechaCorte } })
+      .find({ 'fechas.salida': salidas })
       .populate('buqueId')
       .populate('origenId')
       .populate('destinoId')
@@ -516,7 +529,7 @@ export class KpisService {
     const dateStr = new Date().toISOString().slice(0, 10);
 
     return {
-      filename: `naviport-reporte-${periodo}-${dateStr}.csv`,
+      filename: `naviport-reporte-${range ? range.desde + '-a-' + range.hasta : periodo + '-' + dateStr}.csv`,
       mimeType: 'text/csv;charset=utf-8',
       totalRegistros: viajes.length,
       csvContent,

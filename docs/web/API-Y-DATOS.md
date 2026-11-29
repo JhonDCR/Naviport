@@ -34,8 +34,10 @@ El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, sta
 | `GET /cargas/notificaciones` | Notificaciones del Cliente | Avisos persistidos; forma exacta de cada aviso **(por confirmar)**. |
 | `PATCH /cargas/notificaciones/:id/leer` | Marcar aviso leído | Actualiza lectura; cuerpo/respuesta **(por confirmar)**. |
 | `GET /kpis/resumen` | Resumen actual de Gerencia | Incluye `toneladasPorMes`, `distribucionEstadoViajes`, KPIs y avisos recientes. |
-| `GET /kpis/reportes?periodo=mes|trimestre|anio` | Reportes de Admin y Gerencia | KPIs financieros, puntualidad, viajes completados, `evolucionIngresos` y `cargaPorRuta`. |
-| `GET /kpis/reportes/exportar-csv?periodo=mes|trimestre|anio` | Descarga de reportes | `filename`, `mimeType`, `totalRegistros` y `csvContent`. |
+| `GET /kpis/reportes?periodo=mes` | Reportes de Admin y Gerencia. También admite `trimestre` y `anio`. | KPIs financieros, puntualidad, viajes completados, `evolucionIngresos` y `cargaPorRuta`. |
+| `GET /kpis/reportes/exportar-csv?periodo=mes` | Descarga de reportes. También admite `trimestre` y `anio`. | `filename`, `mimeType`, `totalRegistros` y `csvContent`. |
+| `GET /kpis/reportes/rango?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Reportes de Admin y Gerencia para un rango personalizado | Misma estructura de indicadores y rutas. Devuelve `periodo: "rango"`, `desde`, `hasta` y la serie de los meses con viajes en el intervalo. |
+| `GET /kpis/reportes/rango/exportar-csv?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | CSV del rango aplicado | Misma estructura de exportación, con nombre que incluye ambas fechas. |
 | `GET /viajes` | Viajes de Admin, Resumen de Gerencia y widgets del constructor | Lista con estado, fechas, carga, buque, origen/destino y posición. |
 | `GET /buques` | Directorio de Admin y Flota de Gerencia | Lista con IMO, capacidad, estado operativo y capitán. Ambos roles verificados. |
 | `GET /puertos` | Terminales de Admin | Lista con nombre, ciudad y país. |
@@ -77,11 +79,12 @@ Los formularios se muestran en la web de Administración. Los permisos del servi
 | `GET /buques/resumen-flota`, `GET /mantenimientos` | Totales y mantenimientos disponibles para ampliar las vistas operativas. |
 | `GET /cargas` | Listado maestro para Gerente/Admin, con filtros documentados. |
 
-La pantalla de reportes para Admin y Gerencia consume `GET /kpis/reportes` para indicadores, evolución mensual y carga por ruta; el CSV se solicita a `GET /kpis/reportes/exportar-csv`. La serie mensual del backend presenta seis meses, independiente del filtro `periodo`. La puntualidad mensual no se representa porque falta el tamaño de muestra por mes; la tarjeta de puntualidad solo se muestra cuando el periodo contiene viajes. PDF y Excel se generan localmente a partir del reporte autenticado.
+Los nuevos endpoints de rango requieren sesión activa con rol Admin o Gerente. Se filtra por fecha de salida e incluye ambos días completos de Ecuador continental (UTC−5). Devuelven 400 si falta una fecha, es inválida o el intervalo está invertido. El rango se consulta directamente en MongoDB y no usa el caché de los periodos predefinidos.
+
+Los periodos predefinidos conservan su serie histórica de seis meses. La tendencia del rango usa solo los viajes incluidos. La puntualidad mensual no se representa porque falta el tamaño de muestra por mes. PDF y Excel se generan localmente a partir del reporte autenticado. La selección de secciones se aplica al PDF y a su vista previa.
 
 ## Endpoints que faltan o requieren contrato
 
-- **Reportes:** Datos y CSV ya están conectados en Admin y Gerencia. No se encontraron rutas PDF/Excel; confirmar si esas exportaciones serán cliente o servidor. Soporte de rango arbitrario `desde/hasta` en vez de `periodo` **(por confirmar)**.
 
 No se inventan rutas futuras: backend debe definir métodos, autorización, DTOs y respuestas antes de integrarlas.
 

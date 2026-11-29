@@ -26,7 +26,15 @@ Esta sección actualiza el estado de persistencia mencionado en las fases histó
 - [x] Guardar en MongoDB el historial de nuevas alertas, atención y resolución. Proteger las transiciones con rol Gerente y estado esperado.
 - [x] Recuperar eventos por cursor de Redis y conservarlos ante reconexiones durante la sesión del navegador.
 - [x] Compilar Angular y NestJS. Pasar lint y 31 pruebas web. En Brave, filtrar un alta real en Auditoría y atender y resolver la alerta asociada con historial. Verificar dos eventos entre consultas y respuestas 400, 403 y 409.
-- [ ] Quedan tres fases. Reportes, Cliente conectado y preparación para la demo.
+- [x] Continuar con la Fase 4 de Reportes.
+
+## Fase 4 · Reportes (28-11-2026)
+
+- [x] Agregar rango personalizado en reportes y CSV con días inclusivos en Ecuador continental. Conservar los periodos de mes, trimestre y año.
+- [x] Reutilizar el filtro de fechas de paneles y compartir el intervalo aplicado en el enlace de Admin o Gerencia.
+- [x] Seleccionar secciones para vista previa y PDF. Incluir identidad NaviPort, fechas, numeración y tablas con encabezados repetidos y filas completas.
+- [x] Verificar en Brave los dos roles, un PDF con una sección y el límite de medianoche entre dos viajes en JSON y CSV. Compilar frontend y backend. Aprobar lint y pruebas de Reportes.
+- [ ] Quedan la Fase 5 de Cliente conectado y la Fase 6 de preparación para la demo.
 
 ## Constructor Admin y visor Gerente · 28-11-2026
 

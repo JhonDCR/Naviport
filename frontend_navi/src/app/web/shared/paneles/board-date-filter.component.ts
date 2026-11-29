@@ -1,4 +1,4 @@
-import { Component, computed, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 
 export interface BoardDateRange {
   from: string;
@@ -12,7 +12,7 @@ export function invalidBoardRange({ from, to }: BoardDateRange): boolean {
 @Component({
   selector: 'app-board-date-filter',
   template: `
-    <fieldset>
+    <fieldset [disabled]="disabled()">
       <legend>Fecha de salida</legend>
       <label>Desde
         <input #from type="date" [value]="range().from" [max]="range().to"
@@ -51,6 +51,7 @@ export function invalidBoardRange({ from, to }: BoardDateRange): boolean {
   `,
 })
 export class BoardDateFilterComponent {
+  readonly disabled = input(false);
   readonly range = model.required<BoardDateRange>();
   readonly invalid = computed(() => invalidBoardRange(this.range()));
 

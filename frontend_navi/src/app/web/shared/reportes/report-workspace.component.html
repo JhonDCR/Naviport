@@ -11,10 +11,10 @@
       <ion-icon [icon]="icons.refreshOutline" aria-hidden="true"></ion-icon>
       Actualizar
     </button>
-    <button type="button" class="g-button" (click)="openPreview()" [disabled]="!report() || exporting() !== null || loading()">
+    <button type="button" class="g-button" (click)="openPreview()" [disabled]="!report() || !selectedSections().length || exporting() !== null || loading()">
       {{ exporting() === 'preview' ? 'Preparando vista previa…' : 'Vista previa' }}
     </button>
-    <button type="button" class="g-button report-refresh" (click)="downloadPdf()" [disabled]="!report() || exporting() !== null || loading()">
+    <button type="button" class="g-button report-refresh" (click)="downloadPdf()" [disabled]="!report() || !selectedSections().length || exporting() !== null || loading()">
       <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true"></ion-icon>
       {{ exporting() === 'pdf' ? 'Preparando PDF…' : 'Descargar PDF' }}
     </button>
@@ -34,13 +34,37 @@
     Periodo de indicadores
     <select #periodSelect [value]="period()" (change)="setPeriod(periodSelect.value)" [disabled]="exporting() !== null">
       @for (option of periods; track option.value) {
-        <option [value]="option.value">{{ option.label }}</option>
+        <option [value]="option.value" [selected]="option.value === period()">{{ option.label }}</option>
       }
     </select>
   </label>
-  <button type="button" class="g-button report-refresh" (click)="shareReport()">Copiar enlace</button>
-  <p class="g-muted">El periodo se aplica a los indicadores y a la carga por ruta. La tendencia conserva los meses disponibles en la API.</p>
+  <button type="button" class="g-button report-refresh" (click)="shareReport()" [disabled]="rangePending()">Copiar enlace</button>
+  @if (period() !== 'rango') {
+    <p class="g-muted">El periodo se aplica a los indicadores y a la carga por ruta. La tendencia conserva los meses disponibles en la API.</p>
+  }
 </div>
+
+@if (period() === 'rango') {
+  <div class="report-range">
+    <app-board-date-filter [(range)]="draftRange" [disabled]="exporting() !== null" />
+    <button type="button" class="g-button" (click)="applyRange()" [disabled]="!validDraft() || exporting() !== null">Aplicar fechas</button>
+  </div>
+  @if (rangePending()) { <p class="g-muted" role="status">Selecciona y aplica las dos fechas para consultar el reporte.</p> }
+}
+
+@if (report()) {
+  <details class="pdf-sections">
+    <summary>Secciones del PDF ({{ selectedSections().length }})</summary>
+    <fieldset [disabled]="exporting() !== null">
+      <legend>Incluir en la vista previa y descarga</legend>
+      @for (section of pdfSections; track section.id) {
+        <label><input #included type="checkbox" [checked]="selectedSections().includes(section.id)"
+          (change)="toggleSection(section.id, included.checked)"> {{ section.label }}</label>
+      }
+    </fieldset>
+    @if (!selectedSections().length) { <p role="status">Selecciona al menos una sección.</p> }
+  </details>
+}
 
 @if (shareMessage()) { <p class="share-message" role="status">{{ shareMessage() }}</p> }
 @if (shareUrl()) { <input #link class="share-url" aria-label="Enlace al reporte" readonly [value]="shareUrl()" (focus)="link.select()"> }

@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
+import { reportRange } from './kpis-report-range';
 
 @ApiTags('KPIs y Analítica (/kpis)')
 @ApiBearerAuth()
@@ -80,6 +81,22 @@ export class KpisController {
       message: 'Reporte CSV generado correctamente',
       data,
     };
+  }
+
+  @Get('reportes/rango')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiQuery({ name: 'desde', example: '2026-10-01' })
+  @ApiQuery({ name: 'hasta', example: '2026-11-30' })
+  async rango(@Query('desde') desde: string, @Query('hasta') hasta: string) {
+    return { message: 'Reporte por rango obtenido', data: await this.kpisService.obtenerReportes(undefined, reportRange(desde, hasta)) };
+  }
+
+  @Get('reportes/rango/exportar-csv')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiQuery({ name: 'desde', example: '2026-10-01' })
+  @ApiQuery({ name: 'hasta', example: '2026-11-30' })
+  async rangoCsv(@Query('desde') desde: string, @Query('hasta') hasta: string) {
+    return { message: 'CSV por rango generado', data: await this.kpisService.exportarReportesCsv(undefined, reportRange(desde, hasta)) };
   }
 
   @Get('alertas-activas')

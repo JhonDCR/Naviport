@@ -35,6 +35,9 @@ describe('ReportExportService', () => {
 
     expect(pdf.startsWith('%PDF-')).toBe(true);
     expect(pdf.match(/\/Type\s*\/Page\b/g)?.length).toBeGreaterThan(1);
+    const selected = await service.createPdf({ ...report, cargaPorRuta: routes }, 'Último mes', 144, undefined, ['resumen']);
+    const summary = new TextDecoder().decode(await selected.blob.arrayBuffer());
+    expect(summary.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   }, exportTimeoutMs);
 
   it('creates a formatted workbook with summary, evolution, and route data', async () => {

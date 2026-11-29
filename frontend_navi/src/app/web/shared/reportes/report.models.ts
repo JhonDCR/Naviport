@@ -1,4 +1,4 @@
-export type ReportPeriod = 'mes' | 'trimestre' | 'anio';
+export type ReportPeriod = 'mes' | 'trimestre' | 'anio' | 'rango';
 
 export interface MonthlyReport {
   mes: string;
@@ -16,6 +16,8 @@ export interface RouteReport {
 
 export interface ReportData {
   periodo: ReportPeriod;
+  desde?: string;
+  hasta?: string;
   ingresosUSD: number;
   costoOperativoUSD: number;
   margenOperativoUSD: number;
@@ -42,7 +44,13 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 export function isReportPeriod(value: unknown): value is ReportPeriod {
-  return value === 'mes' || value === 'trimestre' || value === 'anio';
+  return value === 'mes' || value === 'trimestre' || value === 'anio' || value === 'rango';
+}
+
+export function validReportDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 function isMonthlyReport(value: unknown): value is MonthlyReport {
