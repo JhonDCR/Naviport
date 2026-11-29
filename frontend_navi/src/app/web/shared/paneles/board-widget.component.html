@@ -7,9 +7,23 @@
       <div class="kpi-group__item">
         <span>{{ metricLabels[card.metric] }}</span>
         <strong>{{ card.value === null ? '—' : print(card.value) + ' ' + card.unit }}</strong>
+        @if (card.note) { <small>{{ card.note }}</small> }
       </div>
     }
   </div>
+  @if (sourceGroupError()) { <button type="button" class="g-button g-button-secondary" (click)="retrySource.set(retrySource() + 1)">Reintentar consulta</button> }
+} @else if (external()) {
+  @if (source(); as result) {
+    @if ('error' in result) {
+      <p class="widget-empty" role="alert">{{ result.error }}</p>
+      <button class="g-button g-button-secondary" type="button" (click)="retrySource.set(retrySource() + 1)">Reintentar</button>
+    } @else {
+      <p class="chart-caption">{{ result.value.scope }}</p>
+      <app-web-chart [kind]="widget().kind"
+        [points]="result.value.points.length || widget().kind !== 'kpi' ? result.value.points : [{ label: 'Total', value: result.value.total }]"
+        [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" />
+    }
+  } @else { <app-web-skeleton label="Consultando fuente…" kind="chart" /> }
 } @else if (widget().kind === 'table' || selected() !== null) {
   <section [class.widget-detail]="selected() !== null" [attr.aria-label]="selected() !== null ? 'Detalle de ' + selected() : 'Viajes'">
   @if (selected(); as group) {

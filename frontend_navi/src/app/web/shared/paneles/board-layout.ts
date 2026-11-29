@@ -19,9 +19,17 @@ export const kindDescriptions: Record<keyof typeof kindLabels, string> = {
 export const metricLabels = {
   trips: 'Viajes', tonnes: 'Carga movilizada', containers: 'Contenedores', ontime: 'Arribos a tiempo',
   occupancy: 'Ocupación por peso', routes: 'Rutas', states: 'Estado de los viajes',
+  fleet: 'Buques registrados', ports: 'Puertos registrados', cargo: 'Cargas registradas',
+  alerts: 'Alertas activas', incidents: 'Incidentes registrados', quotes: 'Cotizaciones pendientes (Admin)',
+  revenue: 'Ingresos operativos',
 } as const;
 export type WidgetKind = keyof typeof kindLabels;
 export type WidgetMetric = keyof typeof metricLabels;
+export const sourceMetrics = ['fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue'] as const;
+export type SourceMetric = typeof sourceMetrics[number];
+export function isSourceMetric(metric: WidgetMetric): metric is SourceMetric {
+  return sourceMetrics.some(item => item === metric);
+}
 export const defaultTargets: Partial<Record<WidgetMetric, number>> = { occupancy: 80, ontime: 95 };
 export const maxGroupMetrics = 3;
 export const kpiVariantLabels = {
@@ -83,8 +91,9 @@ export function metricsFor(kind: WidgetKind): WidgetMetric[] {
   if (kind === 'funnel') return ['trips', 'tonnes', 'containers'];
   if (kind === 'stacked') return ['trips', 'tonnes', 'containers'];
   if (kind === 'donut' || kind === 'pie') return ['states', 'routes', 'trips', 'tonnes', 'containers'];
-  if (kind === 'kpi') return ['trips', 'tonnes', 'containers', 'ontime', 'occupancy'];
-  return Object.keys(metricLabels) as WidgetMetric[];
+  if (kind === 'kpi') return ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', ...sourceMetrics];
+  const tripMetrics = (Object.keys(metricLabels) as WidgetMetric[]).filter(metric => !isSourceMetric(metric));
+  return kind === 'line' || kind === 'area' ? [...tripMetrics, 'revenue'] : tripMetrics;
 }
 
 export function makeWidget(kind: WidgetKind, metric: WidgetMetric, width: BoardWidget['width'] = 6): BoardWidget {

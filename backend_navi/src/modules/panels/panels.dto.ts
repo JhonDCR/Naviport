@@ -18,14 +18,17 @@ import {
 import { BadRequestException } from '@nestjs/common';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const metrics = ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', 'routes', 'states'];
+const tripMetrics = ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', 'routes', 'states'];
+const sourceMetrics = ['fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue'];
+const metrics = [...tripMetrics, ...sourceMetrics];
 const basicMetrics = metrics.slice(0, 3);
 const kpiVariants = ['card', 'trend', 'target', 'status', 'group'];
 const maxGroupMetrics = 3;
 const specificMetrics: Record<string, string[]> = {
   map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
   pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
-  kpi: metrics.slice(0, 5),
+  kpi: [...tripMetrics.slice(0, 5), ...sourceMetrics],
+  line: [...tripMetrics, 'revenue'], area: [...tripMetrics, 'revenue'],
 };
 
 export class PanelWidgetDto {
@@ -64,7 +67,7 @@ export class PublicationDto {
 export function validateLayout(layout: LayoutDto): void {
   if (!layout.boards.some(board => board.id === layout.active)) throw new BadRequestException('El panel activo no existe');
   for (const board of layout.boards) {
-    if (board.widgets.some(widget => !(specificMetrics[widget.kind] ?? metrics).includes(widget.metric))) {
+    if (board.widgets.some(widget => !(specificMetrics[widget.kind] ?? tripMetrics).includes(widget.metric))) {
       throw new BadRequestException('La métrica no es compatible con el widget');
     }
     if (board.widgets.some(widget => widget.kind === 'kpi'

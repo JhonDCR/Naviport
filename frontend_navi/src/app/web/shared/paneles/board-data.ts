@@ -1,4 +1,6 @@
-import type { BoardWidget } from './board-layout';
+import type { BoardWidget, SourceMetric } from './board-layout';
+import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { isReportData } from '../reportes/report.models';
 
 export const tripStatusLabels = {
   en_ruta: 'En ruta',
@@ -44,7 +46,7 @@ export function tripRow(trip: Trip) {
   const tonnes = measurement(trip.resumenCarga?.toneladas);
   const capacity = measurement(trip.buqueId?.capacidadToneladas);
   const vessel = trip.buqueId?.nombre || 'Buque por confirmar';
-  const route = [trip.origenId?.ciudad || 'Origen por confirmar', trip.destinoId?.ciudad || 'Destino por confirmar'].join(' → ');
+  const route = tripRoute(trip);
   const state = tripStatusLabels[trip.estado] ?? 'Por confirmar';
   return {
     code: trip.codigo, vessel, date, route, state, status: trip.estado,
@@ -59,12 +61,66 @@ export function tripRow(trip: Trip) {
 
 export type TripRow = ReturnType<typeof tripRow>;
 
-export function periodRows(rows: readonly TripRow[], from: string, to: string, period: BoardWidget['period'], today = Date.now()) {
+export function tripRoute(trip: Trip): string {
+  return [trip.origenId?.ciudad || 'Origen por confirmar', trip.destinoId?.ciudad || 'Destino por confirmar'].join(' → ');
+}
+
+function periodBounds(from: string, to: string, period: BoardWidget['period'], today = Date.now()) {
   const lastDay = localDay.format(today);
   const firstDay = period === 'all' ? '' : new Date(Date.parse(lastDay) - (Number(period) - 1) * dayMs).toISOString().slice(0, 10);
   const lower = from > firstDay ? from : firstDay;
   const upper = period === 'all' || (to && to < lastDay) ? to : lastDay;
+  return { lower, upper };
+}
+
+export function periodRows(rows: readonly TripRow[], from: string, to: string, period: BoardWidget['period'], today = Date.now()) {
+  const { lower, upper } = periodBounds(from, to, period, today);
   return rows.filter(({ date }) => (!lower || date >= lower) && (!upper || (!!date && date <= upper)));
+}
+
+const sourceEndpoints = {
+  fleet: 'buques', ports: 'puertos', cargo: 'cargas', alerts: 'kpis/alertas-activas',
+  incidents: 'incidentes', quotes: 'cotizaciones',
+};
+
+const inFlight = new Map<string, Promise<unknown>>();
+function readSource(path: string, token: string): Promise<unknown> {
+  const key = JSON.stringify([token, path]);
+  const existing = inFlight.get(key);
+  if (existing) return existing;
+  const pending = webRequest(path, { token }).then(response => {
+    if (response.status === 403) throw new Error('Tu cuenta no tiene acceso a esta fuente.');
+    if (!response.ok) throw new Error('No se pudo consultar la fuente.');
+    return readWebData(response);
+  }).finally(() => inFlight.delete(key));
+  inFlight.set(key, pending);
+  return pending;
+}
+
+export interface SourceValue {
+  total: number;
+  unit: string;
+  scope: string;
+  points: { label: string; value: number }[];
+}
+
+export async function sourceValue(metric: SourceMetric, token: string, from: string, to: string,
+  period: BoardWidget['period']): Promise<SourceValue> {
+  const { lower, upper } = periodBounds(from, to, period);
+  if (lower && upper && lower > upper) throw new Error('No hay coincidencia entre los intervalos.');
+  if (metric === 'revenue') {
+    if (Boolean(lower) !== Boolean(upper)) throw new Error('Indica ambas fechas para consultar ingresos.');
+    const data = await readSource(lower && upper
+      ? 'kpis/reportes/rango?' + new URLSearchParams({ desde: lower, hasta: upper })
+      : 'kpis/reportes?periodo=anio', token);
+    if (!isReportData(data)) throw new Error('La fuente devolvió un reporte inválido.');
+    return { total: data.ingresosUSD, unit: 'USD', scope: lower ? 'Intervalo seleccionado' : 'Reporte anual',
+      points: data.evolucionIngresos.map(month => ({ label: `${month.mes} ${month.anio}`, value: month.ingresosUSD })) };
+  }
+  const data = await readSource(sourceEndpoints[metric], token);
+  if (!Array.isArray(data) || !data.every(isRecord)) throw new Error('La fuente devolvió datos inválidos.');
+  const count = metric === 'quotes' ? data.filter(row => row['estado'] === 'pendiente').length : data.length;
+  return { total: count, unit: '', points: [], scope: metric === 'quotes' ? 'Consulta actual · hasta 100 pendientes' : 'Consulta actual · sin filtro por fecha' };
 }
 
 export function rowValue(row: TripRow, metric: Metric): number | null {

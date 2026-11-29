@@ -4,7 +4,7 @@ import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
-import { tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
+import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardEditorComponent } from './board-editor.component';
 import { loadDrafts, publishDraft, saveDrafts } from '../../shared/paneles/board-api';
@@ -54,11 +54,15 @@ export class ConstructorPanelesPage {
   readonly invalidDateRange = computed(() => invalidBoardRange(this.dateRange()));
   readonly updatedAt = signal('');
   readonly crossFilter = signal<{ label: string; codes: string[] } | null>(null);
+  readonly routeFilter = signal('');
+  readonly routes = computed(() => [...new Set(this.trips().map(tripRoute))].sort((a, b) => a.localeCompare(b, 'es')));
   readonly filteredTrips = computed(() => {
     const stateSet = new Set(this.selectedStates());
     const selectedCodes = this.crossFilter()?.codes;
+    const route = this.routeFilter();
     return this.trips().filter(trip =>
-      stateSet.has(trip.estado) && (!selectedCodes || selectedCodes.includes(trip.codigo)));
+      stateSet.has(trip.estado) && (!route || tripRoute(trip) === route)
+      && (!selectedCodes || selectedCodes.includes(trip.codigo)));
   });
   readonly tripStates = tripStates;
   readonly tripStateLabels = tripStatusLabels;
@@ -88,6 +92,7 @@ export class ConstructorPanelesPage {
       this.trips.set([]);
       this.error.set('');
       this.crossFilter.set(null);
+      this.routeFilter.set('');
       if (!account) {
         this.loading.set(false);
         return;
@@ -107,16 +112,19 @@ export class ConstructorPanelesPage {
   }
 
   toggleState(state: Trip['estado'], checked: boolean): void {
+    this.crossFilter.set(null);
     this.selectedStates.update(current => checked
       ? current.includes(state) ? current : [...current, state]
       : current.filter(value => value !== state));
   }
 
   selectAllStates(): void {
+    this.crossFilter.set(null);
     this.selectedStates.set([...tripStates]);
   }
 
   clearStates(): void {
+    this.crossFilter.set(null);
     this.selectedStates.set([]);
   }
 

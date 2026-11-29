@@ -87,7 +87,7 @@ export class BoardEditorComponent {
   readonly catalogKinds = Object.keys(kindLabels) as WidgetKind[];
   readonly categoryTabs = entries(visualCategories);
   readonly kpiVariants = entries(kpiVariantLabels);
-  readonly groupMetricOptions = Object.keys(metricLabels) as WidgetMetric[];
+  readonly groupMetricOptions = metricsFor('kpi');
   readonly maxGroupMetrics = maxGroupMetrics;
   readonly targetFor = targetFor;
   readonly templates = entries(templateLabels);

@@ -154,6 +154,12 @@ Verificación de Fases A y B: lint limpio, build de producción aprobado y 33 pr
 
 El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 bytes sobre el presupuesto CSS existente de Leaflet.
 
+### Fase 1 · Constructor con datos reales
+- Paso 0: avance local guardado en `048ae79`; `origin/develop` ya estaba integrado tras el fetch.
+- Segmentación por ruta y nuevas métricas de fuentes reales en el constructor y el visor, con validación al guardar. Los catálogos y alertas son una consulta actual; los ingresos usan el rango completo o el reporte anual.
+- Brave: Administración creó y publicó un KPI de buques, Gerencia lo abrió y se comprobaron los endpoints por rol. Lint, builds de Angular y NestJS, 33 pruebas web y 2 del DTO aprobadas.
+- Cotizaciones es una fuente exclusiva de Administración; Gerencia indica la restricción. Pendiente Fase 2, previa confirmación.
+
 ## Widget Mapa · 29-11-2026
 
 - [x] Inicializar Leaflet cuando la tarjeta tenga dimensiones visibles e invalidar el tamaño al redimensionarla.

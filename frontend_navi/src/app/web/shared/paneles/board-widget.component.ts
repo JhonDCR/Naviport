@@ -1,18 +1,21 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { metricLabels, targetFor, type BoardWidget, type WidgetMetric } from './board-layout';
-import { normalized, periodRows, printNumber, rowValue, states, tripRow, unitFor, widgetSeries, type Trip, type TripRow } from './board-data';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceMetric } from './board-layout';
+import { normalized, periodRows, printNumber, rowValue, sourceValue, states, tripRow, unitFor, widgetSeries, type SourceValue, type Trip, type TripRow } from './board-data';
+import { WebSessionService } from '../../acceso/web-session.service';
+import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { WebChartComponent } from '../charts/web-chart.component';
 import { BoardMapComponent } from './board-map.component';
 
 type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
 const pageSize = 5;
 const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base' });
+type SourceState = { value: SourceValue } | { error: string };
 
 @Component({
   selector: 'app-board-widget',
   templateUrl: './board-widget.component.html',
   styleUrl: './board-widget.component.scss',
-  imports: [WebChartComponent, BoardMapComponent],
+  imports: [WebChartComponent, BoardMapComponent, WebSkeletonComponent],
 })
 export class BoardWidgetComponent {
   private readonly injector = inject(Injector);
@@ -31,15 +34,49 @@ export class BoardWidgetComponent {
   readonly series = computed(() => widgetSeries(this.filtered(), this.widget().kind, this.widget().metric));
   readonly kpiVariant = computed(() => this.widget().kpiVariant ?? 'trend');
   readonly target = computed(() => targetFor(this.widget()));
-  readonly kpiCards = computed(() => {
+  private readonly session = inject(WebSessionService);
+  private readonly sources = signal<Partial<Record<SourceMetric, SourceState>>>({});
+  readonly retrySource = signal(0);
+  readonly groupMetrics = computed(() => {
     const widget = this.widget();
-    const metrics = widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
-    return metrics.map((metric: WidgetMetric) => ({
-      metric,
-      value: widgetSeries(this.filtered(), 'kpi', metric).total,
-      unit: unitFor(metric),
-    }));
+    return widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
   });
+  readonly external = computed(() => isSourceMetric(this.widget().metric));
+  readonly source = computed(() => {
+    const metric = this.widget().metric;
+    return isSourceMetric(metric) ? this.sources()[metric] : undefined;
+  });
+  readonly kpiCards = computed(() => {
+    return this.groupMetrics().map(metric => {
+      if (!isSourceMetric(metric)) return { metric, value: widgetSeries(this.filtered(), 'kpi', metric).total, unit: unitFor(metric), note: '' };
+      const result = this.sources()[metric];
+      if (result && 'value' in result) return { metric, value: result.value.total, unit: result.value.unit, note: result.value.scope };
+      return { metric, value: null, unit: '', note: result && 'error' in result ? result.error : 'Cargando…' };
+    });
+  });
+  readonly sourceGroupError = computed(() => Object.values(this.sources()).some(result => 'error' in result));
+
+  constructor() {
+    effect(onCleanup => {
+      this.retrySource();
+      const widget = this.widget();
+      const metrics = widget.kind === 'kpi' && this.kpiVariant() === 'group' ? this.groupMetrics() : [widget.metric];
+      const token = this.session.session()?.accessToken;
+      this.sources.set({});
+      if (!token) return;
+      let active = true;
+      onCleanup(() => { active = false; });
+      for (const metric of metrics.filter(isSourceMetric)) {
+        const update = (result: SourceState) => {
+          if (active) this.sources.update(current => ({ ...current, [metric]: result }));
+        };
+        void sourceValue(metric, token, this.from(), this.to(), widget.period).then(
+          value => update({ value }),
+          (error: unknown) => update({ error: error instanceof Error ? error.message : 'Fuente no disponible.' }),
+        );
+      }
+    });
+  }
   readonly mapTrips = computed(() => {
     const codes = new Set(this.filtered().map(row => row.code));
     return this.trips().filter(trip => codes.has(trip.codigo) && trip.ultimaPosicion?.coordinates?.length === 2);
