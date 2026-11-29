@@ -12,8 +12,10 @@ describe('GerentePanelesPage', () => {
     fixture.detectChanges();
   });
 
-  it('explains that assigned panels are unavailable instead of showing local drafts', () => {
-    expect(fixture.nativeElement.textContent).toContain('El servicio todavía no permite consultar');
+  it('shows the empty state when the server returns no assignments', () => {
+    fixture.componentInstance.assignedBoards.set([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Tu cuenta aún no tiene paneles asignados.');
     expect(fixture.nativeElement.querySelector('app-board-widget')).toBeNull();
   });
 

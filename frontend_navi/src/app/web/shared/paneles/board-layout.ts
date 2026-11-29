@@ -91,7 +91,7 @@ export function isBoard(value: unknown): value is Board {
     && new Set(widgets.map((widget) => widget.id)).size === widgets.length;
 }
 
-export function readLayout(user: string, legacyUser = ''): BoardLayout {
+export function readLayout(user: string, legacyUser = '', fallback = true): BoardLayout {
   try {
     const current = localStorage.getItem(storageKey(user));
     const source = current ?? (legacyUser ? localStorage.getItem(storageKey(legacyUser)) : null);
@@ -106,6 +106,7 @@ export function readLayout(user: string, legacyUser = ''): BoardLayout {
       }
     }
   } catch { /* A fresh board also works when browser storage is unavailable. */ }
+  if (!fallback) return { boards: [], active: '' };
   const board = createBoard('operation', 'Operación');
   return { boards: [board], active: board.id };
 }

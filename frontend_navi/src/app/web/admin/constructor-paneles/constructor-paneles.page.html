@@ -10,7 +10,7 @@
   </header>
 
   <p class="panel-builder__notice" role="note">
-    Publicación local: los paneles y sus asignaciones están disponibles solo en este navegador.
+    Guarda los cambios del borrador y publica cuando estén listos para Gerencia.
   </p>
 
   @if (error()) {
@@ -31,6 +31,13 @@
         <app-board-widget [widget]="widget" [trips]="trips()" [from]="dateRange().from" [to]="dateRange().to" />
       }
     </ng-template>
-    <app-board-editor [userKey]="admin.usuario.id ? 'id:' + admin.usuario.id : admin.usuario.correo" [legacyKey]="admin.usuario.id ? admin.usuario.correo : ''" [widgetTemplate]="widgetContent" />
+    @if (migrationNotice()) { <p role="status">{{ migrationNotice() }}</p> }
+    @if (drafts(); as workspace) {
+      <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace" [widgetTemplate]="widgetContent" />
+    } @else if (draftError()) {
+      <p role="alert">{{ draftError() }} <button type="button" (click)="draftRetry.set(draftRetry() + 1)">Reintentar</button></p>
+    } @else {
+      <app-web-skeleton label="Cargando borradores…" kind="chart" />
+    }
   }
 </section>

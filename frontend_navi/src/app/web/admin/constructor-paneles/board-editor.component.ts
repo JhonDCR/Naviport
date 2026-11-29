@@ -1,13 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { IonIcon } from '@ionic/angular';
 import { barChartOutline, statsChartOutline, trendingUpOutline, pieChartOutline, speedometerOutline, mapOutline, gridOutline, funnelOutline, listOutline, pulseOutline } from 'ionicons/icons';
-import { ensureExample, publishBoard } from '../../shared/paneles/board-publication';
+import { publishDraft, saveDrafts } from '../../shared/paneles/board-api';
 import {
   Component, ElementRef, HostListener, TemplateRef, computed, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
 import {
   Board, BoardLayout, BoardTemplate, BoardWidget, WidgetKind, WidgetPeriod, createBoard, kindLabels, makeWidget,
-  metricLabels, metricsFor, periodLabels, readLayout, templateLabels, widths, writeLayout,
+  metricLabels, metricsFor, periodLabels, templateLabels, widths,
 } from '../../shared/paneles/board-layout';
 
 type Action = 'new' | 'rename' | 'duplicate' | 'delete' | 'reset' | 'widget' | 'remove';
@@ -47,12 +47,12 @@ export class BoardEditorComponent {
     stacked: statsChartOutline, donut: pieChartOutline, pie: pieChartOutline,
     funnel: funnelOutline, heatmap: gridOutline, gauge: speedometerOutline, table: listOutline, map: mapOutline,
   };
-  readonly userKey = input.required<string>();
-  readonly legacyKey = input('');
+  readonly token = input.required<string>();
+  readonly initialLayout = input.required<BoardLayout>();
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
-  readonly layout = linkedSignal(() => readLayout(this.userKey(), this.legacyKey()));
+  readonly layout = linkedSignal(() => this.initialLayout());
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
-  readonly editing = linkedSignal(() => { this.userKey(); return false; });
+  readonly editing = linkedSignal(() => { this.token(); return false; });
   readonly dragged = signal('');
   readonly over = signal('');
   readonly resizing = signal<ResizePreview | null>(null);
@@ -60,8 +60,9 @@ export class BoardEditorComponent {
   readonly catalogOpen = signal(false);
   readonly catalogSearch = signal('');
   readonly recipient = signal('*');
-  readonly history = linkedSignal({ source: this.userKey, computation: (): BoardLayout[] => [] });
-  readonly future = linkedSignal({ source: this.userKey, computation: (): BoardLayout[] => [] });
+  readonly history = linkedSignal({ source: this.token, computation: (): BoardLayout[] => [] });
+  readonly future = linkedSignal({ source: this.token, computation: (): BoardLayout[] => [] });
+  readonly saving = signal(false);
   readonly filteredKinds = computed(() => this.catalogKinds.filter(kind => kindLabels[kind].toLocaleLowerCase('es').includes(this.catalogSearch().toLocaleLowerCase('es'))));
   readonly pending = signal<PendingAction | null>(null);
   readonly metricLabels = metricLabels;
@@ -90,7 +91,7 @@ export class BoardEditorComponent {
     this.history.update(items => [...items.slice(-29), structuredClone(this.layout())]);
     this.future.set([]);
     this.layout.set(layout);
-    this.message.set(writeLayout(this.userKey(), layout) ? '' : 'El navegador no pudo guardar los cambios en este dispositivo.');
+    this.message.set('Cambios sin guardar.');
   }
 
   private updateWidgets(widgets: BoardWidget[]): void {
@@ -122,7 +123,7 @@ export class BoardEditorComponent {
     this.future.update(items => [...items, this.layout()]);
     this.history.update(items => items.slice(0, -1));
     this.layout.set(previous);
-    writeLayout(this.userKey(), previous);
+    this.message.set('Cambios sin guardar.');
   }
 
   redo(): void {
@@ -131,11 +132,11 @@ export class BoardEditorComponent {
     this.history.update(items => [...items, this.layout()]);
     this.future.update(items => items.slice(0, -1));
     this.layout.set(next);
-    writeLayout(this.userKey(), next);
+    this.message.set('Cambios sin guardar.');
   }
 
   saveDraft(): void {
-    this.message.set(writeLayout(this.userKey(), this.layout()) ? 'Borrador guardado en este navegador.' : 'No se pudo guardar.');
+    void this.persist();
   }
 
   publish(): void {
@@ -143,9 +144,25 @@ export class BoardEditorComponent {
     if (recipient !== '*' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
       this.message.set('Indica el correo del gerente o * para todos.'); return;
     }
-    ensureExample(this.userKey());
-    this.message.set(publishBoard(this.userKey(), this.board(), recipient)
-      ? 'Panel publicado para Gerencia en este navegador.' : 'No se pudo publicar.');
+    void this.persist(recipient);
+  }
+
+  private async persist(recipient?: string): Promise<void> {
+    if (this.saving()) return;
+    const layout = this.layout();
+    const token = this.token();
+    this.saving.set(true);
+    try {
+      await saveDrafts(token, layout);
+      if (recipient) await publishDraft(token, layout.active, recipient);
+      if (this.token() === token && this.layout() === layout) {
+        this.message.set(recipient ? 'Panel publicado para Gerencia.' : 'Borrador guardado.');
+      }
+    } catch (error) {
+      if (this.token() === token) this.message.set(error instanceof Error ? error.message : 'No se pudo guardar.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   duplicateWidget(widget: BoardWidget): void {

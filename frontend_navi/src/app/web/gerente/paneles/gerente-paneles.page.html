@@ -3,24 +3,10 @@
     <h1>Mis paneles</h1>
     <button type="button" (click)="fullscreen()">Pantalla completa</button>
   </header>
-  <p class="local-notice">Publicación local · asignaciones disponibles en este navegador.</p>
   @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="reload()">Reintentar</button></p> }
 
-  @if (assignedBoards() === null) {
-    <section class="g-panel viewer-empty" role="status" aria-labelledby="viewer-empty-title">
-      <span class="viewer-empty-icon" aria-hidden="true">
-        <ion-icon [icon]="gridOutline"></ion-icon>
-      </span>
-      <div class="viewer-empty-copy">
-        <p class="viewer-empty-label">Visor de solo lectura</p>
-        <h2 id="viewer-empty-title">Tus paneles aún no están disponibles</h2>
-        <p>
-          El servicio todavía no permite consultar los paneles asignados a tu cuenta. Cuando esté
-          habilitado, aquí verás tus paneles y podrás filtrar sus datos por fecha. No mostramos
-          borradores locales ni datos de demostración.
-        </p>
-      </div>
-    </section>
+  @if (assignedBoards() === null && !error()) {
+    <app-web-skeleton label="Cargando paneles asignados…" kind="chart" />
   } @else if (assignedBoards(); as boards) {
     @if (boards.length === 0) {
       <section class="g-panel viewer-empty" role="status">

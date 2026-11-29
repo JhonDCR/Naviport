@@ -1,0 +1,50 @@
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { BadRequestException } from '@nestjs/common';
+
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const metrics = ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', 'routes', 'states'];
+const basicMetrics = metrics.slice(0, 3);
+const specificMetrics: Record<string, string[]> = {
+  map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
+  pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
+  kpi: metrics.slice(0, 5),
+};
+
+export class PanelWidgetDto {
+  @Matches(uuid) id: string;
+  @IsIn(['kpi', 'line', 'area', 'bar', 'stacked', 'pie', 'donut', 'funnel', 'heatmap', 'gauge', 'table', 'map']) kind: string;
+  @IsIn(metrics) metric: string;
+  @IsIn(['all', '30', '90']) period: string;
+  @Matches(/^#[0-9a-f]{6}$/i) color: string;
+  @IsInt() @IsIn([3, 4, 6, 8, 12]) width: number;
+  @IsIn(['compact', 'normal', 'tall']) height: string;
+}
+
+export class PanelDto {
+  @Matches(uuid) id: string;
+  @IsString() @Matches(/\S/) @MaxLength(64) name: string;
+  @IsIn(['operation', 'capacity', 'routes', 'empty']) template: string;
+  @IsArray() @ArrayMaxSize(40) @ArrayUnique((item?: PanelWidgetDto) => item?.id)
+  @IsObject({ each: true }) @ValidateNested({ each: true }) @Type(() => PanelWidgetDto) widgets: PanelWidgetDto[];
+}
+
+export class LayoutDto {
+  @Matches(uuid) active: string;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(30) @ArrayUnique((item?: PanelDto) => item?.id)
+  @IsObject({ each: true }) @ValidateNested({ each: true }) @Type(() => PanelDto) boards: PanelDto[];
+}
+
+export class PublicationDto {
+  @IsString() @MaxLength(254) @Matches(/^(?:\*|[^\s@]+@[^\s@]+\.[^\s@]+)$/) recipient: string;
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => PanelDto) snapshot?: PanelDto;
+}
+
+export function validateLayout(layout: LayoutDto): void {
+  if (!layout.boards.some(board => board.id === layout.active)) throw new BadRequestException('El panel activo no existe');
+  for (const board of layout.boards) {
+    if (board.widgets.some(widget => !(specificMetrics[widget.kind] ?? metrics).includes(widget.metric))) {
+      throw new BadRequestException('La métrica no es compatible con el widget');
+    }
+  }
+}

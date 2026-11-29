@@ -21,8 +21,8 @@
       <button type="button" class="edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEdit()">
         {{ editing() ? 'Terminar edición' : 'Editar tablero' }}
       </button>
-      <button type="button" (click)="saveDraft()">Guardar</button>
-      <button type="button" (click)="publish()">Publicar</button>
+      <button type="button" [disabled]="saving()" (click)="saveDraft()">Guardar</button>
+      <button type="button" [disabled]="saving()" (click)="publish()">Publicar</button>
     </div>
   </header>
 

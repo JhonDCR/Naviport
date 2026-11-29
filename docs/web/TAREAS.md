@@ -1,5 +1,15 @@
 # Tareas de la web
 
+## Fase 1 · Paneles en el servidor (28-11-2026)
+
+- [x] Guardar el avance local e integrar `origin/develop` en `feature/front/paneles-servidor`. El remoto incorporó el PR #7 sin cambios adicionales de archivos.
+- [x] Persistir borradores, configuración y publicaciones en MongoDB. Verificar propiedad, roles y destinatarios en la API. Publicar el ejemplo «Resumen de operación».
+- [x] Conectar constructor y visor al servidor, importar el almacenamiento previo por cuenta y conservar deshacer, rehacer, duplicación y plantillas.
+- [x] Verificar con dos perfiles separados de Brave que Admin publica y que Gerente abre ese panel con datos reales. Comprobar HTTP 400, 401, 403 y 404.
+- [ ] Fase 2 pendiente. Continuar por formularios de viajes y buques.
+
+Esta sección actualiza el estado de persistencia mencionado en las fases históricas.
+
 ## Constructor Admin y visor Gerente · 28-11-2026
 
 - [x] Auditar plan MongoDB, requisitos y contrato: faltan persistencia y asignación de servidor; alternativa local documentada en API-Y-DATOS.

@@ -1,12 +1,19 @@
 # API y datos de la web
 
-## Constructor y visor: publicación temporal (28-11-2026)
+## Paneles web en MongoDB (28-11-2026)
 
-No hay colecciones/endpoints de paneles, widgets ni asignaciones en el contrato ni en el plan MongoDB. El cambio mínimo propuesto al equipo backend es un módulo `backend_navi/src/paneles/` (controlador, servicio y DTOs), un esquema `database/schemas/panel.schema.ts` y su registro en el módulo de aplicación. Debe persistir propietario, widgets/configuración/disposición, versión publicada y destinatarios; autorizar escritura Admin y consulta Gerente por asignación. No se modificó backend.
+La colección `paneles_web` guarda un espacio por administrador, identificado por el ID de su sesión. Guarda la disposición y configuración de widgets, y una instantánea por panel publicado. El ejemplo «Resumen de operación» se crea una sola vez y usa datos de `GET /viajes`. Los endpoints existentes conservan su contrato.
 
-Alternativa temporal aprobada: borradores por cuenta y publicaciones como instantáneas en `naviport.published-boards.v1`. Admin asigna a un correo de Gerencia o `*` (todos). Gerente lee solo publicaciones coincidentes, nunca los borradores. El constructor inicializa una sola vez «Resumen de operación» para todos con configuración de ejemplo y viajes reales de `GET /viajes`; no inventa mediciones. Las posiciones del mapa proceden de `ultimaPosicion.coordinates` (longitud, latitud); no hay seguimiento en vivo. Leaflet se carga bajo demanda y usa teselas de OpenStreetMap, que requieren conexión externa.
+| Ruta | Rol | Entrada y respuesta `data` |
+|---|---|---|
+| `GET /paneles/borradores` | Admin | Devuelve `{ boards, active }` de la cuenta autenticada, vacío en su primer uso. |
+| `PUT /paneles/borradores` | Admin | Guarda y devuelve `{ boards, active }`. Admite 30 paneles y 40 widgets por panel, IDs UUID, configuración validada y panel activo existente. Si se guarda la eliminación de un panel también se retira su publicación. |
+| `PUT /paneles/:id/publicacion` | Admin | Recibe `{ recipient }`, correo de un gerente activo o `*` para todos. Devuelve `{ id }`. Admite `snapshot` del mismo ID para preservar la versión publicada al migrar. Solo publica paneles del propietario autenticado. |
+| `GET /paneles/asignados` | Gerente | Devuelve un arreglo de paneles publicados para su ID o para todos, sin metadatos de otras cuentas. |
 
-Limitaciones: la asignación local sirve para evaluación en el mismo navegador/origen, no constituye autorización de servidor y puede editarse desde herramientas del navegador. No sincroniza equipos. La API sigue autorizando los datos por sesión/rol. No guardar secretos ni tokens en publicaciones. Sustituir esta alternativa por persistencia y autorización de servidor antes de producción. Un cambio de borrador no modifica la instantánea hasta publicar otra vez.
+Todos requieren la sesión JWT activa. Un correo individual se resuelve a ID en el servidor. Errores: 400 para datos inválidos y destinatario inexistente o inactivo, 401 para sesión inválida, 403 para rol sin permiso y 404 para publicación de panel inexistente o ajeno.
+
+La primera carga de un espacio vacío importa borradores e instantáneas válidas del navegador de esa cuenta. Conserva el respaldo local y deja un aviso si hay destinatarios que necesitan reasignación. La edición se guarda con **Guardar**, y **Publicar** guarda primero y luego actualiza la instantánea. Entre pestañas simultáneas de la misma cuenta, prevalece el último guardado. El visor obtiene sus publicaciones de MongoDB.
 
 ## Convenciones verificadas
 
@@ -51,15 +58,12 @@ La pantalla de reportes para Admin y Gerencia consume `GET /kpis/reportes` para 
 
 ## Endpoints que faltan o requieren contrato
 
-- **Paneles y widgets:** no se encontró API para guardar/leer paneles, configuración, disposición ni varios tableros por cuenta.
-- **Asignación:** no se encontró API para que Admin asigne paneles a Gerentes ni para que Gerente liste/consulte solo sus asignaciones.
 - **Notificaciones de Gerencia:** no se encontró un contrato verificado de entrega push, cursor o lectura/dismiss. La web sondea el resumen existente; para entrega garantizada, backend debe definir un endpoint de notificaciones o eventos con cursor.
 - **Reportes:** Datos y CSV ya están conectados en Admin y Gerencia. No se encontraron rutas PDF/Excel; confirmar si esas exportaciones serán cliente o servidor. Soporte de rango arbitrario `desde/hasta` en vez de `periodo` **(por confirmar)**.
 - **Auditoría:** `GET /auth/auditoria` existe; la web no lo consume. Registro de asignaciones de panel y filtros por acción/usuario **(por confirmar)**.
 
 No se inventan rutas futuras: backend debe definir métodos, autorización, DTOs y respuestas antes de integrarlas.
 
-El constructor conserva borradores por ID de cuenta en este navegador y migra claves anteriores basadas en correo. El visor carga las instantáneas publicadas y asignadas mediante la alternativa local descrita al inicio; la integración de servidor sigue pendiente.
 
 ## Widget -> fuente de datos
 

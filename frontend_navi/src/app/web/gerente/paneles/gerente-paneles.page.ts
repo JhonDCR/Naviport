@@ -1,10 +1,8 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { assignedBoards } from '../../shared/paneles/board-publication';
+import { loadAssigned } from '../../shared/paneles/board-api';
 import { webRequest, readWebData } from '../../shared/api/web-api';
 import { metricLabels } from '../../shared/paneles/board-layout';
-import { IonIcon } from '@ionic/angular';
-import { gridOutline } from 'ionicons/icons';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
@@ -15,7 +13,7 @@ import type { Trip } from '../../shared/paneles/board-data';
   selector: 'app-gerente-paneles',
   templateUrl: './gerente-paneles.page.html',
   styleUrl: './gerente-paneles.page.scss',
-  imports: [WebSkeletonComponent, BoardDateFilterComponent, BoardWidgetComponent, IonIcon],
+  imports: [WebSkeletonComponent, BoardDateFilterComponent, BoardWidgetComponent],
 })
 export class GerentePanelesPage {
   readonly metricLabels = metricLabels;
@@ -26,15 +24,13 @@ export class GerentePanelesPage {
     effect(onCleanup => {
       this.refresh();
       const session = this.sessions.session();
-      if (session?.usuario.rol !== 'gerente') return;
-      this.assignedBoards.set(assignedBoards(session.usuario.correo));
+      this.assignedBoards.set(null);
       this.trips.set(null);
       this.error.set('');
+      if (session?.usuario.rol !== 'gerente') return;
       const controller = new AbortController();
       void this.load(session.accessToken, controller.signal);
-      const update = () => this.refresh.update(value => value + 1);
-      window.addEventListener('storage', update);
-      onCleanup(() => { controller.abort(); window.removeEventListener('storage', update); });
+      onCleanup(() => controller.abort());
     });
   }
   reload(): void { this.refresh.update(value => value + 1); }
@@ -46,6 +42,10 @@ export class GerentePanelesPage {
   }
   private async load(token: string, signal: AbortSignal): Promise<void> {
     try {
+      const boards = await loadAssigned(token, signal);
+      if (signal.aborted) return;
+      this.assignedBoards.set(boards);
+      if (!boards.length) return;
       const response = await webRequest('viajes', { token, signal });
       if (response.status === 401) this.sessions.expire(token);
       if (!response.ok) throw new Error('Request failed');
@@ -56,7 +56,6 @@ export class GerentePanelesPage {
       if (!signal.aborted) this.error.set('No se pudieron cargar los datos del panel.');
     }
   }
-  readonly gridOutline = gridOutline;
   readonly assignedBoards = signal<readonly Board[] | null>(null);
   readonly trips = signal<readonly Trip[] | null>(null);
   readonly selectedBoardId = signal('');
