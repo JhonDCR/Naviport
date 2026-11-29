@@ -173,6 +173,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue A3: herramientas, cambio de tipo y validación de interacción.
 - A3 hecho: descarga PNG, cambio de tipo compatible, leyendas y zoom temporal; build aprobado y acciones verificadas en Brave a 1366 y 1920 px.
 - Sigue A4: completar el histórico local de demostración y comprobar series con datos.
+- A4 hecho: `backend_navi/test/seed-dashboard-demo.cjs` prepara 12 meses; dos ejecuciones dieron 6 puertos, 8 buques, 72 viajes, 72 cargas, 12 incidentes y una alerta de demo. Nest compiló y Brave dibujó los visuales con datos a 1366 y 1920 px.
+- Sigue A5: miniaturas diferenciadas en el catálogo flotante.
 
 ## Widget Mapa · 29-11-2026
 
