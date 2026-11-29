@@ -52,10 +52,15 @@ export class BoardMapComponent {
       void import('leaflet').then(L => {
         if (generation !== this.generation) return;
         const element = this.element().nativeElement;
+        const bounds = L.latLngBounds([]);
+        const fit = (map: LeafletMap) => {
+          map.invalidateSize({ pan: false });
+          if (bounds.isValid()) map.fitBounds(bounds, { padding: [25, 25], maxZoom: 6, animate: false });
+        };
         const resize = new ResizeObserver(() => this.zone.runOutsideAngular(() => {
           if (!element.clientWidth || !element.clientHeight) return;
           if (this.map) {
-            this.map.invalidateSize({ pan: false });
+            fit(this.map);
             return;
           }
           try {
@@ -71,7 +76,6 @@ export class BoardMapComponent {
               finalizado: style.getPropertyValue('--board-status-success').trim(),
               retrasado: style.getPropertyValue('--board-status-danger').trim(),
             };
-            const bounds = L.latLngBounds([]);
             for (const trip of trips) {
               const coordinates = trip.ultimaPosicion?.coordinates;
               if (!coordinates || coordinates.length !== 2 || !coordinates.every(Number.isFinite)) continue;
@@ -96,8 +100,7 @@ export class BoardMapComponent {
               marker.on('click', () => this.zone.run(() => this.selectTrip.emit(trip.codigo)));
               bounds.extend(position);
             }
-            if (bounds.isValid()) map.fitBounds(bounds, { padding: [25, 25], maxZoom: 6 });
-            map.invalidateSize({ pan: false });
+            fit(map);
           } catch {
             resize.disconnect();
             this.map?.remove();

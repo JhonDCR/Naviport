@@ -256,8 +256,8 @@ button:focus-visible { outline: 2px solid var(--board-series-1); outline-offset:
 .tile-header { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 6px; }
 .tile-title { display: grid; min-width: 0; gap: 2px; }
 .tile-actions { display: flex; flex: none; gap: 5px; margin-inline-start: auto; }
-.tile-title strong { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.tile-title span { overflow: hidden; color: var(--board-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.tile-title strong { font-size: 16px; font-weight: 600; }
+.tile-title span { color: var(--board-muted); font-size: 13px; }
 .board-tile[data-kind="kpi"] .tile-title strong { color: var(--board-muted); font-size: 13px; font-weight: 400; }
 .tile-content { min-width: 0; flex: 1; }
 .size-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; border: 0; margin: 0; padding: 0; }

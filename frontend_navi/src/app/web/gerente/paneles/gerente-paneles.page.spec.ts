@@ -26,7 +26,8 @@ describe('GerentePanelesPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Operación asignada');
-    expect(fixture.nativeElement.querySelectorAll('input[type="date"]').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('app-board-date-filter button[aria-haspopup="dialog"]').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('app-board-date-filter input[type="date"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-board-editor')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Este panel no contiene widgets.');
 
