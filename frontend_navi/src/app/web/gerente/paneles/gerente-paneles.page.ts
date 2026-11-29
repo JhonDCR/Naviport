@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { loadAssigned } from '../../shared/paneles/board-api';
 import { webRequest, readWebData } from '../../shared/api/web-api';
@@ -7,7 +7,7 @@ import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
 import type { Board } from '../../shared/paneles/board-layout';
-import type { Trip } from '../../shared/paneles/board-data';
+import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
 
 @Component({
   selector: 'app-gerente-paneles',
@@ -19,6 +19,9 @@ export class GerentePanelesPage {
   readonly metricLabels = metricLabels;
   private readonly sessions = inject(WebSessionService);
   readonly error = signal('');
+  readonly presentationError = signal('');
+  readonly presenting = signal(false);
+  private readonly presentation = viewChild<ElementRef<HTMLElement>>('presentation');
   private readonly refresh = signal(0);
   constructor() {
     effect(onCleanup => {
@@ -35,10 +38,16 @@ export class GerentePanelesPage {
   }
   reload(): void { this.refresh.update(value => value + 1); }
   async fullscreen(): Promise<void> {
+    const canvas = this.presentation()?.nativeElement;
+    if (!canvas) return;
+    this.presentationError.set('');
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.querySelector('.assigned-viewer')?.requestFullscreen();
-    } catch { this.error.set('El navegador no permite pantalla completa.'); }
+      if (document.fullscreenElement === canvas) await document.exitFullscreen();
+      else await canvas.requestFullscreen();
+    } catch { this.presentationError.set('El navegador no permite pantalla completa.'); }
+  }
+  syncPresentation(): void {
+    this.presenting.set(!!document.fullscreenElement && document.fullscreenElement === this.presentation()?.nativeElement);
   }
   private async load(token: string, signal: AbortSignal): Promise<void> {
     try {
@@ -60,6 +69,15 @@ export class GerentePanelesPage {
   readonly trips = signal<readonly Trip[] | null>(null);
   readonly selectedBoardId = signal('');
   readonly dateRange = signal<BoardDateRange>({ from: '', to: '' });
+  readonly routeFilter = signal('');
+  readonly statusFilter = signal('');
+  readonly statusChoices = Object.entries(tripStatusLabels);
+  readonly routes = computed(() => [...new Set((this.trips() ?? []).map(tripRoute))].sort((a, b) => a.localeCompare(b, 'es')));
+  readonly filteredTrips = computed(() => {
+    const route = this.routeFilter();
+    const status = this.statusFilter();
+    return (this.trips() ?? []).filter(trip => (!route || tripRoute(trip) === route) && (!status || trip.estado === status));
+  });
 
   readonly activeBoard = computed(() => {
     const boards = this.assignedBoards();

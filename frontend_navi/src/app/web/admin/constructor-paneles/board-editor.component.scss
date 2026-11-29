@@ -32,8 +32,6 @@ button:focus-visible { outline: 2px solid var(--board-series-1); outline-offset:
   background: var(--board-surface);
   font-size: 13px;
 }
-.presentation { min-width: 0; }
-.presentation:fullscreen { overflow: auto; padding: 18px; background: var(--board-canvas); }
 .presentation-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .presentation-head h2 { margin: 0; font-size: 20px; }
 @media (min-width: 1160px) {

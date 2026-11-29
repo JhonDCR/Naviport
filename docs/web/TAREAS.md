@@ -187,6 +187,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue B5: mantener el lienzo visible mientras se exploran los datos en un lateral.
 - B5 hecho: datos y detalle de viaje se abren en un lateral y conservan el gráfico. Angular compiló y Brave verificó interacción y encaje en ambos anchos.
 - Sigue B6: visor de Gerencia con el lienzo de presentación y filtros superiores.
+- B6 hecho: Gerencia comparte widgets y modo de presentación, con filtros arriba y acceso de lectura. Angular compiló; navegador verificó publicación, filtros y pantalla completa en ambos anchos.
+- Sigue B7: calendario de rango, tablas, encuadre de mapa y retiro del tablero de prueba identificado.
 
 ## Widget Mapa · 29-11-2026
 

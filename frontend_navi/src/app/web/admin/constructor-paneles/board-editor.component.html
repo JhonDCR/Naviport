@@ -84,7 +84,7 @@
     <div id="dashboard-filters" [hidden]="!filtersOpen()">
       <ng-container [ngTemplateOutlet]="filterTemplate()" />
     </div>
-    <div #presentation class="presentation">
+    <div #presentation class="dashboard-presentation">
       @if (presenting()) {
         <header class="presentation-head">
           <h2>{{ board().name }}</h2><button type="button" (click)="closePresentation()">Salir de pantalla completa</button>
