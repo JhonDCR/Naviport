@@ -183,6 +183,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue B3: tamaños de rejilla y acomodo automático.
 - B3 hecho: tamaños S/M/L/XL y ajuste automático en 12 columnas con separación de 12 px. Angular compiló; Brave comprobó los cuatro tamaños a 1366 y 1920 px.
 - Sigue B4: plantillas operativas conectadas.
+- B4 hecho: Operación, Flota, Comercial y Ejecutivo cargan widgets preconfigurados; DTO y builds aprobados. Brave confirmó las cuatro plantillas a 1366 y 1920 px.
+- Sigue B5: mantener el lienzo visible mientras se exploran los datos en un lateral.
 
 ## Widget Mapa · 29-11-2026
 

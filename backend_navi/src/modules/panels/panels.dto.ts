@@ -52,7 +52,7 @@ export class PanelWidgetDto {
 export class PanelDto {
   @Matches(uuid) id: string;
   @IsString() @Matches(/\S/) @MaxLength(64) name: string;
-  @IsIn(['operation', 'capacity', 'routes', 'empty']) template: string;
+  @IsIn(['operation', 'fleet', 'commercial', 'executive', 'capacity', 'routes', 'empty']) template: string;
   @IsArray() @ArrayMaxSize(40) @ArrayUnique((item?: PanelWidgetDto) => item?.id)
   @IsObject({ each: true }) @ValidateNested({ each: true }) @Type(() => PanelWidgetDto) widgets: PanelWidgetDto[];
 }

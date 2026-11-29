@@ -70,7 +70,10 @@ export type WidgetPeriod = 'all' | '30' | '90';
 export const widths = [2, 3, 4, 6, 8, 12] as const;
 export const heightLabels = { compact: 'Compacta', normal: 'Media', tall: 'Alta' } as const;
 export const periodLabels = { all: 'Todo el intervalo', '30': 'Últimos 30 días', '90': 'Últimos 90 días' } as const;
-export const templateLabels = { operation: 'Operación', capacity: 'Capacidad', routes: 'Rutas', empty: 'En blanco' } as const;
+export const templateLabels = {
+  operation: 'Operación', fleet: 'Flota', commercial: 'Comercial', executive: 'Ejecutivo',
+  capacity: 'Capacidad', routes: 'Rutas', empty: 'En blanco',
+} as const;
 export type BoardTemplate = keyof typeof templateLabels;
 export interface BoardWidget {
   id: string;
@@ -135,6 +138,29 @@ export function createBoard(template: BoardTemplate, name: string): Board {
       break;
     case 'capacity':
       widgets = [makeWidget('gauge', 'occupancy', 4), makeWidget('area', 'tonnes', 8), makeWidget('table', 'containers', 12)];
+      break;
+    case 'fleet':
+      widgets = [
+        makeWidget('kpi', 'fleet', 3), makeWidget('kpi', 'alerts', 3),
+        makeWidget('kpi', 'incidents', 3), makeWidget('kpi', 'ontime', 3),
+        makeWidget('map', 'trips', 8), makeWidget('radar', 'routes', 4),
+        makeWidget('gantt', 'trips', 12),
+      ];
+      break;
+    case 'commercial':
+      widgets = [
+        makeWidget('kpi', 'quotes', 4), makeWidget('kpi', 'revenue', 4),
+        makeWidget('kpi', 'cargo', 4), makeWidget('area', 'revenue', 8),
+        makeWidget('rose', 'routes', 4),
+      ];
+      break;
+    case 'executive':
+      widgets = [
+        makeWidget('kpi', 'revenue', 3), makeWidget('kpi', 'ontime', 3),
+        makeWidget('kpi', 'occupancy', 3), makeWidget('kpi', 'trips', 3),
+        makeWidget('dual', 'tonnes', 8), makeWidget('donut', 'states', 4),
+        makeWidget('stackedArea', 'containers', 12),
+      ];
       break;
     case 'routes':
       widgets = [makeWidget('bar', 'routes', 6), makeWidget('heatmap', 'trips', 6), makeWidget('table', 'routes', 12)];
