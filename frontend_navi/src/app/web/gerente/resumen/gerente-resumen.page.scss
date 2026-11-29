@@ -1,8 +1,8 @@
 :host {
   --state-en_ruta: var(--g-blue);
   --state-programado: var(--g-muted);
-  --state-finalizado: var(--navi-good-text);
-  --state-retrasado: var(--g-amber);
+  --state-finalizado: var(--web-status-success);
+  --state-retrasado: var(--web-status-danger);
   display: block;
 }
 

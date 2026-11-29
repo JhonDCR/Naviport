@@ -4,7 +4,8 @@
   background: var(--navi-surface-card, white);
   color: var(--navi-text-principal);
   border: 1px solid var(--g-line, var(--ion-color-light-shade));
-  border-radius: var(--navi-radius-container, 12px);
+  border-radius: var(--web-card-radius);
+  overflow: hidden;
 }
 
 .operation-notice { margin: 0; padding: 16px; }
@@ -31,16 +32,18 @@ input, select, button {
   color: inherit;
   font: inherit;
 }
-button { margin: 0 16px 16px; cursor: pointer; color: var(--web-link); }
+button { margin: 0 16px 16px; cursor: pointer; color: var(--web-link); font-weight: 600; }
 .operation-scroll { overflow-x: auto; }
 table { width: 100%; min-width: max-content; border-collapse: collapse; font-size: .875rem; }
-th, td { padding: 12px 16px; border-block-start: 1px solid var(--g-line, var(--ion-color-light-shade)); text-align: start; }
+th, td { padding: 12px 16px; border-block-start: 1px solid var(--g-line, var(--ion-color-light-shade)); text-align: start; vertical-align: middle; }
+tbody th { font-weight: 600; }
+tbody tr:hover { background: var(--g-bg); }
 thead { background: var(--navi-bg-app); }
 .operation-tools label:first-child { flex: 1 1 200px; }
 .operation-tools label:not(:first-child) { width: auto; min-width: 145px; }
 .operation-tools button, .operation-actions button, dialog button { margin: 0; }
 .operation-actions button + button { margin-inline-start: 8px; }
-.operation-primary { background: #005cff; border-color: #005cff; color: white; font-weight: 600; }
+.operation-primary { background: var(--web-action); border-color: var(--web-action); color: var(--web-ink-on-navy); font-weight: 600; }
 button:hover:not(:disabled) { filter: brightness(.92); }
 button:disabled { opacity: .55; cursor: default; }
 dialog {
@@ -58,7 +61,7 @@ dialog h2 { margin: 0 0 18px; font-size: 1.4rem; }
 dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .operation-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
 .operation-fields label { width: 100%; }
-.field-error { color: var(--web-warning-ink); }
-[aria-invalid=true] { border-color: var(--web-warning-ink); }
+.field-error { color: var(--web-status-danger); }
+[aria-invalid=true] { border-color: var(--web-status-danger); }
 .operation-toast { position: fixed; z-index: 25; inset: auto 20px 20px auto; margin: 0; pointer-events: none; }
 .operation-toast-visible { padding: 10px 16px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--navi-surface-card, white); color: var(--navi-text-principal); box-shadow: 0 6px 24px #0002; }

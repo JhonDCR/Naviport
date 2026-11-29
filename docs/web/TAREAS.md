@@ -122,3 +122,12 @@ Verificación de Fase 4: lint, build y 24 pruebas aprobadas en ejecución aislad
 - [ ] Pendientes de integración: asignaciones, persistencia de servidor, rango libre en reportes y acciones de edición operativa de Admin. Los borradores se guardan por cuenta en este navegador.
 
 Verificación de Fase 5: build de producción, lint y 28 pruebas aprobadas. Brave validó los tres roles a 320 px, el archivo de calendario, los enlaces de reportes con y sin permiso de portapapeles y los formatos PDF, Excel y CSV con la API local.
+
+# Unificación visual web · 28-11-2026
+
+## Fase A · Sistema de diseño unificado
+
+- [x] Llevar el encabezado azul oscuro del portal Cliente a Administración y Gerencia desde la capa compartida.
+- [x] Centralizar estados semánticos: activo/aprobado, error/rechazado, pendiente y estado informativo, con variantes clara y oscura.
+- [x] Unificar botones, controles, radios, foco y tablas; corregir alineación vertical en listados operativos como Buques.
+- [x] Sustituir colores aislados de envíos, cotizaciones y resumen operativo por los tokens compartidos.

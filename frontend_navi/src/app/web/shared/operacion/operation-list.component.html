@@ -54,7 +54,7 @@
                   <tr>
                     <th scope="row">{{ row.cells[0] }}</th>
                     @for (cell of row.cells.slice(1); track $index) {
-                      <td>{{ cell }}</td>
+                      <td><span [class.g-status]="statusTone(cell)" [attr.data-tone]="statusTone(cell)">{{ cell }}</span></td>
                     }
                     @if (admin(); as edit) {
                       <td class="operation-actions">
@@ -132,7 +132,7 @@
         @if (relationError() && touched().size) { <p role="alert" class="field-error">{{ relationError() }}</p> }
         @if (formError()) {
           <p role="alert" class="field-error">{{ formError() }}</p>
-+        }
+        }
         <footer>
           <button type="button" [disabled]="busy()" (click)="close()">Cancelar</button>
           <button type="submit" class="operation-primary" [disabled]="busy() || lookupBusy() || lookupFailed()">

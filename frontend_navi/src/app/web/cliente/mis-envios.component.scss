@@ -11,7 +11,7 @@
   gap: 16px 32px;
   margin-bottom: var(--web-gap);
   padding: clamp(16px, 3vw, 32px);
-  border-radius: var(--navi-radius-container);
+  border-radius: var(--web-card-radius);
   background: var(--web-rail);
   color: var(--web-ink-on-navy);
 }
@@ -120,9 +120,9 @@ tbody small { display: block; margin-top: 2px; font-weight: 400; }
 .envios-label { display: none; }
 .envios-state { display: inline-flex; align-items: center; gap: 8px; font-size: var(--web-small); font-weight: 500; }
 .envios-state::before { content: ''; flex: none; width: 8px; aspect-ratio: 1; border-radius: 2px; background: var(--state-color, var(--navi-text-secundario)); }
-.envios-state.delayed { --state-color: var(--navi-color-accent); }
-.envios-state.complete { --state-color: var(--navi-good-text); }
-.envios-state.sailing { --state-color: var(--navi-color-primary); }
+.envios-state.delayed { --state-color: var(--web-status-danger); }
+.envios-state.complete { --state-color: var(--web-status-success); }
+.envios-state.sailing { --state-color: var(--web-status-info); }
 time { font-variant-numeric: tabular-nums; font-weight: 600; }
 .envios-results time { font-size: 0.95rem; }
 .unknown-date { color: var(--navi-text-secundario); }

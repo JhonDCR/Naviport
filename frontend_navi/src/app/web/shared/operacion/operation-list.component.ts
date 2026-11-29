@@ -106,6 +106,15 @@ export class OperationListComponent {
     this.customFilters.update(filters => ({ ...filters, [key]: value }));
   }
 
+  statusTone(value: string | number): 'success' | 'danger' | 'pending' | 'info' | null {
+    const normalized = String(value).toLocaleLowerCase('es-EC');
+    if (/activo|finalizado|completado|aprobado/.test(normalized)) return 'success';
+    if (/suspendido|inactivo|rechazado|retras/.test(normalized)) return 'danger';
+    if (/pendiente|programado|mantenimiento/.test(normalized)) return 'pending';
+    if (/ruta|puerto|revisión/.test(normalized)) return 'info';
+    return null;
+  }
+
   isOwnAccount(row: RecordRow): boolean {
     const user = this.sessions.session()?.usuario;
     return user?.id === row.id || user?.correo === row.data['correo'];
