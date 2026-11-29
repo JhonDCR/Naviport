@@ -51,7 +51,7 @@
           } @else {
             <article class="summary-highlight summary-highlight-empty"><span class="summary-kicker">Envío destacado</span><h2>Sin envíos activos</h2><p>Los embarques asociados aparecerán aquí.</p></article>
           }
-          <article class="summary-chart"><header><h2>Estado de contenedores</h2><span>{{ view.data.totalContenedores }} total</span></header>
+          <article class="summary-chart"><header><h2>Estado de contenedores</h2></header>
             <app-web-chart kind="donut" [points]="summaryPoints(view.data)" />
           </article>
         </div>

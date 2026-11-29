@@ -66,7 +66,7 @@ export class GerenteResumenPage {
     key, label, count: this.summary()?.distribucionEstadoViajes[key] ?? 0,
   })));
   readonly stagePoints = computed<ChartPoint[]>(() => this.stages()
-    .map(({ key, label, count }) => ({ label, value: count, colorToken: `--state-${key}` })));
+    .map(({ label, count }) => ({ label, value: count })));
   readonly tripTotal = computed(() => this.stages().reduce((total, stage) => total + stage.count, 0));
   readonly active = computed(() => this.trips()
     .filter(({ estado, fechas }) => (estado === 'en_ruta' || estado === 'retrasado') && !fechas?.llegadaReal));

@@ -1,6 +1,6 @@
 import type { BoardWidget } from './board-layout';
 
-const statusLabels = {
+export const tripStatusLabels = {
   en_ruta: 'En ruta',
   programado: 'Programado',
   finalizado: 'Finalizado',
@@ -9,7 +9,7 @@ const statusLabels = {
 
 export interface Trip {
   codigo: string;
-  estado: keyof typeof statusLabels;
+  estado: keyof typeof tripStatusLabels;
   fechas?: { salida?: string; llegadaEstimada?: string; llegadaReal?: string };
   resumenCarga?: { contenedores?: number; toneladas?: number };
   buqueId?: { nombre: string; capacidadToneladas?: number } | null;
@@ -20,7 +20,7 @@ export interface Trip {
 
 type Metric = BoardWidget['metric'];
 type Kind = BoardWidget['kind'];
-export const states = Object.values(statusLabels);
+export const states = Object.values(tripStatusLabels);
 const dayMs = 86_400_000;
 const localDay = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -45,7 +45,7 @@ export function tripRow(trip: Trip) {
   const capacity = measurement(trip.buqueId?.capacidadToneladas);
   const vessel = trip.buqueId?.nombre || 'Buque por confirmar';
   const route = [trip.origenId?.ciudad || 'Origen por confirmar', trip.destinoId?.ciudad || 'Destino por confirmar'].join(' → ');
-  const state = statusLabels[trip.estado] ?? 'Por confirmar';
+  const state = tripStatusLabels[trip.estado] ?? 'Por confirmar';
   return {
     code: trip.codigo, vessel, date, route, state, status: trip.estado,
     containers: measurement(trip.resumenCarga?.contenedores), tonnes,
@@ -124,8 +124,9 @@ export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metri
     if (eligible.length) groups = [make('Total evaluado', eligible)];
   } else if (kind === 'funnel') {
     description = 'Viajes del periodo y etapas alcanzadas';
-    const underway = eligible.filter((row) => row.status !== 'programado');
-    groups = [make('Cohorte', eligible), make('Salieron', underway), make('Arribaron', underway.filter((row) => row.arrived))];
+    const started = eligible.filter((row) => row.status !== 'programado');
+    const completed = started.filter((row) => row.arrived);
+    groups = [make('Planificados', eligible), make('Iniciados', started), make('Completados', completed)];
   } else if (kind === 'heatmap') {
     description = 'Salidas por mes y día de la semana';
     const cells = grouped(eligible, ({ date }) => date ? date.slice(0, 7) + ' · ' + weekdays[new Date(date).getUTCDay()] : '');
@@ -141,6 +142,13 @@ export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metri
     groups = Array.from(grouped(eligible, (row) => byState ? row.state : row.route))
       .map(([label, members]) => make(label, members))
       .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'es'));
+    if ((kind === 'donut' || kind === 'pie') && groups.length > 5) {
+      const remainder = groups.slice(4);
+      groups = [
+        ...groups.slice(0, 4),
+        make('Otros', remainder.flatMap((group) => group.rows)),
+      ];
+    }
   }
   return { groups, total, eligible, unit: unitFor(metric), description };
 }

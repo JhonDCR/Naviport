@@ -137,10 +137,12 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'overview',
+        path: 'reportes',
+        title: 'NaviPort | Reportes',
         loadComponent: () =>
-          import('./web/admin/overview/admin-overview.page').then((m) => m.AdminOverviewPage),
+          import('./web/admin/reportes/admin-reportes.page').then((m) => m.AdminReportsPage),
       },
+      { path: 'overview', redirectTo: 'reportes', pathMatch: 'full' },
       {
         path: 'buques',
         loadComponent: () =>

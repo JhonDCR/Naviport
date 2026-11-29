@@ -69,14 +69,15 @@ export class ClientePage {
 
   summaryPoints(summary: ResumenVista): ChartPoint[] {
     return [
-      { label: 'En curso', value: summary.enCurso, colorToken: '--web-status-info' },
-      { label: 'Completados', value: summary.completados, colorToken: '--web-status-success' },
+      { label: 'En curso', value: summary.enCurso },
+      { label: 'Completados', value: summary.completados },
     ];
   }
 
   upcoming(summary: ResumenVista): EnvioWeb[] {
     const now = Date.now();
-    return summary.cargas.filter(item => item.viaje.estado !== 'finalizado'
+    const featuredId = summary.cargaDestacada?.id;
+    return summary.cargas.filter(item => item.id !== featuredId && item.viaje.estado !== 'finalizado'
       && (shipmentDate(item.viaje.llegadaEstimada) ?? 0) >= now)
       .sort((a, b) => (shipmentDate(a.viaje.llegadaEstimada) ?? 0) - (shipmentDate(b.viaje.llegadaEstimada) ?? 0))
       .slice(0, 3);

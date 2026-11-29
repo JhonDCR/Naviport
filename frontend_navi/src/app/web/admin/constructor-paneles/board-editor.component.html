@@ -1,4 +1,4 @@
-<section class="board-editor" aria-label="Editor del tablero">
+<section class="board-editor" aria-label="Editor del tablero" (keydown)="catalogKeydown($event)">
   <header class="editor-toolbar">
     <div class="board-select">
       <label for="active-board">Tablero</label>
@@ -14,6 +14,7 @@
         <button type="button" (click)="open('rename')">Renombrar</button>
         <button type="button" (click)="open('duplicate')">Duplicar</button>
         <button type="button" [disabled]="layout().boards.length < 2" (click)="open('delete')">Eliminar</button>
+        <button type="button" (click)="open('reset')">Restablecer</button>
         <button type="button" (click)="undo()" [disabled]="!history().length">Deshacer</button>
         <button type="button" (click)="redo()" [disabled]="!future().length">Rehacer</button>
         <label>Asignar a (correo o *)<input #target [value]="recipient()" (input)="recipient.set(target.value)"></label></div>
@@ -21,6 +22,45 @@
       <button type="button" class="edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEdit()">
         {{ editing() ? 'Terminar edición' : 'Editar tablero' }}
       </button>
+      @if (editing()) {
+        <div class="catalog-anchor">
+          <button type="button" class="add-visual" [attr.aria-expanded]="catalogOpen()"
+                  (click)="catalogOpen() ? closeCatalog() : openCatalog()">Agregar visual</button>
+          @if (catalogOpen()) {
+            <section class="widget-catalog" role="dialog" aria-labelledby="catalog-title">
+              <header class="catalog-header">
+                <h2 id="catalog-title">Agregar visual</h2>
+                <button type="button" class="catalog-close" aria-label="Cerrar selector" (click)="closeCatalog()">×</button>
+                <input #query class="catalog-search" type="search" aria-label="Buscar visual"
+                  placeholder="Buscar visual" (input)="searchCatalog(query.value)">
+              </header>
+              <div class="catalog-tabs" role="tablist" aria-label="Categorías de visuales">
+                @for (category of categoryTabs; track category.key) {
+                  <button type="button" role="tab" [attr.aria-selected]="catalogCategory() === category.key"
+                    [attr.tabindex]="catalogCategory() === category.key ? 0 : -1"
+                    (click)="setCategory(category.key)">{{ category.label }}</button>
+                }
+              </div>
+              <div class="catalog-items" role="listbox" aria-label="Visuales disponibles">
+                @for (kind of filteredKinds(); track kind) {
+                  <button type="button" class="catalog-card" role="option"
+                    [attr.aria-selected]="selectedKind() === kind"
+                    [attr.data-catalog-visual]="kind"
+                    [class.is-selected]="selectedKind() === kind"
+                    (focus)="selectedKind.set(kind)" (click)="addWidget(kind)">
+                    <ion-icon class="catalog-symbol" aria-hidden="true" [icon]="kindIcons[kind]" />
+                    <strong>{{ kindLabels[kind] }}</strong>
+                    <span>{{ kindDescriptions[kind] }}</span>
+                  </button>
+                } @empty {
+                  <p class="catalog-empty">No se encontraron visuales.</p>
+                }
+              </div>
+              <footer>Flechas para moverte · Enter para agregar · Esc para cerrar</footer>
+            </section>
+          }
+        </div>
+      }
       <button type="button" [disabled]="saving()" (click)="saveDraft()">Guardar</button>
       <button type="button" [disabled]="saving()" (click)="publish()">Publicar</button>
     </div>
@@ -32,32 +72,11 @@
     <p class="editor-message" role="status">{{ message() }}</p>
   }
 
-  @if (editing()) {
-    <button type="button" class="add-widget" [attr.aria-expanded]="catalogOpen()" (click)="catalogOpen.set(!catalogOpen())">＋ Añadir widget</button>
-    @if (catalogOpen()) {
-    <section class="widget-catalog" aria-labelledby="catalog-title">
-      <header>
-        <div>
-          <h3 id="catalog-title">Agregar widget</h3>
-          <input #query type="search" aria-label="Buscar tipo de gráfico" placeholder="Buscar gráfico…" (input)="catalogSearch.set(query.value)">
-        </div>
-      </header>
-      <div class="catalog-items">
-        @for (kind of filteredKinds(); track kind) {
-          <button type="button" class="catalog-card" (click)="addWidget(kind)">
-            <ion-icon class="catalog-symbol" aria-hidden="true" [icon]="kindIcons[kind]" />
-            <span>{{ kindLabels[kind] }}</span>
-          </button>
-        }
-      </div>
-    </section>
-    }
-  }
-
   <div #grid class="board-grid" [class.is-editing]="editing()"
        [attr.aria-label]="editing() ? 'Cuadrícula editable del tablero' : 'Widgets del tablero'">
-    @for (widget of board().widgets; track widget.id; let index = $index) {
+    @for (widget of displayedWidgets(); track widget.id; let index = $index) {
       <article class="board-tile"
+               [attr.data-kind]="widget.kind"
                [class.height-compact]="widgetHeight(widget) === 'compact'"
                [class.height-normal]="widgetHeight(widget) === 'normal'"
                [class.height-tall]="widgetHeight(widget) === 'tall'"
@@ -77,8 +96,8 @@
                     (keydown)="moveByKeyboard($event, widget.id, index)">⠿</button>
           }
           <div class="tile-title">
-            <strong>{{ metricLabels[widget.metric] }}</strong>
-            <span>{{ kindLabels[widget.kind] }} · {{ periodLabels[widget.period] }}</span>
+            <strong>{{ widget.kind === 'kpi' && widget.kpiVariant === 'group' ? 'Grupo de tarjetas' : metricLabels[widget.metric] }}</strong>
+            <span [hidden]="widget.kind === 'kpi'">{{ kindLabels[widget.kind] }} · {{ periodLabels[widget.period] }}</span>
           </div>
           @if (editing()) {
             <details class="tile-actions context-menu"><summary [attr.aria-label]="'Opciones de ' + metricLabels[widget.metric]">•••</summary><div>
@@ -95,6 +114,10 @@
           <ng-container [ngTemplateOutlet]="widgetTemplate()"
                         [ngTemplateOutletContext]="{ $implicit: widget }" />
         </div>
+        @if (editing() && widget.kind === 'kpi' && widget.kpiVariant === 'group') {
+          <button type="button" class="group-add-field" [disabled]="(widget.groupMetrics?.length ?? 1) >= maxGroupMetrics"
+            (click)="addGroupField(widget)">+ Agregar campo</button>
+        }
         @if (editing()) {
           <button type="button" class="resize-handle"
                   [attr.aria-label]="'Redimensionar ' + metricLabels[widget.metric]"
@@ -191,15 +214,17 @@
                 }
               </select>
             </label>
-            <label>
-              Dato
-              <select #metricSelect
-                      (change)="setMetricFromInput(metricSelect.value)">
-                @for (metric of availableMetrics(); track metric) {
-                  <option [value]="metric" [selected]="metric === widget.metric">{{ metricLabels[metric] }}</option>
-                }
-              </select>
-            </label>
+            @if (!(widget.kind === 'kpi' && widget.kpiVariant === 'group')) {
+              <label>
+                Dato
+                <select #metricSelect
+                        (change)="setMetricFromInput(metricSelect.value)">
+                  @for (metric of availableMetrics(); track metric) {
+                    <option [value]="metric" [selected]="metric === widget.metric">{{ metricLabels[metric] }}</option>
+                  }
+                </select>
+              </label>
+            }
             <label>
               Periodo
               <select #periodSelect [value]="widget.period"
@@ -209,11 +234,43 @@
                 }
               </select>
             </label>
-            <label class="color-field">
-              Color del widget
-              <input #colorInput type="color" [value]="widget.color"
-                     (input)="patchWidget({ color: colorInput.value })">
-            </label>
+            @if (widget.kind === 'kpi') {
+              <label>
+                Presentación
+                <select #variantSelect [value]="widget.kpiVariant ?? 'trend'"
+                  (change)="setKpiVariant(variantSelect.value)">
+                  @for (variant of kpiVariants; track variant.key) {
+                    <option [value]="variant.key">{{ variant.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @if ((widget.kind === 'kpi' && ['target', 'status'].includes(widget.kpiVariant ?? 'trend')) || widget.kind === 'gauge') {
+              <label>
+                Meta
+                <input #targetInput type="number" min="0" step="any" [value]="targetFor(widget) ?? ''"
+                  (input)="setTarget(targetInput.value)">
+              </label>
+            }
+            @if (widget.kind === 'kpi' && widget.kpiVariant === 'group') {
+              <fieldset class="group-fields">
+                <legend>Indicadores</legend>
+                @for (metric of (widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric]); track $index; let index = $index) {
+                  <div class="group-field">
+                    <select #groupMetric [value]="metric" [attr.aria-label]="'Indicador ' + (index + 1)"
+                      (change)="setGroupMetric(index, groupMetric.value)">
+                      @for (option of groupMetricOptions; track option) {
+                        <option [value]="option">{{ metricLabels[option] }}</option>
+                      }
+                    </select>
+                    <button type="button" [disabled]="(widget.groupMetrics?.length ?? 1) <= 1"
+                      (click)="removeGroupMetric(metric)">Quitar</button>
+                  </div>
+                }
+                <button type="button" class="add-field" [disabled]="(widget.groupMetrics?.length ?? 1) >= maxGroupMetrics"
+                  (click)="addGroupMetric()">+ Agregar campo</button>
+              </fieldset>
+            }
           </div>
           <footer class="dialog-actions">
             <button type="button" class="secondary-action" (click)="close()">Cancelar</button>

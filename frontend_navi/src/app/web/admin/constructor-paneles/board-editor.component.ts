@@ -6,8 +6,9 @@ import {
   Component, ElementRef, HostListener, TemplateRef, computed, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
 import {
-  Board, BoardLayout, BoardTemplate, BoardWidget, WidgetKind, WidgetPeriod, createBoard, kindLabels, makeWidget,
-  metricLabels, metricsFor, periodLabels, templateLabels, widths,
+  BoardLayout, BoardTemplate, BoardWidget, KpiVariant, VisualCategory, WidgetKind, WidgetMetric, WidgetPeriod,
+  createBoard, defaultTargets, kindDescriptions, kindLabels, kindsByCategory, kpiVariantLabels, makeWidget,
+  maxGroupMetrics, metricLabels, metricsFor, periodLabels, targetFor, templateLabels, visualCategories, widths,
 } from '../../shared/paneles/board-layout';
 
 type Action = 'new' | 'rename' | 'duplicate' | 'delete' | 'reset' | 'widget' | 'remove';
@@ -16,6 +17,7 @@ interface PendingAction {
   name: string;
   template: BoardTemplate;
   widget: BoardWidget | null;
+  newWidget: boolean;
 }
 interface ResizePreview {
   pointerId: number;
@@ -32,6 +34,8 @@ interface ResizePreview {
 const columns = 12;
 const widgetHeights: BoardWidget['height'][] = ['compact', 'normal', 'tall'];
 const maxBoardNameLength = 64;
+const normalizeText = (value: string) =>
+  value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es').trim();
 const entries = <K extends string>(labels: Record<K, string>) =>
   (Object.keys(labels) as K[]).map((key) => ({ key, label: labels[key] }));
 
@@ -52,6 +56,11 @@ export class BoardEditorComponent {
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
   readonly layout = linkedSignal(() => this.initialLayout());
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
+  readonly displayedWidgets = computed(() => {
+    const widgets = this.board().widgets;
+    const pending = this.pending();
+    return pending?.newWidget && pending.widget ? [...widgets, pending.widget] : widgets;
+  });
   readonly editing = linkedSignal(() => { this.token(); return false; });
   readonly dragged = signal('');
   readonly over = signal('');
@@ -59,15 +68,28 @@ export class BoardEditorComponent {
   readonly message = signal('');
   readonly catalogOpen = signal(false);
   readonly catalogSearch = signal('');
+  readonly catalogCategory = signal<VisualCategory>('all');
+  readonly selectedKind = signal<WidgetKind | null>(null);
   readonly recipient = signal('*');
   readonly history = linkedSignal({ source: this.token, computation: (): BoardLayout[] => [] });
   readonly future = linkedSignal({ source: this.token, computation: (): BoardLayout[] => [] });
   readonly saving = signal(false);
-  readonly filteredKinds = computed(() => this.catalogKinds.filter(kind => kindLabels[kind].toLocaleLowerCase('es').includes(this.catalogSearch().toLocaleLowerCase('es'))));
+  readonly filteredKinds = computed(() => {
+    const query = normalizeText(this.catalogSearch());
+    return kindsByCategory[this.catalogCategory()].filter(kind =>
+      normalizeText(`${kindLabels[kind]} ${kindDescriptions[kind]}`).includes(query));
+  });
   readonly pending = signal<PendingAction | null>(null);
   readonly metricLabels = metricLabels;
   readonly kindLabels = kindLabels;
+  readonly kindDescriptions = kindDescriptions;
+  readonly kpiVariantLabels = kpiVariantLabels;
   readonly catalogKinds = Object.keys(kindLabels) as WidgetKind[];
+  readonly categoryTabs = entries(visualCategories);
+  readonly kpiVariants = entries(kpiVariantLabels);
+  readonly groupMetricOptions = Object.keys(metricLabels) as WidgetMetric[];
+  readonly maxGroupMetrics = maxGroupMetrics;
+  readonly targetFor = targetFor;
   readonly templates = entries(templateLabels);
   readonly periods = entries(periodLabels);
   readonly periodLabels = periodLabels;
@@ -115,7 +137,11 @@ export class BoardEditorComponent {
     if (this.layout().boards.some((board) => board.id === id)) this.save({ ...this.layout(), active: id });
   }
 
-  toggleEdit(): void { this.editing.update((edit) => !edit); this.endDrag(); }
+  toggleEdit(): void {
+    this.editing.update(edit => !edit);
+    this.catalogOpen.set(false);
+    this.endDrag();
+  }
 
   undo(): void {
     const previous = this.history().at(-1);
@@ -171,16 +197,17 @@ export class BoardEditorComponent {
 
   addWidget(kind: WidgetKind): void {
     this.catalogOpen.set(false);
-    this.open('widget', makeWidget(kind, metricsFor(kind)[0]));
+    this.open('widget', makeWidget(kind, metricsFor(kind)[0]), true);
   }
 
-  open(action: Action, widget?: BoardWidget): void {
+  open(action: Action, widget?: BoardWidget, newWidget = false): void {
     this.host.nativeElement.querySelectorAll<HTMLDetailsElement>('details[open]').forEach(menu => menu.open = false);
     const board = this.board();
     const name = action === 'duplicate' ? `${board.name.slice(0, 55)} (copia)` : action === 'rename' ? board.name : '';
     this.pending.set({
       action, name, template: 'operation',
       widget: widget ? { ...widget } : action === 'widget' ? makeWidget('line', 'tonnes') : null,
+      newWidget,
     });
     const dialog = this.dialog().nativeElement;
     dialog.showModal();
@@ -205,7 +232,12 @@ export class BoardEditorComponent {
     const widget = this.pending()?.widget;
     if (!widget) return;
     const metrics = metricsFor(kind);
-    this.patchWidget({ kind, metric: metrics.includes(widget.metric) ? widget.metric : metrics[0] });
+    const metric = metrics.includes(widget.metric) ? widget.metric : metrics[0];
+    this.patchWidget({
+      kind,
+      metric,
+      target: metric === widget.metric ? widget.target : defaultTargets[metric] ?? null,
+    });
   }
 
   setKindFromInput(value: string): void {
@@ -213,9 +245,140 @@ export class BoardEditorComponent {
     if (kind) this.setKind(kind);
   }
 
+  setCategory(category: VisualCategory): void {
+    this.catalogCategory.set(category);
+    this.selectedKind.set(kindsByCategory[category][0] ?? null);
+  }
+
+  searchCatalog(value: string): void {
+    this.catalogSearch.set(value);
+    const filtered = this.filteredKinds();
+    const selected = this.selectedKind();
+    if (!selected || !filtered.includes(selected)) this.selectedKind.set(filtered[0] ?? null);
+  }
+
+  openCatalog(): void {
+    this.catalogOpen.set(true);
+    this.catalogCategory.set('all');
+    this.catalogSearch.set('');
+    this.selectedKind.set(this.catalogKinds[0] ?? null);
+    requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLInputElement>('.catalog-search')?.focus());
+  }
+
+  closeCatalog(): void {
+    this.catalogOpen.set(false);
+    requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLButtonElement>('.add-visual')?.focus());
+  }
+
+  catalogKeydown(event: KeyboardEvent): void {
+    if (!this.catalogOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeCatalog();
+      return;
+    }
+    if (event.key === 'Enter' && (event.target as HTMLElement).matches('.catalog-search')) {
+      const current = this.filteredKinds();
+      const currentSelection = this.selectedKind();
+      const selected = currentSelection && current.includes(currentSelection) ? currentSelection : current[0];
+      if (selected) {
+        event.preventDefault();
+        this.addWidget(selected);
+      }
+      return;
+    }
+    if (['ArrowLeft', 'ArrowRight'].includes(event.key) && (event.target as HTMLElement).matches('[role="tab"]')) {
+      const index = this.categoryTabs.findIndex(tab => tab.key === this.catalogCategory());
+      const direction = event.key === 'ArrowRight' ? 1 : -1;
+      const next = this.categoryTabs[(index + direction + this.categoryTabs.length) % this.categoryTabs.length];
+      event.preventDefault();
+      this.setCategory(next.key);
+      requestAnimationFrame(() => this.host.nativeElement
+        .querySelector<HTMLButtonElement>(`[role="tab"][aria-selected="true"]`)?.focus());
+      return;
+    }
+    if ((event.target as HTMLElement).matches('[role="tab"]')) return;
+    if (event.key === 'ArrowDown' && (event.target as HTMLElement).matches('.catalog-search')) {
+      const selected = this.filteredKinds()[0];
+      if (selected) {
+        event.preventDefault();
+        this.selectedKind.set(selected);
+        requestAnimationFrame(() => this.host.nativeElement
+          .querySelector<HTMLButtonElement>(`[data-catalog-visual="${selected}"]`)?.focus());
+      }
+      return;
+    }
+    const offsets: Record<string, number> = {
+      ArrowRight: 1, ArrowDown: 4, ArrowLeft: -1, ArrowUp: -4,
+    };
+    const offset = offsets[event.key];
+    if (offset === undefined) return;
+    const current = this.filteredKinds();
+    if (!current.length) return;
+    event.preventDefault();
+    const selected = this.selectedKind();
+    const currentIndex = selected ? current.indexOf(selected) : -1;
+    const index = Math.max(0, Math.min(current.length - 1, Math.max(currentIndex, 0) + offset));
+    const next = current[index];
+    this.selectedKind.set(next);
+    requestAnimationFrame(() => this.host.nativeElement
+      .querySelector<HTMLButtonElement>(`[data-catalog-visual="${next}"]`)?.focus());
+  }
+
+  addGroupMetric(): void {
+    const widget = this.pending()?.widget;
+    if (!widget) return;
+    const current = widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
+    if (current.length >= maxGroupMetrics) return;
+    const next = this.groupMetricOptions.find(metric => !current.includes(metric));
+    if (next) this.patchWidget({ groupMetrics: [...current, next] });
+  }
+
+  addGroupField(widget: BoardWidget): void {
+    const current = widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
+    if (current.length >= maxGroupMetrics) return;
+    const next = this.groupMetricOptions.find(metric => !current.includes(metric));
+    if (!next) return;
+    const updated = { ...widget, groupMetrics: [...current, next] };
+    this.updateWidgets(this.board().widgets.map(item => item.id === widget.id ? updated : item));
+    this.open('widget', updated);
+  }
+
+  removeGroupMetric(metric: WidgetMetric): void {
+    const widget = this.pending()?.widget;
+    if (!widget) return;
+    const current = widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
+    if (current.length > 1) this.patchWidget({ groupMetrics: current.filter(item => item !== metric) });
+  }
+
+  setGroupMetric(index: number, value: string): void {
+    const metric = this.groupMetricOptions.find(item => item === value);
+    const widget = this.pending()?.widget;
+    if (!metric || !widget) return;
+    const current = widget.groupMetrics?.length ? [...widget.groupMetrics] : [widget.metric];
+    if (current.some((item, currentIndex) => currentIndex !== index && item === metric)) return;
+    current[index] = metric;
+    this.patchWidget({ groupMetrics: current });
+  }
+
+  setKpiVariant(value: string): void {
+    const variant = (Object.keys(kpiVariantLabels) as KpiVariant[]).find(item => item === value);
+    if (variant) this.patchWidget({ kpiVariant: variant });
+  }
+
+  setTarget(value: string): void {
+    const target = value.trim() === '' ? null : Number(value);
+    if (target === null || (Number.isFinite(target) && target >= 0)) this.patchWidget({ target });
+  }
+
   setMetricFromInput(value: string): void {
     const metric = this.availableMetrics().find((candidate) => candidate === value);
-    if (metric) this.patchWidget({ metric });
+    const widget = this.pending()?.widget;
+    if (metric && widget && metric !== widget.metric) {
+      this.patchWidget(widget.kind === 'kpi'
+        ? { metric, target: defaultTargets[metric] ?? null }
+        : { metric });
+    }
   }
 
   setPeriodFromInput(value: string): void {
@@ -229,7 +392,9 @@ export class BoardEditorComponent {
   }
 
   dialogClosed(): void {
-    if (!this.dialog().nativeElement.open) this.pending.set(null);
+    if (!this.dialog().nativeElement.open) {
+      this.pending.set(null);
+    }
   }
 
   dismissOnBackdrop(event: MouseEvent): void {

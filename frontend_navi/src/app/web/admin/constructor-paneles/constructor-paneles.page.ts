@@ -4,7 +4,7 @@ import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
 import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
-import type { Trip } from '../../shared/paneles/board-data';
+import { tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardEditorComponent } from './board-editor.component';
 import { loadDrafts, publishDraft, saveDrafts } from '../../shared/paneles/board-api';
@@ -19,6 +19,7 @@ const PANEL_MESSAGES = {
 } as const;
 
 const tripStates: Trip['estado'][] = ['en_ruta', 'programado', 'finalizado', 'retrasado'];
+const updatedAtFormat = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -48,8 +49,19 @@ export class ConstructorPanelesPage {
     return account?.usuario.rol === 'admin' ? account : null;
   });
   readonly trips = signal<Trip[]>([]);
+  readonly selectedStates = signal<Trip['estado'][]>([...tripStates]);
   readonly dateRange = signal<BoardDateRange>({ from: '', to: '' });
   readonly invalidDateRange = computed(() => invalidBoardRange(this.dateRange()));
+  readonly updatedAt = signal('');
+  readonly crossFilter = signal<{ label: string; codes: string[] } | null>(null);
+  readonly filteredTrips = computed(() => {
+    const stateSet = new Set(this.selectedStates());
+    const selectedCodes = this.crossFilter()?.codes;
+    return this.trips().filter(trip =>
+      stateSet.has(trip.estado) && (!selectedCodes || selectedCodes.includes(trip.codigo)));
+  });
+  readonly tripStates = tripStates;
+  readonly tripStateLabels = tripStatusLabels;
   readonly loading = signal(true);
   readonly error = signal('');
   readonly drafts = signal<BoardLayout | null>(null);
@@ -75,6 +87,7 @@ export class ConstructorPanelesPage {
       const account = this.account();
       this.trips.set([]);
       this.error.set('');
+      this.crossFilter.set(null);
       if (!account) {
         this.loading.set(false);
         return;
@@ -91,6 +104,24 @@ export class ConstructorPanelesPage {
 
   reload(): void {
     this.reloadRequest.update((request) => request + 1);
+  }
+
+  toggleState(state: Trip['estado'], checked: boolean): void {
+    this.selectedStates.update(current => checked
+      ? current.includes(state) ? current : [...current, state]
+      : current.filter(value => value !== state));
+  }
+
+  selectAllStates(): void {
+    this.selectedStates.set([...tripStates]);
+  }
+
+  clearStates(): void {
+    this.selectedStates.set([]);
+  }
+
+  applyCrossFilter(selection: { label: string; codes: string[] }): void {
+    this.crossFilter.set(selection);
   }
 
   private async loadWorkspace(token: string, key: string, email: string, signal: AbortSignal): Promise<void> {
@@ -144,6 +175,7 @@ export class ConstructorPanelesPage {
         return;
       }
       this.trips.set(trips);
+      this.updatedAt.set(updatedAtFormat.format(new Date()));
     } catch {
       if (!signal.aborted) this.error.set(PANEL_MESSAGES.loadFailed);
     }

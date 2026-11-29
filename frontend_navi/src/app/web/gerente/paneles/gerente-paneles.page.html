@@ -1,7 +1,7 @@
 <section class="assigned-viewer">
   <header class="g-page-head">
     <h1>Mis paneles</h1>
-    <button type="button" (click)="fullscreen()">Pantalla completa</button>
+    <button type="button" class="g-button" (click)="fullscreen()">Pantalla completa</button>
   </header>
   @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="reload()">Reintentar</button></p> }
 

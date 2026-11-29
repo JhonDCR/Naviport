@@ -1,5 +1,5 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, linkedSignal, signal, viewChild } from '@angular/core';
-import type { BoardWidget } from './board-layout';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { metricLabels, targetFor, type BoardWidget, type WidgetMetric } from './board-layout';
 import { normalized, periodRows, printNumber, rowValue, states, tripRow, unitFor, widgetSeries, type Trip, type TripRow } from './board-data';
 import { WebChartComponent } from '../charts/web-chart.component';
 import { BoardMapComponent } from './board-map.component';
@@ -22,11 +22,24 @@ export class BoardWidgetComponent {
   readonly trips = input.required<readonly Trip[]>();
   readonly from = input('');
   readonly to = input('');
+  readonly filterSelection = output<{ label: string; codes: string[] }>();
   readonly states = states;
   readonly print = printNumber;
+  readonly metricLabels = metricLabels;
   private readonly rows = computed(() => this.trips().map(tripRow));
   private readonly filtered = computed(() => periodRows(this.rows(), this.from(), this.to(), this.widget().period));
   readonly series = computed(() => widgetSeries(this.filtered(), this.widget().kind, this.widget().metric));
+  readonly kpiVariant = computed(() => this.widget().kpiVariant ?? 'trend');
+  readonly target = computed(() => targetFor(this.widget()));
+  readonly kpiCards = computed(() => {
+    const widget = this.widget();
+    const metrics = widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
+    return metrics.map((metric: WidgetMetric) => ({
+      metric,
+      value: widgetSeries(this.filtered(), 'kpi', metric).total,
+      unit: unitFor(metric),
+    }));
+  });
   readonly mapTrips = computed(() => {
     const codes = new Set(this.filtered().map(row => row.code));
     return this.trips().filter(trip => codes.has(trip.codigo) && trip.ultimaPosicion?.coordinates?.length === 2);
@@ -52,6 +65,16 @@ export class BoardWidgetComponent {
       default: return 'Contenedores';
     }
   });
+  readonly tableTotal = computed(() => {
+    const metric = this.tableMetric();
+    const values = this.visibleRows().map(row => rowValue(row, metric)).filter((value): value is number => value !== null);
+    if (!values.length) return null;
+    return metric === 'tonnes' || metric === 'containers'
+      ? values.reduce((sum, value) => sum + value, 0)
+      : values.reduce((sum, value) => sum + value, 0) / values.length;
+  });
+  readonly tableTotalLabel = computed(() =>
+    ['occupancy', 'ontime'].includes(this.tableMetric()) ? 'Media' : 'Total');
   private readonly visibleRows = computed(() => {
     const selected = this.selected();
     const all = selected === null ? this.filtered() : this.series().groups.find((group) => group.label === selected)?.rows ?? [];
@@ -79,9 +102,16 @@ export class BoardWidgetComponent {
   readonly pageRows = computed(() => this.visibleRows().slice((this.page() - 1) * pageSize, this.page() * pageSize));
 
   select(label: string): void {
-    if (!this.series().groups.some((group) => group.label === label)) return;
+    const group = this.series().groups.find((item) => item.label === label);
+    if (!group) return;
     this.selected.set(label);
+    this.filterSelection.emit({ label, codes: group.rows.map(row => row.code) });
     afterNextRender(() => this.back()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  selectTrip(code: string): void {
+    const trip = this.trips().find(item => item.codigo === code);
+    if (trip) this.filterSelection.emit({ label: trip.codigo, codes: [trip.codigo] });
   }
 
   closeDetail(): void {
@@ -104,6 +134,10 @@ export class BoardWidgetComponent {
     const value = rowValue(row, metric);
     if (metric === 'ontime' && value !== null) return value === 100 ? 'Sí' : 'No';
     return printNumber(value);
+  }
+
+  statusClass(status: Trip['estado']): string {
+    return `state-${status}`;
   }
 
   readonly caption = computed(() => {

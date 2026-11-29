@@ -1,10 +1,27 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { BadRequestException } from '@nestjs/common';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const metrics = ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', 'routes', 'states'];
 const basicMetrics = metrics.slice(0, 3);
+const kpiVariants = ['card', 'trend', 'target', 'status', 'group'];
+const maxGroupMetrics = 3;
 const specificMetrics: Record<string, string[]> = {
   map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
   pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
@@ -16,9 +33,13 @@ export class PanelWidgetDto {
   @IsIn(['kpi', 'line', 'area', 'bar', 'stacked', 'pie', 'donut', 'funnel', 'heatmap', 'gauge', 'table', 'map']) kind: string;
   @IsIn(metrics) metric: string;
   @IsIn(['all', '30', '90']) period: string;
-  @Matches(/^#[0-9a-f]{6}$/i) color: string;
-  @IsInt() @IsIn([3, 4, 6, 8, 12]) width: number;
+  @IsOptional() @Matches(/^#[0-9a-f]{6}$/i) color?: string;
+  @IsInt() @IsIn([2, 3, 4, 6, 8, 12]) width: number;
   @IsIn(['compact', 'normal', 'tall']) height: string;
+  @IsOptional() @IsIn(kpiVariants) kpiVariant?: string;
+  @IsOptional() @IsNumber() @Min(0) target?: number | null;
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(maxGroupMetrics) @ArrayUnique()
+  @IsIn(metrics, { each: true }) groupMetrics?: string[];
 }
 
 export class PanelDto {
@@ -45,6 +66,10 @@ export function validateLayout(layout: LayoutDto): void {
   for (const board of layout.boards) {
     if (board.widgets.some(widget => !(specificMetrics[widget.kind] ?? metrics).includes(widget.metric))) {
       throw new BadRequestException('La métrica no es compatible con el widget');
+    }
+    if (board.widgets.some(widget => widget.kind === 'kpi'
+      && widget.groupMetrics?.some(metric => !specificMetrics.kpi.includes(metric)))) {
+      throw new BadRequestException('La métrica del grupo no es compatible con el KPI');
     }
   }
 }

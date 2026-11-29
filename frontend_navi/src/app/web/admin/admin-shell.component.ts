@@ -5,9 +5,10 @@ import { boatOutline, compassOutline, documentTextOutline, gridOutline, listOutl
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
-import { adminOverviewPath, adminReportsQuery } from './admin-navigation';
+import { adminReportsPath } from './admin-navigation';
 
 const builder = '/admin/constructor-paneles';
+const profile = '/admin/perfil';
 const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/admin/buques' };
 
 @Component({
@@ -20,8 +21,7 @@ const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/ad
 export class AdminShellComponent {
   private readonly router = inject(Router);
   readonly navItems: readonly WebNavItem[] = [
-    { label: 'Vista general', icon: compassOutline, path: adminOverviewPath, queryMatch: 'exact' },
-    { label: 'Reportes', icon: statsChartOutline, path: adminOverviewPath, query: adminReportsQuery, queryMatch: 'subset' },
+    { label: 'Reportes', icon: statsChartOutline, path: adminReportsPath },
     fleetItem,
     { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
     { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
@@ -36,8 +36,7 @@ export class AdminShellComponent {
     return this.navItems.find((item) => item.path === url.split(/[?#]/u, 1)[0]) ?? fleetItem;
   });
   readonly hasPageHeading = computed(() => {
-    const url = this.router.lastSuccessfulNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url);
     const path = this.activeItem().path;
-    return path === builder || (path === adminOverviewPath && url.queryParamMap.get('vista') === adminReportsQuery.vista);
+    return path === builder || path === profile || path === adminReportsPath;
   });
 }

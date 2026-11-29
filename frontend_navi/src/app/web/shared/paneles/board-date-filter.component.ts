@@ -31,23 +31,23 @@ export function invalidBoardRange({ from, to }: BoardDateRange): boolean {
     </fieldset>
   `,
   styles: `
-    :host { display: block; margin-block: 12px 20px; }
+    :host { display: block; }
     fieldset {
-      display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px;
-      min-inline-size: 0; margin: 0; padding: 10px 14px 14px;
-      border: 1px solid var(--web-line); border-radius: var(--web-card-radius);
-      background: var(--g-white);
+      display: grid; gap: 10px;
+      min-inline-size: 0; margin: 0; padding: 12px;
+      border: 1px solid var(--board-line); border-radius: 0;
+      background: var(--board-surface);
     }
-    legend, label { font-size: var(--web-small); font-weight: 600; }
-    legend { padding-inline: 4px; }
+    legend, label { font: 13px "Segoe UI", system-ui, sans-serif; font-weight: 600; }
+    legend { padding-inline: 4px; color: var(--board-ink); }
     label { display: grid; gap: 4px; min-width: 0; }
     input, button {
-      box-sizing: border-box; max-width: 100%; min-height: var(--web-control-height); padding: 6px 10px;
-      color: var(--g-ink); background: var(--g-white); font: inherit;
-      border: 1px solid var(--web-line); border-radius: var(--web-control-radius);
+      box-sizing: border-box; width: 100%; max-width: 100%; min-height: 36px; padding: 6px 8px;
+      color: var(--board-ink); background: var(--board-surface); font: inherit;
+      border: 1px solid var(--board-line); border-radius: 2px;
     }
-    button { color: var(--web-link); cursor: pointer; }
-    p { flex-basis: 100%; margin: 0; color: var(--web-warning-ink); font-size: var(--web-small); }
+    button { color: var(--board-ink); cursor: pointer; }
+    p { margin: 0; color: var(--web-warning-ink); font: 13px "Segoe UI", system-ui, sans-serif; }
   `,
 })
 export class BoardDateFilterComponent {

@@ -1,43 +1,80 @@
 <section class="panel-builder">
-  <header class="panel-builder__heading">
-    <div>
-      <h1>Constructor de paneles</h1>
-      <p>Diseña tableros y organiza widgets para Gerencia.</p>
+  <header class="builder-header">
+    <h1>Constructor de paneles</h1>
+    <div class="builder-header__meta">
+      <p>Actualizado: <time>{{ updatedAt() || 'Aún no disponible' }}</time></p>
+      <button type="button" class="refresh-button" [disabled]="loading()" (click)="reload()">
+        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
     </div>
-    <button type="button" class="panel-builder__refresh" [disabled]="loading()" (click)="reload()">
-      {{ loading() ? 'Actualizando…' : 'Actualizar datos' }}
-    </button>
   </header>
 
-  <p class="panel-builder__notice" role="note">
-    Guarda los cambios del borrador y publica cuando estén listos para Gerencia.
-  </p>
+  <div class="builder-layout">
+    <aside class="filter-panel" aria-labelledby="filter-title">
+      <h2 id="filter-title">Filtros</h2>
+      <app-board-date-filter [(range)]="dateRange" />
+      <fieldset class="state-filters" [disabled]="loading()">
+        <legend>Estado del viaje</legend>
+        <div class="state-filter-actions">
+          <button type="button" (click)="selectAllStates()">Todos</button>
+          <button type="button" (click)="clearStates()">Ninguno</button>
+        </div>
+        @for (state of tripStates; track state) {
+          <label>
+            <input #stateInput type="checkbox" [checked]="selectedStates().includes(state)"
+              (change)="toggleState(state, stateInput.checked)">
+            {{ tripStateLabels[state] }}
+          </label>
+        }
+      </fieldset>
 
-  @if (error()) {
-    <p class="panel-builder__message" role="alert">
-      {{ error() }}
-      <button type="button" (click)="reload()">Reintentar</button>
-    </p>
-  }
-
-  @if (account(); as admin) {
-    <app-board-date-filter [(range)]="dateRange" />
-    <ng-template #widgetContent let-widget>
-      @if (loading()) {
-        <app-web-skeleton label="Cargando datos de viajes…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
-      } @else if (error()) {
-        <p class="panel-builder__message">Vista previa sin datos.</p>
-      } @else if (!invalidDateRange()) {
-        <app-board-widget [widget]="widget" [trips]="trips()" [from]="dateRange().from" [to]="dateRange().to" />
+      @if (crossFilter(); as selection) {
+        <div class="cross-filter" role="status">
+          <p>Selección: <strong>{{ selection.label }}</strong></p>
+          <button type="button" (click)="crossFilter.set(null)">Quitar selección</button>
+        </div>
       }
-    </ng-template>
-    @if (migrationNotice()) { <p role="status">{{ migrationNotice() }}</p> }
-    @if (drafts(); as workspace) {
-      <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace" [widgetTemplate]="widgetContent" />
-    } @else if (draftError()) {
-      <p role="alert">{{ draftError() }} <button type="button" (click)="draftRetry.set(draftRetry() + 1)">Reintentar</button></p>
-    } @else {
-      <app-web-skeleton label="Cargando borradores…" kind="chart" />
-    }
-  }
+    </aside>
+
+    <div class="builder-content">
+      <p class="builder-notice" role="note">
+        Guarda los cambios del borrador y publícalo cuando esté listo para Gerencia.
+      </p>
+
+      @if (error()) {
+        <p class="builder-message" role="alert">
+          {{ error() }}
+          <button type="button" (click)="reload()">Reintentar</button>
+        </p>
+      }
+
+      <ng-template #widgetContent let-widget>
+        @if (loading()) {
+          <app-web-skeleton label="Cargando datos de viajes…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
+        } @else if (error()) {
+          <p class="widget-empty">Datos no disponibles. Reintenta desde el encabezado.</p>
+        } @else if (invalidDateRange()) {
+          <p class="widget-empty">Corrige el rango de fechas para ver los datos.</p>
+        } @else {
+          <app-board-widget [widget]="widget" [trips]="filteredTrips()"
+            [from]="dateRange().from" [to]="dateRange().to"
+            (filterSelection)="applyCrossFilter($event)" />
+        }
+      </ng-template>
+
+      @if (migrationNotice()) { <p class="builder-message" role="status">{{ migrationNotice() }}</p> }
+      @if (account(); as admin) {
+        @if (drafts(); as workspace) {
+          <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace" [widgetTemplate]="widgetContent" />
+        } @else if (draftError()) {
+          <p class="builder-message" role="alert">
+            {{ draftError() }}
+            <button type="button" (click)="draftRetry.set(draftRetry() + 1)">Reintentar</button>
+          </p>
+        } @else {
+          <app-web-skeleton label="Cargando borradores…" kind="chart" />
+        }
+      }
+    </div>
+  </div>
 </section>

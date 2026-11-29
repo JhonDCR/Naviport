@@ -1,12 +1,30 @@
 @if (values().length && kind() === 'kpi') {
-  <div class="kpi">
-    <strong>{{ format(amount()).replace(unit(), '').trim() }}</strong>
-    <span class="kpi-unit">{{ unit() }}</span>
-    @if (comparison()) { <small [class.trend-down]="comparison().startsWith('-')" [class.trend-up]="comparison().startsWith('+')"><span aria-hidden="true">{{ comparison().startsWith('-') ? '↘' : '↗' }}</span> {{ comparison() }}</small> }
+  <div class="kpi" [class.kpi-card]="kpiVariant() === 'card' || kpiVariant() === 'status'">
+    @if (kpiLabel()) { <span class="kpi-label">{{ kpiLabel() }}</span> }
+    <strong>{{ formatValue(amount()) }}@if (unit()) { <span class="kpi-unit">{{ unit() }}</span> }</strong>
+    @if (kpiVariant() === 'target') {
+      @if (target() !== null) {
+        <small class="kpi-target" [class.target-met]="targetMet()" [class.target-missed]="!targetMet()">
+          Meta {{ format(target() ?? 0) }} · {{ targetMet() ? 'Cumple' : 'No cumple' }}
+          @if (comparison()) { <span> · {{ comparison() }}</span> }
+        </small>
+      } @else {
+        <small class="kpi-target">Configura una meta</small>
+      }
+    } @else if (kpiVariant() === 'status') {
+      <small class="kpi-status" [class.target-met]="targetMet()" [class.target-missed]="target() !== null && !targetMet()">
+        <span class="status-point" aria-hidden="true"></span>
+        {{ target() === null ? 'Meta sin definir' : targetMet() ? 'Cumple la meta' : 'Meta pendiente' }}
+      </small>
+    } @else if (kpiVariant() === 'trend' && comparison()) {
+      <small class="kpi-trend" [class.trend-down]="comparison().startsWith('-')" [class.trend-up]="comparison().startsWith('+')">
+        {{ comparison() }}
+      </small>
+    }
   </div>
 }
-<div #plot class="plot" [class.spark]="kind() === 'kpi'" [hidden]="!values().length" aria-hidden="true"></div>
-@if (values().length) {
+<div #plot class="plot" [class.spark]="kind() === 'kpi'" [hidden]="!values().length || !showSparkline()" aria-hidden="true"></div>
+@if (values().length && kind() !== 'kpi') {
   <details class="data">
     <summary>Explorar datos <span>({{ values().length }})</span></summary>
     <ul>
@@ -17,6 +35,6 @@
       }
     </ul>
   </details>
-} @else {
+} @else if (!values().length) {
   <p class="empty">Sin datos para este periodo.</p>
 }

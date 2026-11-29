@@ -59,10 +59,10 @@ No quedan fases del plan web de seis entregas. El guion usa datos de la instalac
 
 - [x] Auditar plan MongoDB, requisitos y contrato: faltan persistencia y asignación de servidor; alternativa local documentada en API-Y-DATOS.
 - [x] Reducir barra a selector, edición, guardar, publicar y menú contextual. Paleta flotante buscable, propiedades laterales con vista previa real, duplicar widget, quitar con confirmación y deshacer/rehacer; conservar arrastre/redimensión y teclado existentes.
-- [x] Tema ECharts reutilizable con seis colores, líneas suaves, área tenue, barras redondeadas y ejes discretos. Añadir torta y barras apiladas por estado con agregación real. Separar unidades del valor KPI para evitar cortes.
+- [x] Tema ECharts compartido con ocho colores Power BI, líneas rectas, área lisa tenue, barras planas y ejes discretos. Añadir torta y barras apiladas por estado con agregación real. Separar unidades del valor KPI para evitar cortes.
 - [x] Publicar instantáneas por propietario y correo destinatario o todos; ejemplo inicial con configuración publicada y viajes de la API. Visor de solo lectura, selector, fechas, pantalla completa y reintento.
 - [x] Mapa Leaflet bajo demanda con posiciones registradas y estado vacío; detalle de series en lateral.
-- [ ] Persistencia/autorización de asignaciones en backend y sincronización entre equipos (dependencia del equipo backend).
+- [x] Persistencia, autorización por cuenta y asignación de paneles en backend; sincronización de borradores entre equipos.
 
 Prueba de flujo en Brave con API local: Admin inició sesión, creó «QA publicado», agregó mapa, publicó, cerró sesión; Gerente inició sesión, seleccionó ese panel y cargó sus nueve widgets con viajes reales. Capturas a 1440 y 390 px. Build y lint aprobados, 31 pruebas aprobadas. Pruebas nuevas cubren instantánea, destinatario, actualización sin duplicación y ejemplo único. Leaflet aporta 37,63 kB estimados de transferencia bajo demanda; se mantienen advertencias de compatibilidad de navegadores y CommonJS. Esta sección sustituye el estado histórico de «visor pendiente» de las fases anteriores; el servidor sigue pendiente.
 
@@ -104,7 +104,7 @@ Verificación de Fase 1: compilación de producción, lint y 21 pruebas automati
 
 - [x] Habilitar todo el catálogo de widgets y aplicar un intervalo global por fecha de salida. El periodo de cada widget se cruza con el intervalo. El desglose de una gráfica abre su tabla de viajes y conserva el foco de teclado.
 - [x] Crear, duplicar, renombrar y restablecer tableros. Guardar borradores por ID de cuenta en este navegador y migrar las disposiciones anteriores asociadas al correo.
-- [x] Compartir Reportes entre Admin y Gerencia. En Admin se abre desde `/admin/overview?vista=reportes` dentro del espacio protegido.
+- [x] Compartir Reportes entre Admin y Gerencia en `/admin/reportes`, dentro del espacio protegido. Se eliminó la vista general redundante; `/admin` abre directamente el directorio de Buques.
 - [x] Generar vista previa del PDF descargable. PDF incluye encabezado, gráfica, tablas paginadas y pie. Excel agrega una hoja con la gráfica. CSV se descarga del endpoint existente.
 - [ ] Conectar la persistencia de servidor y la asignación de paneles a Gerencia cuando exista un contrato de API. El visor permanece en solo lectura con estado explícito de integración pendiente.
 - [ ] Rango arbitrario en reportes. La API admite mes, trimestre y año para indicadores y carga por ruta. La evolución mensual se rige por los meses que devuelve el servicio.
@@ -142,3 +142,30 @@ Verificación de Fase 5: build de producción, lint y 28 pruebas aprobadas. Brav
 - [x] Verificar Resumen, Cotizaciones, modal y Mi perfil en Brave a 1440 y 390 px; confirmar el guardado real del perfil.
 
 Verificación de Fases A y B: lint limpio, build de producción aprobado y 33 pruebas web aprobadas. La revisión en Brave confirmó jerarquía, modal sin desbordamiento, navegación por rol y edición de perfil con la API local.
+
+## Constructor de paneles · estilo Power BI · 29-11-2026
+
+- [x] Aplicar lienzo gris, visuales rectangulares planos, tipografía del sistema y paleta Power BI mediante el tema ECharts compartido.
+- [x] Adaptar el catálogo a mosaicos de cuatro columnas, búsqueda y categorías; conservar navegación por teclado y apertura de propiedades.
+- [x] Añadir variantes de KPI, metas y grupos de hasta tres métricas; mantener filtros cruzados y configuración compatible con paneles guardados.
+- [x] Alinear la validación del backend con el ancho mínimo y los campos nuevos de KPI. `color` queda opcional únicamente para cargar configuraciones antiguas; la web no permite colores por visual.
+- [x] Verificar build y lint web, 33 pruebas web, build backend y 2 pruebas específicas del DTO de paneles.
+- [ ] Revisión visual autenticada en navegador: la ruta de Administración redirigió al inicio de sesión y el navegador registró una respuesta 502; falta una sesión de Admin con API disponible.
+
+El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 bytes sobre el presupuesto CSS existente de Leaflet.
+
+## Widget Mapa · 29-11-2026
+
+- [x] Inicializar Leaflet cuando la tarjeta tenga dimensiones visibles e invalidar el tamaño al redimensionarla.
+- [x] Mostrar un error con opción de reintento si falla la carga o inicialización del mapa.
+- [x] Verificar build, lint y 33 pruebas web.
+- [ ] Confirmar el mapa en el tablero autenticado; las páginas compartidas continúan en la pantalla pública.
+
+## Revisión visual por rol · 28-11-2026
+
+- [x] Revisar los paneles de Cliente, Administración y Gerencia con cuentas locales autorizadas; conservar accesos rápidos que aportan un atajo contextual.
+- [x] Quitar el total repetido junto a la gráfica del resumen de Cliente y evitar repetir el envío destacado en Próximos arribos.
+- [x] Ordenar la navegación del Cliente para mostrar primero Resumen y dar estilo de botón del sistema al control de pantalla completa de Gerencia.
+- [x] Quitar el acceso duplicado a Reportes en el encabezado del resumen de Gerencia; permanece en la navegación lateral.
+- [x] Reemplazar nombres de icono de texto en la Vista general de Administración por referencias de Ionicons, eliminando iconos faltantes y avisos en consola.
+- [x] Evitar el título duplicado de Mi perfil en Administración: la página conserva su encabezado descriptivo y el shell no añade otro igual.

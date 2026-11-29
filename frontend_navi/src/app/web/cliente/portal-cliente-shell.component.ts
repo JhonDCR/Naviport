@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
-import { cubeOutline, documentTextOutline, listOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
+import { cubeOutline, documentTextOutline, homeOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -11,10 +11,10 @@ import type { ClientePage } from './cliente.page';
 
 const portal = '/portal-cliente';
 const navigation = [
+  { path: portal, label: 'Resumen', icon: homeOutline, exact: true },
   { path: portal + '/envios', label: 'Mis envíos', icon: cubeOutline, exact: false },
   { path: portal + '/cotizaciones', label: 'Cotizaciones', icon: documentTextOutline, exact: true },
   { path: portal + '/notificaciones', label: 'Notificaciones', icon: notificationsOutline, exact: true },
-  { path: portal, label: 'Resumen', icon: listOutline, exact: true },
   { path: portal + '/perfil', label: 'Mi perfil', icon: personCircleOutline, exact: true },
 ];
 const sections = new Set(navigation.map(({ path }) => path));

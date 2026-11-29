@@ -2,7 +2,7 @@
 
 ## Paneles web en MongoDB (28-11-2026)
 
-La colección `paneles_web` guarda un espacio por administrador, identificado por el ID de su sesión. Guarda la disposición y configuración de widgets, y una instantánea por panel publicado. El ejemplo «Resumen de operación» se crea una sola vez y usa datos de `GET /viajes`. Los endpoints existentes conservan su contrato.
+La colección `paneles_web` guarda un espacio por administrador, identificado por el ID de su sesión. Guarda la disposición y configuración de widgets, y una instantánea por panel publicado. El ejemplo «Resumen de operación» se crea una sola vez y usa datos de `GET /viajes`. Las rutas y respuestas existentes se conservan; el guardado acepta además `kpiVariant`, `target` y hasta tres `groupMetrics` para los KPI, y anchos de widget desde 2 columnas. `color` se acepta opcionalmente solo para leer y volver a guardar diseños antiguos; el tema compartido determina los colores visibles.
 
 | Ruta | Rol | Entrada y respuesta `data` |
 |---|---|---|

@@ -27,8 +27,7 @@ El acceso se realiza desde `/servicios`. Las rutas protegidas comprueban la sesi
 | Cliente | `/portal-cliente/envios/:id` | Ver ruta, fechas, datos del contenedor e historial; descargar un evento de calendario para la llegada estimada. |
 | Cliente | `/portal-cliente/notificaciones` | Consultar avisos, filtrar los no leídos y marcar avisos como leídos. |
 | Administrador | `/admin` | Redirige al directorio de buques. |
-| Administrador | `/admin/overview` | Abrir los módulos administrativos. |
-| Administrador | `/admin/overview?vista=reportes` | Consultar y exportar reportes. |
+| Administrador | `/admin/reportes` | Consultar y exportar reportes. |
 | Administrador | `/admin/buques` | Consultar y buscar el directorio de buques. |
 | Administrador | `/admin/puertos` | Consultar y buscar puertos. |
 | Administrador | `/admin/viajes` | Consultar y buscar viajes. |
