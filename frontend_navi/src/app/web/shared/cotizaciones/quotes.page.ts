@@ -22,7 +22,6 @@ interface Quote {
   mensaje?: string;
   montoUSD?: number;
   createdAt: string;
-  decididoEn?: string;
 }
 const statusLabels: Record<Status, string> = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 

@@ -42,8 +42,8 @@
 .summary-highlight a { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--web-ink-on-navy); font-size: var(--web-small); font-weight: 600; }
 .summary-highlight-empty { align-content: center; }
 .summary-chart { --widget-height: 180px; padding: var(--web-card-padding); border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--navi-surface-card); }
-.summary-chart header, .summary-secondary header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.summary-chart header span, .summary-secondary a { color: var(--web-link); font-size: var(--web-label); font-weight: 600; }
+.summary-secondary header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.summary-secondary a { color: var(--web-link); font-size: var(--web-label); font-weight: 600; }
 .summary-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--web-gap); }
 .summary-secondary > article { padding: var(--web-card-padding); border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--navi-surface-card); }
 .summary-secondary ul { margin: 12px 0 0; padding: 0; list-style: none; }

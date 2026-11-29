@@ -5,13 +5,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { documentTextOutline, downloadOutline, gridOutline, refreshOutline } from 'ionicons/icons';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
-import { webRequest } from '../api/web-api';
+import { readWebData, webRequest } from '../api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../charts/web-chart.component';
 import { downloadFile } from '../ui/download-file';
 import { ReportExportService, pdfSections, type PdfSection, type ReportChartImage } from './report-export.service';
 import { ReportPreviewComponent } from './report-preview.component';
-import { isCsvReport, isRecord, isReportData, isReportPeriod, validReportDate } from './report.models';
+import { isCsvReport, isReportData, isReportPeriod, validReportDate } from './report.models';
 import type { ReportData, ReportPeriod } from './report.models';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../paneles/board-date-filter.component';
 
@@ -218,12 +218,11 @@ export class ReportWorkspaceComponent {
       }
       if (!response.ok) throw new Error('CSV request failed');
 
-      const payload: unknown = await response.json();
-      if (!isRecord(payload) || !isCsvReport(payload['data'])) {
+      const csv = await readWebData(response);
+      if (!isCsvReport(csv)) {
         throw new Error('Invalid CSV response');
       }
       if (!this.canDownload(account.accessToken)) return;
-      const csv = payload['data'];
       const blob = new Blob(['\uFEFF', csv.csvContent], { type: csv.mimeType });
       const filename = csv.filename.split(/[\\/]/u).at(-1) || `naviport-reporte-${this.period()}.csv`;
       downloadFile({ blob, filename });
@@ -296,15 +295,15 @@ export class ReportWorkspaceComponent {
       }
       if (!response.ok) throw new Error('Report request failed');
 
-      const payload: unknown = await response.json();
-      if (!isRecord(payload) || !isReportData(payload['data']) || payload['data'].periodo !== period) {
+      const report = await readWebData(response);
+      if (!isReportData(report) || report.periodo !== period) {
         throw new Error('Invalid report response');
       }
-      if (period === 'rango' && (payload['data'].desde !== range.from || payload['data'].hasta !== range.to)) {
+      if (period === 'rango' && (report.desde !== range.from || report.hasta !== range.to)) {
         throw new Error('Unexpected report range');
       }
       if (signal.aborted) return;
-      this.report.set(payload['data']);
+      this.report.set(report);
       this.updatedAt.set(new Date());
     } catch {
       if (!signal.aborted) this.error.set('No pudimos cargar los reportes. Inténtalo de nuevo.');

@@ -1,3 +1,5 @@
+import { isRecord } from '../api/web-api';
+
 export type ReportPeriod = 'mes' | 'trimestre' | 'anio' | 'rango';
 
 export interface MonthlyReport {
@@ -33,10 +35,6 @@ export interface CsvReport {
   mimeType: string;
   totalRegistros: number;
   csvContent: string;
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function isFiniteNumber(value: unknown): value is number {

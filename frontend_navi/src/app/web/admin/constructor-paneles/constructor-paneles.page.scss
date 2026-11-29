@@ -131,8 +131,7 @@
 .cross-filter button { justify-self: start; }
 
 .builder-content { display: grid; gap: 12px; min-width: 0; }
-.builder-notice, .builder-message { margin: 0; font-size: 13px; }
-.builder-notice { color: var(--board-muted); }
+.builder-message { margin: 0; font-size: 13px; }
 .builder-message { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .builder-message[role="alert"] { color: var(--board-status-danger); }
 
