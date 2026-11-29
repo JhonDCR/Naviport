@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
-import { cubeOutline, listOutline, notificationsOutline } from 'ionicons/icons';
+import { cubeOutline, documentTextOutline, listOutline, notificationsOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -12,6 +12,7 @@ import type { ClientePage } from './cliente.page';
 const portal = '/portal-cliente';
 const navigation = [
   { path: portal + '/envios', label: 'Mis envíos', icon: cubeOutline, exact: false },
+  { path: portal + '/cotizaciones', label: 'Cotizaciones', icon: documentTextOutline, exact: true },
   { path: portal + '/notificaciones', label: 'Notificaciones', icon: notificationsOutline, exact: true },
   { path: portal, label: 'Resumen', icon: listOutline, exact: true },
 ];
@@ -40,9 +41,9 @@ export class PortalClienteShellComponent {
   private readonly scroll = signal<HTMLElement | null>(null);
   private readonly positions = new Map<string, number>();
   private readonly pendingTop = signal<number | null>(null);
-  readonly activeView = signal<ClientePage | null>(null);
+  readonly activeView = signal<Partial<Pick<ClientePage, 'seccion' | 'ready'>> | null>(null);
   readonly listViewport = computed(() => {
-    const section = this.activeView()?.seccion();
+    const section = this.activeView()?.seccion?.();
     return section === 'envios' || section === 'notificaciones';
   });
   readonly navigation = navigation;
@@ -71,7 +72,7 @@ export class PortalClienteShellComponent {
     afterRenderEffect(() => {
       const top = this.pendingTop();
       const scroll = this.activeScroll();
-      if (top === null || !scroll || (top > 0 && !this.activeView()?.ready())) return;
+      if (top === null || !scroll || (top > 0 && this.activeView()?.ready?.() === false)) return;
 
       const view = this.view()?.nativeElement;
       if (view) view.style.minHeight = '';

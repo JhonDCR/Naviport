@@ -14,6 +14,7 @@ import { FleetModule } from './modules/fleet/fleet.module';
 import { SupportModule } from './modules/support/support.module';
 import { PanelsModule } from './modules/panels/panels.module';
 import { WebOperationsModule } from './modules/web-operations/web-operations.module';
+import { QuotesModule } from './modules/quotes/quotes.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { WebOperationsModule } from './modules/web-operations/web-operations.mod
     SupportModule,
     PanelsModule,
     WebOperationsModule,
+    QuotesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

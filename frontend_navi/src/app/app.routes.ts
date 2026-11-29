@@ -118,6 +118,12 @@ export const routes: Routes = [
         loadComponent: () => import('./web/admin/auditoria/admin-auditoria.page').then(m => m.AdminAuditoriaPage),
       },
       {
+        path: 'cotizaciones',
+        title: 'NaviPort | Cotizaciones',
+        data: { quoteRole: 'admin' },
+        loadComponent: () => import('./web/shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
+      },
+      {
         path: 'constructor-paneles',
         title: 'NaviPort | Constructor de paneles',
         loadComponent: () =>

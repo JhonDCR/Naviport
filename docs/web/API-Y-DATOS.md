@@ -19,6 +19,19 @@ La primera carga de un espacio vacío importa borradores e instantáneas válida
 
 El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, statusCode, message, data, timestamp }` y autenticación `Authorization: Bearer <token>`. Los métodos/rutas se contrastaron con el contrato y los decoradores de ruta; no se inspeccionó la implementación del backend.
 
+## Cotizaciones web
+
+| Ruta | Rol | Entrada y respuesta `data` |
+|---|---|---|
+| `POST /cotizaciones` | Cliente | Recibe origen y destino distintos, tipo de contenedor, cantidad entera de 1 a 500 y detalle opcional. Devuelve la solicitud pendiente. El servidor obtiene el propietario de la sesión. |
+| `GET /cotizaciones/mias` | Cliente | Devuelve hasta 100 solicitudes de la cuenta autenticada con estado, mensaje y monto cuando corresponda. |
+| `GET /cotizaciones` | Admin | Devuelve hasta 100 pendientes y 100 decididas, con el cliente y los datos de la solicitud. |
+| `PATCH /cotizaciones/:id/decision` | Admin | Recibe `estado` (`aprobada` o `rechazada`) y `mensaje`. La aprobación requiere `montoUSD` con hasta dos decimales. Devuelve la decisión y registra la acción en auditoría. |
+
+`cotizaciones_web` conserva el estado y el seguimiento de entrega. Las transiciones son atómicas desde pendiente. Repetir la misma decisión permite volver a emitir el aviso sin duplicarlo. Una decisión diferente devuelve 409. Los datos inválidos devuelven 400 y los roles no admitidos reciben 403.
+
+El aviso usa `notificaciones` con un destinatario individual y se consulta mediante `GET /cargas/notificaciones`. Si la escritura falla, el servidor guarda la decisión y reintenta el aviso cada 20 segundos. Las solicitudes de cotización no crean cargas ni reservan espacio en buques.
+
 ## Endpoints que usa actualmente `app/web`
 
 | Método y ruta | Uso web | Datos devueltos |

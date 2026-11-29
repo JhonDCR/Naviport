@@ -34,7 +34,15 @@ Esta sección actualiza el estado de persistencia mencionado en las fases histó
 - [x] Reutilizar el filtro de fechas de paneles y compartir el intervalo aplicado en el enlace de Admin o Gerencia.
 - [x] Seleccionar secciones para vista previa y PDF. Incluir identidad NaviPort, fechas, numeración y tablas con encabezados repetidos y filas completas.
 - [x] Verificar en Brave los dos roles, un PDF con una sección y el límite de medianoche entre dos viajes en JSON y CSV. Compilar frontend y backend. Aprobar lint y pruebas de Reportes.
-- [ ] Quedan la Fase 5 de Cliente conectado y la Fase 6 de preparación para la demo.
+- [x] Continuar con la Fase 5 de Cliente conectado.
+
+## Fase 5 · Cliente conectado (28-11-2026)
+
+- [x] Agregar solicitud de cotización en el portal. Persistir datos, estado y respuesta por cliente en MongoDB.
+- [x] Agregar bandeja de Admin con filtro, aprobación con monto en USD, rechazo con motivo y registro de auditoría.
+- [x] Entregar el aviso en las notificaciones existentes del Cliente. Reintentar entregas pendientes y evitar avisos duplicados.
+- [x] Probar en Brave solicitud, aprobación, rechazo y estados. Confirmar permisos, privacidad entre dos cuentas Cliente e idempotencia mediante la API local.
+- [ ] Queda la Fase 6 de preparación para la demo.
 
 ## Constructor Admin y visor Gerente · 28-11-2026
 

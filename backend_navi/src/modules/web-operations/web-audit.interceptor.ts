@@ -22,14 +22,15 @@ export class WebAuditInterceptor implements NestInterceptor {
     const path = request.path.replace(/^\/api\/v1\//, '');
     const match = resources.exec(path);
     const panel = request.method === 'PUT' && /^paneles\/(borradores|[^/]+\/publicacion)$/.test(path);
+    const quote = request.method === 'PATCH' ? /^cotizaciones\/([^/]+)\/decision$/.exec(path) : null;
     const verb = verbs[request.method];
-    if ((!match || !verb) && !panel) return next.handle();
-    const entity = match?.[1] ?? 'paneles';
-    const action = panel ? (path.endsWith('/publicacion') ? 'PUBLICAR_PANEL' : 'GUARDAR_BORRADORES')
+    if ((!match || !verb) && !panel && !quote) return next.handle();
+    const entity = quote ? 'cotizaciones' : match?.[1] ?? 'paneles';
+    const action = quote ? 'DECIDIR_COTIZACION' : panel ? (path.endsWith('/publicacion') ? 'PUBLICAR_PANEL' : 'GUARDAR_BORRADORES')
       : `${verb}_${entity.toUpperCase()}`;
     return next.handle().pipe(mergeMap((result: unknown) => {
       const payload = result as { data?: { _id?: unknown; id?: unknown; codigo?: string } };
-      const target = match?.[2] ?? payload?.data?._id ?? payload?.data?.id ?? payload?.data?.codigo;
+      const target = quote?.[1] ?? match?.[2] ?? payload?.data?._id ?? payload?.data?.id ?? payload?.data?.codigo;
       return from(this.log.create({
         usuarioId: user.sub, accion: action, entidad: entity, entidadId: target == null ? undefined : String(target),
       }).catch(() => this.logger.error(`No se pudo registrar ${action}`))).pipe(map(() => result));
