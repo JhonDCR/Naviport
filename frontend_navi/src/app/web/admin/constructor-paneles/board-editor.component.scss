@@ -24,14 +24,18 @@ button:focus-visible { outline: 2px solid var(--board-series-1); outline-offset:
   gap: 12px;
 }
 .editor-body.with-filters { grid-template-columns: minmax(160px, 200px) minmax(0, 1fr); }
-.filter-control { margin-block: 8px; }
-.filter-control button {
+.filter-control { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
+.filter-control button, .presentation-head button {
   min-height: 32px;
   padding: 5px 10px;
   border: 1px solid var(--board-line);
   background: var(--board-surface);
   font-size: 13px;
 }
+.presentation { min-width: 0; }
+.presentation:fullscreen { overflow: auto; padding: 18px; background: var(--board-canvas); }
+.presentation-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.presentation-head h2 { margin: 0; font-size: 20px; }
 @media (min-width: 1160px) {
   :host:has(.inspector[open]) .editor-body { margin-inline-end: 380px; }
   .widget-dialog.inspector::backdrop { background: transparent; }

@@ -179,6 +179,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue B1: lienzo a ancho completo y filtros plegables.
 - B1 hecho: barra de tablero a ancho completo, filtros plegables a la izquierda e inspector a la derecha al seleccionar. Angular compiló y Brave verificó encaje a 1366 y 1920 px.
 - Sigue B2: modo presentación a pantalla completa.
+- B2 hecho: Vista y Edición conservan controles separados, y el lienzo entra y sale de pantalla completa. Angular compiló; Brave comprobó ambos anchos.
+- Sigue B3: tamaños de rejilla y acomodo automático.
 
 ## Widget Mapa · 29-11-2026
 

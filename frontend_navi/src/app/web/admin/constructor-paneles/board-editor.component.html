@@ -1,4 +1,5 @@
-<section class="board-editor" aria-label="Editor del tablero" (keydown)="catalogKeydown($event)">
+<section class="board-editor" aria-label="Editor del tablero" (keydown)="catalogKeydown($event)"
+  (document:fullscreenchange)="syncPresentation()">
   <header class="editor-toolbar">
     <div class="board-select">
       <label for="active-board">Tablero</label>
@@ -77,11 +78,18 @@
   <div class="filter-control">
     <button type="button" [attr.aria-expanded]="filtersOpen()" aria-controls="dashboard-filters"
       (click)="filtersOpen.set(!filtersOpen())">Filtros</button>
+    @if (!editing()) { <button type="button" (click)="present()">Pantalla completa</button> }
   </div>
   <div class="editor-body" [class.with-filters]="filtersOpen()">
     <div id="dashboard-filters" [hidden]="!filtersOpen()">
       <ng-container [ngTemplateOutlet]="filterTemplate()" />
     </div>
+    <div #presentation class="presentation">
+      @if (presenting()) {
+        <header class="presentation-head">
+          <h2>{{ board().name }}</h2><button type="button" (click)="closePresentation()">Salir de pantalla completa</button>
+        </header>
+      }
     <div #grid class="board-grid" [class.is-editing]="editing()"
        [attr.aria-label]="editing() ? 'Cuadrícula editable del tablero' : 'Widgets del tablero'">
     @for (widget of displayedWidgets(); track widget.id; let index = $index) {
@@ -143,6 +151,7 @@
     }
   </div>
 
+  </div>
   </div>
   <dialog #dialog class="widget-dialog" [class.inspector]="pending()?.action === 'widget'" aria-labelledby="widget-dialog-title"
           (close)="dialogClosed()" (click)="dismissOnBackdrop($event)">

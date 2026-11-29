@@ -70,6 +70,8 @@ export class BoardEditorComponent {
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
   readonly filterTemplate = input.required<TemplateRef<unknown>>();
   readonly filtersOpen = signal(false);
+  readonly presenting = signal(false);
+  private readonly presentation = viewChild.required<ElementRef<HTMLElement>>('presentation');
   readonly layout = linkedSignal(() => this.initialLayout());
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
   readonly displayedWidgets = computed(() => {
@@ -78,6 +80,23 @@ export class BoardEditorComponent {
     return pending?.newWidget && pending.widget ? [...widgets, pending.widget] : widgets;
   });
   readonly editing = linkedSignal(() => { this.token(); return false; });
+
+  async present(): Promise<void> {
+    if (this.editing()) return;
+    try {
+      await this.presentation().nativeElement.requestFullscreen();
+    } catch {
+      this.message.set('El navegador no permite la pantalla completa.');
+    }
+  }
+
+  closePresentation(): void {
+    if (document.fullscreenElement === this.presentation().nativeElement) void document.exitFullscreen();
+  }
+
+  syncPresentation(): void {
+    this.presenting.set(document.fullscreenElement === this.presentation().nativeElement);
+  }
   readonly dragged = signal('');
   readonly over = signal('');
   readonly resizing = signal<ResizePreview | null>(null);
