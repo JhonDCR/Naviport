@@ -2,15 +2,15 @@ import {
   afterNextRender, afterRenderEffect, Component, computed, DestroyRef, ElementRef,
   inject, input, NgZone, output, signal, viewChild,
 } from '@angular/core';
-import { BarChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart } from 'echarts/charts';
+import { BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
 import type {
   BarSeriesOption, FunnelSeriesOption, GaugeSeriesOption, HeatmapSeriesOption,
-  LineSeriesOption, PieSeriesOption,
+  LineSeriesOption, PieSeriesOption, CustomSeriesOption, RadarSeriesOption, ScatterSeriesOption,
 } from 'echarts/charts';
-import { GridComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent } from 'echarts/components';
+import { DataZoomComponent, GridComponent, RadarComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent } from 'echarts/components';
 import type {
   GridComponentOption, TooltipComponentOption, VisualMapComponentOption,
-  LegendComponentOption, TitleComponentOption,
+  LegendComponentOption, TitleComponentOption, DataZoomComponentOption, RadarComponentOption,
 } from 'echarts/components';
 import { init, use } from 'echarts/core';
 import type { ComposeOption, EChartsType } from 'echarts/core';
@@ -19,20 +19,30 @@ import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
 import type { KpiVariant } from '../paneles/board-layout';
 
-use([CanvasRenderer, BarChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart,
-  GridComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent]);
+use([CanvasRenderer, BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart,
+  DataZoomComponent, GridComponent, RadarComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent]);
 
 type ChartOption = ComposeOption<BarSeriesOption | FunnelSeriesOption | GaugeSeriesOption |
-  HeatmapSeriesOption | LineSeriesOption | PieSeriesOption |
+  HeatmapSeriesOption | LineSeriesOption | PieSeriesOption | CustomSeriesOption | RadarSeriesOption | ScatterSeriesOption |
   GridComponentOption | TooltipComponentOption | VisualMapComponentOption |
-  LegendComponentOption | TitleComponentOption>;
+  LegendComponentOption | TitleComponentOption | DataZoomComponentOption | RadarComponentOption>;
 
-export interface ChartPoint { label: string; value: number; segments?: Record<string, number> }
+export interface ChartPoint {
+  label: string;
+  value: number;
+  segments?: Record<string, number>;
+  dimensions?: number[];
+  secondary?: number | null;
+}
 
 const number = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
 const weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const targetMarkerWidth = 0.008;
+const dateLabel = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeZone: 'America/Guayaquil' });
+const radarLabels = ['Ocupación', 'Puntualidad', 'Finalización'];
+const stackedBars = ['stacked', 'stackedHorizontal'];
+const timeSeries = ['line', 'area', 'stackedArea', 'dual'];
 
 @Component({
   selector: 'app-web-chart',
@@ -150,10 +160,10 @@ export class WebChartComponent {
       animationDuration: theme.animationDuration,
       animationDurationUpdate: theme.animationDurationUpdate,
       color: theme.palette, textStyle: { ...theme.textStyle, color: ink },
-      legend: { show: ['donut', 'pie', 'stacked'].includes(kind), type: 'scroll', bottom: 0,
+      legend: { show: ['donut', 'pie', 'rose', 'radar', 'dual', 'stackedArea', ...stackedBars].includes(kind), type: 'scroll', bottom: 0,
         itemWidth: 8, itemHeight: 8, textStyle: { color: muted, fontSize: 13 }, pageTextStyle: { color: muted } },
       tooltip: {
-        trigger: ['bar', 'stacked', 'line', 'area', 'heatmap'].includes(kind) ? 'axis' : 'item',
+        trigger: ['bar', ...stackedBars, ...timeSeries].includes(kind) ? 'axis' : 'item',
         renderMode: 'richText', confine: true, backgroundColor: surface, borderColor: line,
         borderWidth: 1, padding: [9, 12], textStyle: { color: ink, fontSize: 13, fontFamily: theme.textStyle.fontFamily },
         formatter: (params) => {
@@ -165,7 +175,7 @@ export class WebChartComponent {
               ? values.find(point => point.label === first?.name)
               : chartValues[first?.dataIndex ?? 0];
           if (!item) return '';
-          if (kind === 'stacked') {
+          if (stackedBars.includes(kind) || kind === 'stackedArea') {
             const details = entries.map(point => {
               const value = Number(Array.isArray(point.value) ? point.value[2] : point.value);
               return `${point.seriesName ?? ''}: ${this.format(value)}`;
@@ -174,6 +184,10 @@ export class WebChartComponent {
               sum + Number(Array.isArray(point.value) ? point.value[2] : point.value), 0);
             return `${item.label}\n${details.join('\n')}\nTotal: ${this.format(total)}`;
           }
+          if (kind === 'dual') {
+            return `${item.label}\nCarga: ${this.format(item.value)}\nPuntualidad: ${item.secondary == null ? '—' : number.format(item.secondary) + ' %'}`;
+          }
+          if (item.dimensions) return this.describe(item);
           if (kind === 'gauge') {
             const target = this.target();
             return `${item.label}\n${this.format(item.value)}${target === null ? '' : `\nMeta: ${this.format(target)}`}`;
@@ -190,7 +204,41 @@ export class WebChartComponent {
     };
     if (!values.length) return common;
     const data = chartValues.map(point => ({ name: point.label, value: point.value }));
-    if (kind === 'donut' || kind === 'pie') {
+    if (kind === 'radar') {
+      const maximum = Math.max(100, ...chartValues.map(point => point.dimensions?.[0] ?? 0));
+      return { ...common,
+        radar: { radius: '59%', center: ['50%', '45%'], axisName: { color: muted },
+          indicator: radarLabels.map((name, index) => ({ name, max: index === 0 ? maximum : 100 })) },
+        series: [{ type: 'radar', symbolSize: 4,
+          data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
+      };
+    }
+    if (kind === 'scatter' || kind === 'gantt') {
+      const gantt = kind === 'gantt';
+      return { ...common, grid: { left: gantt ? 84 : 54, right: 18, top: 14, bottom: gantt ? 49 : 38 },
+        xAxis: gantt ? { type: 'time', axisLabel: { color: muted } }
+          : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 23, axisLabel: { color: muted } },
+        yAxis: gantt ? { type: 'category', inverse: true, data: chartValues.map(point => point.label), axisLabel: { color: muted } }
+          : { type: 'value', name: 't', axisLabel: { color: muted } },
+        dataZoom: gantt ? [{ type: 'slider', xAxisIndex: 0, height: 14, bottom: 4, filterMode: 'weakFilter' }] : [],
+        series: gantt ? [{
+          type: 'custom', encode: { x: [1, 2], y: 0 },
+          data: chartValues.map((point, index) => [index, ...(point.dimensions ?? [])]),
+          renderItem: (_params, api) => {
+            const row = api.value(0);
+            const start = api.coord([api.value(1), row]);
+            const end = api.coord([api.value(2), row]);
+            const size = api.size?.([0, 1]);
+            const height = Math.min(18, (Array.isArray(size) ? size[1] : 18) * 0.65);
+            return { type: 'rect', shape: { x: start[0], y: start[1] - height / 2,
+              width: end[0] - start[0], height }, style: { fill: accent } };
+          },
+          clip: true,
+        }] : [{ type: 'scatter', symbolSize: 9,
+          data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
+      };
+    }
+    if (kind === 'donut' || kind === 'pie' || kind === 'rose') {
       return {
         ...common,
         title: kind === 'donut' ? {
@@ -205,9 +253,11 @@ export class WebChartComponent {
         series: [{
           type: 'pie',
           center: ['50%', kind === 'donut' ? '45%' : '43%'],
-          radius: kind === 'pie' ? '58%' : ['50%', '70%'],
+          radius: kind === 'pie' ? '58%' : kind === 'rose' ? ['12%', '66%'] : ['50%', '70%'],
+          roseType: kind === 'rose' ? 'radius' : undefined,
           data, stillShowZeroSum: false,
-          label: { show: true, position: 'outside', formatter: '{d}%', color: ink, fontSize: 12 },
+          label: { show: true, position: 'outside', formatter: '{b}\n{d}%', color: ink, fontSize: 11,
+            width: 70, overflow: 'truncate' },
           labelLine: { show: true, length: 8, length2: 6, lineStyle: { color: muted, width: 1 } },
           itemStyle: { borderColor: surface, borderWidth: 1.5 },
           emphasis: { scale: false },
@@ -218,20 +268,8 @@ export class WebChartComponent {
       const previous = (index: number) => index === 0 ? chartValues[0].value : chartValues[index - 1].value;
       return {
         ...common,
-        grid: { top: 12, bottom: 28, left: 112, right: 20 },
-        xAxis: {
-          type: 'value', min: 0, splitNumber: 4,
-          axisLabel: { color: muted, fontSize: 13, formatter: (value: number) => compact.format(value) },
-          axisLine: { show: true, lineStyle: { color: line } }, axisTick: { show: false },
-          splitLine: { show: true, lineStyle: { color: theme.gridColor, type: 'solid' } },
-        },
-        yAxis: {
-          type: 'category', data: chartValues.map(point => point.label), inverse: true,
-          axisLabel: { color: ink, fontSize: 13 }, axisTick: { show: false },
-          axisLine: { show: true, lineStyle: { color: line } },
-        },
         series: [{
-          type: 'bar', data, barWidth: '60%',
+          type: 'funnel', data, sort: 'descending', left: '10%', width: '80%', top: 8, bottom: 8, gap: 2,
           label: {
             show: true, position: 'inside', color: '#FFFFFF', fontSize: 12,
             formatter: (params) => {
@@ -240,7 +278,6 @@ export class WebChartComponent {
               return `${number.format(chartValues[index].value)} · ${number.format(ratio)}%`;
             },
           },
-          itemStyle: { color: accent },
         }],
       };
     }
@@ -252,13 +289,14 @@ export class WebChartComponent {
       const markerEnd = Math.min(1, ratio + targetMarkerWidth);
       const base: GaugeSeriesOption = {
         type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: maximum,
-        center: ['50%', '72%'], radius: '94%', pointer: { show: false },
+        center: ['50%', '71%'], radius: '88%', pointer: { show: true, length: '54%', width: 4, itemStyle: { color: accent } },
         progress: { show: true, width: 12, itemStyle: { color: accent } },
         axisLine: { lineStyle: { width: 12, color: [[1, line]] } },
-        axisTick: { show: false }, splitNumber: 1, splitLine: { show: false },
+        axisTick: { show: true, distance: 3, length: 3, lineStyle: { color: muted } },
+        splitNumber: 4, splitLine: { show: true, distance: 3, length: 7, lineStyle: { color: muted } },
         axisLabel: {
           show: true, distance: 14, color: muted, fontSize: 12,
-          formatter: (value: number) => value === 0 || value === maximum ? compact.format(value) : '',
+          formatter: (value: number) => compact.format(value),
         },
         title: { show: false }, detail: {
           offsetCenter: [0, '-20%'], formatter: (value: number) => this.format(value),
@@ -269,7 +307,7 @@ export class WebChartComponent {
       if (target !== null) {
         series.push({
           type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: maximum,
-          center: ['50%', '72%'], radius: '94%', pointer: { show: false },
+          center: ['50%', '71%'], radius: '88%', pointer: { show: false },
           progress: { show: false },
           axisLine: { lineStyle: { width: 12, color: [
             [ratio, 'transparent'], [markerEnd, dark ? ink : '#252423'], [1, 'transparent'],
@@ -306,7 +344,7 @@ export class WebChartComponent {
       };
       return {
         ...common,
-        grid: { left: 66, right: 44, top: 6, bottom: 30 },
+        grid: { left: 66, right: 25, top: 6, bottom: 58 },
         xAxis: {
           type: 'category', data: xLabels, axisTick: { show: false }, axisLine: { lineStyle: { color: line } },
           axisLabel: { ...axisLabel, interval: 0 },
@@ -316,7 +354,8 @@ export class WebChartComponent {
           axisLabel,
         },
         visualMap: {
-          show: false, min: 0, max: Math.max(1, ...matrix.flat()),
+          show: true, min: 0, max: Math.max(1, ...matrix.flat()), orient: 'horizontal',
+          left: 'center', bottom: 0, itemWidth: 9, itemHeight: 75, calculable: false, textStyle: { color: muted },
           inRange: { color: [surface, accent] },
         },
         series: [{
@@ -335,7 +374,7 @@ export class WebChartComponent {
       };
     }
     const maxLabelLength = Math.max(...chartValues.map(point => point.label.length));
-    const horizontal = kind === 'bar' && maxLabelLength > 14;
+    const horizontal = kind === 'stackedHorizontal' || (kind === 'bar' && maxLabelLength > 14);
     const categories = {
       type: 'category' as const, data: chartValues.map(point => point.label),
       axisTick: { show: false }, axisLine: { show: true, lineStyle: { color: line } },
@@ -353,11 +392,15 @@ export class WebChartComponent {
     const lineData = chartValues.map(point => ({ name: point.label, value: point.value }));
     const lastLabel = (index: number) => (params: { dataIndex: number }) =>
       params.dataIndex === index ? this.format(chartValues[index].value) : '';
-    const barSeries: BarSeriesOption[] = kind === 'stacked'
-      ? Object.keys(chartValues[0].segments ?? {}).slice(0, 4).map(name => ({
+    const segmentNames = Object.keys(chartValues[0].segments ?? {});
+    const isStacked = stackedBars.includes(kind);
+    const barSeries: BarSeriesOption[] = isStacked
+      ? segmentNames.map((name, index) => ({
         type: 'bar' as const, name, stack: 'total',
         data: chartValues.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0 })),
-        itemStyle: { color: theme.palette[Math.min(Object.keys(chartValues[0].segments ?? {}).indexOf(name), 3)] },
+        itemStyle: { color: theme.palette[index] },
+        label: { show: true, position: 'inside', fontSize: 11, color: '#fff', formatter: ({value}) => Number(value) ? compact.format(Number(value)) : '' },
+        labelLayout: { hideOverlap: true },
       }))
       : [{
         type: 'bar' as const, data,
@@ -376,12 +419,41 @@ export class WebChartComponent {
       label: { show: true, position: 'top', color: ink, fontSize: 12, formatter: lastLabel(chartValues.length - 1) },
       areaStyle: kind === 'area' ? { color: accent, opacity: 0.2 } : undefined,
     };
+    const zoom = timeSeries.includes(kind) && chartValues.length > 6;
+    const legend = isStacked || kind === 'stackedArea' || kind === 'dual';
+    const stackArea: LineSeriesOption[] = kind === 'stackedArea' ? segmentNames.map((name, index) => ({
+      type: 'line', name, stack: 'total', showSymbol: false,
+      data: chartValues.map(point => point.segments?.[name] ?? 0),
+      areaStyle: { color: theme.palette[index], opacity: .38 },
+    })) : [];
+    if (isStacked) {
+      // An invisible series anchors total labels on the extent of each visible stack.
+      barSeries.push({ type: 'bar', stack: 'total', silent: true, tooltip: { show: false },
+        data: chartValues.map(() => 0), itemStyle: { opacity: 0 },
+        label: { show: true, position: horizontal ? 'right' : 'top', color: ink,
+          formatter: ({dataIndex}) => compact.format(chartValues[dataIndex].value) } });
+    }
     return {
       ...common,
-      grid: { top: 28, bottom: 38, left: horizontal ? 128 : 48, right: 20 },
+      grid: { top: 28, bottom: 38 + (zoom ? 22 : 0) + (legend ? 18 : 0), left: horizontal ? 128 : 48, right: kind === 'dual' || horizontal ? 46 : 20 },
+      dataZoom: zoom ? [{ type: 'slider', height: 14, bottom: legend ? 23 : 2 }, { type: 'inside' }] : [],
       xAxis: horizontal ? numeric : categories,
-      yAxis: horizontal ? { ...categories, inverse: true } : numeric,
-      series: kind === 'bar' ? barSeries : kind === 'stacked' ? barSeries : [lineSeries],
+      yAxis: horizontal ? { ...categories, inverse: true } : kind === 'dual'
+        ? [{ ...numeric, name: 't' }, { ...numeric, name: '%', max: 100, splitLine: { show: false } }] : numeric,
+      series: kind === 'dual' ? [
+        { type: 'bar', name: 'Carga', data, barMaxWidth: 36 },
+        { type: 'line', name: 'Puntualidad', data: chartValues.map(point => point.secondary ?? null), yAxisIndex: 1, connectNulls: false },
+      ] : kind === 'bar' || isStacked ? barSeries : kind === 'stackedArea' ? stackArea : [lineSeries],
     };
+  }
+
+  describe(point: ChartPoint): string {
+    const [first, second] = point.dimensions ?? [];
+    switch (this.kind()) {
+      case 'gantt': return `${point.label}\n${dateLabel.format(first)} → ${dateLabel.format(second)}`;
+      case 'scatter': return `${point.label}\n${number.format(first)} días · ${this.format(second)}`;
+      case 'radar': return `${point.label}\n${radarLabels.map((label, index) => `${label}: ${number.format(point.dimensions?.[index] ?? 0)} %`).join('\n')}`;
+      default: return this.format(point.value);
+    }
   }
 }

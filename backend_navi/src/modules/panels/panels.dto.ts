@@ -29,11 +29,15 @@ const specificMetrics: Record<string, string[]> = {
   pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
   kpi: [...tripMetrics.slice(0, 5), ...sourceMetrics],
   line: [...tripMetrics, 'revenue'], area: [...tripMetrics, 'revenue'],
+  stackedHorizontal: basicMetrics, stackedArea: basicMetrics,
+  dual: ['tonnes'], scatter: ['tonnes'], radar: ['routes'], gantt: ['trips'],
+  rose: ['states', 'routes', ...basicMetrics],
 };
 
 export class PanelWidgetDto {
   @Matches(uuid) id: string;
-  @IsIn(['kpi', 'line', 'area', 'bar', 'stacked', 'pie', 'donut', 'funnel', 'heatmap', 'gauge', 'table', 'map']) kind: string;
+  @IsIn(['kpi', 'line', 'area', 'bar', 'stacked', 'pie', 'donut', 'funnel', 'heatmap', 'gauge', 'table', 'map',
+    'stackedHorizontal', 'stackedArea', 'dual', 'rose', 'radar', 'scatter', 'gantt']) kind: string;
   @IsIn(metrics) metric: string;
   @IsIn(['all', '30', '90']) period: string;
   @IsOptional() @Matches(/^#[0-9a-f]{6}$/i) color?: string;

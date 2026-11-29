@@ -169,6 +169,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 ### Rediseño de dashboards
 - A1 hecho: KPI textual, grupos conservados y guía de cinco líneas. Build aprobado; Brave verificó el KPI en Administración a 1366 y 1920 px y su publicación a Gerencia.
 - Sigue A2: ampliar el catálogo de ECharts, conectar las series y verificar cada visual.
+- A2 hecho: variantes apiladas, doble eje, rosa, radar, dispersión y Gantt; medidor, embudo y matriz actualizados. Builds aprobados; Brave verificó tarjetas o estados vacíos a 1366 y 1920 px.
+- Sigue A3: herramientas, cambio de tipo y validación de interacción.
 
 ## Widget Mapa · 29-11-2026
 

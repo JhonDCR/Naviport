@@ -50,6 +50,8 @@ export function tripRow(trip: Trip) {
   const state = tripStatusLabels[trip.estado] ?? 'Por confirmar';
   return {
     code: trip.codigo, vessel, date, route, state, status: trip.estado,
+    departureMs, estimate,
+    transitDays: Number.isFinite(actual) && actual >= departureMs ? (actual - departureMs) / dayMs : null,
     containers: measurement(trip.resumenCarga?.contenedores), tonnes,
     occupancy: capacity && tonnes !== null ? tonnes / capacity * 100 : null,
     ontime: trip.estado === 'finalizado' && Number.isFinite(actual) && Number.isFinite(estimate)
@@ -147,6 +149,7 @@ interface Group {
   label: string;
   value: number;
   rows: TripRow[];
+  dimensions?: number[];
 }
 
 function aggregate(rows: readonly TripRow[], metric: Metric): number {
@@ -187,7 +190,30 @@ export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metri
     description = 'Salidas por mes y día de la semana';
     const cells = grouped(eligible, ({ date }) => date ? date.slice(0, 7) + ' · ' + weekdays[new Date(date).getUTCDay()] : '');
     groups = Array.from(cells).sort(([a], [b]) => a.localeCompare(b)).map(([label, members]) => make(label, members));
-  } else if (kind === 'line' || kind === 'area' || kind === 'kpi') {
+  } else if (kind === 'scatter' || kind === 'gantt') {
+    groups = eligible.flatMap(row => {
+      if (kind === 'scatter' && row.transitDays !== null && row.tonnes !== null && row.arrived) {
+        return [{ ...make(row.code, [row]), dimensions: [row.transitDays, row.tonnes] }];
+      }
+      if (kind === 'gantt' && row.status === 'programado' && row.estimate > row.departureMs) {
+        return [{ ...make(row.code, [row]), dimensions: [row.departureMs, row.estimate] }];
+      }
+      return [];
+    });
+  } else if (kind === 'radar') {
+    const routes = grouped(eligible, row => row.route);
+    const mean = (members: TripRow[], key: 'occupancy' | 'ontime') => {
+      const measured = members.flatMap(row => row[key] ?? []);
+      return measured.length ? measured.reduce((sum, value) => sum + value, 0) / measured.length : null;
+    };
+    groups = [...routes].sort((a, b) => b[1].length - a[1].length).flatMap(([label, members]) => {
+      const load = mean(members, 'occupancy');
+      const punctuality = mean(members, 'ontime');
+      return load === null || punctuality === null ? [] : [{ ...make(label, members),
+        dimensions: [load, punctuality, 100 * members.filter(row => row.arrived).length / members.length],
+      }];
+    }).slice(0, 6);
+  } else if (['line', 'area', 'kpi', 'stackedArea', 'dual'].includes(kind)) {
     description = 'Por mes de salida';
     const months = grouped(eligible, ({ date }) => date.slice(0, 7));
     groups = Array.from(months).sort(([a], [b]) => a.localeCompare(b)).map(([month, members]) =>

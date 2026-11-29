@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { IonIcon } from '@ionic/angular';
-import { barChartOutline, statsChartOutline, trendingUpOutline, pieChartOutline, speedometerOutline, mapOutline, gridOutline, funnelOutline, listOutline, pulseOutline } from 'ionicons/icons';
+import { barChartOutline, statsChartOutline, trendingUpOutline, pieChartOutline, speedometerOutline, mapOutline, gridOutline, funnelOutline, listOutline, pulseOutline, calendarOutline, locateOutline, radioOutline } from 'ionicons/icons';
 import { publishDraft, saveDrafts } from '../../shared/paneles/board-api';
 import {
   Component, ElementRef, HostListener, TemplateRef, computed, inject, input, linkedSignal, signal, viewChild,
@@ -50,6 +50,8 @@ export class BoardEditorComponent {
     kpi: pulseOutline, line: trendingUpOutline, area: statsChartOutline, bar: barChartOutline,
     stacked: statsChartOutline, donut: pieChartOutline, pie: pieChartOutline,
     funnel: funnelOutline, heatmap: gridOutline, gauge: speedometerOutline, table: listOutline, map: mapOutline,
+    stackedHorizontal: statsChartOutline, stackedArea: trendingUpOutline, dual: barChartOutline,
+    rose: pieChartOutline, radar: radioOutline, scatter: locateOutline, gantt: calendarOutline,
   };
   readonly token = input.required<string>();
   readonly initialLayout = input.required<BoardLayout>();

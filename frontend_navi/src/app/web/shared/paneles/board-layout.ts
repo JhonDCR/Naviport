@@ -1,6 +1,8 @@
 export const kindLabels = {
   kpi: 'KPI', line: 'Línea', area: 'Área', bar: 'Columnas', stacked: 'Apiladas', pie: 'Torta', donut: 'Anillo',
   funnel: 'Embudo', heatmap: 'Matriz', gauge: 'Medidor', table: 'Tabla', map: 'Mapa',
+  stackedHorizontal: 'Barras apiladas', stackedArea: 'Área apilada', dual: 'Doble eje',
+  rose: 'Rosa', radar: 'Radar', scatter: 'Dispersión', gantt: 'Cronograma',
 } as const;
 export const kindDescriptions: Record<keyof typeof kindLabels, string> = {
   kpi: 'Valor frente a la meta',
@@ -15,6 +17,13 @@ export const kindDescriptions: Record<keyof typeof kindLabels, string> = {
   gauge: 'Avance hacia la meta',
   table: 'Detalle con filtros',
   map: 'Flota y rutas',
+  stackedHorizontal: 'Composición por ruta, en horizontal',
+  stackedArea: 'Composición por mes y estado',
+  dual: 'Carga y puntualidad por mes',
+  rose: 'Magnitud por categoría',
+  radar: 'Ocupación, puntualidad y finalización por ruta',
+  scatter: 'Carga frente a días de tránsito',
+  gantt: 'Fechas estimadas de viajes programados',
 };
 export const metricLabels = {
   trips: 'Viajes', tonnes: 'Carga movilizada', containers: 'Contenedores', ontime: 'Arribos a tiempo',
@@ -52,10 +61,10 @@ export type VisualCategory = keyof typeof visualCategories;
 export const kindsByCategory: Record<VisualCategory, readonly WidgetKind[]> = {
   all: Object.keys(kindLabels) as WidgetKind[],
   kpi: ['kpi'],
-  trend: ['line', 'area'],
-  comparison: ['bar', 'stacked'],
-  composition: ['pie', 'donut'],
-  operation: ['funnel', 'heatmap', 'gauge', 'table', 'map'],
+  trend: ['line', 'area', 'stackedArea', 'dual'],
+  comparison: ['bar', 'stacked', 'stackedHorizontal', 'radar', 'scatter'],
+  composition: ['pie', 'donut', 'rose'],
+  operation: ['funnel', 'heatmap', 'gauge', 'table', 'map', 'gantt'],
 };
 export type WidgetPeriod = 'all' | '30' | '90';
 export const widths = [2, 3, 4, 6, 8, 12] as const;
@@ -87,10 +96,13 @@ export interface BoardLayout {
 
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
   if (kind === 'map') return ['trips'];
+  if (kind === 'gantt') return ['trips'];
+  if (kind === 'radar') return ['routes'];
+  if (kind === 'dual' || kind === 'scatter') return ['tonnes'];
   if (kind === 'gauge') return ['occupancy', 'ontime'];
   if (kind === 'funnel') return ['trips', 'tonnes', 'containers'];
-  if (kind === 'stacked') return ['trips', 'tonnes', 'containers'];
-  if (kind === 'donut' || kind === 'pie') return ['states', 'routes', 'trips', 'tonnes', 'containers'];
+  if (kind === 'stacked' || kind === 'stackedHorizontal' || kind === 'stackedArea') return ['trips', 'tonnes', 'containers'];
+  if (kind === 'donut' || kind === 'pie' || kind === 'rose') return ['states', 'routes', 'trips', 'tonnes', 'containers'];
   if (kind === 'kpi') return ['trips', 'tonnes', 'containers', 'ontime', 'occupancy', ...sourceMetrics];
   const tripMetrics = (Object.keys(metricLabels) as WidgetMetric[]).filter(metric => !isSourceMetric(metric));
   return kind === 'line' || kind === 'area' ? [...tripMetrics, 'revenue'] : tripMetrics;
