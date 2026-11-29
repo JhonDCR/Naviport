@@ -184,7 +184,15 @@ button:focus-visible { outline: 2px solid var(--board-series-1); outline-offset:
   border: 2px solid var(--board-series-1);
   background: var(--board-selected);
 }
-.catalog-symbol { height: 32px; color: var(--board-muted); font-size: 26px; }
+.catalog-symbol {
+  width: 48px;
+  height: 30px;
+  fill: none;
+  stroke: var(--board-series-1);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 .catalog-card strong { font-size: 13px; font-weight: 600; }
 .catalog-card span { color: var(--board-muted); font-size: 11px; line-height: 1.3; }
 .catalog-empty { grid-column: 1 / -1; margin: 16px 0; color: var(--board-muted); font-size: 13px; }

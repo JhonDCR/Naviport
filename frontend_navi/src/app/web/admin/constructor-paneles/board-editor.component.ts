@@ -1,6 +1,4 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { IonIcon } from '@ionic/angular';
-import { barChartOutline, statsChartOutline, trendingUpOutline, pieChartOutline, speedometerOutline, mapOutline, gridOutline, funnelOutline, listOutline, pulseOutline, calendarOutline, locateOutline, radioOutline } from 'ionicons/icons';
 import { publishDraft, saveDrafts } from '../../shared/paneles/board-api';
 import {
   Component, ElementRef, HostListener, TemplateRef, computed, inject, input, linkedSignal, signal, viewChild,
@@ -41,17 +39,31 @@ const entries = <K extends string>(labels: Record<K, string>) =>
 
 @Component({
   selector: 'app-board-editor',
-  imports: [NgTemplateOutlet, IonIcon],
+  imports: [NgTemplateOutlet],
   templateUrl: './board-editor.component.html',
   styleUrl: './board-editor.component.scss',
 })
 export class BoardEditorComponent {
-  readonly kindIcons: Record<WidgetKind, string> = {
-    kpi: pulseOutline, line: trendingUpOutline, area: statsChartOutline, bar: barChartOutline,
-    stacked: statsChartOutline, donut: pieChartOutline, pie: pieChartOutline,
-    funnel: funnelOutline, heatmap: gridOutline, gauge: speedometerOutline, table: listOutline, map: mapOutline,
-    stackedHorizontal: statsChartOutline, stackedArea: trendingUpOutline, dual: barChartOutline,
-    rose: pieChartOutline, radar: radioOutline, scatter: locateOutline, gantt: calendarOutline,
+  readonly miniatures: Record<WidgetKind, string> = {
+    kpi: 'M3 3h42v25H3z M9 10h12m-12 10h19m6 0l3-4 3 4',
+    line: 'M3 4v21h42M6 21l9-8 9 4 9-10 10 3',
+    area: 'M4 26V20l10-7 8 3 11-10 10 4v16z',
+    bar: 'M4 26h40 M8 26V15h7v11m6 0V10h7v16m6 0V5h7v21',
+    stacked: 'M6 26V11h8v15z M20 26V7h8v19z M34 26V3h8v23z M6 18h8m6-3h8m6-4h8',
+    stackedHorizontal: 'M5 4h27v5H5z M5 13h37v5H5z M5 22h30v5H5z M16 4v5m4 4v5m-3 4v5',
+    stackedArea: 'M4 26v-8l11-6 8 3 11-9 10 3v17z M4 22l12-4 8 2 10-6 10 2',
+    dual: 'M4 26h40 M8 26V15h7v11m6 0V11h7v15m6 0V16h7v10 M8 8l15-3 15 5',
+    donut: 'M35 15a11 11 0 1 0-22 0 11 11 0 1 0 22 0 M29 15a5 5 0 1 0-10 0 5 5 0 1 0 10 0 M24 4v6m11 5h-6',
+    pie: 'M35 15a11 11 0 1 0-22 0 11 11 0 1 0 22 0 M24 4v11h11m-11 0-7 8',
+    rose: 'M24 15V3a12 12 0 0 1 9 4l-9 8h15a15 15 0 0 1-9 13l-6-13-6 10a12 12 0 0 1-4-18z',
+    radar: 'M24 3l15 8-6 16H15L9 11z M24 3v24m-15-16 24 16m6-16L15 27 M24 8l8 6-7 8-8-1-4-8z',
+    funnel: 'M5 4h38l-7 7H12z M14 14h20l-5 6H19z M20 23h8l-4 5z',
+    heatmap: 'M7 4h34v22H7z M18 4v22m11-22v22M7 12h34M7 19h34 M9 6h7m15 8h7m-18 7h7',
+    gauge: 'M7 24a17 17 0 0 1 34 0 M11 16l3 2m10-12v5m13 5-3 2m-10 6 7-11',
+    scatter: 'M4 4v22h40 M11 19h2m5 2h2m2-6h2m4 2h2m-4-7h2m7 3h2m2-7h2',
+    gantt: 'M4 5h40m-40 7h40M4 19h40M4 26h40 M10 8h15m-8 7h20m-10 7h13',
+    table: 'M5 4h38v23H5z m0 7h38m-38 8h38M17 4v23m13-23v23',
+    map: 'M5 24V7l12-4 13 5 13-4v18l-13 5-13-5z M17 3v19m13-14v19 M10 15l11-4 13 9',
   };
   readonly token = input.required<string>();
   readonly initialLayout = input.required<BoardLayout>();

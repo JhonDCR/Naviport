@@ -48,7 +48,9 @@
                     [attr.data-catalog-visual]="kind"
                     [class.is-selected]="selectedKind() === kind"
                     (focus)="selectedKind.set(kind)" (click)="addWidget(kind)">
-                    <ion-icon class="catalog-symbol" aria-hidden="true" [icon]="kindIcons[kind]" />
+                    <svg class="catalog-symbol" viewBox="0 0 48 30" aria-hidden="true" focusable="false">
+                      <path [attr.d]="miniatures[kind]" />
+                    </svg>
                     <strong>{{ kindLabels[kind] }}</strong>
                     <span>{{ kindDescriptions[kind] }}</span>
                   </button>
