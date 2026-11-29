@@ -49,19 +49,9 @@
 .chart-tools button { cursor: pointer; }
 .chart-tools button:hover { border-color: var(--web-link); }
 
-.data {
-  margin-top: 6px;
-  font-size: 13px;
-}
-
-.data summary {
-  width: fit-content;
-  padding: 5px 0;
-  cursor: pointer;
-}
-
-.data summary span { color: var(--g-muted); }
-.data ul { margin: 4px 0 0; padding: 0; max-height: 190px; overflow: auto; list-style: none; }
+.data { font-size: 13px; }
+.data header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.data ul { margin: 12px 0 0; padding: 0; list-style: none; }
 
 .data button {
   display: flex;
@@ -82,8 +72,9 @@
 
 .data button span { overflow-wrap: anywhere; }
 .data button strong { min-width: 0; text-align: end; white-space: pre-line; font-variant-numeric: tabular-nums; }
-.data button:hover, .data summary:hover { text-decoration: underline; }
-.data :is(button, summary):focus-visible { outline: 2px solid var(--web-link); outline-offset: 2px; }
+.data header button { width: auto; }
+.data button:hover { text-decoration: underline; }
+.data button:focus-visible { outline: 2px solid var(--web-link); outline-offset: 2px; }
 
 .empty {
   display: grid;

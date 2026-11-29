@@ -281,6 +281,23 @@
   padding: 0;
 }
 
+.nav-web .board-data-drawer {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(520px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: clamp(14px, 2vw, 24px);
+  overflow: auto;
+  border: 1px solid var(--g-line);
+  border-radius: 0;
+  background: var(--g-white);
+  color: var(--g-ink);
+}
+.nav-web .board-data-drawer::backdrop { background: rgb(12 20 32 / 28%); }
+
 .nav-web-title {
   margin: 0 0 20px;
   padding: clamp(18px, 3vw, 30px);

@@ -185,6 +185,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue B4: plantillas operativas conectadas.
 - B4 hecho: Operación, Flota, Comercial y Ejecutivo cargan widgets preconfigurados; DTO y builds aprobados. Brave confirmó las cuatro plantillas a 1366 y 1920 px.
 - Sigue B5: mantener el lienzo visible mientras se exploran los datos en un lateral.
+- B5 hecho: datos y detalle de viaje se abren en un lateral y conservan el gráfico. Angular compiló y Brave verificó interacción y encaje en ambos anchos.
+- Sigue B6: visor de Gerencia con el lienzo de presentación y filtros superiores.
 
 ## Widget Mapa · 29-11-2026
 

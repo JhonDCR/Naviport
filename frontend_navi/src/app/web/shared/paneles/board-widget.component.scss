@@ -56,19 +56,6 @@ time, .numeric { white-space: nowrap; }
 .kpi-group__item { display: grid; align-content: start; gap: 5px; min-width: 0; padding-inline-end: 8px; }
 .kpi-group__item span { color: var(--g-muted); font-size: 13px; }
 .kpi-group__item strong { overflow-wrap: anywhere; font-size: clamp(24px, 2.4vw, 32px); font-weight: 600; }
-:host .widget-detail {
-  position: fixed;
-  inset: 0 0 0 auto;
-  z-index: 50;
-  box-sizing: border-box;
-  width: min(720px, 100vw);
-  padding: 24px;
-  overflow: auto;
-  background: var(--g-white);
-  border-left: 1px solid var(--g-line);
-}
-
 @media (max-width: 600px) {
-  :host .widget-detail { padding: 16px; }
   table { min-width: 430px; }
 }

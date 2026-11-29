@@ -3,6 +3,7 @@ import { isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceM
 import { normalized, periodRows, printNumber, rowValue, sourceValue, states, tripRow, unitFor, widgetSeries, type SourceValue, type Trip, type TripRow } from './board-data';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { NgTemplateOutlet } from '@angular/common';
 import { WebChartComponent } from '../charts/web-chart.component';
 import { BoardMapComponent } from './board-map.component';
 
@@ -15,12 +16,13 @@ type SourceState = { value: SourceValue } | { error: string };
   selector: 'app-board-widget',
   templateUrl: './board-widget.component.html',
   styleUrl: './board-widget.component.scss',
-  imports: [WebChartComponent, BoardMapComponent, WebSkeletonComponent],
+  imports: [WebChartComponent, BoardMapComponent, WebSkeletonComponent, NgTemplateOutlet],
 })
 export class BoardWidgetComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly back = viewChild<ElementRef<HTMLButtonElement>>('back');
+  private readonly detail = viewChild<ElementRef<HTMLDialogElement>>('detail');
   readonly widget = input.required<BoardWidget>();
   readonly trips = input.required<readonly Trip[]>();
   readonly from = input('');
@@ -144,7 +146,11 @@ export class BoardWidgetComponent {
     if (!group) return;
     this.selected.set(label);
     this.filterSelection.emit({ label, codes: group.rows.map(row => row.code) });
-    afterNextRender(() => this.back()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(() => {
+      const dialog = this.detail()?.nativeElement;
+      if (dialog && !dialog.open) dialog.showModal();
+      this.back()?.nativeElement.focus();
+    }, { injector: this.injector });
   }
 
   selectTrip(code: string): void {
@@ -153,8 +159,10 @@ export class BoardWidgetComponent {
   }
 
   closeDetail(): void {
+    const dialog = this.detail()?.nativeElement;
+    if (dialog?.open) dialog.close();
     this.selected.set(null);
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('app-web-chart summary')?.focus(),
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.open-chart-data')?.focus(),
       { injector: this.injector });
   }
 
@@ -178,8 +186,4 @@ export class BoardWidgetComponent {
     return `state-${status}`;
   }
 
-  readonly caption = computed(() => {
-    const result = this.series();
-    return result.description + ' · ' + unitFor(this.widget().metric);
-  });
 }
