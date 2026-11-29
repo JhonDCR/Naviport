@@ -12,12 +12,24 @@
 }
 <div #plot class="plot" [hidden]="kind() === 'kpi' || !values().length" aria-hidden="true"></div>
 @if (values().length && kind() !== 'kpi') {
+  @if (showTools()) {
+    <div class="chart-tools" role="group" aria-label="Herramientas del gráfico">
+      <button type="button" (click)="saveImage()">Guardar PNG</button>
+      @if (compatibleKinds().length) {
+        <select aria-label="Tipo de gráfico" [value]="activeKind()" (change)="activeKind.set($any($event.target).value)">
+          @for (option of compatibleKinds(); track option.kind) {
+            <option [value]="option.kind" [selected]="option.kind === activeKind()">{{ option.label }}</option>
+          }
+        </select>
+      }
+    </div>
+  }
   <details class="data">
     <summary>Explorar datos <span>({{ values().length }})</span></summary>
     <ul>
       @for (point of values(); track point.label) {
         <li><button type="button" (click)="selectPoint.emit(point.label)">
-          <span>{{ point.label }}</span><strong>{{ format(point.value) }}</strong>
+          <span>{{ point.label }}</span><strong>{{ point.dimensions ? describe(point) : format(point.value) }}</strong>
         </button></li>
       }
     </ul>

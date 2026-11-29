@@ -224,7 +224,7 @@ export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metri
     groups = Array.from(grouped(eligible, (row) => byState ? row.state : row.route))
       .map(([label, members]) => make(label, members))
       .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'es'));
-    if ((kind === 'donut' || kind === 'pie') && groups.length > 5) {
+    if ((kind === 'donut' || kind === 'pie' || kind === 'rose') && groups.length > 5) {
       const remainder = groups.slice(4);
       groups = [
         ...groups.slice(0, 4),

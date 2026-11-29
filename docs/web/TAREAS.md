@@ -171,6 +171,8 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - Sigue A2: ampliar el catálogo de ECharts, conectar las series y verificar cada visual.
 - A2 hecho: variantes apiladas, doble eje, rosa, radar, dispersión y Gantt; medidor, embudo y matriz actualizados. Builds aprobados; Brave verificó tarjetas o estados vacíos a 1366 y 1920 px.
 - Sigue A3: herramientas, cambio de tipo y validación de interacción.
+- A3 hecho: descarga PNG, cambio de tipo compatible, leyendas y zoom temporal; build aprobado y acciones verificadas en Brave a 1366 y 1920 px.
+- Sigue A4: completar el histórico local de demostración y comprobar series con datos.
 
 ## Widget Mapa · 29-11-2026
 

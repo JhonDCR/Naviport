@@ -35,6 +35,20 @@
 .kpi .trend-up { color: var(--board-status-success); }
 .kpi .trend-down { color: var(--board-status-danger); }
 
+.chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.chart-tools :is(button, select) {
+  min-height: 32px;
+  padding: 3px 7px;
+  border: 1px solid var(--g-line);
+  border-radius: 0;
+  background: var(--g-white);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.chart-tools button { cursor: pointer; }
+.chart-tools button:hover { border-color: var(--web-link); }
+
 .data {
   margin-top: 6px;
   font-size: 13px;
@@ -67,7 +81,7 @@
 }
 
 .data button span { overflow-wrap: anywhere; }
-.data button strong { flex: none; font-variant-numeric: tabular-nums; }
+.data button strong { min-width: 0; text-align: end; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .data button:hover, .data summary:hover { text-decoration: underline; }
 .data :is(button, summary):focus-visible { outline: 2px solid var(--web-link); outline-offset: 2px; }
 

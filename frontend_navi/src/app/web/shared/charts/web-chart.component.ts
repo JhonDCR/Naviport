@@ -1,6 +1,6 @@
 import {
   afterNextRender, afterRenderEffect, Component, computed, DestroyRef, ElementRef,
-  inject, input, NgZone, output, signal, viewChild,
+  inject, input, linkedSignal, NgZone, output, signal, viewChild,
 } from '@angular/core';
 import { BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
 import type {
@@ -17,7 +17,8 @@ import type { ComposeOption, EChartsType } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
-import type { KpiVariant } from '../paneles/board-layout';
+import { kindLabels, type KpiVariant, type WidgetKind } from '../paneles/board-layout';
+import { downloadFile } from '../ui/download-file';
 
 use([CanvasRenderer, BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart,
   DataZoomComponent, GridComponent, RadarComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent]);
@@ -43,6 +44,7 @@ const dateLabel = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeZon
 const radarLabels = ['Ocupación', 'Puntualidad', 'Finalización'];
 const stackedBars = ['stacked', 'stackedHorizontal'];
 const timeSeries = ['line', 'area', 'stackedArea', 'dual'];
+const interchangeable: readonly (readonly WidgetKind[])[] = [['line', 'area'], ['pie', 'donut', 'rose'], ['stacked', 'stackedHorizontal']];
 
 @Component({
   selector: 'app-web-chart',
@@ -56,11 +58,18 @@ export class WebChartComponent {
   readonly target = input<number | null>(null);
   readonly unit = input('');
   readonly total = input<number | null>(null);
+  readonly showTools = input(false);
+  readonly activeKind = linkedSignal(() => this.kind());
+  readonly compatibleKinds = computed(() => {
+    const original = this.kind();
+    return (interchangeable.find(group => group.some(kind => kind === original)) ?? [])
+      .map(kind => ({ kind, label: kindLabels[kind] }));
+  });
   readonly selectPoint = output<string>();
   readonly values = computed(() => this.points().filter(point => Number.isFinite(point.value)));
   readonly chartValues = computed(() => {
     const values = this.values();
-    if (!['donut', 'pie'].includes(this.kind()) || values.length <= 5) return values;
+    if (!['donut', 'pie', 'rose'].includes(this.activeKind()) || values.length <= 5) return values;
     const rest = values.slice(4);
     return [...values.slice(0, 4), {
       label: 'Otros',
@@ -146,7 +155,7 @@ export class WebChartComponent {
   private options(): ChartOption {
     const values = this.values();
     const chartValues = this.chartValues();
-    const kind = this.kind();
+    const kind = this.activeKind();
     const dark = this.theme.dark();
     const style = getComputedStyle(this.plot().nativeElement);
     const ink = style.getPropertyValue('--g-ink').trim();
@@ -178,8 +187,8 @@ export class WebChartComponent {
           if (stackedBars.includes(kind) || kind === 'stackedArea') {
             const details = entries.map(point => {
               const value = Number(Array.isArray(point.value) ? point.value[2] : point.value);
-              return `${point.seriesName ?? ''}: ${this.format(value)}`;
-            });
+              return value > 0 ? `${point.seriesName ?? ''}: ${this.format(value)}` : '';
+            }).filter(Boolean).slice(0, 4);
             const total = entries.reduce((sum, point) =>
               sum + Number(Array.isArray(point.value) ? point.value[2] : point.value), 0);
             return `${item.label}\n${details.join('\n')}\nTotal: ${this.format(total)}`;
@@ -187,7 +196,7 @@ export class WebChartComponent {
           if (kind === 'dual') {
             return `${item.label}\nCarga: ${this.format(item.value)}\nPuntualidad: ${item.secondary == null ? '—' : number.format(item.secondary) + ' %'}`;
           }
-          if (item.dimensions) return this.describe(item);
+          if (item.dimensions) return item.label + '\n' + this.describe(item);
           if (kind === 'gauge') {
             const target = this.target();
             return `${item.label}\n${this.format(item.value)}${target === null ? '' : `\nMeta: ${this.format(target)}`}`;
@@ -449,11 +458,21 @@ export class WebChartComponent {
 
   describe(point: ChartPoint): string {
     const [first, second] = point.dimensions ?? [];
-    switch (this.kind()) {
-      case 'gantt': return `${point.label}\n${dateLabel.format(first)} → ${dateLabel.format(second)}`;
-      case 'scatter': return `${point.label}\n${number.format(first)} días · ${this.format(second)}`;
-      case 'radar': return `${point.label}\n${radarLabels.map((label, index) => `${label}: ${number.format(point.dimensions?.[index] ?? 0)} %`).join('\n')}`;
+    switch (this.activeKind()) {
+      case 'gantt': return `${dateLabel.format(first)} → ${dateLabel.format(second)}`;
+      case 'scatter': return `${number.format(first)} días · ${this.format(second)}`;
+      case 'radar': return radarLabels.map((label, index) => `${label}: ${number.format(point.dimensions?.[index] ?? 0)} %`).join('\n');
       default: return this.format(point.value);
     }
+  }
+
+  saveImage(): void {
+    const image = this.exportImage();
+    if (!image) return;
+    const encoded = image.png.split(',')[1];
+    if (!encoded) return;
+    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+    const blob = new Blob([bytes], { type: 'image/png' });
+    downloadFile({ blob, filename: 'naviport-' + this.activeKind() + '.png' });
   }
 }
