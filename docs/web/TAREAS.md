@@ -17,7 +17,16 @@ Esta sección actualiza el estado de persistencia mencionado en las fases histó
 - [x] Crear usuarios, cambiar el rol, activar y suspender. La web protege el cambio de rol y estado de la propia cuenta.
 - [x] Probar en Brave altas, ediciones y bajas operativas, validación de puertos, filtro de viajes y alta, cambio de rol, suspensión y reactivación de usuarios. La API devolvió 403 a un cliente al intentar las cuatro altas.
 - [x] Aprobar lint, compilación de producción y 31 pruebas web. NestJS conserva su compilación verificada en el Paso 0.
-- [ ] Fase 3 pendiente. Auditoría administrativa y ciclo de atención de alertas.
+- [x] Continuar con auditoría administrativa y ciclo de atención de alertas.
+
+## Fase 3 · Auditoría y alertas (28-11-2026)
+
+- [x] Abrir Auditoría desde Administración y filtrar hasta 200 eventos por usuario, acción y fechas.
+- [x] Registrar las operaciones administrativas exitosas de viajes, buques, puertos y paneles. Usuarios mantiene su auditoría existente.
+- [x] Guardar en MongoDB el historial de nuevas alertas, atención y resolución. Proteger las transiciones con rol Gerente y estado esperado.
+- [x] Recuperar eventos por cursor de Redis y conservarlos ante reconexiones durante la sesión del navegador.
+- [x] Compilar Angular y NestJS. Pasar lint y 31 pruebas web. En Brave, filtrar un alta real en Auditoría y atender y resolver la alerta asociada con historial. Verificar dos eventos entre consultas y respuestas 400, 403 y 409.
+- [ ] Quedan tres fases. Reportes, Cliente conectado y preparación para la demo.
 
 ## Constructor Admin y visor Gerente · 28-11-2026
 

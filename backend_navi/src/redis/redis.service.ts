@@ -15,6 +15,20 @@ export interface TurnoActivoRedisData {
   fechaInicio: string;
 }
 
+const alertStream = 'alertas:web:eventos';
+const recordAlert = `
+  if redis.call('SET', KEYS[3], '1', 'NX') then
+    for _, reference in ipairs(redis.call('SMEMBERS', KEYS[1])) do
+      redis.call('XADD', KEYS[2], '*', 'reference', reference, 'state', 'nueva')
+    end
+  end
+  if ARGV[1] == 'open' and redis.call('SADD', KEYS[1], ARGV[2]) == 1 then
+    redis.call('XADD', KEYS[2], '*', 'reference', ARGV[2], 'state', 'nueva')
+  elseif ARGV[1] == 'close' and redis.call('SREM', KEYS[1], ARGV[2]) == 1 then
+    redis.call('XADD', KEYS[2], '*', 'reference', ARGV[2], 'state', 'resuelta')
+  end
+`;
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
@@ -214,10 +228,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   // 3. Alertas Críticas: alertas:activas (Set)
   // ========================================================
   async agregarAlerta(alerta: string): Promise<void> {
-    const key = 'alertas:activas';
     this.memoryAlerts.add(alerta);
     if (this.isConnected) {
-      await this.client.sadd(key, alerta);
+      await this.recordAlertEvent('open', alerta);
     }
   }
 
@@ -230,11 +243,28 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async eliminarAlerta(alerta: string): Promise<void> {
-    const key = 'alertas:activas';
     this.memoryAlerts.delete(alerta);
     if (this.isConnected) {
-      await this.client.srem(key, alerta);
+      await this.recordAlertEvent('close', alerta);
     }
+  }
+
+  private recordAlertEvent(action: 'open' | 'close' | 'seed', reference = '') {
+    return this.client.eval(recordAlert, 3, 'alertas:activas', alertStream, 'alertas:web:inicializado', action, reference);
+  }
+
+  async webAlertEvents(after?: string) {
+    if (!this.isConnected) throw new ServiceUnavailableException('El flujo de alertas no está disponible');
+    await this.recordAlertEvent('seed');
+    const rows = after === undefined
+      ? await this.client.xrevrange(alertStream, '+', '-', 'COUNT', 1)
+      : await this.client.xrange(alertStream, '(' + after, '+', 'COUNT', 100);
+    return rows.map(([id, fields]) => ({
+      id,
+      reference: fields[1],
+      state: fields[3] === 'nueva' ? 'nueva' as const : 'resuelta' as const,
+      at: new Date(Number(id.split('-')[0])).toISOString(),
+    }));
   }
 
   // ========================================================

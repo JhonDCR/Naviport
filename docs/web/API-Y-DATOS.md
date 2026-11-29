@@ -44,7 +44,18 @@ El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, sta
 
 `GET /cargas/:id/timeline` y `PATCH /cargas/notificaciones/leer-todas` existen en el contrato/backend, pero no se encontró llamada desde `app/web`.
 
-La notificación flotante de Gerencia consulta `GET /kpis/resumen` cada 30 segundos y detecta nuevas entradas `alerta_incidente` en `enviosYAlertasRecientes`; el primer resultado solo presenta el incidente reciente y no emite sonido. No se verificó un contrato push ni un cursor de lectura, así que una alerta que salga de la ventana de eventos entre consultas podría no detectarse. La vista Alertas consulta alertas operativas activas. El aviso flotante consulta incidentes recientes del resumen.
+## Auditoría y alertas web
+
+| Ruta | Rol | Contrato |
+|---|---|---|
+| `GET /auth/auditoria?limite=200` | Admin | Ruta existente. La web filtra sus 200 resultados recientes por identificador de usuario, acción y fechas de Ecuador continental. |
+| `GET /alertas-web` | Gerente | Hasta 200 alertas operativas con `_id`, `reference`, `state`, `updated` e historial con estado, fecha y actor. |
+| `GET /alertas-web/eventos?desde=<cursor>` | Gerente | Devuelve `{ events, cursor }`. Sin cursor devuelve la referencia más reciente. Con cursor devuelve hasta 100 eventos posteriores en orden y valida su formato. |
+| `PATCH /alertas-web/:id/estado` | Gerente | Recibe el campo `estado` con `en_atencion` o `resuelta`. Solo permite nueva → en atención → resuelta. Devuelve la alerta actualizada o 409 si cambió en otra sesión. |
+
+Las escrituras exitosas de Admin en viajes, buques, puertos y paneles registran el actor y la referencia disponible en `auditoria_logs`. Usuarios conserva el registro existente. Se omiten cuerpos de solicitudes y credenciales. Si falla MongoDB al emitir la auditoría, el servidor registra el error y conserva la respuesta de la operación ya ejecutada.
+
+El stream de Redis registra las altas y bajas del conjunto de alertas existente y parte de las alertas activas al habilitarse. La notificación solicita páginas posteriores al cursor cada 30 segundos. Conserva el cursor en la sesión del navegador y destaca la última apertura recibida. MongoDB guarda en `alertas_web` el historial del equipo de Gerencia. Resolver en la web cierra el seguimiento de Gerencia. Las reglas operativas existentes siguen manteniendo su conjunto de alertas de origen.
 
 ## Escrituras operativas utilizadas por Administración
 
@@ -63,7 +74,6 @@ Los formularios se muestran en la web de Administración. Los permisos del servi
 
 | Método y ruta | Contrato disponible |
 |---|---|
-| `GET /auth/auditoria` | Auditoría para Admin; forma del registro, filtros y paginación **(por confirmar)**. |
 | `GET /buques/resumen-flota`, `GET /mantenimientos` | Totales y mantenimientos disponibles para ampliar las vistas operativas. |
 | `GET /cargas` | Listado maestro para Gerente/Admin, con filtros documentados. |
 
@@ -71,9 +81,7 @@ La pantalla de reportes para Admin y Gerencia consume `GET /kpis/reportes` para 
 
 ## Endpoints que faltan o requieren contrato
 
-- **Notificaciones de Gerencia:** no se encontró un contrato verificado de entrega push, cursor o lectura/dismiss. La web sondea el resumen existente; para entrega garantizada, backend debe definir un endpoint de notificaciones o eventos con cursor.
 - **Reportes:** Datos y CSV ya están conectados en Admin y Gerencia. No se encontraron rutas PDF/Excel; confirmar si esas exportaciones serán cliente o servidor. Soporte de rango arbitrario `desde/hasta` en vez de `periodo` **(por confirmar)**.
-- **Auditoría:** `GET /auth/auditoria` existe; la web no lo consume. Registro de asignaciones de panel y filtros por acción/usuario **(por confirmar)**.
 
 No se inventan rutas futuras: backend debe definir métodos, autorización, DTOs y respuestas antes de integrarlas.
 

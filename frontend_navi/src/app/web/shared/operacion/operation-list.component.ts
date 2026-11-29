@@ -41,6 +41,7 @@ export class OperationListComponent {
   readonly admin = computed(() => this.role() === 'admin' && this.sessions.session()?.usuario.rol === 'admin'
     ? this.management() : undefined);
   readonly filter = signal('');
+  readonly customFilters = signal<Record<string, string>>({});
   readonly editor = signal<Editor | null>(null);
   readonly values = signal<Record<string, string>>({});
   readonly initial = signal<Record<string, string>>({});
@@ -73,8 +74,11 @@ export class OperationListComponent {
     const query = this.search().trim().toLocaleLowerCase('es-EC');
     const filter = this.filter();
     const readFilter = this.admin()?.filter?.read;
+    const custom = this.source().filters ?? [];
+    const values = this.customFilters();
     return state.rows.filter(({ cells, data }) => (!filter || readFilter?.(data) === filter)
-      && cells.some((cell) => String(cell).toLocaleLowerCase('es-EC').includes(query)));
+      && cells.some((cell) => String(cell).toLocaleLowerCase('es-EC').includes(query))
+      && custom.every(field => !values[field.key] || field.match(data, values[field.key].trim().toLowerCase())));
   });
 
   constructor() {
@@ -96,6 +100,10 @@ export class OperationListComponent {
 
   reload(): void {
     this.retry.update((value) => value + 1);
+  }
+
+  setCustomFilter(key: string, value: string): void {
+    this.customFilters.update(filters => ({ ...filters, [key]: value }));
   }
 
   isOwnAccount(row: RecordRow): boolean {

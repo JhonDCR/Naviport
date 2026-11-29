@@ -13,6 +13,7 @@ import { KpisModule } from './modules/kpis/kpis.module';
 import { FleetModule } from './modules/fleet/fleet.module';
 import { SupportModule } from './modules/support/support.module';
 import { PanelsModule } from './modules/panels/panels.module';
+import { WebOperationsModule } from './modules/web-operations/web-operations.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { PanelsModule } from './modules/panels/panels.module';
     FleetModule,
     SupportModule,
     PanelsModule,
+    WebOperationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

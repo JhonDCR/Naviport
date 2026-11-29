@@ -15,6 +15,12 @@
             Buscar en {{ source().name.toLowerCase() }}
             <input #query type="search" [value]="search()" (input)="search.set(query.value)">
           </label>
+          @for (filter of source().filters ?? []; track filter.key) {
+            <label>{{ filter.label }}
+              <input [type]="filter.type ?? 'search'" [value]="customFilters()[filter.key] ?? ''"
+                (input)="setCustomFilter(filter.key, $any($event.target).value)">
+            </label>
+          }
           @if (admin()?.filter; as statusFilter) {
             <label>{{ statusFilter.key }}
               <select #status (change)="filter.set(status.value)" [value]="filter()">
@@ -68,7 +74,7 @@
           </div>
         } @else {
           <p class="operation-notice">No hay coincidencias con los filtros.</p>
-          <button type="button" (click)="search.set(''); filter.set('')">Limpiar filtros</button>
+          <button type="button" (click)="search.set(''); filter.set(''); customFilters.set({})">Limpiar filtros</button>
         }
       } @else {
         <p class="operation-notice" role="status">No hay registros disponibles.</p>

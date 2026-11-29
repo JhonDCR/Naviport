@@ -113,6 +113,11 @@ export const routes: Routes = [
       withNaviIcons(import('./web/admin/admin-shell.component').then((m) => m.AdminShellComponent)),
     children: [
       {
+        path: 'auditoria',
+        title: 'NaviPort | Auditoría',
+        loadComponent: () => import('./web/admin/auditoria/admin-auditoria.page').then(m => m.AdminAuditoriaPage),
+      },
+      {
         path: 'constructor-paneles',
         title: 'NaviPort | Constructor de paneles',
         loadComponent: () =>
