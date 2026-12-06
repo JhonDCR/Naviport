@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -10,51 +10,10 @@ import {
   IonInput,
 } from '@ionic/angular';
 import { UserRole } from '../shared/mock-data';
-import { NaviportApiService } from '../core/naviport-api.service';
+import { NaviportApiError, NaviportApiService } from '../core/naviport-api.service';
+import { WebSessionService } from '../web/acceso/web-session.service';
 
-interface RoleOption {
-  role: UserRole;
-  label: string;
-  subtitle: string;
-  email: string;
-  route: string;
-  icon: string;
-}
-
-const ROLE_OPTIONS: RoleOption[] = [
-  {
-    role: 'cliente',
-    label: 'Cliente',
-    subtitle: 'Gary Industries · Seguimiento',
-    email: 'garyin@gmail.com',
-    route: '/cliente/inicio',
-    icon: 'cube-outline',
-  },
-  {
-    role: 'operador',
-    label: 'Operador',
-    subtitle: 'Gary Barreiro · Escáner IA',
-    email: 'garyba@gmail.com',
-    route: '/operador/inicio',
-    icon: 'scan-outline',
-  },
-  {
-    role: 'gerente',
-    label: 'Gerente',
-    subtitle: 'Dashboard · Flota · Reportes',
-    email: 'gerente@naviport.ec',
-    route: '/gerente',
-    icon: 'stats-chart-outline',
-  },
-  {
-    role: 'admin',
-    label: 'Admin',
-    subtitle: 'Buques · Puertos · Usuarios',
-    email: 'admin@naviport.ec',
-    route: '/admin',
-    icon: 'shield-checkmark-outline',
-  },
-];
+type AccessMode = 'login' | 'register';
 
 @Component({
   selector: 'app-login',
@@ -65,34 +24,58 @@ const ROLE_OPTIONS: RoleOption[] = [
 export class LoginPage {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
+  private readonly webSession = inject(WebSessionService);
 
-  readonly roleOptions = ROLE_OPTIONS;
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly selectedRole = signal<UserRole>('cliente');
-  readonly activeRoleConfig = computed(
-    () => this.roleOptions.find((item) => item.role === this.selectedRole()) ?? this.roleOptions[0],
-  );
+  readonly successMessage = signal<string | null>(null);
+  readonly mode = signal<AccessMode>('login');
 
-  email = this.activeRoleConfig().email;
-  password = '••••••••••';
+  name = '';
+  email = '';
+  password = '';
 
-  selectRole(option: RoleOption): void {
-    this.selectedRole.set(option.role);
-    this.email = option.email;
+  selectMode(mode: AccessMode): void {
+    this.mode.set(mode);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.password = '';
   }
 
-  async login(): Promise<void> {
+  async submit(): Promise<void> {
+    if (this.loading()) return;
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.successMessage.set(null);
 
     try {
-      const password = this.password.replaceAll('•', '');
+      const correo = this.email.trim();
+      if (this.mode() === 'register') {
+        const nombre = this.name.trim();
+        if (nombre.length < 2) {
+          this.errorMessage.set('Escribe tu nombre o el de tu empresa.');
+          return;
+        }
+        if (new TextEncoder().encode(this.password).length > 72) {
+          this.errorMessage.set('La contraseña es demasiado larga. Elige una más corta.');
+          return;
+        }
+        await this.api.post('/auth/registro', { nombre, correo, password: this.password });
+        this.email = correo;
+        this.password = '';
+        this.mode.set('login');
+        this.successMessage.set('Cuenta de cliente creada. Inicia sesión para continuar.');
+        return;
+      }
+
       const session = await this.api.post<{
         accessToken: string;
-        usuario: { rol: UserRole; nombre: string; correo: string };
-      }>('/auth/login', { correo: this.email, password: password || 'demo1234' });
+        usuario: { id: string; rol: UserRole; nombre: string; correo: string };
+      }>('/auth/login', { correo, password: this.password });
       this.api.setSession(session.accessToken, session.usuario);
+      if (session.usuario.rol === 'gerente' || session.usuario.rol === 'admin') {
+        this.webSession.start(session);
+      }
       const roleRoute: Record<UserRole, string> = {
         cliente: '/cliente/inicio',
         operador: '/operador/inicio',
@@ -100,15 +83,22 @@ export class LoginPage {
         admin: '/admin/buques',
       };
       await this.router.navigateByUrl(roleRoute[session.usuario.rol]);
-    } catch {
-      await this.router.navigateByUrl(this.activeRoleConfig().route);
+    } catch (error) {
+      if (error instanceof NaviportApiError && error.status === 409) {
+        this.errorMessage.set('Ese correo ya tiene una cuenta. Inicia sesión.');
+      } else if (error instanceof NaviportApiError && error.status === 401) {
+        this.api.clearSession();
+        this.errorMessage.set('Correo o contraseña incorrectos. Verifica tu acceso.');
+      } else if (error instanceof NaviportApiError && error.status === 400) {
+        this.errorMessage.set('Revisa los datos del formulario.');
+      } else {
+        this.errorMessage.set(
+          error instanceof Error ? error.message : 'No se pudo completar el acceso. Inténtalo otra vez.',
+        );
+      }
     } finally {
       this.loading.set(false);
     }
-  }
-
-  goDirect(route: string): void {
-    void this.router.navigateByUrl(route);
   }
 
   backToIntro(): void {

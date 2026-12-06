@@ -43,6 +43,10 @@
   }
 </div>
 
+@if (apiError()) {
+  <div class="tracking-api-status" role="status">{{ apiError() }}</div>
+}
+
 <ion-modal
   [isOpen]="filterModalOpen()"
   (didDismiss)="filterModalOpen.set(false)"

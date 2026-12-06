@@ -14,11 +14,15 @@
   box-shadow: 0 12px 28px rgba(0, 92, 255, 0.22);
   margin-bottom: 14px;
 
-  img {
+  span {
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    object-fit: cover;
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    font-size: 34px;
+    font-weight: 800;
   }
 }
 
@@ -177,6 +181,65 @@ ion-toggle.navi-toggle {
   gap: 14px;
 }
 
+.support-destination {
+  margin: 0;
+  color: var(--navi-text-secundario);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.tickets-modal {
+  overflow-y: auto;
+}
+
+.support-ticket {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--navi-text-principal);
+
+  > span {
+    color: var(--navi-text-secundario);
+    font-size: 12px;
+  }
+
+  > p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.ticket-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  strong {
+    font-size: 13px;
+  }
+}
+
+.ticket-reply {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--navi-blue-soft-bg);
+  font-size: 12px;
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+.ticket-error {
+  margin: 0;
+  color: var(--navi-danger-text);
+  font-size: 13px;
+}
+
 .modal-head {
   display: flex;
   align-items: center;
@@ -233,6 +296,13 @@ ion-button.send-btn {
     flex-direction: column;
   }
 
+  .history-empty {
+    margin: 8px 0;
+    color: var(--navi-text-secundario);
+    font-size: 13px;
+    text-align: center;
+  }
+
   strong {
     font-size: 13.5px;
   }
@@ -264,6 +334,14 @@ ion-button.send-btn {
   font-size: 20px;
 }
 
+.history-scan-image {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 html.navi-dark,
 html.navi-dark body {
   .profile-hero,
@@ -291,18 +369,25 @@ html.navi-dark body {
   .profile-name,
   .row-copy strong,
   .modal-head h2,
-  .history-row strong {
+  .history-row strong,
+  .support-ticket {
     color: #f9fafb;
   }
 
   .profile-email,
   .section-label,
   .row-copy span,
-  .history-row div span {
+  .history-row div span,
+  .support-destination,
+  .support-ticket > span {
     color: #cbd5e1;
   }
 
   .row-divider {
     background: #374151;
+  }
+
+  .support-ticket {
+    background: #1f2937;
   }
 }

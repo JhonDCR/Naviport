@@ -483,3 +483,37 @@ ion-card.transit-box {
     color: #9ca3af;
   }
 }
+.detail-api-status {
+  margin: 10px 16px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--navi-warning-soft, #fff4d6);
+  color: var(--navi-text-principal);
+  font-size: 12px;
+}
+
+.detail-load-state {
+  display: grid;
+  min-height: 45vh;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--navi-text-principal);
+  text-align: center;
+
+  ion-icon {
+    color: var(--navi-color-primary);
+    font-size: 36px;
+  }
+
+  button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 18px;
+    background: var(--navi-color-primary);
+    color: #fff;
+    font-weight: 700;
+  }
+}

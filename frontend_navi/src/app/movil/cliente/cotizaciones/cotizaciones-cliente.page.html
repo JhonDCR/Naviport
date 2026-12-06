@@ -1,0 +1,239 @@
+<main class="freight-quotes-page">
+  <header class="quotes-heading">
+    <button type="button" class="back-button" aria-label="Volver al inicio" (click)="goHome()">
+      <ion-icon name="arrow-back"></ion-icon>
+    </button>
+    <div class="heading-copy">
+      <span class="eyebrow">SERVICIO DE FLETE</span>
+      <h1>Mis cotizaciones</h1>
+      <p>Solicita una ruta y revisa el precio que proponga Administración.</p>
+    </div>
+    <button type="button" class="refresh-button" aria-label="Actualizar cotizaciones" (click)="loadQuotes()">
+      <ion-icon name="refresh-outline"></ion-icon>
+    </button>
+  </header>
+
+  <aside class="quote-context">
+    <span class="context-icon"><ion-icon name="cube-outline"></ion-icon></span>
+    <p>Incluye los productos, el peso aproximado y cualquier requisito de manejo para que Administración prepare una oferta acorde a tu carga.</p>
+  </aside>
+
+  @if (errorMessage()) {
+    <div class="quotes-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <ion-button expand="block" class="request-button" (click)="openRequest()">
+    <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+    Solicitar cotización de flete
+  </ion-button>
+
+  <section class="quote-list" aria-label="Solicitudes de cotización">
+    @if (loading()) {
+      <p class="quotes-empty">Cargando tus solicitudes...</p>
+    } @else if (errorMessage() && !quotes().length) {
+      <div class="quotes-empty-card">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        <strong>No se pudieron cargar las solicitudes</strong>
+        <span>Revisa la conexión e inténtalo de nuevo.</span>
+        <ion-button fill="outline" size="small" (click)="loadQuotes()">Reintentar</ion-button>
+      </div>
+    } @else {
+      @for (quote of quotes(); track quote._id) {
+        <ion-card class="quote-card">
+          <ion-card-content>
+            <div class="quote-card-heading">
+              <div>
+                <span class="route-label">RUTA SOLICITADA</span>
+                <h2>{{ quote.origen }} <ion-icon name="arrow-forward-outline"></ion-icon> {{ quote.destino }}</h2>
+                <p>{{ quote.cantidad }} contenedor(es) · {{ containerTypeLabel(quote.tipo) }} · {{ quote.createdAt | date:'dd/MM/yyyy' }}</p>
+              </div>
+              <ion-badge [class]="'quote-status status-' + quote.estado">{{ quoteStateLabel(quote.estado) }}</ion-badge>
+            </div>
+
+            @if (quote.detalle) {
+              <p class="quote-detail">{{ quote.detalle }}</p>
+            }
+            @if (quote.mensaje) {
+              <div class="admin-response">
+                <strong>Respuesta de Administración</strong>
+                <p>{{ quote.mensaje }}</p>
+              </div>
+            }
+            @if (quote.estado === 'aprobada' && quote.montoUSD !== undefined) {
+              <div class="quote-price">
+                <span>Precio total propuesto</span>
+                <strong>{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong>
+              </div>
+              <p class="payment-state">{{ paymentStateLabel(quote) }}</p>
+
+              @if (!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
+                <ion-button
+                  expand="block"
+                  class="quote-action"
+                  [disabled]="busyQuoteId() !== null"
+                  (click)="acceptQuote(quote)"
+                >
+                  {{ busyQuoteId() === quote._id ? 'Procesando...' : 'Aceptar cotización' }}
+                </ion-button>
+              } @else if (quote.pagoSimulado?.estado !== 'aprobado') {
+                <div class="payment-actions">
+                  <ion-button
+                    class="quote-action"
+                    [disabled]="busyQuoteId() !== null"
+                    (click)="confirmPayment(quote)"
+                  >
+                    {{ busyQuoteId() === quote._id ? 'Procesando...' : 'Confirmar pago' }}
+                  </ion-button>
+                </div>
+              } @else {
+                <div class="receipt-confirmation">
+                  <ion-icon name="checkmark-circle-outline"></ion-icon>
+                  <span>Pago registrado. La asignación de viaje y contenedores se coordina por separado.</span>
+                </div>
+                <ion-button
+                  expand="block"
+                  fill="outline"
+                  class="quote-action-secondary"
+                  [disabled]="busyQuoteId() !== null"
+                  (click)="downloadReceipt(quote)"
+                >
+                  <ion-icon name="download-outline" slot="start"></ion-icon>
+                  Descargar comprobante
+                </ion-button>
+              }
+            }
+          </ion-card-content>
+        </ion-card>
+      } @empty {
+        <div class="quotes-empty-card">
+          <ion-icon name="document-text-outline"></ion-icon>
+          <strong>Aún no tienes solicitudes</strong>
+          <span>Solicita un precio para una ruta y Administración responderá aquí.</span>
+        </div>
+      }
+    }
+  </section>
+</main>
+
+<ion-modal [isOpen]="formOpen()" (didDismiss)="closeRequest()">
+  <ng-template>
+    <form class="quote-request-modal" (ngSubmit)="submitRequest()">
+      <div class="modal-heading">
+        <div>
+          <span class="eyebrow">NUEVA SOLICITUD</span>
+          <h2>Solicitar flete</h2>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar" (click)="closeRequest()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <div class="form-section-heading">
+        <span class="section-step">1</span>
+        <div><strong>Ruta y contenedores</strong><span>Cuéntanos qué necesitas trasladar.</span></div>
+      </div>
+
+      <ion-input
+        label="Origen"
+        labelPlacement="floating"
+        [(ngModel)]="request.origen"
+        name="origen"
+        maxlength="100"
+        required
+      ></ion-input>
+      <ion-input
+        label="Destino"
+        labelPlacement="floating"
+        [(ngModel)]="request.destino"
+        name="destino"
+        maxlength="100"
+        required
+      ></ion-input>
+      <ion-select
+        label="Tipo de contenedor"
+        labelPlacement="floating"
+        [(ngModel)]="request.tipo"
+        name="tipo"
+        interface="popover"
+      >
+        <ion-select-option value="seco">Seco</ion-select-option>
+        <ion-select-option value="refrigerado">Refrigerado</ion-select-option>
+        <ion-select-option value="especial">Especial</ion-select-option>
+      </ion-select>
+      <ion-input
+        label="Cantidad de contenedores"
+        labelPlacement="floating"
+        [(ngModel)]="request.cantidad"
+        name="cantidad"
+        type="number"
+        min="1"
+        max="500"
+        required
+      ></ion-input>
+      <div class="form-section-heading">
+        <span class="section-step">2</span>
+        <div><strong>Contenido de la carga</strong><span>Detalla los productos y condiciones.</span></div>
+      </div>
+      <ion-select
+        label="Categoría de mercancía"
+        labelPlacement="floating"
+        [(ngModel)]="request.categoriaMercancia"
+        name="categoriaMercancia"
+        interface="popover"
+      >
+        <ion-select-option value="alimentos">Alimentos y bebidas</ion-select-option>
+        <ion-select-option value="textiles">Textiles y confecciones</ion-select-option>
+        <ion-select-option value="maquinaria">Maquinaria y repuestos</ion-select-option>
+        <ion-select-option value="electronica">Electrónica</ion-select-option>
+        <ion-select-option value="materias_primas">Materias primas</ion-select-option>
+        <ion-select-option value="otros">Otros productos</ion-select-option>
+      </ion-select>
+      <ion-textarea
+        label="¿Qué productos vas a transportar?"
+        labelPlacement="floating"
+        [(ngModel)]="request.descripcionMercancia"
+        name="descripcionMercancia"
+        maxlength="240"
+        placeholder="Ej. café tostado, repuestos industriales, prendas..."
+        [rows]="2"
+        required
+      ></ion-textarea>
+      <ion-input
+        label="Peso total estimado en toneladas"
+        labelPlacement="floating"
+        [(ngModel)]="request.pesoEstimadoToneladas"
+        name="pesoEstimadoToneladas"
+        type="number"
+        min="0.01"
+        max="100000"
+        step="0.01"
+        required
+      ></ion-input>
+      <p class="field-hint">Indica el peso bruto total de la carga. Administración lo revisará al preparar el precio y confirmar la capacidad adecuada del buque y contenedor.</p>
+      <ion-textarea
+        label="Manejo o requisitos especiales (opcional)"
+        labelPlacement="floating"
+        [(ngModel)]="request.indicaciones"
+        name="indicaciones"
+        maxlength="240"
+        [rows]="2"
+      ></ion-textarea>
+
+      @if (errorMessage()) {
+        <p class="quotes-error" role="alert">{{ errorMessage() }}</p>
+      }
+      <ion-button expand="block" type="submit" class="request-button" [disabled]="submitting()">
+        {{ submitting() ? 'Enviando...' : 'Enviar solicitud' }}
+      </ion-button>
+    </form>
+  </ng-template>
+</ion-modal>
+
+<ion-toast
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="3500"
+  position="top"
+  color="primary"
+  (didDismiss)="toastMessage.set(null)"
+></ion-toast>

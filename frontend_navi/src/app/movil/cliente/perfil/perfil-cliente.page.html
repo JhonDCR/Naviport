@@ -10,8 +10,8 @@
           <ion-icon name="create-outline"></ion-icon>
         </button>
       </div>
-      <h1 class="profile-name">Gary Industries</h1>
-      <p class="profile-email">garyin&#64;gmail.com</p>
+      <h1 class="profile-name">{{ companyName }}</h1>
+      <p class="profile-email">{{ profileEmail }}</p>
     </section>
 
     <div class="section-label">CUENTA</div>
@@ -33,17 +33,30 @@
 
       <div class="row-divider"></div>
 
+      <button type="button" class="menu-row" (click)="passwordModalOpen.set(true)">
+        <span class="row-icon">
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Cambiar contraseña</strong>
+          <span>Actualiza tu clave de acceso</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
       <button
         type="button"
         class="menu-row"
-        (click)="paymentModalOpen.set(true)"
+        (click)="openQuotes()"
       >
         <span class="row-icon">
-          <ion-icon name="card-outline"></ion-icon>
+          <ion-icon name="receipt-outline"></ion-icon>
         </span>
         <span class="row-copy">
-          <strong>Métodos de Pago</strong>
-          <span>Facturación y crédito corporativo</span>
+          <strong>Cotizaciones y pagos</strong>
+          <span>Solicitudes, respuestas y comprobantes académicos</span>
         </span>
         <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
       </button>
@@ -56,8 +69,8 @@
           <ion-icon name="notifications-outline"></ion-icon>
         </span>
         <span class="row-copy">
-          <strong>Notificaciones Push</strong>
-          <span>Alertas de atraque y desvíos</span>
+          <strong>Preferencia de notificaciones</strong>
+          <span>Avisos en la app; el envío push aún no está configurado</span>
         </span>
         <ion-toggle
           class="navi-toggle"
@@ -168,27 +181,6 @@
     </ng-template>
   </ion-modal>
 
-  <ion-modal [isOpen]="paymentModalOpen()" (didDismiss)="paymentModalOpen.set(false)">
-    <ng-template>
-      <div class="support-modal">
-        <div class="modal-head">
-          <h2>Método de facturación</h2>
-          <button type="button" class="close-btn" (click)="paymentModalOpen.set(false)">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
-        @for (method of ['Crédito corporativo', 'Transferencia bancaria', 'Tarjeta empresarial']; track method) {
-          <button type="button" class="option-row" [class.is-selected]="paymentMethod === method" (click)="savePayment(method)">
-            <span>{{ method }}</span>
-            @if (paymentMethod === method) {
-              <ion-icon name="checkmark-circle"></ion-icon>
-            }
-          </button>
-        }
-      </div>
-    </ng-template>
-  </ion-modal>
-
   <ion-modal [isOpen]="termsModalOpen()" (didDismiss)="termsModalOpen.set(false)">
     <ng-template>
       <div class="support-modal terms-modal">
@@ -208,6 +200,12 @@
       </div>
     </ng-template>
   </ion-modal>
+
+  <app-change-password-modal
+    [isOpen]="passwordModalOpen()"
+    (isOpenChange)="passwordModalOpen.set($event)"
+    (notify)="showInfoToast($event)"
+  />
 
   <ion-toast
     [isOpen]="toastMessage() !== null"

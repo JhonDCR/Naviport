@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
 import { mkdir, writeFile } from 'fs/promises';
@@ -79,7 +83,12 @@ export class ScannerService {
       );
     }
 
-    const rawCodigo = dto.codigoContenedor?.trim() || '#CN-9823';
+    const rawCodigo = dto.codigoContenedor?.trim();
+    if (!rawCodigo) {
+      throw new BadRequestException(
+        'El código del contenedor es obligatorio.',
+      );
+    }
     const codigoObjetivo = rawCodigo.startsWith('#')
       ? rawCodigo
       : `#${rawCodigo}`;
@@ -97,6 +106,12 @@ export class ScannerService {
       })
       .lean()
       .exec();
+
+    if (!carga) {
+      throw new NotFoundException(
+        `No existe el contenedor ${codigoObjetivo}. Verifica el código o registra la carga antes de inspeccionarla.`,
+      );
+    }
 
     const viajePop = carga?.viajeId as unknown as PopulatedViaje | undefined;
 
@@ -301,20 +316,34 @@ export class ScannerService {
       filtroBase.operadorId = new Types.ObjectId(user.sub);
     }
 
-    const [escaneosHoyDb, totalEscaneos, ultimosRegistros] = await Promise.all([
+    const hoy = { ...filtroBase, createdAt: { $gte: inicioHoy } };
+    const [escaneosHoyDb, totalEscaneos, exitososHoy, sellosHoy, averiasHoy, ultimosRegistros] =
+      await Promise.all([
       this.imagenModel
-        .countDocuments({ ...filtroBase, createdAt: { $gte: inicioHoy } })
+        .countDocuments(hoy)
         .exec(),
       this.imagenModel.countDocuments(filtroBase).exec(),
+      this.imagenModel
+        .countDocuments({ ...hoy, 'resultadoIA.estadoSello': 'ok' })
+        .exec(),
+      this.imagenModel
+        .countDocuments({ ...hoy, 'resultadoIA.estadoSello': 'sello_roto' })
+        .exec(),
+      this.imagenModel
+        .countDocuments({ ...hoy, 'resultadoIA.estadoSello': 'averia' })
+        .exec(),
       this.obtenerHistorialEscaneos(
         { soloMios: user?.rol === RolUsuario.OPERADOR, limit: 5 },
         user,
       ),
-    ]);
+      ]);
 
     return {
       escaneosHoy: escaneosHoyDb,
       totalEscaneos,
+      exitososHoy,
+      sellosHoy,
+      averiasHoy,
       ultimosRegistros,
     };
   }

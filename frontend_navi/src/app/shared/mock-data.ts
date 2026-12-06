@@ -37,7 +37,7 @@ export interface ScanRecordMock {
   info: string;
   status: 'OK' | 'Sello' | 'Avería';
   confidence: number;
-  image: string;
+  image: string | null;
 }
 
 export interface FleetShipMock {

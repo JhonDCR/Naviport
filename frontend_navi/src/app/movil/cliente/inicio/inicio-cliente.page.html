@@ -6,20 +6,22 @@
   (bellClick)="openNotifications()"
 />
 
-<section class="status-strip" [class.is-offline]="!apiConnected()">
-  <span class="live-pulse"></span>
-  <div>
-    <strong>{{ apiConnected() ? 'Seguimiento en tiempo real' : 'Datos de demostración' }}</strong>
-    <span>{{ loading() ? 'Actualizando embarques...' : (apiConnected() ? 'Última actualización ahora' : 'Conecta el backend para datos reales') }}</span>
-  </div>
-  <button type="button" class="refresh-btn" aria-label="Actualizar" (click)="loadDashboard()">
-    <ion-icon name="refresh-outline"></ion-icon>
-  </button>
-</section>
+@if (!apiConnected()) {
+  <section class="status-strip is-offline">
+    <span class="live-pulse"></span>
+    <div>
+      <strong>Datos de demostración</strong>
+      <span>{{ loading() ? 'Actualizando embarques...' : apiStatusMessage() }}</span>
+    </div>
+    <button type="button" class="refresh-btn" aria-label="Actualizar" (click)="loadDashboard()">
+      <ion-icon name="refresh-outline"></ion-icon>
+    </button>
+  </section>
+}
 
 <section class="quick-actions" aria-label="Acciones rápidas">
   @for (action of quickActions; track action.label) {
-    <button type="button" class="quick-action" [class]="'tone-' + action.tone" (click)="navigate(action.route)">
+    <button type="button" class="quick-action" [class]="'tone-' + action.tone" (click)="navigateQuickAction(action)">
       <span class="quick-icon">
         <ion-icon [name]="action.icon"></ion-icon>
       </span>
@@ -28,6 +30,7 @@
   }
 </section>
 
+@if (hasShipmentData()) {
 <ion-card class="navi-card featured-card" button="true" (click)="openDetail(primaryShipment().id)">
   <ion-card-content>
     <div class="card-top-row">
@@ -85,7 +88,7 @@
         </div>
         <ion-badge class="kpi-mini-pill">Activos</ion-badge>
       </div>
-      <strong class="kpi-value">04</strong>
+      <strong class="kpi-value">{{ totalContainers().toString().padStart(2, '0') }}</strong>
       <h2 class="kpi-title">Contenedores</h2>
       <p class="kpi-sub">Terminal Yangshan (CHN) &amp; Miami</p>
     </ion-card-content>
@@ -99,7 +102,7 @@
         </div>
         <ion-badge class="kpi-mini-pill is-amber">GYE</ion-badge>
       </div>
-      <strong class="kpi-value">6 días</strong>
+      <strong class="kpi-value">{{ nextArrivalDays() }} días</strong>
       <h2 class="kpi-title">Próximo Arribo</h2>
       <p class="kpi-sub">Puerto Marítimo (ECU)</p>
     </ion-card-content>
@@ -158,6 +161,14 @@
     }
   </div>
 </section>
+} @else {
+  <ion-card class="navi-card empty-shipments">
+    <ion-card-content>
+      <strong>No tienes embarques registrados</strong>
+      <p>Cuando se asigne una carga a tu cuenta, aparecerá aquí.</p>
+    </ion-card-content>
+  </ion-card>
+}
 
 <ion-modal [isOpen]="notificationsOpen()" (didDismiss)="closeNotifications()">
   <ng-template>
@@ -182,9 +193,20 @@
         }
       </div>
 
-      <ion-button expand="block" class="mark-read-btn" (click)="markAllRead()">
-        Marcar todas como leídas
-      </ion-button>
+      @if (hasUnreadNotifications()) {
+        <ion-button expand="block" class="mark-read-btn" (click)="markAllRead()">
+          Marcar todas como leídas
+        </ion-button>
+      }
     </div>
   </ng-template>
 </ion-modal>
+
+<ion-toast
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="3500"
+  position="top"
+  color="danger"
+  (didDismiss)="toastMessage.set(null)"
+></ion-toast>

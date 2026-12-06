@@ -32,6 +32,7 @@ button:disabled { opacity: .55; cursor: default; }
 .state[data-status='rechazada'] { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
 .failure { color: var(--web-status-danger); }
 .notice { padding: 10px 14px; border-inline-start: 3px solid var(--web-status-success); background: var(--web-status-success-bg); color: var(--web-status-success); }
+.quote-process-state { margin-top: 10px; padding: 9px 11px; border-radius: var(--web-control-radius); background: var(--web-status-info-bg); color: var(--web-status-info); font-size: var(--web-small); }
 .decision { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--web-line); }
 :user-invalid { border-color: var(--web-status-danger); }
 :is(a, button, input, select, textarea):focus-visible { outline: var(--web-focus); outline-offset: 2px; }

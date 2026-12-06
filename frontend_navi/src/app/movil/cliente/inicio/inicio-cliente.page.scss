@@ -253,7 +253,7 @@
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: #ffffff;
+  background: var(--navi-surface-card);
   color: var(--navi-text-principal);
   display: flex;
   align-items: center;
@@ -271,7 +271,7 @@
 }
 
 .notif-row {
-  background: #ffffff;
+  background: var(--navi-surface-card);
   border-radius: 18px;
   padding: 14px;
   display: flex;
@@ -384,7 +384,7 @@ ion-button.mark-read-btn {
 
 .quick-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 20px;
 }
@@ -394,7 +394,7 @@ ion-button.mark-read-btn {
   min-width: 0;
   padding: 12px 6px 10px;
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--navi-surface-card);
   color: var(--navi-text-principal);
   box-shadow: var(--navi-shadow-card);
   display: flex;
@@ -409,6 +409,7 @@ ion-button.mark-read-btn {
 
 .quick-action:nth-child(2) { animation-delay: 0.06s; }
 .quick-action:nth-child(3) { animation-delay: 0.12s; }
+.quick-action:nth-child(4) { animation-delay: 0.18s; }
 
 .quick-icon {
   width: 42px;
@@ -430,8 +431,8 @@ ion-button.mark-read-btn {
 }
 
 .tone-navy .quick-icon {
-  background: #eef0f3;
-  color: var(--navi-navbar-dark);
+  background: var(--navi-bg-app);
+  color: var(--navi-text-secundario);
 }
 
 .featured-card,

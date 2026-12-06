@@ -173,6 +173,14 @@
   &.result-avería { background: var(--navi-danger-bg); color: var(--navi-danger-text); }
 }
 
+.scan-result-image {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .scan-result-copy {
   display: flex;
   flex: 1;
@@ -192,6 +200,17 @@
   &.result-ok { --background: var(--navi-good-bg); --color: var(--navi-good-text); }
   &.result-sello { --background: var(--navi-warning-bg); --color: var(--navi-warning-text); }
   &.result-avería { --background: var(--navi-danger-bg); --color: var(--navi-danger-text); }
+}
+
+.statistics-status {
+  margin: 12px 0;
+  color: var(--navi-text-secundario);
+  font-size: 13px;
+  text-align: center;
+
+  &.is-error {
+    color: var(--navi-danger-text);
+  }
 }
 
 html.navi-dark .statistics-shell,

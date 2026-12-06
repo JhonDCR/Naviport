@@ -1,28 +1,25 @@
 <div class="scanner-shell">
   <section class="camera-viewport">
-      <img
-        src="assets/figma/container-scan.png"
-        alt="Visor de cámara escaneando contenedor"
-        class="camera-feed"
-      />
+      @if (photoPreview()) {
+        <img [src]="photoPreview()" alt="Evidencia fotográfica del contenedor" class="camera-feed" />
+      } @else {
+        <div class="camera-placeholder">
+          <ion-icon name="camera-outline"></ion-icon>
+          <span>Fotografía la etiqueta para leer el código</span>
+        </div>
+      }
       <div class="camera-vignette" aria-hidden="true"></div>
+      <input
+        #cameraInput
+        class="camera-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        (change)="onPhotoSelected($event)"
+      />
 
       <button type="button" class="back-circle-btn" aria-label="Volver al inicio" (click)="goBack()">
         <ion-icon name="arrow-back"></ion-icon>
       </button>
-
-      <div class="reticle-box" aria-hidden="true">
-        <span class="corner tl"></span>
-        <span class="corner tr"></span>
-        <span class="corner bl"></span>
-        <span class="corner br"></span>
-        <span class="laser-beam"></span>
-        <div class="ocr-pill">{{ detectedCode() }} · OCR</div>
-      </div>
-
-      <div class="zoom-hud" aria-hidden="true">
-        <span class="zoom-dot">1x</span>
-      </div>
     </section>
 
     <section class="scanner-sheet">
@@ -40,60 +37,138 @@
           <h1>
             {{
               scanCaptured()
-                ? 'Contenedor ' + detectedCode() + ' validado'
-                : 'Analizando imagen...'
+              ? 'Inspección registrada'
+              : ocrInProgress()
+                ? 'Leyendo código…'
+                : detectedCode()
+                ? 'Listo para inspeccionar'
+                : 'Fotografía el contenedor'
             }}
           </h1>
-          <p>Inspección óptica de contenedor</p>
+          <p>La foto se analiza en el dispositivo. Confirma el código sugerido antes de guardar.</p>
         </div>
 
-        <ion-badge class="navi-badge badge-ok confidence-pill">{{ confidence() }}%</ion-badge>
+        <ion-badge class="manual-pill">
+          {{ ocrInProgress() ? 'Leyendo' : codeSource() === 'ocr' ? 'OCR' : 'En el dispositivo' }}
+        </ion-badge>
       </div>
-
-      <ion-card class="transit-box">
-        <ion-card-content>
-          <h2 class="transit-title">En Tránsito - Océano Pacífico</h2>
-
-          <div class="navi-progress-track-wrapper">
-            <ion-progress-bar class="navi-progress" [value]="0.65"></ion-progress-bar>
-            <div class="navi-ship-pin" style="left: 65%" aria-hidden="true">
-              <ion-icon name="boat"></ion-icon>
-            </div>
-          </div>
-
-          <div class="ports-summary">
-            <div>
-              <strong>Shanghai,</strong>
-              <span>CHN</span>
-            </div>
-            <div class="is-right">
-              <strong>Guayaquil,</strong>
-              <span>EC</span>
-            </div>
-          </div>
-
-          <div class="eta-row">
-            <span class="eta-label">Fecha estimada:</span>
-            <ion-badge class="navi-badge badge-ruta">6 días (18 Octubre)</ion-badge>
-          </div>
-        </ion-card-content>
-      </ion-card>
 
       <div class="action-buttons">
-        <button type="button" class="manual-btn" (click)="openManualEntry()">
+        <button type="button" class="manual-btn" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()">
           <ion-icon name="keypad-outline"></ion-icon>
-          <span>Manual</span>
+          <span>Escribir código</span>
         </button>
 
-        <button type="button" class="capture-btn" (click)="captureScan()">
-          <ion-icon name="barcode-outline"></ion-icon>
-          <span>{{ scanning() ? 'Analizando...' : 'Capturar' }}</span>
+        <button type="button" class="capture-btn" [disabled]="scanCaptured() || ocrInProgress() || scanning()" (click)="capturePhoto(cameraInput)">
+          <ion-icon name="camera-outline"></ion-icon>
+          <span>{{ photoPreview() ? 'Tomar otra foto' : 'Tomar foto' }}</span>
         </button>
       </div>
+      <button
+        type="button"
+        class="gallery-btn"
+        [disabled]="scanCaptured() || ocrInProgress() || scanning()"
+        (click)="selectPhoto(cameraInput)"
+      >
+        <ion-icon name="image-outline"></ion-icon>
+        Elegir de galería
+      </button>
+
+      @if (ocrInProgress()) {
+        <div class="ocr-progress" role="status" aria-live="polite">
+          <div class="ocr-progress-copy">
+            <span>{{ ocrStatus() }}</span>
+            <span>{{ ocrProgress() }}%</span>
+          </div>
+          <progress [value]="ocrProgress()" max="100"></progress>
+        </div>
+      }
+
+      @if (detectedCode()) {
+        <div class="detected-code">
+          <label class="field-label" for="detected-container-code">
+            Código del contenedor · confirma la lectura
+          </label>
+          <ion-input
+            id="detected-container-code"
+            [value]="displayedCode()"
+            (ionInput)="updateDetectedCode($event.detail.value)"
+            [disabled]="scanCaptured()"
+            autocapitalize="characters"
+            autocomplete="off"
+            placeholder="Ej. CN-9823 o MSCU1234567"
+            class="detected-code-input"
+          ></ion-input>
+          @if (codeSource() === 'ocr') {
+            <span class="ocr-confidence">Lectura estimada: {{ ocrConfidence() }}%</span>
+          }
+          @if (ocrCandidates().length > 1) {
+            <div class="ocr-candidates" aria-label="Otros códigos detectados">
+              @for (candidate of ocrCandidates(); track candidate) {
+                <button
+                  type="button"
+                  [class.is-selected]="detectedCode() === '#' + candidate"
+                  (click)="selectOcrCandidate(candidate)"
+                >
+                  {{ candidate }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else if (ocrError()) {
+        <p class="ocr-error" role="status">{{ ocrError() }}</p>
+      }
+
+      <label class="field-label" for="inspection-state">Resultado de inspección</label>
+      <ion-select
+        id="inspection-state"
+        [ngModel]="inspectionState()"
+        (ngModelChange)="inspectionState.set($event)"
+        interface="popover"
+        class="inspection-select"
+        [disabled]="scanCaptured()"
+      >
+        <ion-select-option value="ok">Sin anomalías</ion-select-option>
+        <ion-select-option value="sello_roto">Sello roto</ion-select-option>
+        <ion-select-option value="averia">Daño o avería</ion-select-option>
+      </ion-select>
+
+      <ion-textarea
+        [(ngModel)]="inspectionObservations"
+        [rows]="2"
+        [autoGrow]="true"
+        [disabled]="scanCaptured()"
+        placeholder="Observaciones opcionales (ej. daño en la puerta)"
+        class="inspection-notes"
+      ></ion-textarea>
+
+      <button
+        type="button"
+        class="save-inspection-btn"
+        [disabled]="!detectedCode() || scanning() || ocrInProgress() || scanCaptured()"
+        (click)="captureScan()"
+      >
+        {{ scanning() ? 'Registrando...' : scanCaptured() ? 'Inspección registrada' : 'Guardar inspección' }}
+      </button>
 
       <p class="helper-caption">
-        Mantén la cámara firme y alineada a los dígitos en fondo liso.
+        El OCR solo sugiere el código: revísalo. Al guardar, el servidor confirma que exista una carga; los daños y sellos rotos generan una alerta.
       </p>
+
+      @if (scanCaptured()) {
+        <div class="registered-card" role="status">
+          <strong>#{{ displayedCode() }} · {{ inspectionStateLabel }}</strong>
+          <span>Guardado en tu historial y en Rendimiento.</span>
+          @if (inspectionState() !== 'ok') {
+            <span>Para solicitar atención del gerente, registra también un incidente desde Inicio.</span>
+          }
+          <div class="registered-actions">
+            <button type="button" (click)="startNextInspection()">Otra inspección</button>
+            <button type="button" (click)="goBack()">Volver a Inicio</button>
+          </div>
+        </div>
+      }
     </section>
   </div>
 
@@ -106,10 +181,10 @@
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
-        <p>Digita el número ISO del contenedor cuando la placa presente desgaste.</p>
+        <p>Si la etiqueta no se lee bien, escribe el código. El servidor comprobará que corresponda a una carga registrada.</p>
         <ion-input
           [(ngModel)]="manualCodeInput"
-          placeholder="Ej. CN-9823 o MSKU9823410"
+          placeholder="Ej. CN-9823, CN-7741 o CN-5102"
           class="manual-input"
         ></ion-input>
         <ion-button expand="block" class="apply-manual-btn" (click)="applyManualCode()">
@@ -124,6 +199,6 @@
     [message]="toastMessage() ?? ''"
     [duration]="2300"
     position="top"
-    color="success"
+    [color]="toastColor()"
     (didDismiss)="toastMessage.set(null)"
   ></ion-toast>

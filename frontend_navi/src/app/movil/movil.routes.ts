@@ -26,6 +26,14 @@ export const movilRoutes: Routes = [
           import('./cliente/seguimiento/seguimiento.page').then((m) => m.SeguimientoPage),
       },
       {
+        path: 'cotizaciones',
+        title: 'NaviPort | Cotizaciones de flete',
+        loadComponent: () =>
+          import('./cliente/cotizaciones/cotizaciones-cliente.page').then(
+            (m) => m.CotizacionesClientePage,
+          ),
+      },
+      {
         path: 'detalle/:id',
         loadComponent: () =>
           import('./cliente/detalle-pedido/detalle-pedido.page').then(

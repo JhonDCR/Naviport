@@ -6,12 +6,14 @@ NaviPort es una aplicación para seguir contenedores de importación y gestionar
 
 | Rol | Para qué usa NaviPort |
 | --- | --- |
-| Cliente | Consulta envíos y notificaciones, solicita cotizaciones y recibe la decisión en su portal. |
+| Cliente | Consulta envíos y notificaciones; en la app móvil solicita cotizaciones, acepta una oferta aprobada y prueba un pago simulado. |
 | Operador | Consulta su jornada y el historial de inspecciones. La API permite registrar turnos e incidentes con evidencia fotográfica. |
 | Gerente | Consulta paneles asignados, atiende alertas y exporta reportes por periodo o rango. |
-| Administrador | Gestiona buques, puertos, viajes y usuarios. Publica paneles, responde cotizaciones y consulta auditoría. |
+| Administrador | Gestiona buques, puertos, viajes y usuarios. Publica paneles, fija manualmente el precio de las cotizaciones y consulta auditoría. |
 
 La web usa cuentas y datos del servidor. Una instalación local nueva carga una operación de ejemplo con los tres roles web. La app híbrida conserva su propio acceso.
+
+El monto de cada flete lo propone manualmente Administración; no existe una tarifa automática. El pago es una simulación académica sin datos de tarjeta ni cobro real. Su comprobante no es fiscal y ni la aceptación ni el pago crean una carga, reservan espacio o asignan un buque: esa coordinación operativa sigue separada.
 
 ## Cómo está organizado
 
@@ -21,7 +23,7 @@ La web usa cuentas y datos del servidor. Una instalación local nueva carga una 
 | [`frontend_navi/src/app/movil/`](frontend_navi/src/app/movil/) | Bienvenida y pantallas de cliente y operador de la app híbrida. |
 | [`frontend_navi/src/app/login/`](frontend_navi/src/app/login/) | Acceso de demostración de la app híbrida. La web y la app móvil usan el mismo proyecto Ionic + Angular. |
 | [`frontend_navi/src/app/shared/`](frontend_navi/src/app/shared/) | Menús, encabezados, iconos y datos de ejemplo compartidos. [`app.routes.ts`](frontend_navi/src/app/app.routes.ts) define la navegación y [`src/theme/`](frontend_navi/src/theme/) concentra variables visuales. |
-| [`backend_navi/src/modules/`](backend_navi/src/modules/) | API de NestJS organizada por función: acceso y usuarios, seguimiento, escáner, incidentes, indicadores, flota y soporte. |
+| [`backend_navi/src/modules/`](backend_navi/src/modules/) | API de NestJS organizada por función: acceso y usuarios, seguimiento, cotizaciones, escáner, incidentes, indicadores, flota y soporte. |
 | [`backend_navi/src/database/`](backend_navi/src/database/) | Modelos compartidos de MongoDB y datos iniciales de demostración. |
 | [`backend_navi/src/redis/`](backend_navi/src/redis/) | Sesiones, alertas y consultas rápidas, como los indicadores del gerente. |
 | [`backend_navi/test/`](backend_navi/test/) | Prueba de disponibilidad de la API y guion de verificación del flujo con el servidor levantado. |
@@ -48,7 +50,7 @@ npm start -- --port 8100
 
 - [Inicio web](http://localhost:8100/) abre la [página pública de servicios](http://localhost:8100/servicios).
 - El menú web abre paneles al pasar el cursor y también funciona con clic y teclado. Cada opción lleva a su propia página, como [Rutas marítimas](http://localhost:8100/rutas-maritimas) y [Cómo preparar la carga](http://localhost:8100/preparar-embarque).
-- En la app instalada con Capacitor, la bienvenida se abre en `/introduccion`. Las pantallas de cliente y operador se abren dentro de esa app.
+- En la app instalada con Capacitor, la bienvenida se abre en `/introduccion`. Las pantallas de cliente y operador se abren dentro de esa app; Cliente puede abrir **Cotizaciones** desde Inicio.
 - Los botones **Acceder** y **Registrarse** abren el formulario sobre la portada. El registro público crea cuentas de cliente. Cada panel requiere una cuenta con su rol.
 - [Catálogo de contenedores](http://localhost:8100/contenedores) para comparar medidas interiores, puertas y capacidades.
 - [Portal del cliente](http://localhost:8100/portal-cliente) para revisar las cargas y notificaciones asociadas a una cuenta de cliente.
@@ -89,9 +91,9 @@ La contraseña semilla de las tres cuentas locales es `naviport123`. Prepara un 
 
 | Tiempo | Qué mostrar |
 | --- | --- |
-| 0:00–0:50 | Como Cliente, abre **Cotizaciones** y solicita dos contenedores refrigerados de Shanghái a Guayaquil. Muestra la solicitud pendiente. |
-| 0:50–1:45 | Como Admin, abre **Cotizaciones**, aprueba la solicitud con monto y mensaje. Abre **Auditoría** y filtra por `DECIDIR_COTIZACION`. |
-| 1:45–2:20 | Vuelve a Cliente. En **Notificaciones**, sigue **Ver cotización**, lee el monto y copia el resumen. |
+| 0:00–0:50 | Como Cliente en la app móvil, abre **Cotizaciones** y solicita dos contenedores refrigerados de Shanghái a Guayaquil. Muestra la solicitud pendiente. |
+| 0:50–1:35 | Como Admin, abre **Cotizaciones**, aprueba la solicitud con precio manual y mensaje. Abre **Auditoría** y filtra por `DECIDIR_COTIZACION`. |
+| 1:35–2:20 | Como Cliente, acepta la oferta y elige un resultado aprobado o rechazado para el pago simulado. Con resultado aprobado, descarga el comprobante académico. No se crea una carga ni se reserva un buque. |
 | 2:20–3:25 | Como Admin, abre **Constructor de paneles**, elige Operación, ajusta un widget y publica para Gerencia. Cambia al navegador de Gerente y selecciona el panel. |
 | 3:25–4:10 | En Gerencia, muestra **Alertas**, atiende una alerta activa y abre su historial. Si ya se atendió durante un ensayo, muestra su historial guardado. |
 | 4:10–5:00 | En **Reportes**, aplica un rango que incluya la salida de un viaje visible, selecciona las secciones y abre la vista previa del PDF. |

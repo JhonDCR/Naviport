@@ -10,6 +10,8 @@ import {
   IonSearchbar,
 } from '@ionic/angular';
 import { CLIENT_SHIPMENTS_MOCK } from '../../../shared/mock-data';
+import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
+import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 
 @Component({
   selector: 'app-seguimiento',
@@ -27,8 +29,11 @@ import { CLIENT_SHIPMENTS_MOCK } from '../../../shared/mock-data';
 })
 export class SeguimientoPage {
   private readonly router = inject(Router);
+  private readonly api = inject(NaviportApiService);
 
   readonly shipments = signal(CLIENT_SHIPMENTS_MOCK);
+  readonly apiConnected = signal(false);
+  readonly apiError = signal<string | null>(null);
   readonly activeTab = signal<'en_curso' | 'completados'>('en_curso');
   readonly searchQuery = signal('');
   readonly filterModalOpen = signal(false);
@@ -89,6 +94,26 @@ export class SeguimientoPage {
     });
   });
 
+  constructor() {
+    void this.loadShipments();
+  }
+
+  async loadShipments(): Promise<void> {
+    try {
+      const shipments = await this.api.get<ApiShipment[]>('/cargas/mis-cargas');
+      this.shipments.set(shipments.map(mapApiShipment));
+      this.apiConnected.set(true);
+      this.apiError.set(null);
+    } catch (error) {
+      this.apiConnected.set(false);
+      this.apiError.set(
+        error instanceof NaviportApiError && error.status === 401
+          ? 'Tu sesión caducó. Inicia sesión para consultar tus embarques.'
+          : 'No se pudieron sincronizar los embarques. Se muestran datos de demostración.',
+      );
+    }
+  }
+
   setTab(tab: 'en_curso' | 'completados'): void {
     this.activeTab.set(tab);
   }
@@ -132,6 +157,8 @@ export class SeguimientoPage {
   }
 
   openDetail(id: string): void {
-    void this.router.navigate(['/cliente/detalle', id]);
+    void this.router.navigate(['/cliente/detalle', id], {
+      state: { returnUrl: this.router.url },
+    });
   }
 }

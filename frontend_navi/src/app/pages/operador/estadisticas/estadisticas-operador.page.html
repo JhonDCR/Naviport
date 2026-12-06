@@ -15,7 +15,7 @@
   </section>
 
   <section class="statistics-grid">
-    @for (item of stats; track item.label) {
+    @for (item of stats(); track item.label) {
       <ion-card class="stat-card" [class]="'tone-' + item.tone">
         <ion-card-content>
           <span class="stat-icon"><ion-icon [name]="item.icon"></ion-icon></span>
@@ -31,11 +31,11 @@
       <div class="goal-head">
         <div>
           <span>Meta operativa</span>
-          <strong>{{ period() === 'Hoy' ? '32 de 45 escaneos' : '186 de 240 escaneos' }}</strong>
+          <strong>{{ goal().total }} de {{ goal().target }} escaneos</strong>
         </div>
-        <ion-badge>{{ period() === 'Hoy' ? '71%' : '78%' }}</ion-badge>
+        <ion-badge>{{ goal().percentage }}%</ion-badge>
       </div>
-      <div class="goal-track"><span [style.width.%]="period() === 'Hoy' ? 71 : 78"></span></div>
+      <div class="goal-track"><span [style.width.%]="goal().percentage"></span></div>
     </ion-card-content>
   </ion-card>
 
@@ -52,12 +52,27 @@
       <button type="button" [class.is-active]="selectedFilter() === 'averia'" (click)="setFilter('averia')">Averías</button>
     </div>
 
+    @if (loading()) {
+      <p class="statistics-status">Cargando inspecciones...</p>
+    } @else if (errorMessage()) {
+      <p class="statistics-status is-error" role="alert">{{ errorMessage() }}</p>
+    }
+
     @for (scan of filteredScans(); track scan.id) {
       <ion-card class="scan-result-card">
         <ion-card-content>
-          <span class="scan-result-icon" [class]="'result-' + scan.result.toLowerCase()">
-            <ion-icon [name]="scan.result === 'OK' ? 'checkmark' : 'warning'"></ion-icon>
-          </span>
+          @if (scan.image) {
+            <img
+              class="scan-result-image"
+              [src]="scan.image"
+              [alt]="'Foto de inspección de ' + scan.code"
+              (error)="onScanPhotoError(scan.id)"
+            />
+          } @else {
+            <span class="scan-result-icon" [class]="'result-' + scan.result.toLowerCase()">
+              <ion-icon [name]="scan.result === 'OK' ? 'checkmark' : 'warning'"></ion-icon>
+            </span>
+          }
           <div class="scan-result-copy">
             <strong>{{ scan.code }}</strong>
             <span>{{ scan.detail }}</span>
@@ -70,6 +85,10 @@
           >{{ scan.confidence }}%</ion-badge>
         </ion-card-content>
       </ion-card>
+    } @empty {
+      @if (!loading() && !errorMessage()) {
+        <p class="statistics-status">No hay escaneos para este periodo y filtro.</p>
+      }
     }
   </section>
 </div>

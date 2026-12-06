@@ -67,7 +67,7 @@ class NormalizeMultipartBodyInterceptor implements NestInterceptor {
   }
 }
 
-@ApiTags('Escáner IA con Cámara (/escaner)')
+@ApiTags('Inspecciones de contenedores (/escaner)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('escaner')
@@ -84,11 +84,11 @@ export class ScannerController {
   @ApiConsumes('multipart/form-data', 'application/json')
   @ApiOperation({
     summary:
-      'Procesar imagen de contenedor mediante inspección óptica IA y registrar evidencia (máx. 5 MB)',
+      'Registrar una inspección con código leído por OCR en el dispositivo o ingresado manualmente, y guardar foto opcional (máx. 5 MB)',
   })
   @ApiResponse({
     status: 201,
-    description: 'Inspección óptica procesada por IA',
+    description: 'Inspección del contenedor registrada',
   })
   async inspeccionOptica(
     @Body() dto: InspeccionOpticaDto,
@@ -103,7 +103,7 @@ export class ScannerController {
       file?.mimetype,
     );
     return {
-      message: 'Inspección óptica procesada por IA',
+      message: 'Inspección del contenedor registrada correctamente',
       data,
     };
   }
@@ -115,8 +115,7 @@ export class ScannerController {
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'limit', required: false, example: 25 })
   @ApiOperation({
-    summary:
-      'Obtener historial de registros de contenedores escaneados con IA',
+    summary: 'Obtener historial de inspecciones de contenedores',
   })
   @ApiResponse({
     status: 200,
