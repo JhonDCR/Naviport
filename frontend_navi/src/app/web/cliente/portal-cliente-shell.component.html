@@ -1,0 +1,5 @@
+<app-web-activity />
+<app-web-sidebar menuId="cliente-menu" area="Portal del cliente" home="/servicios" [items]="navigation" />
+<app-web-frame [portal]="true" [listViewport]="listViewport()">
+  <div #view class="workspace-view" data-web-view><router-outlet (activate)="activeView.set($event)" /></div>
+</app-web-frame>

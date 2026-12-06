@@ -1,0 +1,70 @@
+@let shipment = load();
+@let eta = arrival();
+@let voyage = shipment.viaje;
+<a class="detail-back" routerLink="/portal-cliente/envios">
+  <ion-icon [icon]="icons.arrowBack" aria-hidden="true"></ion-icon> Volver a Mis envíos
+</a>
+
+<header class="detail-heading">
+  <div>
+    <h1>Detalle del envío</h1>
+    <p class="detail-identification">
+      <strong>{{ shipment.codigoContenedor }}</strong>
+      <span>{{ voyage ? route(voyage) : 'Ruta por confirmar' }}</span>
+    </p>
+    <strong class="detail-state" [class.delayed]="voyage?.estado === 'retrasado'"
+      [class.complete]="voyage?.estado === 'finalizado'">{{ status(voyage) }}</strong>
+  </div>
+  <div class="detail-arrival">
+    <ion-icon [icon]="icons.calendarOutline" aria-hidden="true"></ion-icon>
+    <div>
+      <p>{{ eta.label }}</p>
+      @if (eta.date !== null) {
+        <time [attr.datetime]="eta.date | date:'yyyy-MM-dd':'-0500'">{{ eta.date | date:'dd/MM/yyyy':'-0500' }}</time>
+      } @else {
+        <strong>Por confirmar</strong>
+      }
+    </div>
+    @if (calendarEta() !== null) {
+      <button class="calendar-button" type="button" (click)="downloadArrival()">Añadir al calendario</button>
+    }
+  </div>
+</header>
+
+<div class="detail-layout">
+  <section class="events" aria-labelledby="detail-events-title">
+    <h2 id="detail-events-title">Historial del envío</h2>
+    <ol>
+      @for (event of timeline(); track $index) {
+        <li [class.pending]="!event.completado" [class.latest]="event === latest()">
+          <div class="event-description">
+            <div class="event-heading">
+              <h3>{{ event.name }}</h3>
+              @if (event === latest()) { <span>Último registrado</span> }
+              @else if (!event.completado) { <span>Pendiente</span> }
+            </div>
+            <p>{{ event.ubicacion }}</p>
+            @if (event.descripcion) { <p class="event-note">{{ event.descripcion }}</p> }
+          </div>
+          @if (event.date !== null) {
+            <time [attr.datetime]="event.fecha">
+              {{ event.date | date:'dd/MM/yyyy':'-0500' }} <span>{{ event.date | date:'HH:mm':'-0500' }}</span>
+            </time>
+          } @else { <small>Fecha por confirmar</small> }
+        </li>
+      } @empty {
+        <li class="events-empty">Todavía no hay movimientos en el historial.</li>
+      }
+    </ol>
+  </section>
+
+  <section class="detail-facts" aria-labelledby="detail-facts-title">
+    <h2 id="detail-facts-title">Datos del contenedor</h2>
+    <dl>
+      <div><dt>Tipo</dt><dd>{{ shipment.tipo }}</dd></div>
+      <div><dt>Peso</dt><dd>{{ shipment.pesoToneladas | number }} t</dd></div>
+      <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
+    </dl>
+    <a routerLink="/contenedores">Consultar tamaños de referencia</a>
+  </section>
+</div>

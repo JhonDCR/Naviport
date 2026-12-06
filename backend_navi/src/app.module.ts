@@ -12,6 +12,9 @@ import { IncidentsModule } from './modules/incidents/incidents.module';
 import { KpisModule } from './modules/kpis/kpis.module';
 import { FleetModule } from './modules/fleet/fleet.module';
 import { SupportModule } from './modules/support/support.module';
+import { PanelsModule } from './modules/panels/panels.module';
+import { WebOperationsModule } from './modules/web-operations/web-operations.module';
+import { QuotesModule } from './modules/quotes/quotes.module';
 
 @Module({
   imports: [
@@ -38,6 +41,9 @@ import { SupportModule } from './modules/support/support.module';
     KpisModule,
     FleetModule,
     SupportModule,
+    PanelsModule,
+    WebOperationsModule,
+    QuotesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

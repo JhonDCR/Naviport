@@ -1,0 +1,145 @@
+<section class="operation-list" [attr.aria-label]="source().name">
+  @let current = state();
+  @switch (current.kind) {
+    @case ('loading') {
+      <app-web-skeleton [label]="'Consultando ' + source().name.toLowerCase() + '…'" />
+    }
+    @case ('error') {
+      <p class="operation-notice operation-error" role="alert">{{ current.message }}</p>
+      <button type="button" (click)="reload()">Reintentar</button>
+    }
+    @case ('ready') {
+      @if (current.rows.length || admin()) {
+        <div class="operation-tools">
+          <label>
+            Buscar en {{ source().name.toLowerCase() }}
+            <input #query type="search" [value]="search()" (input)="search.set(query.value)">
+          </label>
+          @for (filter of source().filters ?? []; track filter.key) {
+            <label>{{ filter.label }}
+              <input [type]="filter.type ?? 'search'" [value]="customFilters()[filter.key] ?? ''"
+                (input)="setCustomFilter(filter.key, $any($event.target).value)">
+            </label>
+          }
+          @if (admin()?.filter; as statusFilter) {
+            <label>{{ statusFilter.key }}
+              <select #status (change)="filter.set(status.value)" [value]="filter()">
+                <option value="">Todos</option>
+                @for (choice of statusFilter.choices; track choice[0]) {
+                  <option [value]="choice[0]" [selected]="filter() === choice[0]">{{ choice[1] }}</option>
+                }
+              </select>
+            </label>
+          }
+          <p role="status">{{ filtered().length }} de {{ current.rows.length }} registros</p>
+          @if (admin(); as edit) {
+            <button type="button" class="operation-primary" (click)="open('create')">Agregar {{ edit.singular }}</button>
+          }
+        </div>
+      }
+      @if (current.rows.length) {
+        @if (filtered().length) {
+          <div class="operation-scroll" tabindex="0" role="region" [attr.aria-label]="'Tabla de ' + source().name.toLowerCase()">
+            <table>
+              <thead>
+                <tr>
+                  @for (column of source().columns; track column) {
+                    <th scope="col">{{ column }}</th>
+                  }
+                  @if (admin()) { <th scope="col">Acciones</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of filtered(); track row.id) {
+                  <tr>
+                    <th scope="row">{{ row.cells[0] }}</th>
+                    @for (cell of row.cells.slice(1); track $index) {
+                      <td><span [class.g-status]="statusTone(cell)" [attr.data-tone]="statusTone(cell)">{{ cell }}</span></td>
+                    }
+                    @if (admin(); as edit) {
+                      <td class="operation-actions">
+                        <button type="button" [attr.aria-label]="'Editar ' + row.cells[0]" (click)="open('edit', row)">Editar</button>
+                        @if (edit.remove?.(row.data)) {
+                          <button type="button" [attr.aria-label]="'Eliminar ' + row.cells[0]" (click)="open('delete', row)">Eliminar</button>
+                        }
+                        @if (edit.accounts && !isOwnAccount(row)) {
+                          <button type="button" (click)="open('status', row)">{{ row.data['activo'] ? 'Suspender' : 'Activar' }}</button>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="operation-notice">No hay coincidencias con los filtros.</p>
+          <button type="button" (click)="search.set(''); filter.set(''); customFilters.set({})">Limpiar filtros</button>
+        }
+      } @else {
+        <p class="operation-notice" role="status">No hay registros disponibles.</p>
+      }
+    }
+  }
+</section>
+<p class="operation-toast" role="status" [class.operation-toast-visible]="notice()">{{ notice() }}</p>
+@if (admin(); as edit) {
+  <dialog #dialog aria-labelledby="operation-editor-title" (close)="closed()" (cancel)="busy() && $event.preventDefault()">
+    @if (editor(); as form) {
+      <form novalidate (submit)="$event.preventDefault(); submit()">
+        <h2 id="operation-editor-title">
+          @switch (form.action) {
+            @case ('create') { Agregar {{ edit.singular }} }
+            @case ('edit') { Editar {{ edit.singular }} }
+            @case ('delete') { Eliminar {{ edit.singular }} }
+            @case ('status') { {{ form.row?.data?.['activo'] ? 'Suspender' : 'Activar' }} usuario }
+          }
+        </h2>
+        @if (form.action === 'delete' || form.action === 'status') {
+          <p>¿Confirmas el cambio para <strong>{{ form.row?.cells?.[0] }}</strong>?</p>
+        }
+        @if (lookupBusy()) { <app-web-skeleton label="Cargando buques y puertos…" /> }
+        @if (lookupFailed()) {
+          <p class="field-error" role="alert">No pudimos cargar los buques o puertos.</p>
+          <button type="button" (click)="loadOptions()">Reintentar catálogos</button>
+        }
+        <div class="operation-fields">
+          @for (field of fields(); track field.key) {
+            @let currentValue = values()[field.key] ?? '';
+            @let error = touched().has(field.key) ? errorFor(field) : '';
+            <label>
+              {{ field.label }}
+              @if (field.lookup || field.options) {
+                <select [name]="field.key" [attr.aria-invalid]="!!error" [attr.aria-describedby]="error ? 'operation-error-' + field.key : null"
+                  [disabled]="busy() || (field.lookup ? lookupBusy() : false) || (field.key === 'rol' && !!form.row && isOwnAccount(form.row))"
+                  [required]="!field.optional" (change)="change(field.key, $any($event.target).value)">
+                  <option value="" [selected]="!currentValue">Seleccionar</option>
+                  @for (choice of (field.options ?? (field.lookup ? options()[field.lookup] : undefined) ?? []); track choice[0]) {
+                    <option [value]="choice[0]" [selected]="currentValue === choice[0]">{{ choice[1] }}</option>
+                  }
+                </select>
+              } @else {
+                <input [name]="field.key" [type]="field.type ?? 'text'" [value]="currentValue"
+                  [required]="!field.optional" [disabled]="busy()" [attr.aria-invalid]="!!error" [attr.aria-describedby]="error ? 'operation-error-' + field.key : null"
+                  [attr.autocomplete]="field.type === 'password' ? 'new-password' : null"
+                  [attr.min]="field.type === 'number' ? field.min : null" [attr.max]="field.max" [attr.step]="field.type === 'number' ? 'any' : null"
+                  (input)="change(field.key, $any($event.target).value)">
+              }
+              @if (error) { <small [id]="'operation-error-' + field.key" class="field-error">{{ error }}</small> }
+            </label>
+          }
+        </div>
+        @if (relationError() && touched().size) { <p role="alert" class="field-error">{{ relationError() }}</p> }
+        @if (formError()) {
+          <p role="alert" class="field-error">{{ formError() }}</p>
+        }
+        <footer>
+          <button type="button" [disabled]="busy()" (click)="close()">Cancelar</button>
+          <button type="submit" class="operation-primary" [disabled]="busy() || lookupBusy() || lookupFailed()">
+            {{ busy() ? 'Guardando…' : form.action === 'delete' || form.action === 'status' ? 'Confirmar' : 'Guardar' }}
+          </button>
+        </footer>
+      </form>
+    }
+  </dialog>
+}

@@ -1,0 +1,53 @@
+@if (visible() && alert(); as notification) {
+  <aside class="manager-alert-toast" role="status" aria-live="polite" aria-atomic="true">
+    <header class="manager-alert-toast__header">
+      <span class="manager-alert-toast__label">{{ isNew() ? 'Nueva alerta operativa' : 'Alerta reciente' }}</span>
+      <button
+        type="button"
+        class="manager-alert-toast__sound"
+        [attr.aria-pressed]="soundEnabled()"
+        [attr.aria-label]="soundEnabled() ? 'Silenciar sonido' : 'Activar sonido'"
+        (click)="toggleSound()"
+      >{{ soundEnabled() ? 'Silenciar' : 'Activar sonido' }}</button>
+      <button
+        type="button"
+        class="manager-alert-toast__close"
+        aria-label="Cerrar notificación"
+        (click)="dismiss()"
+      >×</button>
+    </header>
+
+    <button
+      type="button"
+      class="manager-alert-toast__summary"
+      [attr.aria-expanded]="expanded()"
+      (click)="toggleDetails()"
+    >
+      <span class="manager-alert-toast__indicator" aria-hidden="true"></span>
+      <span class="manager-alert-toast__content">
+        <strong>{{ notification.referencia }}</strong>
+        <span>{{ notification.ruta }}</span>
+      </span>
+      <span class="manager-alert-toast__toggle" aria-hidden="true">{{ expanded() ? '−' : '+' }}</span>
+    </button>
+
+    @if (expanded()) {
+      <div class="manager-alert-toast__details">
+        <p>{{ notification.referencia }} · {{ notification.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+        <a
+          routerLink="/gerente/alertas"
+        >Ver alertas operativas</a>
+      </div>
+    }
+    @if (soundError()) {
+      <p class="manager-alert-toast__error-inline" role="status">{{ soundError() }}</p>
+    }
+    @if (pollError()) {
+      <p class="manager-alert-toast__error-inline" role="status">{{ pollError() }}</p>
+    }
+  </aside>
+}
+
+@if (pollError() && !visible()) {
+  <p class="manager-alert-toast__error" role="status">{{ pollError() }}</p>
+}

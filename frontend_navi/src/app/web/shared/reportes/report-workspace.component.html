@@ -1,0 +1,199 @@
+<header class="g-page-head report-page-head">
+  <div>
+    <h1>Reportes</h1>
+    <p class="g-muted">Indicadores y evolución de la operación naviera.</p>
+  </div>
+  <div class="report-actions">
+    @if (updatedAt(); as updated) {
+      <small>Actualizado {{ updated | date:'HH:mm' }}</small>
+    }
+    <button type="button" class="g-button report-refresh" (click)="reload()" [disabled]="loading() || exporting() !== null">
+      <ion-icon [icon]="icons.refreshOutline" aria-hidden="true"></ion-icon>
+      Actualizar
+    </button>
+    <button type="button" class="g-button" (click)="openPreview()" [disabled]="!report() || !selectedSections().length || exporting() !== null || loading()">
+      {{ exporting() === 'preview' ? 'Preparando vista previa…' : 'Vista previa' }}
+    </button>
+    <button type="button" class="g-button report-refresh" (click)="downloadPdf()" [disabled]="!report() || !selectedSections().length || exporting() !== null || loading()">
+      <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true"></ion-icon>
+      {{ exporting() === 'pdf' ? 'Preparando PDF…' : 'Descargar PDF' }}
+    </button>
+    <button type="button" class="g-button report-refresh" (click)="downloadExcel()" [disabled]="!report() || exporting() !== null || loading()">
+      <ion-icon [icon]="icons.gridOutline" aria-hidden="true"></ion-icon>
+      {{ exporting() === 'excel' ? 'Preparando Excel…' : 'Descargar Excel' }}
+    </button>
+    <button type="button" class="g-button report-refresh" (click)="downloadCsv()" [disabled]="!report() || exporting() !== null || loading()">
+      <ion-icon [icon]="icons.downloadOutline" aria-hidden="true"></ion-icon>
+      {{ exporting() === 'csv' ? 'Generando CSV…' : 'Descargar CSV' }}
+    </button>
+  </div>
+</header>
+
+<div class="report-period">
+  <label class="g-control">
+    Periodo de indicadores
+    <select #periodSelect [value]="period()" (change)="setPeriod(periodSelect.value)" [disabled]="exporting() !== null">
+      @for (option of periods; track option.value) {
+        <option [value]="option.value" [selected]="option.value === period()">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+  <button type="button" class="g-button report-refresh" (click)="shareReport()" [disabled]="rangePending()">Copiar enlace</button>
+  @if (period() !== 'rango') {
+    <p class="g-muted">El periodo se aplica a los indicadores y a la carga por ruta. La tendencia conserva los meses disponibles en la API.</p>
+  }
+</div>
+
+@if (period() === 'rango') {
+  <div class="report-range">
+    <app-board-date-filter [(range)]="draftRange" [disabled]="exporting() !== null" />
+    <button type="button" class="g-button" (click)="applyRange()" [disabled]="!validDraft() || exporting() !== null">Aplicar fechas</button>
+  </div>
+  @if (rangePending()) { <p class="g-muted" role="status">Selecciona y aplica las dos fechas para consultar el reporte.</p> }
+}
+
+@if (report()) {
+  <details class="pdf-sections">
+    <summary>Secciones del PDF ({{ selectedSections().length }})</summary>
+    <fieldset [disabled]="exporting() !== null">
+      <legend>Incluir en la vista previa y descarga</legend>
+      @for (section of pdfSections; track section.id) {
+        <label><input #included type="checkbox" [checked]="selectedSections().includes(section.id)"
+          (change)="toggleSection(section.id, included.checked)"> {{ section.label }}</label>
+      }
+    </fieldset>
+    @if (!selectedSections().length) { <p role="status">Selecciona al menos una sección.</p> }
+  </details>
+}
+
+@if (shareMessage()) { <p class="share-message" role="status">{{ shareMessage() }}</p> }
+@if (shareUrl()) { <input #link class="share-url" aria-label="Enlace al reporte" readonly [value]="shareUrl()" (focus)="link.select()"> }
+
+<app-report-preview />
+
+@if (exportError()) {
+  <p class="g-panel report-feedback" role="alert">{{ exportError() }}</p>
+}
+
+@if (loading() && !report()) {
+  <app-web-skeleton label="Consultando reportes…" kind="chart" />
+} @else if (error() && !report()) {
+  <section class="g-panel report-state report-state-error">
+    <div><h2>No se pudo cargar el reporte</h2><p role="alert">{{ error() }}</p></div>
+    <button type="button" class="g-button" (click)="reload()">Reintentar</button>
+  </section>
+} @else if (report(); as data) {
+  <section class="report-kpis" aria-label="Indicadores del periodo">
+    <article class="g-panel report-kpi">
+      <p>Ingresos</p>
+      <strong>{{ formatCurrency(data.ingresosUSD) }}</strong>
+      <small>{{ periodLabel() }}</small>
+    </article>
+    <article class="g-panel report-kpi">
+      <p>Costos operativos</p>
+      <strong>{{ formatCurrency(data.costoOperativoUSD) }}</strong>
+      <small>{{ periodLabel() }}</small>
+    </article>
+    <article class="g-panel report-kpi">
+      <p>Margen operativo</p>
+      <strong>{{ formatCurrency(data.margenOperativoUSD) }}</strong>
+      <small>{{ formatPercent(data.margenPorcentaje) }} de los ingresos</small>
+    </article>
+    <article class="g-panel report-kpi">
+      <p>Viajes completados</p>
+      <strong>{{ formatNumber(data.viajesCompletados) }}</strong>
+      <small>{{ punctualitySummary() }}</small>
+    </article>
+  </section>
+
+  <section class="g-panel report-trend" aria-labelledby="report-trend-title">
+    <header class="report-panel-head">
+      <div>
+        <p class="report-eyebrow">TENDENCIA MENSUAL</p>
+        <h2 id="report-trend-title">{{ metric().label }}</h2>
+        <p class="g-muted">{{ trendRange() }} · Datos del servicio</p>
+      </div>
+      <div class="report-controls">
+        <label class="g-control">
+          Indicador de la gráfica
+          <select #metricSelect [value]="metric().key" (change)="setMetric(metricSelect.value)">
+            @for (option of metrics; track option.key) {
+              <option [value]="option.key">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <app-web-chart class="report-chart" [kind]="'line'" [points]="chart()" [unit]="metric().unit"
+      (selectPoint)="selectedMonthLabel.set($event)" />
+    @if (selectedMonth(); as month) {
+      <div class="report-month" role="status">
+        <strong>{{ month.mes }} {{ month.anio }}</strong>
+        <span>Ingresos {{ formatCurrency(month.ingresosUSD) }}</span>
+        <span>Costos {{ formatCurrency(month.costoOperativoUSD) }}</span>
+        <button class="g-button report-refresh" type="button" (click)="selectedMonthLabel.set('')">Cerrar detalle</button>
+      </div>
+    }
+
+    @if (data.evolucionIngresos.length) {
+      <details class="report-values">
+        <summary>Ver datos mensuales exactos</summary>
+        <div class="g-scroll" tabindex="0" role="region" aria-label="Datos mensuales del reporte">
+          <table class="g-table">
+            <thead>
+              <tr>
+                <th scope="col">Mes</th>
+                <th scope="col" class="g-number">Ingresos</th>
+                <th scope="col" class="g-number">Costos</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (month of data.evolucionIngresos; track month.anio + month.mes) {
+                <tr>
+                  <th scope="row">{{ month.mes }} {{ month.anio }}</th>
+                  <td class="g-number">{{ formatCurrency(month.ingresosUSD) }}</td>
+                  <td class="g-number">{{ formatCurrency(month.costoOperativoUSD) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else {
+      <p class="g-muted report-empty">No hay evolución mensual disponible para mostrar.</p>
+    }
+  </section>
+
+  <section class="g-panel report-routes" aria-labelledby="report-routes-title">
+    <header class="report-panel-head">
+      <div>
+        <p class="report-eyebrow">DESGLOSE OPERATIVO</p>
+        <h2 id="report-routes-title">Carga por ruta</h2>
+      </div>
+      <span class="report-period-chip">{{ periodLabel() }}</span>
+    </header>
+    <div class="g-scroll report-routes-scroll" tabindex="0" role="region" aria-label="Carga por ruta del periodo seleccionado">
+      <table class="g-table">
+        <thead>
+          <tr>
+            <th scope="col">Ruta</th>
+            <th scope="col" class="g-number">Toneladas</th>
+            <th scope="col" class="g-number">Viajes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (route of data.cargaPorRuta; track route.ruta) {
+            <tr>
+              <th scope="row">{{ route.ruta }}</th>
+              <td class="g-number">{{ formatNumber(route.toneladas) }} t</td>
+              <td class="g-number">{{ formatNumber(route.viajes) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="report-empty">No hay carga por ruta en este periodo.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
