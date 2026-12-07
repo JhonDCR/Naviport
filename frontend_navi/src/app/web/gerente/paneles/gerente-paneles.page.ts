@@ -1,6 +1,7 @@
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { loadAssigned } from '../../shared/paneles/board-api';
+import { BoardApiError, loadAssigned } from '../../shared/paneles/board-api';
 import { webRequest, readWebData } from '../../shared/api/web-api';
 import { metricLabels } from '../../shared/paneles/board-layout';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
@@ -18,6 +19,7 @@ import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/boa
 export class GerentePanelesPage {
   readonly metricLabels = metricLabels;
   private readonly sessions = inject(WebSessionService);
+  private readonly router = inject(Router);
   readonly error = signal('');
   readonly presentationError = signal('');
   readonly presenting = signal(false);
@@ -56,13 +58,31 @@ export class GerentePanelesPage {
       this.assignedBoards.set(boards);
       if (!boards.length) return;
       const response = await webRequest('viajes', { token, signal });
-      if (response.status === 401) this.sessions.expire(token);
+      if (signal.aborted) return;
+      if (response.status === 401) {
+        this.handleUnauthorized(token);
+        return;
+      }
       if (!response.ok) throw new Error('Request failed');
       const data = await readWebData(response);
       if (!Array.isArray(data) || !data.every(item => item && typeof item.codigo === 'string' && typeof item.estado === 'string')) throw new Error('Invalid trips');
       if (!signal.aborted) this.trips.set(data);
-    } catch {
-      if (!signal.aborted) this.error.set('No se pudieron cargar los datos del panel.');
+    } catch (error) {
+      if (signal.aborted) return;
+      if (error instanceof BoardApiError && error.status === 401) {
+        this.handleUnauthorized(token);
+        return;
+      }
+      this.error.set('No se pudieron cargar los datos del panel.');
+    }
+  }
+
+  private handleUnauthorized(token: string): void {
+    if (this.sessions.expire(token)) {
+      void this.router.navigate(['/servicios'], {
+        queryParams: { acceso: 'login', destino: '/gerente/dashboard' },
+        replaceUrl: true,
+      });
     }
   }
   readonly assignedBoards = signal<readonly Board[] | null>(null);

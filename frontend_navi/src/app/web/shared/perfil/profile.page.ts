@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
@@ -29,7 +30,9 @@ const roleLabels: Readonly<Record<string, string>> = {
 })
 export class ProfilePage {
   private readonly sessions = inject(WebSessionService);
+  private readonly router = inject(Router);
   private readonly lifetime = new AbortController();
+  private readonly reloadTrigger = signal(0);
   readonly profile = signal<Profile | null>(null);
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -42,10 +45,16 @@ export class ProfilePage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
-    effect(() => {
+    effect((onCleanup) => {
+      this.reloadTrigger();
       const session = this.sessions.session();
-      if (!session) return;
-      void this.load(session.accessToken);
+      if (!session) {
+        this.loading.set(false);
+        return;
+      }
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      void this.load(session.accessToken, controller.signal);
     });
   }
 
@@ -64,8 +73,14 @@ export class ProfilePage {
       const response = await webRequest('auth/perfil', {
         token: session.accessToken, method: 'PATCH', body: { nombre, detallesPerfil }, signal: this.lifetime.signal,
       });
+      if (this.lifetime.signal.aborted) return;
+      if (response.status === 401) {
+        this.handleUnauthorized(session.accessToken);
+        return;
+      }
       if (!response.ok) throw new Error('No pudimos guardar el perfil. Revisa los datos.');
       const data = await readWebData(response);
+      if (this.lifetime.signal.aborted) return;
       if (!isProfile(data)) throw new Error('El servidor devolvió un perfil no válido.');
       this.profile.set(data);
       this.sessions.updateAccount({ nombre: data.nombre });
@@ -73,7 +88,7 @@ export class ProfilePage {
     } catch (error) {
       if (!this.lifetime.signal.aborted) this.error.set(error instanceof Error ? error.message : 'No pudimos guardar el perfil.');
     } finally {
-      this.saving.set(false);
+      if (!this.lifetime.signal.aborted) this.saving.set(false);
     }
   }
 
@@ -105,8 +120,14 @@ export class ProfilePage {
         body: { passwordActual, passwordNueva },
         signal: this.lifetime.signal,
       });
+      if (this.lifetime.signal.aborted) return;
+      if (response.status === 401) {
+        this.handleUnauthorized(session.accessToken);
+        return;
+      }
       if (!response.ok) {
         const payload: unknown = await response.json().catch(() => null);
+        if (this.lifetime.signal.aborted) return;
         const msg = isRecord(payload) && typeof payload['message'] === 'string'
           ? payload['message']
           : 'No pudimos actualizar tu contraseña. Verifica la contraseña actual.';
@@ -119,28 +140,42 @@ export class ProfilePage {
         this.passwordError.set(error instanceof Error ? error.message : 'No pudimos actualizar tu contraseña.');
       }
     } finally {
-      this.passwordSaving.set(false);
+      if (!this.lifetime.signal.aborted) this.passwordSaving.set(false);
     }
   }
 
   retry(): void {
-    const token = this.sessions.session()?.accessToken;
-    if (token) void this.load(token);
+    this.reloadTrigger.update(value => value + 1);
   }
 
-  private async load(token: string): Promise<void> {
+  private async load(token: string, signal: AbortSignal): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
-      const response = await webRequest('auth/perfil', { token, signal: this.lifetime.signal });
+      const response = await webRequest('auth/perfil', { token, signal });
+      if (signal.aborted) return;
+      if (response.status === 401) {
+        this.handleUnauthorized(token);
+        return;
+      }
       if (!response.ok) throw new Error();
       const data = await readWebData(response);
+      if (signal.aborted) return;
       if (!isProfile(data)) throw new Error();
       this.profile.set(data);
     } catch {
-      if (!this.lifetime.signal.aborted) this.error.set('No pudimos cargar tu perfil.');
+      if (!signal.aborted) this.error.set('No pudimos cargar tu perfil.');
     } finally {
-      this.loading.set(false);
+      if (!signal.aborted) this.loading.set(false);
+    }
+  }
+
+  private handleUnauthorized(token: string): void {
+    if (this.sessions.expire(token)) {
+      void this.router.navigate(['/servicios'], {
+        queryParams: { acceso: 'login', destino: this.router.url },
+        replaceUrl: true,
+      });
     }
   }
 }

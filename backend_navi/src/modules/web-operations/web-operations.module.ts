@@ -1,12 +1,21 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, Module, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { InjectModel, MongooseModule } from '@nestjs/mongoose';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { IsIn } from 'class-validator';
 import { Model, Schema } from 'mongoose';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import type { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 import { AuditoriaLog, AuditoriaLogSchema } from '../../database/schemas/auditoria-log.schema';
 import { RedisService } from '../../redis/redis.service';
 import { AuthModule } from '../auth/auth.module';
@@ -28,7 +37,9 @@ const schema = new Schema<WebAlert>({
 }, { collection: 'alertas_web' });
 
 class TransitionDto {
-  @IsIn(['en_atencion', 'resuelta']) estado: 'en_atencion' | 'resuelta';
+  @ApiProperty({ enum: ['en_atencion', 'resuelta'], example: 'en_atencion' })
+  @IsIn(['en_atencion', 'resuelta'])
+  estado: 'en_atencion' | 'resuelta';
 }
 
 @Injectable()
@@ -84,6 +95,8 @@ export class WebAlertsService {
   }
 }
 
+@ApiTags('Alertas operativas web (/alertas-web)')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RolUsuario.GERENTE)
 @Controller('alertas-web')
@@ -91,15 +104,54 @@ export class WebAlertsController {
   constructor(private readonly alerts: WebAlertsService) {}
 
   @Get()
-  async list() { return { message: 'Alertas consultadas', data: await this.alerts.list() }; }
+  @ApiOperation({
+    summary:
+      'Listar hasta 200 alertas operativas proyectadas desde el stream de Redis (Gerente)',
+  })
+  @ApiResponse({ status: 200, description: 'Alertas operativas consultadas' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
+  async list() {
+    return { message: 'Alertas consultadas', data: await this.alerts.list() };
+  }
 
   @Get('eventos')
+  @ApiQuery({
+    name: 'desde',
+    required: false,
+    example: '0-0',
+    description: 'Cursor del stream de Redis en formato <timestamp>-<secuencia>',
+  })
+  @ApiOperation({
+    summary:
+      'Consultar eventos incrementales del stream de alertas operativas desde un cursor',
+  })
+  @ApiResponse({ status: 200, description: 'Eventos de alertas obtenidos' })
+  @ApiResponse({ status: 400, description: 'Cursor de alertas inválido' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
   async events(@Query('desde') after?: string) {
     return { message: 'Eventos de alertas', data: await this.alerts.events(after) };
   }
 
   @Patch(':id/estado')
-  async transition(@Param('id') id: string, @Body() body: TransitionDto, @CurrentUser() user: JwtPayload) {
+  @ApiOperation({
+    summary:
+      'Transicionar el estado de una alerta operativa (nueva -> en_atencion -> resuelta)',
+  })
+  @ApiResponse({ status: 200, description: 'Alerta actualizada correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Identificador inválido o transición no admitida',
+  })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
+  @ApiResponse({
+    status: 409,
+    description: 'La alerta cambió de estado o ya no existe',
+  })
+  async transition(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() body: TransitionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return { message: 'Alerta actualizada', data: await this.alerts.transition(id, body.estado, user) };
   }
 }

@@ -1,6 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { TrackingService } from './tracking.service';
 import {
@@ -47,6 +52,10 @@ describe('TrackingService', () => {
     findById: jest.fn(),
   };
 
+  const mockPuertoModel = {
+    findById: jest.fn(),
+  };
+
   const mockUsuarioModel = {
     findById: jest.fn(),
   };
@@ -69,7 +78,7 @@ describe('TrackingService', () => {
         { provide: getModelToken(Carga.name), useValue: mockCargaModel },
         { provide: getModelToken(Viaje.name), useValue: mockViajeModel },
         { provide: getModelToken(Buque.name), useValue: mockBuqueModel },
-        { provide: getModelToken(Puerto.name), useValue: {} },
+        { provide: getModelToken(Puerto.name), useValue: mockPuertoModel },
         { provide: getModelToken(Usuario.name), useValue: mockUsuarioModel },
         {
           provide: getModelToken(Notificacion.name),
@@ -268,6 +277,11 @@ describe('TrackingService', () => {
         exec: jest.fn().mockResolvedValue(null),
       }),
     });
+    mockUsuarioModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: clienteId }),
+      }),
+    });
     mockViajeModel.findById.mockReturnValue({
       exec: jest.fn().mockResolvedValue(viajeDoc),
     });
@@ -448,5 +462,203 @@ describe('TrackingService', () => {
     expect(updated.historialEventos[0].completado).toBe(true);
     expect(mockMarkModified).toHaveBeenCalledWith('historialEventos');
     expect(mockSave).toHaveBeenCalled();
+  });
+
+  describe('referential and domain validations', () => {
+    it('crearCarga rejects with NotFoundException (404) when clienteId does not exist', async () => {
+      mockCargaModel.findOne.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      mockUsuarioModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+
+      await expect(
+        service.crearCarga({
+          viajeId: new Types.ObjectId().toHexString(),
+          clienteId: new Types.ObjectId().toHexString(),
+          codigoContenedor: 'CN-4041',
+          tipo: 'Seco',
+          pesoToneladas: 12,
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockCargaModel.create).not.toHaveBeenCalled();
+    });
+
+    it('crearCarga rejects with NotFoundException (404) when viajeId does not exist', async () => {
+      const clienteId = new Types.ObjectId();
+      mockCargaModel.findOne.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      mockUsuarioModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: clienteId }) }),
+      });
+      mockViajeModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(null),
+      });
+
+      await expect(
+        service.crearCarga({
+          viajeId: new Types.ObjectId().toHexString(),
+          clienteId: String(clienteId),
+          codigoContenedor: 'CN-4042',
+          tipo: 'Seco',
+          pesoToneladas: 12,
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockCargaModel.create).not.toHaveBeenCalled();
+    });
+
+    it('crearCarga maps Mongo duplicate key (11000) to ConflictException (409)', async () => {
+      const clienteId = new Types.ObjectId();
+      const viajeId = new Types.ObjectId();
+      mockCargaModel.findOne.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      mockUsuarioModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: clienteId }) }),
+      });
+      mockViajeModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: viajeId, resumenCarga: { contenedores: 0, toneladas: 0 }, save: jest.fn() }),
+      });
+      mockCargaModel.create.mockRejectedValue({ code: 11000 });
+
+      await expect(
+        service.crearCarga({
+          viajeId: String(viajeId),
+          clienteId: String(clienteId),
+          codigoContenedor: 'CN-DUP1',
+          tipo: 'Seco',
+          pesoToneladas: 10,
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('crearViaje rejects with BadRequestException (400) when origenId === destinoId or arrival <= departure', async () => {
+      const samePort = new Types.ObjectId().toHexString();
+      const otherPort = new Types.ObjectId().toHexString();
+      const buqueId = new Types.ObjectId().toHexString();
+
+      await expect(
+        service.crearViaje({
+          codigo: 'V-2026-ERR1',
+          buqueId,
+          origenId: samePort,
+          destinoId: samePort,
+          fechaSalida: '2026-11-10T08:00:00.000Z',
+          fechaLlegadaEstimada: '2026-11-20T08:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.crearViaje({
+          codigo: 'V-2026-ERR2',
+          buqueId,
+          origenId: samePort,
+          destinoId: otherPort,
+          fechaSalida: '2026-11-20T08:00:00.000Z',
+          fechaLlegadaEstimada: '2026-11-20T08:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.crearViaje({
+          codigo: 'V-2026-ERR3',
+          buqueId,
+          origenId: samePort,
+          destinoId: otherPort,
+          fechaSalida: '2026-11-25T08:00:00.000Z',
+          fechaLlegadaEstimada: '2026-11-20T08:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('crearViaje rejects with NotFoundException (404) when buque, origen or destino do not exist', async () => {
+      const buqueId = new Types.ObjectId().toHexString();
+      const origenId = new Types.ObjectId().toHexString();
+      const destinoId = new Types.ObjectId().toHexString();
+      const baseDto = {
+        codigo: 'V-2026-404',
+        buqueId,
+        origenId,
+        destinoId,
+        fechaSalida: '2026-11-10T08:00:00.000Z',
+        fechaLlegadaEstimada: '2026-11-25T08:00:00.000Z',
+      };
+
+      mockViajeModel.findOne.mockReturnValue({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+
+      // Missing buque
+      mockBuqueModel.findById.mockReturnValueOnce({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      mockPuertoModel.findById
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: origenId }) }) })
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: destinoId }) }) });
+      await expect(service.crearViaje(baseDto)).rejects.toThrow(NotFoundException);
+
+      // Missing origen
+      mockBuqueModel.findById.mockReturnValueOnce({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: buqueId }) }),
+      });
+      mockPuertoModel.findById
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) })
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: destinoId }) }) });
+      await expect(service.crearViaje(baseDto)).rejects.toThrow(NotFoundException);
+
+      // Missing destino
+      mockBuqueModel.findById.mockReturnValueOnce({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: buqueId }) }),
+      });
+      mockPuertoModel.findById
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: origenId }) }) })
+        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) });
+      await expect(service.crearViaje(baseDto)).rejects.toThrow(NotFoundException);
+
+      expect(mockViajeModel.create).not.toHaveBeenCalled();
+    });
+
+    it('actualizarViaje validates distinct ports, arrival > departure, and referenced entities', async () => {
+      const viajeId = new Types.ObjectId();
+      const origenId = new Types.ObjectId();
+      const destinoId = new Types.ObjectId();
+      const viajeDoc = {
+        _id: viajeId,
+        codigo: 'V-2026-UPD',
+        buqueId: new Types.ObjectId(),
+        origenId,
+        destinoId,
+        fechas: {
+          salida: new Date('2026-11-10T08:00:00.000Z'),
+          llegadaEstimada: new Date('2026-11-25T08:00:00.000Z'),
+        },
+        save: jest.fn(),
+      };
+
+      mockViajeModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(viajeDoc),
+      });
+
+      await expect(
+        service.actualizarViaje(String(viajeId), { origenId: String(destinoId) }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.actualizarViaje(String(viajeId), {
+          fechaLlegadaEstimada: '2026-11-05T08:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockBuqueModel.findById.mockReturnValueOnce({
+        lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      await expect(
+        service.actualizarViaje(String(viajeId), {
+          buqueId: new Types.ObjectId().toHexString(),
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
   });
 });

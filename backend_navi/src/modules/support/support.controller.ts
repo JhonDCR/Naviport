@@ -28,6 +28,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 @ApiTags('Soporte Técnico y Asistencia (/soporte)')
 @ApiBearerAuth()
@@ -113,8 +114,10 @@ export class SupportController {
       'Responder y actualizar el estado de un ticket de soporte (notifica automáticamente al solicitante)',
   })
   @ApiResponse({ status: 200, description: 'Ticket respondido correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Ticket de soporte no encontrado' })
   async responderTicket(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: ResponderTicketSoporteDto,
     @CurrentUser() user: JwtPayload,
   ) {

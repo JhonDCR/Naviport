@@ -85,16 +85,34 @@ export class KpisController {
 
   @Get('reportes/rango')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiQuery({ name: 'desde', example: '2026-10-01' })
-  @ApiQuery({ name: 'hasta', example: '2026-11-30' })
+  @ApiQuery({ name: 'desde', example: '2026-10-01', description: 'Fecha inicial inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiQuery({ name: 'hasta', example: '2026-11-30', description: 'Fecha final inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiOperation({
+    summary:
+      'Obtener reporte gerencial operativo y financiero para un rango personalizado de fechas de salida',
+  })
+  @ApiResponse({ status: 200, description: 'Reporte por rango obtenido' })
+  @ApiResponse({
+    status: 400,
+    description: 'Parámetros desde/hasta faltantes, con formato inválido o rango invertido',
+  })
   async rango(@Query('desde') desde: string, @Query('hasta') hasta: string) {
     return { message: 'Reporte por rango obtenido', data: await this.kpisService.obtenerReportes(undefined, reportRange(desde, hasta)) };
   }
 
   @Get('reportes/rango/exportar-csv')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiQuery({ name: 'desde', example: '2026-10-01' })
-  @ApiQuery({ name: 'hasta', example: '2026-11-30' })
+  @ApiQuery({ name: 'desde', example: '2026-10-01', description: 'Fecha inicial inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiQuery({ name: 'hasta', example: '2026-11-30', description: 'Fecha final inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiOperation({
+    summary:
+      'Exportar reporte financiero y de viajes en formato CSV para un rango personalizado de fechas',
+  })
+  @ApiResponse({ status: 200, description: 'CSV por rango generado correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Parámetros desde/hasta faltantes, con formato inválido o rango invertido',
+  })
   async rangoCsv(@Query('desde') desde: string, @Query('hasta') hasta: string) {
     return { message: 'CSV por rango generado', data: await this.kpisService.exportarReportesCsv(undefined, reportRange(desde, hasta)) };
   }
