@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
+import * as fsPromises from 'fs/promises';
 import { IncidentsService } from './incidents.service';
 import {
   AuditoriaLog,
@@ -106,6 +107,11 @@ describe('IncidentsService', () => {
       }),
     });
 
+    const mkdirSpy = jest.spyOn(fsPromises, 'mkdir').mockResolvedValue(undefined);
+    const writeFileSpy = jest
+      .spyOn(fsPromises, 'writeFile')
+      .mockResolvedValue(undefined);
+
     const result = await service.reportarIncidente(
       {
         viajeId: String(viajeId),
@@ -116,9 +122,14 @@ describe('IncidentsService', () => {
         codigoContenedor: '#CN-9823',
       },
       String(operadorId),
-      { originalname: 'test-evidencia.jpg' },
+      {
+        originalname: 'test-evidencia.jpg',
+        buffer: Buffer.from('fake-image-bytes'),
+      },
     );
 
+    expect(mkdirSpy).toHaveBeenCalled();
+    expect(writeFileSpy).toHaveBeenCalled();
     expect(mockViajeSave).toHaveBeenCalled();
     expect(mockImagenModel.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -133,6 +144,65 @@ describe('IncidentsService', () => {
       id: String(imagenId),
       rutaArchivo: '/uploads/incidents/test-evidencia.jpg',
     });
+    mkdirSpy.mockRestore();
+    writeFileSpy.mockRestore();
+  });
+
+  it('should NOT create an Imagen document when no photo buffer is uploaded (even with codigoContenedor)', async () => {
+    const viajeId = new Types.ObjectId();
+    const buqueId = new Types.ObjectId();
+    const operadorId = new Types.ObjectId();
+    const incidenteId = new Types.ObjectId();
+
+    mockIncidenteModel.create.mockResolvedValue({
+      _id: incidenteId,
+      viajeId,
+      buqueId,
+      operadorId,
+      tipo: 'aduana',
+      descripcion: 'Retención documental sin fotografía adjunta',
+      gravedad: 'media',
+    });
+
+    mockViajeModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: viajeId,
+        codigo: 'V-2026-022',
+        estado: 'en_ruta',
+        save: jest.fn(),
+      }),
+    });
+
+    const resultWithoutFile = await service.reportarIncidente(
+      {
+        viajeId: String(viajeId),
+        buqueId: String(buqueId),
+        tipo: 'clima',
+        descripcion: 'Marejada en ruta sin fotografía adjunta',
+        gravedad: 'media',
+        codigoContenedor: '#CN-9823',
+      },
+      String(operadorId),
+    );
+
+    expect(resultWithoutFile.evidenciaImagen).toBeNull();
+    expect(mockImagenModel.create).not.toHaveBeenCalled();
+
+    const resultWithEmptyBuffer = await service.reportarIncidente(
+      {
+        viajeId: String(viajeId),
+        buqueId: String(buqueId),
+        tipo: 'clima',
+        descripcion: 'Archivo vacío adjunto',
+        gravedad: 'baja',
+        codigoContenedor: '#CN-9823',
+      },
+      String(operadorId),
+      { originalname: 'empty.jpg', buffer: Buffer.alloc(0) },
+    );
+
+    expect(resultWithEmptyBuffer.evidenciaImagen).toBeNull();
+    expect(mockImagenModel.create).not.toHaveBeenCalled();
   });
 
   it('should resolve incident and remove associated Redis alerts', async () => {

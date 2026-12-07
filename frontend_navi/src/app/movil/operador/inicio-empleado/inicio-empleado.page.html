@@ -11,7 +11,7 @@
   <section class="operator-status-strip" [class.is-offline]="!apiConnected()">
     <span class="operator-live-dot"></span>
     <div>
-      <strong>{{ apiConnected() ? 'Operación sincronizada' : 'Modo demostración' }}</strong>
+      <strong>{{ apiConnected() ? 'Operación sincronizada' : 'Sin conexión' }}</strong>
       <span>{{ loading() ? 'Actualizando terminal...' : 'Muelle Sur 3 · ' + shiftStartedAt() }}</span>
     </div>
     <button type="button" aria-label="Actualizar" (click)="loadOperatorData()">
@@ -39,8 +39,8 @@
         </div>
         <p class="banner-route">{{ activeVoyageRoute() }}</p>
         <div class="banner-progress-row">
-          <ion-progress-bar [value]="activeVoyageProgress()" class="banner-progress"></ion-progress-bar>
-          <span>{{ scanCount() }} / {{ todayGoal() }}</span>
+          <ion-progress-bar [value]="dailyGoalProgress()" class="banner-progress"></ion-progress-bar>
+          <span>Meta hoy: {{ scanCount() }} / {{ todayGoal() }}</span>
         </div>
       </ion-card-content>
     </ion-card>
@@ -66,7 +66,14 @@
             <div class="ring-wrap" aria-hidden="true">
               <svg viewBox="0 0 60 60" class="ring-svg">
                 <circle cx="30" cy="30" r="24" class="ring-track" />
-                <circle cx="30" cy="30" r="24" class="ring-fill" />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="24"
+                  class="ring-fill"
+                  [style.stroke-dasharray]="150.8"
+                  [style.stroke-dashoffset]="ringDashOffset()"
+                />
               </svg>
               <span class="ring-num">{{ scanCount() }}</span>
             </div>
@@ -82,7 +89,7 @@
     <div class="records-header">
       <h2>Últimos Registros</h2>
       <button type="button" class="view-all-btn" (click)="toggleViewAll()">
-        <span>{{ showAllScans() ? 'Ver menos' : 'Ver todos (' + scanCount() + ')' }}</span>
+        <span>{{ showAllScans() ? 'Ver menos' : 'Ver todos (' + scans().length + ')' }}</span>
         <ion-icon name="chevron-forward"></ion-icon>
       </button>
     </div>
@@ -133,6 +140,12 @@
                 <strong>{{ scan.vessel }}</strong> · {{ scan.timeAgo }}
               </p>
             </div>
+          </ion-card-content>
+        </ion-card>
+      } @empty {
+        <ion-card class="navi-card record-card">
+          <ion-card-content>
+            <p class="record-meta">Todavía no hay escaneos registrados en este turno.</p>
           </ion-card-content>
         </ion-card>
       }

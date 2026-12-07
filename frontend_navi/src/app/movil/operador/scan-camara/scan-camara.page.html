@@ -99,6 +99,12 @@
             placeholder="Ej. CN-9823 o MSCU1234567"
             class="detected-code-input"
           ></ion-input>
+          @if (submitError()) {
+            <div class="submit-error-banner" role="alert">
+              <ion-icon name="warning-outline"></ion-icon>
+              <span>{{ submitError() }}</span>
+            </div>
+          }
           @if (codeSource() === 'ocr') {
             <span class="ocr-confidence">Lectura estimada: {{ ocrConfidence() }}%</span>
           }

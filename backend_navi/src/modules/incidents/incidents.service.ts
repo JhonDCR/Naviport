@@ -64,19 +64,17 @@ export class IncidentsService {
     });
 
     let evidenciaImagen: { id: string; rutaArchivo: string } | null = null;
-    if (archivo || dto.codigoContenedor) {
-      const safeName = (archivo?.originalname ?? 'evidencia-incidente.jpg').replace(
+    if (archivo?.buffer && archivo.buffer.length > 0) {
+      const safeName = (archivo.originalname ?? 'evidencia-incidente.jpg').replace(
         /[^a-zA-Z0-9._-]/g,
         '_',
       );
       const fileName = `${Date.now()}-${safeName}`;
       const rutaArchivo = `/uploads/incidents/${fileName}`;
 
-      if (archivo?.buffer) {
-        const dir = join(process.cwd(), 'uploads', 'incidents');
-        await mkdir(dir, { recursive: true });
-        await writeFile(join(dir, fileName), archivo.buffer);
-      }
+      const dir = join(process.cwd(), 'uploads', 'incidents');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, fileName), archivo.buffer);
 
       const imgDoc = await this.imagenModel.create({
         entidadId: new Types.ObjectId(String(nuevoIncidente._id)),
@@ -96,7 +94,7 @@ export class IncidentsService {
 
       evidenciaImagen = {
         id: String(imgDoc._id),
-        rutaArchivo: imgDoc.rutaArchivo,
+        rutaArchivo: imgDoc.rutaArchivo ?? rutaArchivo,
       };
     }
 

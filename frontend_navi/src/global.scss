@@ -65,7 +65,6 @@ html.navi-dark ion-content {
 html.navi-dark ion-modal {
   --background: #111827;
   --color: #f9fafb;
-  background: #111827;
   color: #f9fafb;
 }
 
@@ -131,9 +130,32 @@ html.navi-dark .status-strip strong {
   color: #f9fafb;
 }
 
+ion-modal {
+  --width: min(430px, calc(100vw - 24px));
+  --max-width: min(430px, calc(100vw - 24px));
+  --max-height: calc(100dvh - 32px);
+  --border-radius: 24px;
+}
+
+ion-modal::part(backdrop) {
+  background: rgba(2, 6, 23, 0.58);
+}
+
+ion-toast {
+  --max-width: min(386px, calc(100vw - 28px));
+  --border-radius: 16px;
+  --start: 14px;
+  --end: 14px;
+}
+
+ion-toast[position="top"] {
+  transform: translateY(58px);
+}
+
 ion-modal.tracking-filter-modal {
   --height: 78%;
-  --width: 430px;
+  --width: min(430px, 100vw);
+  --max-width: min(430px, 100vw);
   --border-radius: 28px 28px 0 0;
   --background: #ffffff;
   --box-shadow: 0 -18px 50px rgba(17, 24, 39, 0.18);
@@ -364,14 +386,16 @@ html.navi-dark ion-content {
 html.navi-dark ion-modal {
   --background: #111827 !important;
   --color: #f9fafb !important;
+  color: #f9fafb !important;
+}
+
+html.navi-dark ion-modal::part(content) {
   background: #111827 !important;
   color: #f9fafb !important;
 }
 
-html.navi-dark ion-modal::part(content),
 html.navi-dark ion-modal::part(backdrop) {
-  background: #111827 !important;
-  color: #f9fafb !important;
+  background: rgba(2, 6, 23, 0.58) !important;
 }
 
 html.navi-dark ion-card.navi-card:not(.assigned-banner),
@@ -528,7 +552,7 @@ html.navi-dark .filter-close ion-icon {
   max-width: 430px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 20px 20px 116px;
+  padding: 20px 20px calc(124px + env(safe-area-inset-bottom, 0px));
   background: var(--navi-bg-app);
   position: relative;
 }
@@ -884,103 +908,6 @@ ion-searchbar.navi-searchbar {
     box-shadow: none;
   }
 
-  html.navi-dark .operator-status-strip,
-  html.navi-dark .operator-quick-actions button,
-  html.navi-dark ion-card.ops-card,
-  html.navi-dark ion-card.record-card,
-  html.navi-dark .incident-modal,
-  html.navi-dark .manual-modal,
-  html.navi-dark .scanner-sheet,
-  html.navi-dark .support-modal,
-  html.navi-dark .history-row {
-    background: #1f2937;
-    color: #f9fafb;
-  }
-
-  html.navi-dark .operator-status-strip {
-    border-color: #374151;
-  }
-
-  html.navi-dark .operator-status-strip div span,
-  html.navi-dark .ops-card p,
-  html.navi-dark .record-info,
-  html.navi-dark .record-meta,
-  html.navi-dark .analysis-copy p,
-  html.navi-dark .helper-caption,
-  html.navi-dark .manual-modal p {
-    color: #cbd5e1;
-  }
-
-  html.navi-dark .ops-card h3,
-  html.navi-dark .perf-copy strong,
-  html.navi-dark .ring-num,
-  html.navi-dark .records-header h2,
-  html.navi-dark .record-top strong,
-  html.navi-dark .analysis-copy h1,
-  html.navi-dark .transit-title,
-  html.navi-dark .ports-summary strong,
-  html.navi-dark .field-label,
-  html.navi-dark .modal-head h2 {
-    color: #f9fafb;
-  }
-
-  html.navi-dark .incident-modal,
-  html.navi-dark .manual-modal {
-    --background: #111827;
-  }
-
-  html.navi-dark .incident-modal .modal-field,
-  html.navi-dark .incident-modal .modal-textarea,
-  html.navi-dark .manual-modal .manual-input,
-  html.navi-dark .close-btn {
-    --background: #1f2937;
-    background: #1f2937;
-    color: #f9fafb;
-  }
-
-  html.navi-dark ion-card.transit-box,
-  html.navi-dark .manual-btn {
-    --background: #1f2937;
-    background: #1f2937;
-  }
-
-  html.navi-dark ion-modal {
-    --background: #111827;
-    --color: #f9fafb;
-  }
-
-  html.navi-dark ion-modal::part(content) {
-    background: #111827;
-    color: #f9fafb;
-  }
-
-  html.navi-dark .incident-modal,
-  html.navi-dark .manual-modal,
-  html.navi-dark .support-modal {
-    background: #111827;
-    color: #f9fafb;
-  }
-
-  html.navi-dark .incident-modal .modal-field,
-  html.navi-dark .incident-modal .modal-textarea,
-  html.navi-dark .manual-modal .manual-input,
-  html.navi-dark .support-modal .modal-input,
-  html.navi-dark .support-modal .modal-textarea,
-  html.navi-dark .close-btn {
-    --background: #1f2937;
-    --color: #f9fafb;
-    background: #1f2937;
-    color: #f9fafb;
-    border: 1px solid #374151;
-  }
-
-  html.navi-dark .incident-modal .field-label,
-  html.navi-dark .manual-modal p,
-  html.navi-dark .modal-head h2,
-  html.navi-dark .support-modal p {
-    color: #f9fafb;
-  }
-
   ion-icon {
     font-size: 18px;
     color: #9ca3af;
@@ -994,4 +921,97 @@ ion-searchbar.navi-searchbar {
     font-size: 13.5px;
     color: var(--navi-text-principal);
   }
+}
+
+html.navi-dark .operator-status-strip,
+html.navi-dark .operator-quick-actions button,
+html.navi-dark ion-card.ops-card,
+html.navi-dark ion-card.record-card,
+html.navi-dark .incident-modal,
+html.navi-dark .manual-modal,
+html.navi-dark .scanner-sheet,
+html.navi-dark .support-modal,
+html.navi-dark .history-row {
+  background: #1f2937;
+  color: #f9fafb;
+}
+
+html.navi-dark .operator-status-strip {
+  border-color: #374151;
+}
+
+html.navi-dark .operator-status-strip div span,
+html.navi-dark .ops-card p,
+html.navi-dark .record-info,
+html.navi-dark .record-meta,
+html.navi-dark .analysis-copy p,
+html.navi-dark .helper-caption,
+html.navi-dark .manual-modal p {
+  color: #cbd5e1;
+}
+
+html.navi-dark .ops-card h3,
+html.navi-dark .perf-copy strong,
+html.navi-dark .ring-num,
+html.navi-dark .records-header h2,
+html.navi-dark .record-top strong,
+html.navi-dark .analysis-copy h1,
+html.navi-dark .transit-title,
+html.navi-dark .ports-summary strong,
+html.navi-dark .field-label,
+html.navi-dark .modal-head h2 {
+  color: #f9fafb;
+}
+
+html.navi-dark .incident-modal,
+html.navi-dark .manual-modal {
+  --background: #111827;
+}
+
+html.navi-dark .incident-modal .modal-field,
+html.navi-dark .incident-modal .modal-textarea,
+html.navi-dark .manual-modal .manual-input,
+html.navi-dark .close-btn {
+  --background: #1f2937;
+  background: #1f2937;
+  color: #f9fafb;
+}
+
+html.navi-dark ion-card.transit-box,
+html.navi-dark .manual-btn {
+  --background: #1f2937;
+  background: #1f2937;
+}
+
+html.navi-dark .incident-modal,
+html.navi-dark .manual-modal,
+html.navi-dark .support-modal {
+  background: #111827;
+  color: #f9fafb;
+}
+
+html.navi-dark .incident-modal .modal-field,
+html.navi-dark .incident-modal .modal-textarea,
+html.navi-dark .manual-modal .manual-input,
+html.navi-dark .support-modal .modal-input,
+html.navi-dark .support-modal .modal-textarea,
+html.navi-dark .close-btn {
+  --background: #1f2937;
+  --color: #f9fafb;
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid #374151;
+}
+
+html.navi-dark .incident-modal .field-label,
+html.navi-dark .manual-modal p,
+html.navi-dark .modal-head h2,
+html.navi-dark .support-modal p {
+  color: #f9fafb;
+}
+
+html.navi-dark .submit-error-banner {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: #7f1d1d;
+  color: #fca5a5;
 }

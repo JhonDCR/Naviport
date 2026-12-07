@@ -12,8 +12,6 @@ import {
 } from '@ionic/angular';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
-  CLIENT_NOTIFICATIONS_MOCK,
-  CLIENT_SHIPMENTS_MOCK,
   NotificationItemMock,
   ShipmentMock,
 } from '../../../shared/mock-data';
@@ -46,17 +44,21 @@ export class InicioClientePage {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
 
-  readonly primaryShipment = signal(CLIENT_SHIPMENTS_MOCK[0]);
-  readonly notifications = signal(CLIENT_NOTIFICATIONS_MOCK);
+  readonly clientName = signal(this.api.getStoredUser()?.nombre?.trim() || 'Cliente');
+  readonly clientAvatarLetter = computed(
+    () => this.clientName().trim().charAt(0).toUpperCase() || 'C',
+  );
+  readonly primaryShipment = signal<ShipmentMock | null>(null);
+  readonly notifications = signal<NotificationItemMock[]>([]);
   readonly notificationsOpen = signal(false);
-  readonly loading = signal(false);
+  readonly loading = signal(true);
   readonly apiConnected = signal(false);
-  readonly apiStatusMessage = signal('Inicia sesión para sincronizar tus embarques.');
+  readonly apiStatusMessage = signal('');
   readonly toastMessage = signal<string | null>(null);
-  readonly hasShipmentData = signal(true);
-  readonly totalContainers = signal(4);
-  readonly nextArrivalDays = signal(6);
-  readonly activeShipments = signal(CLIENT_SHIPMENTS_MOCK.filter((item) => item.status !== 'ENTREGADO'));
+  readonly hasShipmentData = computed(() => this.primaryShipment() !== null);
+  readonly totalContainers = signal(0);
+  readonly nextArrivalDays = signal(0);
+  readonly activeShipments = signal<ShipmentMock[]>([]);
   readonly quickActions = [
     { icon: 'pricetag-outline', label: 'Cotizar flete', route: '/cliente/cotizaciones', tone: 'amber' },
     { icon: 'headset-outline', label: 'Soporte', route: '/cliente/perfil?soporte=1', tone: 'navy' },
@@ -69,25 +71,29 @@ export class InicioClientePage {
   async loadDashboard(): Promise<void> {
     this.loading.set(true);
     try {
-      const [summary, shipments, notifications] = await Promise.all([
+      const storedName = this.api.getStoredUser()?.nombre?.trim();
+      if (storedName) this.clientName.set(storedName);
+      const [summary, shipments, notifications, profile] = await Promise.all([
         this.api.get<ClientSummary>('/cargas/resumen-cliente'),
         this.api.get<ApiShipment[]>('/cargas/mis-cargas'),
         this.api.get<unknown[]>('/cargas/notificaciones'),
+        this.api.get<{ nombre?: string; detallesPerfil?: { empresa?: string } }>('/auth/perfil').catch(() => null),
       ]);
       const mappedShipments = shipments.map(mapApiShipment);
       const featured = summary.cargaDestacada
         ? mapApiShipment(summary.cargaDestacada)
-        : mappedShipments[0];
+        : mappedShipments[0] ?? null;
 
+      if (profile) {
+        const displayName = profile.detallesPerfil?.empresa?.trim() || profile.nombre?.trim();
+        if (displayName) this.clientName.set(displayName);
+      }
       this.apiConnected.set(true);
       this.apiStatusMessage.set('');
-      this.hasShipmentData.set(Boolean(featured));
       this.activeShipments.set(mappedShipments.filter((item) => item.status !== 'ENTREGADO'));
-      this.totalContainers.set(summary.totalContenedores);
-      this.nextArrivalDays.set(summary.proximoArriboDias);
-      if (featured) {
-        this.primaryShipment.set(featured);
-      }
+      this.totalContainers.set(summary.totalContenedores ?? 0);
+      this.nextArrivalDays.set(summary.proximoArriboDias ?? 0);
+      this.primaryShipment.set(featured);
       if (Array.isArray(notifications)) {
         this.notifications.set(
           notifications.map((value, index): NotificationItemMock => {
@@ -112,6 +118,10 @@ export class InicioClientePage {
       }
     } catch (error) {
       this.apiConnected.set(false);
+      this.primaryShipment.set(null);
+      this.activeShipments.set([]);
+      this.totalContainers.set(0);
+      this.nextArrivalDays.set(0);
       this.apiStatusMessage.set(
         error instanceof NaviportApiError && error.status === 401
           ? 'Tu sesión no está activa. Inicia sesión para ver tus datos.'

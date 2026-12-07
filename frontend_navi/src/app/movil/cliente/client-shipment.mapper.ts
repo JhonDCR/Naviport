@@ -117,16 +117,31 @@ export function mapApiShipment(shipment: ApiShipment): ShipmentMock {
   const arrival = parseDate(voyage?.llegadaEstimada ?? voyage?.fechas?.llegadaEstimada);
   const lastEvent = shipment.eventos?.[shipment.eventos.length - 1];
   const rawStatus = `${voyage?.estado ?? ''} ${lastEvent?.estado ?? ''}`.toLowerCase();
-  const status: ShipmentMock['status'] = rawStatus.includes('finaliz')
-    || rawStatus.includes('entreg')
-    ? 'ENTREGADO'
-    : rawStatus.includes('aduana')
-      ? 'EN ADUANA'
-      : 'EN RUTA';
+  const status: ShipmentMock['status'] =
+    rawStatus.includes('finaliz') || rawStatus.includes('entreg')
+      ? 'ENTREGADO'
+      : rawStatus.includes('retras') || rawStatus.includes('demor')
+        ? 'RETRASADO'
+        : rawStatus.includes('aduana')
+          ? 'EN ADUANA'
+          : rawStatus.includes('program') || rawStatus.includes('planific')
+            ? 'PROGRAMADO'
+            : 'EN RUTA';
   const progress = Math.max(0, Math.min(1, Number(voyage?.progreso ?? (status === 'ENTREGADO' ? 1 : 0))));
   const remainingDays = Math.max(0, Number(voyage?.diasRestantes ?? 0));
+  const isDelayedPastEta =
+    status === 'RETRASADO' &&
+    (remainingDays === 0 || (arrival !== null && arrival.getTime() < Date.now()));
   const stageLabel = lastEvent?.estado
-    || (status === 'ENTREGADO' ? 'Entrega completada' : 'En tránsito');
+    || (status === 'ENTREGADO'
+      ? 'Entrega completada'
+      : status === 'RETRASADO'
+        ? 'Con retraso'
+        : status === 'PROGRAMADO'
+          ? 'Programado'
+          : status === 'EN ADUANA'
+            ? 'En aduana'
+            : 'En tránsito');
 
   return {
     id: shipment.id,
@@ -144,14 +159,18 @@ export function mapApiShipment(shipment: ApiShipment): ShipmentMock {
     arrivalDate: dateLabel(arrival),
     etaText: status === 'ENTREGADO'
       ? `Entregado (${dateLabel(arrival)})`
-      : arrival
-        ? `${remainingDays} días (${dateLabel(arrival)})`
-        : 'Fecha por confirmar',
+      : isDelayedPastEta
+        ? `Demorado (${dateLabel(arrival)})`
+        : arrival
+          ? `${remainingDays} días (${dateLabel(arrival)})`
+          : 'Fecha por confirmar',
     etaSummary: status === 'ENTREGADO'
       ? 'Entrega completada'
-      : arrival
-        ? `Arribo estimado: ${dateLabel(arrival)}`
-        : 'Arribo por confirmar',
+      : isDelayedPastEta
+        ? `Demorado (${dateLabel(arrival)})`
+        : arrival
+          ? `Arribo estimado: ${dateLabel(arrival)}`
+          : 'Arribo por confirmar',
     stageLabel,
     containersCount: 1,
     weightTons: Number(shipment.pesoToneladas ?? 0),

@@ -227,12 +227,41 @@
 }
 
 .modal-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow-y: auto;
   padding: 24px 20px;
   height: 100%;
   background: var(--navi-bg-app);
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.empty-shipments ion-card-content {
+  padding: 28px 20px;
+  text-align: center;
+  display: grid;
+  gap: 6px;
+
+  strong {
+    font-size: 15px;
+    color: var(--navi-text-principal);
+  }
+
+  p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--navi-text-secundario);
+  }
+}
+
+.notif-empty {
+  margin: 12px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--navi-text-secundario);
 }
 
 .modal-head {

@@ -9,7 +9,7 @@ import {
   IonProgressBar,
   IonSearchbar,
 } from '@ionic/angular';
-import { CLIENT_SHIPMENTS_MOCK } from '../../../shared/mock-data';
+import { ShipmentMock } from '../../../shared/mock-data';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 
@@ -31,13 +31,14 @@ export class SeguimientoPage {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
 
-  readonly shipments = signal(CLIENT_SHIPMENTS_MOCK);
+  readonly shipments = signal<ShipmentMock[]>([]);
+  readonly loading = signal(true);
   readonly apiConnected = signal(false);
   readonly apiError = signal<string | null>(null);
   readonly activeTab = signal<'en_curso' | 'completados'>('en_curso');
   readonly searchQuery = signal('');
   readonly filterModalOpen = signal(false);
-  readonly statusFilter = signal<'ALL' | 'EN RUTA' | 'EN ADUANA' | 'ENTREGADO'>('ALL');
+  readonly statusFilter = signal<'ALL' | ShipmentMock['status']>('ALL');
   readonly vesselFilter = signal('ALL');
   readonly originFilter = signal('ALL');
   readonly destinationFilter = signal('ALL');
@@ -99,18 +100,22 @@ export class SeguimientoPage {
   }
 
   async loadShipments(): Promise<void> {
+    this.loading.set(true);
     try {
       const shipments = await this.api.get<ApiShipment[]>('/cargas/mis-cargas');
       this.shipments.set(shipments.map(mapApiShipment));
       this.apiConnected.set(true);
       this.apiError.set(null);
     } catch (error) {
+      this.shipments.set([]);
       this.apiConnected.set(false);
       this.apiError.set(
         error instanceof NaviportApiError && error.status === 401
           ? 'Tu sesión caducó. Inicia sesión para consultar tus embarques.'
-          : 'No se pudieron sincronizar los embarques. Se muestran datos de demostración.',
+          : 'No se pudieron cargar tus embarques. Comprueba tu conexión e inténtalo de nuevo.',
       );
+    } finally {
+      this.loading.set(false);
     }
   }
 
@@ -126,7 +131,7 @@ export class SeguimientoPage {
     this.filterModalOpen.set(true);
   }
 
-  setStatusFilter(status: 'ALL' | 'EN RUTA' | 'EN ADUANA' | 'ENTREGADO'): void {
+  setStatusFilter(status: 'ALL' | ShipmentMock['status']): void {
     this.statusFilter.set(status);
   }
 

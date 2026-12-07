@@ -403,7 +403,7 @@ export class SeederService implements OnApplicationBootstrap {
           viajeId: viajePrincipal._id,
           buqueNombre: 'Maersk Horizon',
           observaciones: 'Lectura óptica de dígitos sin daños en sello.',
-          rutaArchivo: '/uploads/scans/seed-scan-cn9823.jpg',
+          rutaArchivo: null,
           resultadoIA: {
             codigoLeido: '#CN-9823',
             dañosDetectados: false,
@@ -418,7 +418,7 @@ export class SeederService implements OnApplicationBootstrap {
           viajeId: viajeRetrasado._id,
           buqueNombre: 'Pacific Star II',
           observaciones: 'Verificación de precinto #PAC-8821 en muelle.',
-          rutaArchivo: '/uploads/scans/seed-scan-cn7741.jpg',
+          rutaArchivo: null,
           resultadoIA: {
             codigoLeido: '#CN-7741',
             dañosDetectados: false,

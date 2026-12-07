@@ -1,6 +1,6 @@
 .freight-quotes-page {
   min-height: 100%;
-  padding: 22px 18px 112px;
+  padding: 22px 18px calc(124px + env(safe-area-inset-bottom, 0px));
   background: var(--navi-bg-app);
 }
 
@@ -220,6 +220,9 @@ ion-button.quote-action-secondary {
 }
 
 .quote-request-modal {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   height: 100%;
   overflow-y: auto;
   display: flex;

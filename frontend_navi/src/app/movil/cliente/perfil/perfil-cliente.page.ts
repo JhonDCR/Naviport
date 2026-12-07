@@ -60,10 +60,15 @@ export class PerfilClientePage {
   readonly passwordModalOpen = signal(false);
   readonly sendingSupport = signal(false);
 
-  companyName = 'Gary Industries';
-  companyTaxId = '0992345678001';
-  companyAddress = 'Av. Juan Tanca Marengo, Guayaquil';
-  profileEmail = 'contacto@garyindustries.com';
+  private readonly storedUser = this.api.getStoredUser();
+  companyName = this.storedUser?.nombre?.trim() || 'Cliente NaviPort';
+  companyTaxId = '';
+  companyAddress = '';
+  profileEmail = this.storedUser?.correo?.trim() || '';
+
+  get companyInitial(): string {
+    return this.companyName.trim().charAt(0).toUpperCase() || 'C';
+  }
   constructor() {
     this.applyDarkMode(this.darkMode());
     if (this.route.snapshot.queryParamMap.get('soporte') === '1') {
@@ -76,8 +81,8 @@ export class PerfilClientePage {
     try {
       const profile = await this.api.get<ClientProfile>('/auth/perfil');
       this.companyName = profile.detallesPerfil?.empresa || profile.nombre || this.companyName;
-      this.companyTaxId = profile.detallesPerfil?.ruc || this.companyTaxId;
-      this.companyAddress = profile.detallesPerfil?.direccionLegal || this.companyAddress;
+      this.companyTaxId = profile.detallesPerfil?.ruc ?? '';
+      this.companyAddress = profile.detallesPerfil?.direccionLegal ?? '';
       this.profileEmail = profile.correo || this.profileEmail;
       if (typeof profile.preferencias?.notificacionesPush === 'boolean') {
         this.pushEnabled.set(profile.preferencias.notificacionesPush);

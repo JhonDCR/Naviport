@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
+import * as fs from 'fs';
+import * as fsPromises from 'fs/promises';
 import { ScannerService } from './scanner.service';
 import { Buque, Carga, Imagen, Puerto, Turno, Viaje } from '../../database/schemas';
 import { RedisService } from '../../redis/redis.service';
@@ -134,10 +136,120 @@ describe('ScannerService', () => {
       expect.objectContaining({
         operadorId,
         buqueNombre: 'Maersk Horizon',
+        rutaArchivo: null,
       }),
     );
     expect(mockRedisService.agregarAlerta).toHaveBeenCalledWith(
       'averia_detectada:#CN-9823',
     );
+  });
+
+  it('should persist rutaArchivo as null when file buffer is empty', async () => {
+    const mkdirSpy = jest.spyOn(fsPromises, 'mkdir').mockResolvedValue(undefined);
+    const writeFileSpy = jest
+      .spyOn(fsPromises, 'writeFile')
+      .mockResolvedValue(undefined);
+
+    mockCargaModel.findOne.mockReturnValue({
+      populate: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            codigoContenedor: '#CN-9823',
+            viajeId: {
+              _id: new Types.ObjectId(),
+              buqueId: { nombre: 'Maersk Horizon' },
+            },
+            historialEventos: [],
+          }),
+        }),
+      }),
+    });
+    mockImagenModel.create.mockResolvedValue({ _id: new Types.ObjectId() });
+
+    await service.procesarInspeccionOptica(
+      { codigoContenedor: '#CN-9823', estadoSello: 'ok', confianza: 95 },
+      'empty.jpg',
+      Buffer.alloc(0),
+    );
+
+    expect(mkdirSpy).not.toHaveBeenCalled();
+    expect(writeFileSpy).not.toHaveBeenCalled();
+    expect(mockImagenModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ rutaArchivo: null }),
+    );
+    mkdirSpy.mockRestore();
+    writeFileSpy.mockRestore();
+  });
+
+  it('should nullify missing local /uploads/... paths in scan history while preserving existing ones', async () => {
+    const existsSpy = jest
+      .spyOn(fs, 'existsSync')
+      .mockImplementation((targetPath) =>
+        String(targetPath).includes('existing-scan.jpg'),
+      );
+
+    const mockRecords = [
+      {
+        _id: new Types.ObjectId(),
+        entidadId: new Types.ObjectId(),
+        tipoEntidad: 'carga',
+        buqueNombre: 'Maersk Horizon',
+        rutaArchivo: '/uploads/scans/seed-scan-missing.jpg',
+        resultadoIA: {
+          codigoLeido: '#CN-9823',
+          dañosDetectados: false,
+          confianza: 85,
+          estadoSello: 'ok',
+        },
+        createdAt: new Date(),
+      },
+      {
+        _id: new Types.ObjectId(),
+        entidadId: new Types.ObjectId(),
+        tipoEntidad: 'carga',
+        buqueNombre: 'Maersk Horizon',
+        rutaArchivo: '/uploads/scans/existing-scan.jpg',
+        resultadoIA: {
+          codigoLeido: '#CN-7741',
+          dañosDetectados: false,
+          confianza: 92,
+          estadoSello: 'ok',
+        },
+        createdAt: new Date(),
+      },
+      {
+        _id: new Types.ObjectId(),
+        entidadId: new Types.ObjectId(),
+        tipoEntidad: 'carga',
+        buqueNombre: 'Maersk Horizon',
+        rutaArchivo: null,
+        resultadoIA: {
+          codigoLeido: '#CN-5102',
+          dañosDetectados: false,
+          confianza: 90,
+          estadoSello: 'ok',
+        },
+        createdAt: new Date(),
+      },
+    ];
+
+    mockImagenModel.find.mockReturnValue({
+      sort: jest.fn().mockReturnValue({
+        skip: jest.fn().mockReturnValue({
+          limit: jest.fn().mockReturnValue({
+            lean: jest.fn().mockReturnValue({
+              exec: jest.fn().mockResolvedValue(mockRecords),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const history = await service.obtenerHistorialEscaneos();
+    expect(history[0].rutaArchivo).toBeNull();
+    expect(history[1].rutaArchivo).toBe('/uploads/scans/existing-scan.jpg');
+    expect(history[2].rutaArchivo).toBeNull();
+    existsSpy.mockRestore();
   });
 });

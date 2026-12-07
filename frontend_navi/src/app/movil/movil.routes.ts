@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { requireMobileClient, requireMobileOperator } from '../core/mobile-auth.guard';
 
 export const movilRoutes: Routes = [
   {
@@ -12,6 +13,8 @@ export const movilRoutes: Routes = [
   },
   {
     path: 'cliente',
+    canActivate: [requireMobileClient],
+    canActivateChild: [requireMobileClient],
     loadComponent: () =>
       import('./cliente/cliente-shell.component').then((m) => m.ClienteShellComponent),
     children: [
@@ -54,6 +57,8 @@ export const movilRoutes: Routes = [
   },
   {
     path: 'operador',
+    canActivate: [requireMobileOperator],
+    canActivateChild: [requireMobileOperator],
     loadComponent: () =>
       import('./operador/operador-shell.component').then((m) => m.OperadorShellComponent),
     children: [
