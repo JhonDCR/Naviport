@@ -8,7 +8,7 @@ import {
   IonProgressBar,
   IonToast,
 } from '@ionic/angular';
-import { CLIENT_SHIPMENTS_MOCK } from '../../../shared/mock-data';
+import { ShipmentMock } from '../../../shared/mock-data';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
@@ -23,10 +23,10 @@ export class DetallePedidoPage {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
 
-  readonly id = input<string>('BU-1234XYZ');
+  readonly id = input<string>('');
   readonly toastOpen = signal(false);
   readonly toastMessage = signal('');
-  readonly shipment = signal(CLIENT_SHIPMENTS_MOCK.find((item) => item.id === this.id()) ?? null);
+  readonly shipment = signal<ShipmentMock | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly creatingManifest = signal(false);
@@ -40,6 +40,12 @@ export class DetallePedidoPage {
 
   async loadShipment(id: string): Promise<void> {
     const requestId = ++this.requestSequence;
+    if (!id.trim()) {
+      this.shipment.set(null);
+      this.loading.set(false);
+      this.errorMessage.set('No se especificó un código de embarque.');
+      return;
+    }
     this.loading.set(true);
     this.errorMessage.set(null);
     try {
@@ -48,13 +54,11 @@ export class DetallePedidoPage {
       this.shipment.set(mapApiShipment(details));
     } catch (error) {
       if (requestId !== this.requestSequence) return;
-      this.shipment.set(CLIENT_SHIPMENTS_MOCK.find((item) => item.id === id) ?? null);
+      this.shipment.set(null);
       this.errorMessage.set(
         error instanceof NaviportApiError && error.status === 401
           ? 'Tu sesión caducó. Inicia sesión para consultar el detalle.'
-          : this.shipment()
-            ? 'No se pudo sincronizar. Se muestra una carga de demostración.'
-            : 'No se pudo cargar este embarque. Comprueba tu conexión e inténtalo de nuevo.',
+          : 'No se pudo cargar este embarque. Comprueba tu conexión e inténtalo de nuevo.',
       );
     } finally {
       if (requestId === this.requestSequence) this.loading.set(false);

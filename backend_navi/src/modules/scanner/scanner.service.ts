@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
+import { existsSync } from 'fs';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import {
@@ -113,13 +114,9 @@ export class ScannerService {
       );
     }
 
-    const viajePop = carga?.viajeId as unknown as PopulatedViaje | undefined;
+    const viajePop = carga.viajeId as unknown as PopulatedViaje | undefined;
 
-    const entidadId = carga?._id
-      ? new Types.ObjectId(String(carga._id))
-      : dto.viajeId && isValidObjectId(dto.viajeId)
-        ? new Types.ObjectId(dto.viajeId)
-        : new Types.ObjectId();
+    const entidadId = new Types.ObjectId(String(carga._id));
 
     const viajeIdObj = viajePop?._id
       ? new Types.ObjectId(String(viajePop._id))
@@ -129,12 +126,13 @@ export class ScannerService {
 
     const buqueNombre = viajePop?.buqueId?.nombre ?? 'Maersk Horizon';
 
-    const safeFileName = nombreArchivo
-      ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-      : `${Date.now()}-scan-cn9823.jpg`;
-    const rutaArchivo = `/uploads/scans/${safeFileName}`;
+    let rutaArchivo: string | null = null;
+    if (fileBuffer && fileBuffer.length > 0) {
+      const safeFileName = nombreArchivo
+        ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        : `${Date.now()}-scan-cn9823.jpg`;
+      rutaArchivo = `/uploads/scans/${safeFileName}`;
 
-    if (fileBuffer) {
       const dir = join(process.cwd(), 'uploads', 'scans');
       await mkdir(dir, { recursive: true });
       await writeFile(join(dir, safeFileName), fileBuffer);
@@ -148,7 +146,7 @@ export class ScannerService {
       dto.estadoSello ?? (dañosDetectados ? 'sello_roto' : 'ok');
 
     const resultadoIA = {
-      codigoLeido: carga?.codigoContenedor ?? codigoObjetivo,
+      codigoLeido: carga.codigoContenedor ?? codigoObjetivo,
       dañosDetectados,
       confianza: dto.confianza ?? 85,
       estadoSello,
@@ -205,7 +203,7 @@ export class ScannerService {
     }
 
     const ultimoEvento =
-      carga?.historialEventos && carga.historialEventos.length > 0
+      carga.historialEventos && carga.historialEventos.length > 0
         ? carga.historialEventos[carga.historialEventos.length - 1]
         : null;
     const estadoRuta = ultimoEvento
@@ -284,6 +282,13 @@ export class ScannerService {
             ? 'Sello'
             : 'Avería';
 
+      const rutaArchivo =
+        reg.rutaArchivo &&
+        (!reg.rutaArchivo.startsWith('/uploads/') ||
+          existsSync(join(process.cwd(), reg.rutaArchivo.replace(/^\/+/, ''))))
+          ? reg.rutaArchivo
+          : null;
+
       return {
         id: String(reg._id),
         entidadId: String(reg.entidadId),
@@ -291,7 +296,7 @@ export class ScannerService {
         operadorId: reg.operadorId ? String(reg.operadorId) : null,
         buqueNombre: reg.buqueNombre ?? 'Maersk Horizon',
         observaciones: reg.observaciones ?? null,
-        rutaArchivo: reg.rutaArchivo,
+        rutaArchivo,
         codigoLeido: reg.resultadoIA.codigoLeido,
         dañosDetectados: reg.resultadoIA.dañosDetectados,
         confianza: reg.resultadoIA.confianza,

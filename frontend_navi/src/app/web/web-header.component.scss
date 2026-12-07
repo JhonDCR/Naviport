@@ -20,7 +20,7 @@
 .brand { gap: 9px; font-weight: 700; white-space: nowrap; }
 .brand small { font-weight: 400; color: var(--navi-text-secundario); }
 .brand ion-icon { padding: 8px; font-size: 1.35rem; color: white; background: var(--navi-navbar-dark); border-radius: 8px; }
-.primary-nav { position: relative; flex-wrap: wrap; }
+.primary-nav { position: relative; flex-wrap: nowrap; }
 .nav-trigger, .account {
   min-height: 42px;
   padding: 9px 12px;
@@ -30,7 +30,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.nav-trigger { min-height: 72px; gap: 5px; border: 0; background: transparent; color: inherit; }
+.nav-trigger { min-height: 72px; padding: 9px 10px; gap: 5px; border: 0; background: transparent; color: inherit; }
 .nav-trigger ion-icon { font-size: 0.75rem; }
 .nav-trigger[aria-expanded='true'] {
   color: var(--web-link);
@@ -73,7 +73,7 @@
 .public-header .nav-panel a > ion-icon:first-child { background: var(--navi-blue-soft-bg); }
 
 
-.account-actions { gap: 8px; }
+.account-actions { gap: 8px; flex-shrink: 0; }
 .account { border: 1px solid transparent; border-radius: 7px; }
 .account ion-icon { flex: none; font-size: var(--web-icon-size); }
 .sign-out { gap: 6px; border-color: var(--web-line); background: transparent; color: var(--navi-text-principal); }
@@ -90,9 +90,13 @@
   @keyframes show-panel { from { opacity: 0.65; } }
 }
 
+@media (min-width: 981px) {
+  .public-header .header-inner { width: min(calc(100% - 48px), 1160px); }
+}
+
 @media (max-width: 980px) {
   .header-inner { flex-wrap: wrap; width: var(--web-width, min(calc(100% - 32px), 720px)); padding-top: 8px; gap: 4px 10px; }
-  .primary-nav { order: 1; flex-basis: 100%; }
+  .primary-nav { order: 1; flex-basis: 100%; flex-wrap: wrap; }
   .nav-trigger { min-height: 44px; }
 }
 

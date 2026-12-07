@@ -71,7 +71,7 @@
       <section class="filter-section">
         <h3>Estado</h3>
         <div class="status-options">
-          @for (status of ['ALL', 'EN RUTA', 'EN ADUANA', 'ENTREGADO']; track status) {
+          @for (status of ['ALL', 'EN RUTA', 'RETRASADO', 'PROGRAMADO', 'EN ADUANA', 'ENTREGADO']; track status) {
             <button
               type="button"
               class="status-option"
@@ -147,8 +147,10 @@
           </div>
           <ion-badge
             class="navi-badge"
-            [class.badge-ruta]="item.status !== 'ENTREGADO'"
+            [class.badge-retraso]="item.status === 'RETRASADO'"
             [class.badge-ok]="item.status === 'ENTREGADO'"
+            [class.badge-puerto]="item.status === 'EN ADUANA' || item.status === 'PROGRAMADO'"
+            [class.badge-ruta]="item.status === 'EN RUTA'"
           >
             {{ item.status }}
           </ion-badge>
@@ -184,8 +186,8 @@
     <ion-card class="navi-card empty-card">
       <ion-card-content>
         <ion-icon name="cube-outline"></ion-icon>
-        <h3>Sin embarques coincidentes</h3>
-        <p>Prueba cambiando el filtro o limpiando la búsqueda actual.</p>
+        <h3>{{ loading() ? 'Cargando embarques...' : 'Sin embarques coincidentes' }}</h3>
+        <p>{{ apiError() ?? 'Prueba cambiando el filtro o limpiando la búsqueda actual.' }}</p>
       </ion-card-content>
     </ion-card>
   }

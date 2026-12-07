@@ -8,6 +8,13 @@ interface ApiEnvelope<T> {
   data?: T;
 }
 
+export interface StoredUser {
+  id?: string;
+  rol?: string;
+  nombre?: string;
+  correo?: string;
+}
+
 export class NaviportApiError extends Error {
   constructor(
     readonly status: number,
@@ -48,7 +55,34 @@ export class NaviportApiService {
   }
 
   getToken(): string | null {
-    return localStorage.getItem('naviport_access_token');
+    try {
+      const token = localStorage.getItem('naviport_access_token');
+      if (token) return token;
+      if (!localStorage.getItem('naviport_usuario')) {
+        return this.readWebSessionFallback()?.accessToken ?? null;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  getStoredUser(): StoredUser | null {
+    try {
+      const raw = localStorage.getItem('naviport_usuario');
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === 'object') {
+          return parsed as StoredUser;
+        }
+      }
+      if (!localStorage.getItem('naviport_access_token')) {
+        return this.readWebSessionFallback()?.usuario ?? null;
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   getMediaUrl(path?: string | null): string | null {
@@ -65,8 +99,48 @@ export class NaviportApiService {
   }
 
   clearSession(): void {
-    localStorage.removeItem('naviport_access_token');
-    localStorage.removeItem('naviport_usuario');
+    try {
+      localStorage.removeItem('naviport_access_token');
+      localStorage.removeItem('naviport_usuario');
+    } catch {
+      // Storage may be unavailable.
+    }
+    try {
+      sessionStorage.removeItem('naviport.web-session');
+      sessionStorage.removeItem('naviport.client-session');
+      sessionStorage.removeItem('naviport.manager-session');
+      sessionStorage.removeItem('naviport.admin-session');
+    } catch {
+      // Storage may be unavailable.
+    }
+  }
+
+  private readWebSessionFallback(): { accessToken?: string; usuario?: StoredUser } | null {
+    try {
+      const keys = [
+        'naviport.web-session',
+        'naviport.client-session',
+        'naviport.manager-session',
+        'naviport.admin-session',
+      ];
+      for (const key of keys) {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as { accessToken?: unknown; usuario?: unknown } | null;
+        if (parsed && typeof parsed === 'object') {
+          return {
+            accessToken: typeof parsed.accessToken === 'string' ? parsed.accessToken : undefined,
+            usuario:
+              parsed.usuario && typeof parsed.usuario === 'object'
+                ? (parsed.usuario as StoredUser)
+                : undefined,
+          };
+        }
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   async get<T>(path: string): Promise<T> {

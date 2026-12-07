@@ -48,14 +48,20 @@ export function tripRow(trip: Trip) {
   const vessel = trip.buqueId?.nombre || 'Buque por confirmar';
   const route = tripRoute(trip);
   const state = tripStatusLabels[trip.estado] ?? 'Por confirmar';
+  const ontime = trip.estado === 'programado'
+    ? null
+    : trip.estado === 'retrasado'
+      ? 0
+      : trip.estado === 'finalizado'
+        ? (Number.isFinite(actual) && Number.isFinite(estimate) ? Number(actual <= estimate) * 100 : 100)
+        : (Number.isFinite(estimate) && estimate < Date.now() ? 0 : 100);
   return {
     code: trip.codigo, vessel, date, route, state, status: trip.estado,
     departureMs, estimate,
     transitDays: Number.isFinite(actual) && actual >= departureMs ? (actual - departureMs) / dayMs : null,
     containers: measurement(trip.resumenCarga?.contenedores), tonnes,
     occupancy: capacity && tonnes !== null ? tonnes / capacity * 100 : null,
-    ontime: trip.estado === 'finalizado' && Number.isFinite(actual) && Number.isFinite(estimate)
-      ? Number(actual <= estimate) * 100 : null,
+    ontime,
     arrived: Number.isFinite(actual) && trip.estado === 'finalizado',
     search: normalized([trip.codigo, vessel, route, state].join(' ')),
   };
@@ -179,7 +185,7 @@ export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metri
   });
 
   if (kind === 'gauge') {
-    description = metric === 'ontime' ? 'Llegadas reales en plazo sobre viajes evaluables' : 'Media por viaje con peso y capacidad registrados';
+    description = metric === 'ontime' ? 'Viajes en plazo sobre viajes iniciados' : 'Media por viaje con peso y capacidad registrados';
     if (eligible.length) groups = [make('Total evaluado', eligible)];
   } else if (kind === 'funnel') {
     description = 'Viajes del periodo y etapas alcanzadas';

@@ -43,10 +43,10 @@
     </div>
     <div>
       @let delivery = onTime();
-      <dt><ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true"></ion-icon> Arribos a tiempo</dt>
+      <dt><ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true"></ion-icon> Puntualidad operativa</dt>
       <dd>
         <strong>{{ delivery.rate === null ? '—' : formatNumber(delivery.rate) + ' %' }}</strong>
-        <span class="g-muted">{{ delivery.total ? delivery.count + ' de ' + delivery.total + ' con fecha real' : 'Sin arribos con fecha real' }}</span>
+        <span class="g-muted">{{ delivery.total ? delivery.count + ' de ' + delivery.total + ' viajes en plazo' : 'Sin viajes iniciados' }}</span>
       </dd>
     </div>
   </dl>

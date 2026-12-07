@@ -98,7 +98,13 @@
 
           <div class="eta-row">
             <span class="eta-label">Fecha estimada:</span>
-            <ion-badge class="navi-badge badge-ruta">{{ shipmentData.etaSummary }}</ion-badge>
+            <ion-badge
+              class="navi-badge"
+              [class.badge-retraso]="shipmentData.status === 'RETRASADO'"
+              [class.badge-ok]="shipmentData.status === 'ENTREGADO'"
+              [class.badge-puerto]="shipmentData.status === 'EN ADUANA' || shipmentData.status === 'PROGRAMADO'"
+              [class.badge-ruta]="shipmentData.status === 'EN RUTA'"
+            >{{ shipmentData.etaSummary }}</ion-badge>
           </div>
         </ion-card-content>
       </ion-card>

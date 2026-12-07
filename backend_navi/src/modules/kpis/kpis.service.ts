@@ -188,6 +188,20 @@ export class KpisService {
     return [...eventosIncidentes, ...eventosViajes].slice(0, 8);
   }
 
+  private esViajePuntual(v: PopulatedViajeReporte): boolean {
+    if (v.estado === 'retrasado') {
+      return false;
+    }
+    if (v.fechas?.llegadaReal && v.fechas?.llegadaEstimada) {
+      const actual = new Date(v.fechas.llegadaReal).getTime();
+      const estimada = new Date(v.fechas.llegadaEstimada).getTime();
+      if (Number.isFinite(actual) && Number.isFinite(estimada)) {
+        return actual <= estimada;
+      }
+    }
+    return true;
+  }
+
   private construirSerieMensual(
     viajes: PopulatedViajeReporte[],
     cantidadMeses = 6,
@@ -238,7 +252,7 @@ export class KpisService {
         bucket.ingresosUSD += v.finanzas?.ingresosEstimadosUSD ?? 0;
         bucket.costoOperativoUSD += v.finanzas?.costoOperativoUSD ?? 0;
         bucket.total += 1;
-        if (v.estado !== 'retrasado') {
+        if (this.esViajePuntual(v)) {
           bucket.puntuales += 1;
         }
       }
@@ -276,7 +290,22 @@ export class KpisService {
               totalViajes: { $sum: 1 },
               viajesPuntuales: {
                 $sum: {
-                  $cond: [{ $ne: ['$estado', 'retrasado'] }, 1, 0],
+                  $cond: [
+                    {
+                      $and: [
+                        { $ne: ['$estado', 'retrasado'] },
+                        {
+                          $or: [
+                            { $eq: [{ $ifNull: ['$fechas.llegadaReal', null] }, null] },
+                            { $eq: [{ $ifNull: ['$fechas.llegadaEstimada', null] }, null] },
+                            { $lte: ['$fechas.llegadaReal', '$fechas.llegadaEstimada'] },
+                          ],
+                        },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
                 },
               },
               toneladasMes: { $sum: '$resumenCarga.toneladas' },
@@ -406,7 +435,7 @@ export class KpisService {
       if (v.estado === 'finalizado') {
         viajesCompletados += 1;
       }
-      if (v.estado !== 'retrasado') {
+      if (this.esViajePuntual(v)) {
         viajesPuntuales += 1;
       }
 

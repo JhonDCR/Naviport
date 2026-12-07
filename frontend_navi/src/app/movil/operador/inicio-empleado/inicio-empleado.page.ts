@@ -18,7 +18,6 @@ import {
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
   NotificationItemMock,
-  OPERATOR_SCANS_MOCK,
   ScanRecordMock,
 } from '../../../shared/mock-data';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
@@ -65,7 +64,7 @@ export class InicioEmpleadoPage {
   );
   readonly activeVoyage = signal<ApiVoyage | null>(null);
   readonly showAllScans = signal(false);
-  readonly scans = signal<ScanRecordMock[]>(OPERATOR_SCANS_MOCK);
+  readonly scans = signal<ScanRecordMock[]>([]);
   readonly selectedPhoto = signal<ScanRecordMock | null>(null);
   readonly notifications = signal<NotificationItemMock[]>([]);
   readonly notificationsOpen = signal(false);
@@ -77,7 +76,7 @@ export class InicioEmpleadoPage {
   readonly loading = signal(false);
   readonly todayGoal = signal(45);
   readonly shiftStartedAt = signal('08:00');
-  readonly scanCountBase = signal(32);
+  readonly scanCountBase = signal(0);
   readonly voyages = signal<ApiVoyage[]>([]);
   readonly loadingVoyages = signal(false);
   readonly hasUnreadNotifications = computed(() =>
@@ -234,6 +233,14 @@ export class InicioEmpleadoPage {
   }
 
   readonly scanCount = computed(() => this.scanCountBase());
+  readonly dailyGoalProgress = computed(() => {
+    const goal = this.todayGoal();
+    return goal > 0 ? Math.max(0, Math.min(1, this.scanCount() / goal)) : 0;
+  });
+  readonly ringDashOffset = computed(() => {
+    const circumference = 2 * Math.PI * 24;
+    return circumference * (1 - this.dailyGoalProgress());
+  });
   readonly activeVoyageName = computed(() => {
     const vessel = this.activeVoyage()?.buqueId;
     return typeof vessel === 'object' ? vessel.nombre || 'Buque asignado' : 'Buque asignado';

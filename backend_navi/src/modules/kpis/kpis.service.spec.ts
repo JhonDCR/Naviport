@@ -169,4 +169,43 @@ describe('KpisService', () => {
       },
     ]);
   });
+
+  it('should mark finalized voyages with llegadaReal > llegadaEstimada as not punctual in reports and monthly series', async () => {
+    mockRedisService.obtenerKpiReportes.mockResolvedValueOnce(null);
+    const now = new Date();
+    const estimada = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
+    const llegadaTarde = new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000);
+    const llegadaATiempo = new Date(estimada.getTime() - 1 * 60 * 60 * 1000);
+
+    mockViajeModel.find.mockImplementation(() =>
+      createViajeFindChain([
+        {
+          codigo: 'V-ATRASADO-REAL',
+          estado: 'finalizado',
+          fechas: { salida: now, llegadaEstimada: estimada, llegadaReal: llegadaTarde },
+          buqueId: { nombre: 'Maersk Horizon' },
+          origenId: { ciudad: 'Shanghai' },
+          destinoId: { ciudad: 'Guayaquil' },
+          resumenCarga: { contenedores: 50, toneladas: 1000 },
+          finanzas: { ingresosEstimadosUSD: 100000, costoOperativoUSD: 50000 },
+        },
+        {
+          codigo: 'V-PUNTUAL',
+          estado: 'finalizado',
+          fechas: { salida: now, llegadaEstimada: estimada, llegadaReal: llegadaATiempo },
+          buqueId: { nombre: 'MSC Irina' },
+          origenId: { ciudad: 'Miami' },
+          destinoId: { ciudad: 'Guayaquil' },
+          resumenCarga: { contenedores: 50, toneladas: 1000 },
+          finanzas: { ingresosEstimadosUSD: 100000, costoOperativoUSD: 50000 },
+        },
+      ]),
+    );
+
+    const reporte = await service.obtenerReportes('mes');
+    expect(reporte.puntualidad).toBe(50);
+    const currentMonthPoint =
+      reporte.evolucionIngresos[reporte.evolucionIngresos.length - 1];
+    expect(currentMonthPoint.puntualidad).toBe(50);
+  });
 });

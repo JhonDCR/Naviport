@@ -58,6 +58,7 @@ export class ScanCamaraPage implements OnDestroy {
   readonly photoPreview = signal<string | null>(null);
   readonly photoFile = signal<File | null>(null);
   readonly inspectionState = signal<InspectionState>('ok');
+  readonly submitError = signal<string | null>(null);
 
   manualCodeInput = '';
   inspectionObservations = '';
@@ -146,6 +147,7 @@ export class ScanCamaraPage implements OnDestroy {
     this.codeSource.set(null);
     this.ocrCandidates.set([]);
     this.ocrError.set('');
+    this.submitError.set(null);
     this.scanCaptured.set(false);
     if (input) input.value = '';
     void this.readContainerCode(file);
@@ -159,6 +161,7 @@ export class ScanCamaraPage implements OnDestroy {
       return;
     }
     if (this.scanning() || this.ocrInProgress() || this.scanCaptured()) return;
+    this.submitError.set(null);
     this.scanning.set(true);
     try {
       const state = this.inspectionState();
@@ -191,9 +194,9 @@ export class ScanCamaraPage implements OnDestroy {
       );
       this.toastColor.set('success');
     } catch (error) {
-      this.showError(
-        error instanceof Error ? error.message : 'No se pudo registrar la inspección.',
-      );
+      const message = error instanceof Error ? error.message : 'No se pudo registrar la inspección.';
+      this.submitError.set(message);
+      this.showError(message);
     } finally {
       this.scanning.set(false);
     }
@@ -208,11 +211,13 @@ export class ScanCamaraPage implements OnDestroy {
     const code = (value ?? '').trim().toUpperCase().replace(/^#/, '');
     this.detectedCode.set(code ? `#${code}` : '');
     this.codeSource.set(code ? 'manual' : null);
+    this.submitError.set(null);
   }
 
   selectOcrCandidate(code: string): void {
     this.detectedCode.set(`#${code}`);
     this.codeSource.set('ocr');
+    this.submitError.set(null);
   }
 
   startNextInspection(): void {
@@ -224,6 +229,7 @@ export class ScanCamaraPage implements OnDestroy {
     this.photoFile.set(null);
     this.ocrCandidates.set([]);
     this.ocrError.set('');
+    this.submitError.set(null);
     this.releasePhotoPreview();
     this.toastMessage.set('Listo para inspeccionar otro contenedor.');
     this.toastColor.set('success');
@@ -235,6 +241,7 @@ export class ScanCamaraPage implements OnDestroy {
       this.detectedCode.set(`#${clean}`);
       this.codeSource.set('manual');
       this.scanCaptured.set(false);
+      this.submitError.set(null);
       this.manualModalOpen.set(false);
       this.toastMessage.set(`Código ${this.detectedCode()} listo para inspeccionar.`);
       this.toastColor.set('success');

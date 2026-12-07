@@ -1,9 +1,9 @@
 .floating-nav-wrap {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
-  width: calc(100% - 40px);
+  width: calc(100% - 32px);
   max-width: 390px;
   z-index: 40;
   pointer-events: none;

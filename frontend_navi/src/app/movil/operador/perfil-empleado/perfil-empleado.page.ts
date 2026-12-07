@@ -94,8 +94,9 @@ export class PerfilEmpleadoPage {
 
   readonly currentShift = signal('Sin turno activo');
   readonly supportType = signal<'supervisor' | 'fallo_app'>('supervisor');
-  operatorName = 'Javier Mendoza';
-  operatorEmail = 'operador@naviport.com';
+  private readonly storedUser = this.api.getStoredUser();
+  operatorName = this.storedUser?.nombre?.trim() || 'Operador';
+  operatorEmail = this.storedUser?.correo?.trim() || '';
   shiftHistory: Array<{ date: string; hours: string; status: string }> = [];
   readonly historyScans = signal<ScanRecordMock[]>([]);
 

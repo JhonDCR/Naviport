@@ -11,7 +11,7 @@ export interface ShipmentMock {
   id: string;
   code: string;
   vessel: string;
-  status: 'EN RUTA' | 'ENTREGADO' | 'EN ADUANA';
+  status: 'EN RUTA' | 'RETRASADO' | 'PROGRAMADO' | 'ENTREGADO' | 'EN ADUANA';
   originCity: string;
   originTerminal: string;
   originCode: string;

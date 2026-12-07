@@ -262,11 +262,13 @@ export class WebChartComponent {
         series: [{
           type: 'pie',
           center: ['50%', kind === 'donut' ? '45%' : '43%'],
-          radius: kind === 'pie' ? '58%' : kind === 'rose' ? ['12%', '66%'] : ['50%', '70%'],
+          radius: kind === 'pie' ? '52%' : kind === 'rose' ? ['12%', '58%'] : ['42%', '60%'],
           roseType: kind === 'rose' ? 'radius' : undefined,
+          avoidLabelOverlap: true,
           data, stillShowZeroSum: false,
-          label: { show: true, position: 'outside', formatter: '{b}\n{d}%', color: ink, fontSize: 11,
-            width: 70, overflow: 'truncate' },
+          label: { show: true, position: 'outside', alignTo: 'edge', edgeDistance: 8, formatter: '{b}\n{d}%', color: ink, fontSize: 11,
+            width: 92, overflow: 'break' },
+          labelLayout: { hideOverlap: true },
           labelLine: { show: true, length: 8, length2: 6, lineStyle: { color: muted, width: 1 } },
           itemStyle: { borderColor: surface, borderWidth: 1.5 },
           emphasis: { scale: false },
@@ -389,7 +391,7 @@ export class WebChartComponent {
       axisTick: { show: false }, axisLine: { show: true, lineStyle: { color: line } },
       axisLabel: {
         color: muted, fontSize: 13, hideOverlap: true,
-        width: horizontal ? 120 : 70, overflow: 'truncate' as const,
+        width: horizontal ? 168 : 76, overflow: 'truncate' as const,
       },
     };
     const numeric = {
@@ -444,7 +446,7 @@ export class WebChartComponent {
     }
     return {
       ...common,
-      grid: { top: 28, bottom: 38 + (zoom ? 22 : 0) + (legend ? 18 : 0), left: horizontal ? 128 : 48, right: kind === 'dual' || horizontal ? 46 : 20 },
+      grid: { top: 28, bottom: 38 + (zoom ? 22 : 0) + (legend ? 18 : 0), left: 16, right: kind === 'dual' || horizontal ? 46 : 20, containLabel: true },
       dataZoom: zoom ? [{ type: 'slider', height: 14, bottom: legend ? 23 : 2 }, { type: 'inside' }] : [],
       xAxis: horizontal ? numeric : categories,
       yAxis: horizontal ? { ...categories, inverse: true } : kind === 'dual'

@@ -81,11 +81,16 @@ export class GerenteResumenPage {
     return { count: rates.length, rate: rates.length ? rates.reduce((total, value) => total + value, 0) / rates.length : null };
   });
   readonly onTime = computed(() => {
+    const now = Date.now();
     const deliveries = this.trips().flatMap(({ estado, fechas }) => {
-      if (estado !== 'finalizado') return [];
+      if (estado === 'programado') return [];
+      if (estado === 'retrasado') return [false];
       const actual = Date.parse(fechas?.llegadaReal ?? '');
       const estimate = Date.parse(fechas?.llegadaEstimada ?? '');
-      return Number.isFinite(actual) && Number.isFinite(estimate) ? [actual <= estimate] : [];
+      if (estado === 'finalizado') {
+        return [Number.isFinite(actual) && Number.isFinite(estimate) ? actual <= estimate : true];
+      }
+      return [!(Number.isFinite(estimate) && estimate < now)];
     });
     const count = deliveries.filter((punctual) => punctual).length;
     return { count, total: deliveries.length, rate: deliveries.length ? 100 * count / deliveries.length : null };
