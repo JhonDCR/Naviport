@@ -25,6 +25,39 @@
           <button type="submit" class="primary" [disabled]="saving() || !quoteValid()">{{ saving() ? 'Enviando…' : 'Confirmar solicitud' }}</button></footer>
       </form>
     </dialog>
+    <dialog #receiptDialog class="quote-dialog" aria-labelledby="receipt-dialog-title">
+      <div class="receipt-body">
+        <header>
+          <div>
+            <h2 id="receipt-dialog-title">Comprobante académico</h2>
+            <p>Documento de pago simulado con fines educativos.</p>
+          </div>
+          <button type="button" class="dialog-close" (click)="closeReceipt()" aria-label="Cerrar">×</button>
+        </header>
+        @if (receiptLoading()) {
+          <app-web-skeleton label="Cargando comprobante…" />
+        } @else if (receiptError()) {
+          <p class="failure" role="alert">{{ receiptError() }}</p>
+        } @else if (receipt(); as doc) {
+          <dl class="receipt-grid">
+            <div><dt>Número</dt><dd>{{ doc.numero }}</dd></div>
+            <div><dt>Referencia</dt><dd>{{ doc.referenciaPago }}</dd></div>
+            <div><dt>Fecha emisión</dt><dd>{{ doc.fechaEmision | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
+            <div><dt>Monto</dt><dd>{{ doc.montoUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+            <div><dt>Cliente</dt><dd>{{ doc.cliente }}</dd></div>
+            <div><dt>Ruta</dt><dd>{{ doc.origen }} → {{ doc.destino }}</dd></div>
+            <div><dt>Servicio</dt><dd>{{ doc.cantidad }} · Tipo {{ doc.tipo }}</dd></div>
+          </dl>
+          <p class="quote-process-state">{{ doc.aviso }}</p>
+        }
+        <footer>
+          <button type="button" (click)="closeReceipt()">Cerrar</button>
+          @if (receipt()) {
+            <button type="button" class="primary" (click)="downloadReceipt()">Descargar comprobante</button>
+          }
+        </footer>
+      </div>
+    </dialog>
   }
   <div class="quote-toolbar">
     @if (selectedId()) {
@@ -71,11 +104,33 @@
               <p><strong>Total cotizado</strong> {{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</p>
             }
           }
-          @if (!client && quote.estado === 'aprobada') {
+          @if (quote.estado === 'aprobada') {
             <p class="quote-process-state"><strong>Seguimiento:</strong> {{ quotePaymentStatus(quote) }}</p>
           }
+          @if (!client && quote.estado === 'aprobada') {
+            <div class="actions">
+              <a class="action-link" routerLink="/admin/cargas"
+                [queryParams]="{ cotizacionId: quote._id, clienteId: quote.clienteId, tipo: quote.tipo, monto: quote.montoUSD }">
+                Registrar carga
+              </a>
+            </div>
+          }
           @if (client && quote.estado !== 'pendiente') {
-            <div class="actions"><button type="button" (click)="copyQuote(quote)">Copiar resumen</button></div>
+            <div class="actions">
+              <button type="button" (click)="copyQuote(quote)">Copiar resumen</button>
+              @if (quote.estado === 'aprobada') {
+                @if (!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
+                  <button type="button" class="primary" [disabled]="saving()" (click)="acceptQuote(quote)">Aceptar cotización</button>
+                }
+                @if (quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
+                  <button type="button" class="primary" [disabled]="saving()" (click)="simulatePayment(quote, 'aprobado')">Simular pago aprobado</button>
+                  <button type="button" [disabled]="saving()" (click)="simulatePayment(quote, 'rechazado')">Simular pago rechazado</button>
+                }
+                @if (quote.pagoSimulado?.estado === 'aprobado') {
+                  <button type="button" class="primary" [disabled]="receiptLoading()" (click)="openReceipt(quote)">Ver comprobante académico</button>
+                }
+              }
+            </div>
           }
           @if (!client && quote.estado === 'pendiente') {
             @if (decision(); as choice) {

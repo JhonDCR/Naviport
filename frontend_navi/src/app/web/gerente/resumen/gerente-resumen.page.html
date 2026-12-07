@@ -124,8 +124,11 @@
 
   <section class="g-panel dashboard-activity" aria-labelledby="activity-title">
     <header class="g-panel-head">
-      <h2 id="activity-title">Incidentes recientes</h2>
-      <span class="g-muted">{{ formatNumber(data.incidentesPendientes) }} pendientes</span>
+      <div>
+        <h2 id="activity-title">Incidentes recientes</h2>
+        <span class="g-muted">{{ formatNumber(data.incidentesPendientes) }} pendientes</span>
+      </div>
+      <a class="g-link" routerLink="/gerente/incidentes">Gestionar incidentes</a>
     </header>
     <ul>
       @for (incident of incidents(); track incident) {

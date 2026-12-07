@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { readWebData, webRequest } from '../../shared/api/web-api';
+import { isRecord, readWebData, webRequest } from '../../shared/api/web-api';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 
 type State = 'nueva' | 'en_atencion' | 'resuelta';
 interface Alert { _id: string; reference: string; state: State; updated: string; history: { state: State; at: string; by: string }[] }
+interface RedisActiveAlert { id: string; tipo: string; referencia: string }
 
 @Component({
   selector: 'app-gerente-alertas',
@@ -21,13 +22,40 @@ interface Alert { _id: string; reference: string; state: State; updated: string;
       </label>
       <button type="button" (click)="reload()">Actualizar</button>
     </div>
-    <p role="status">{{ notice() }}</p>
-    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="alert-notice" role="status">{{ notice() }}</p> }
+    @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
     @if (loading()) {
       <app-web-skeleton label="Consultando alertas…" />
-    } @else if (!alerts().length && error()) {
+    } @else if (!alerts().length && !redisAlerts().length && error()) {
       <button type="button" (click)="reload()">Reintentar</button>
     } @else {
+      <section class="redis-section g-panel" aria-labelledby="redis-alerts-title">
+        <header class="redis-head">
+          <div>
+            <h2 id="redis-alerts-title">Alertas activas en tiempo real (Redis)</h2>
+            <p class="g-muted">{{ redisAlerts().length }} {{ redisAlerts().length === 1 ? 'alerta crítica activa' : 'alertas críticas activas' }}</p>
+          </div>
+        </header>
+        @if (redisAlerts().length) {
+          <ul class="alerts">
+            @for (item of redisAlerts(); track item.id) {
+              <li class="redis-item">
+                <div>
+                  <strong>{{ formatRedisAlert(item) }}</strong>
+                  <small>{{ item.id }}</small>
+                </div>
+                <button type="button" [disabled]="!!pending()" (click)="dismissRedisAlert(item)">
+                  {{ pending() === item.id ? 'Descartando…' : 'Descartar alerta' }}
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="g-muted">No hay alertas críticas activas en Redis.</p>
+        }
+      </section>
+
+      <h2 class="section-heading">Historial de seguimiento web</h2>
       <ul class="alerts">
         @for (alert of filtered(); track alert._id) {
           <li class="g-panel">
@@ -55,11 +83,18 @@ interface Alert { _id: string; reference: string; state: State; updated: string;
     }
   `,
   styles: `
-    .tools,.alert-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
-    .alert-row div { flex:1; min-width: 160px; }
-    .alert-row small { display:block; color:var(--g-muted); }
-    .alerts { list-style:none; padding:0; display:grid; gap:10px; }
+    .tools,.alert-row,.redis-item { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+    .alert-row div,.redis-item div { flex:1; min-width: 160px; }
+    .alert-row small,.redis-item small { display:block; color:var(--g-muted); }
+    .alerts { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
     .g-panel { padding:16px; }
+    .redis-section { margin:14px 0 18px; display:grid; gap:12px; }
+    .redis-head h2,.section-heading { margin:0; font-size:1.05rem; }
+    .redis-head p { margin:4px 0 0; }
+    .section-heading { margin:0 0 10px; }
+    .redis-item { padding:12px; border:1px solid var(--g-line); border-inline-start:3px solid var(--web-status-danger); border-radius:var(--web-control-radius); background:var(--g-bg); }
+    .alert-notice { color:var(--web-status-success); font-size:var(--web-small); }
+    .alert-error { color:var(--web-status-danger); font-size:var(--web-small); }
     button,select { min-height:40px; padding:6px 12px; border:1px solid var(--g-line); border-radius:8px; background:var(--g-white); color:var(--g-ink); font:inherit; }
     button,summary { cursor:pointer; }
     .badge { padding:3px 9px; border-radius:7px; background:var(--g-bg); font-size:.825rem; }
@@ -74,6 +109,7 @@ export class GerenteAlertasPage {
   private readonly mutation = new AbortController();
   private readonly refresh = signal(0);
   readonly alerts = signal<Alert[]>([]);
+  readonly redisAlerts = signal<RedisActiveAlert[]>([]);
   readonly loading = signal(true);
   readonly filter = signal('');
   readonly pending = signal('');
@@ -90,6 +126,7 @@ export class GerenteAlertasPage {
       const account = this.session.session();
       if (account?.usuario.rol !== 'gerente') {
         this.alerts.set([]);
+        this.redisAlerts.set([]);
         this.loading.set(false);
         return;
       }
@@ -103,17 +140,66 @@ export class GerenteAlertasPage {
 
   reload(): void { this.refresh.update(value => value + 1); }
 
+  formatRedisAlert(item: RedisActiveAlert): string {
+    return `${item.tipo.replaceAll('_', ' ')} · ${item.referencia}`;
+  }
+
   private async load(token: string, signal: AbortSignal): Promise<void> {
     try {
-      const response = await webRequest('alertas-web', { token, signal });
-      if (!response.ok) throw new Error();
-      const data = await readWebData(response);
-      if (!Array.isArray(data)) throw new Error();
-      if (!signal.aborted) this.alerts.set(data);
+      const [webRes, redisRes] = await Promise.all([
+        webRequest('alertas-web', { token, signal }),
+        webRequest('kpis/alertas-activas', { token, signal }),
+      ]);
+      if (signal.aborted) return;
+      if (!webRes.ok && !redisRes.ok) throw new Error();
+
+      if (webRes.ok) {
+        const data = await readWebData(webRes);
+        if (Array.isArray(data)) this.alerts.set(data as Alert[]);
+      }
+      if (redisRes.ok) {
+        const raw = await readWebData(redisRes);
+        if (Array.isArray(raw)) {
+          const parsed = raw.filter(isRecord).flatMap((entry) => {
+            const id = typeof entry['id'] === 'string' ? entry['id'] : '';
+            if (!id) return [];
+            return [{
+              id,
+              tipo: typeof entry['tipo'] === 'string' ? entry['tipo'] : 'alerta',
+              referencia: typeof entry['referencia'] === 'string' ? entry['referencia'] : id,
+            }];
+          });
+          this.redisAlerts.set(parsed);
+        }
+      }
     } catch {
       if (!signal.aborted) this.error.set('No pudimos consultar las alertas.');
     } finally {
       if (!signal.aborted) this.loading.set(false);
+    }
+  }
+
+  async dismissRedisAlert(item: RedisActiveAlert): Promise<void> {
+    const account = this.session.session();
+    if (account?.usuario.rol !== 'gerente' || this.pending()) return;
+    this.pending.set(item.id);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      const response = await webRequest('kpis/alertas-activas/' + encodeURIComponent(item.id), {
+        token: account.accessToken,
+        signal: this.mutation.signal,
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error();
+      if (this.session.session()?.accessToken === account.accessToken) {
+        this.redisAlerts.update((list) => list.filter((entry) => entry.id !== item.id));
+        this.notice.set('Alerta crítica eliminada de Redis.');
+      }
+    } catch {
+      if (!this.mutation.signal.aborted) this.error.set('No pudimos descartar la alerta activa.');
+    } finally {
+      this.pending.set('');
     }
   }
 

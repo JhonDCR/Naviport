@@ -24,6 +24,7 @@ import {
   UpdateBuqueDto,
   UpdateEstadoBuqueDto,
   UpdateEstadoMantenimientoDto,
+  UpdateMantenimientoDto,
   UpdatePuertoDto,
 } from './dto/fleet.dto';
 
@@ -451,6 +452,60 @@ export class FleetService {
     }
 
     return mant;
+  }
+
+  async actualizarMantenimiento(id: string, dto: UpdateMantenimientoDto) {
+    const mant = await this.mantenimientoModel.findById(id).exec();
+    if (!mant) {
+      throw new NotFoundException('Registro de mantenimiento no encontrado');
+    }
+
+    if (dto.tipo !== undefined) mant.tipo = dto.tipo;
+    if (dto.descripcion !== undefined) mant.descripcion = dto.descripcion.trim();
+    if (dto.costoUSD !== undefined) mant.costoUSD = dto.costoUSD;
+    if (dto.responsable !== undefined) mant.responsable = dto.responsable.trim();
+    if (dto.estado !== undefined) mant.estado = dto.estado;
+
+    const programada = dto.fechaProgramada
+      ? new Date(dto.fechaProgramada)
+      : mant.fechas.programada;
+    const real =
+      dto.fechaReal !== undefined
+        ? new Date(dto.fechaReal)
+        : dto.estado === 'completado' && !mant.fechas.real
+          ? new Date()
+          : mant.fechas.real;
+
+    mant.fechas = {
+      programada,
+      ...(real ? { real } : {}),
+    };
+
+    await mant.save();
+
+    const buque = await this.buqueModel.findById(mant.buqueId).exec();
+    const reprogramadoAFuturo =
+      dto.fechaProgramada !== undefined &&
+      new Date(dto.fechaProgramada).getTime() > Date.now();
+
+    if (buque && (mant.estado === 'completado' || reprogramadoAFuturo)) {
+      await this.redisService.eliminarAlerta(
+        `mantenimiento_vencido:${buque.imo}`,
+      );
+      if (mant.estado === 'completado' && buque.estado === 'mantenimiento') {
+        buque.estado = 'activo';
+        buque.estadoOperativo = 'en_puerto';
+        await buque.save();
+      }
+    }
+
+    await this.redisService.invalidarKpiResumen();
+
+    return this.mantenimientoModel
+      .findById(mant._id)
+      .populate('buqueId')
+      .lean()
+      .exec();
   }
 
   async actualizarEstadoMantenimiento(

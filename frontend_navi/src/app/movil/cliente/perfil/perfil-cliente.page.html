@@ -113,6 +113,19 @@
 
       <div class="row-divider"></div>
 
+      <button type="button" class="menu-row" (click)="openSupportTickets()">
+        <span class="row-icon">
+          <ion-icon name="chatbubbles-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Mis tickets de soporte</strong>
+          <span>Consulta estado, prioridad y respuestas</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
       <button
         type="button"
         class="menu-row"
@@ -157,9 +170,55 @@
           [rows]="5"
           class="modal-textarea"
         ></ion-textarea>
-        <ion-button expand="block" class="send-btn" (click)="sendSupportTicket()">
-          Enviar Solicitud
+        <ion-button expand="block" class="send-btn" [disabled]="sendingSupport()" (click)="sendSupportTicket()">
+          {{ sendingSupport() ? 'Enviando…' : 'Enviar Solicitud' }}
         </ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="supportTicketsOpen()" (didDismiss)="supportTicketsOpen.set(false)">
+    <ng-template>
+      <div class="support-modal tickets-modal">
+        <div class="modal-head">
+          <h2>Mis tickets de soporte</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar" (click)="supportTicketsOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+
+        @if (loadingSupportTickets()) {
+          <p class="tickets-empty">Cargando tus tickets…</p>
+        } @else if (supportTicketsError()) {
+          <p class="ticket-error" role="alert">{{ supportTicketsError() }}</p>
+          <ion-button expand="block" class="send-btn" (click)="loadSupportTickets()">Reintentar</ion-button>
+        } @else {
+          @for (ticket of supportTickets(); track ticket._id ?? ticket.codigo) {
+            <article class="support-ticket">
+              <div class="ticket-heading">
+                <strong>{{ ticket.codigo ?? ticket.asunto }}</strong>
+                <ion-badge [class.ticket-resolved]="ticket.estado === 'resuelto' || ticket.estado === 'cerrado'">
+                  {{ ticketStateLabel(ticket.estado) }}
+                </ion-badge>
+              </div>
+              <div class="ticket-meta">
+                <span class="ticket-priority" [class]="'priority-' + (ticket.prioridad ?? 'media')">
+                  {{ ticketPriorityLabel(ticket.prioridad) }}
+                </span>
+                <span>{{ ticketDate(ticket.createdAt) }}</span>
+              </div>
+              <p>{{ ticket.asunto }}</p>
+              @if (ticket.respuesta) {
+                <div class="ticket-reply">
+                  <strong>Respuesta</strong>
+                  <p>{{ ticket.respuesta }}</p>
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="tickets-empty">Todavía no has enviado tickets de soporte.</p>
+          }
+        }
       </div>
     </ng-template>
   </ion-modal>

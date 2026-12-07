@@ -53,6 +53,7 @@ export class ClientePage {
   readonly ready = computed(() => this.vista() !== null || !!this.error());
   readonly avisoError = signal('');
   readonly pendingAviso = signal<string | null>(null);
+  readonly markingAll = signal(false);
   readonly onlyUnread = signal(false);
   readonly shipmentDate = shipmentDate;
   readonly shipmentRoute = shipmentRoute;
@@ -136,6 +137,27 @@ export class ClientePage {
       }
     } finally {
       this.pendingAviso.set(null);
+    }
+  }
+
+  async leerTodas(): Promise<void> {
+    const active = this.session.session();
+    if (!active || !this.unread().length || this.markingAll() || this.pendingAviso()) return;
+
+    this.markingAll.set(true);
+    this.avisoError.set('');
+    try {
+      await this.api('notificaciones/leer-todas', active.accessToken, undefined, 'PATCH');
+      if (this.session.session()?.accessToken !== active.accessToken) return;
+      this.vista.update((current) => current?.tipo === 'notificaciones'
+        ? { tipo: 'notificaciones', data: current.data.map((item) => ({ ...item, leida: true })) }
+        : current);
+    } catch (error) {
+      if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
+        this.avisoError.set(this.message(error));
+      }
+    } finally {
+      this.markingAll.set(false);
     }
   }
 

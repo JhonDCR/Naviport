@@ -194,14 +194,25 @@
 
       <div class="notif-list">
         @for (item of notifications(); track item.id) {
-          <div class="notif-row" [class.is-unread]="item.unread">
+          <button
+            type="button"
+            class="notif-row"
+            [class.is-unread]="item.unread"
+            [disabled]="!item.unread"
+            (click)="markNotificationRead(item)"
+          >
             <div class="notif-dot" [class]="'tone-' + item.tone"></div>
             <div class="notif-body">
               <strong>{{ item.title }}</strong>
               <p>{{ item.detail }}</p>
-              <span>{{ item.time }}</span>
+              <div class="notif-footer">
+                <span>{{ item.time }}</span>
+                @if (item.unread) {
+                  <span class="notif-mark-pill">Tocar para marcar leída</span>
+                }
+              </div>
             </div>
-          </div>
+          </button>
         } @empty {
           <p class="notif-empty">No tienes notificaciones por ahora.</p>
         }

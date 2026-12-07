@@ -20,6 +20,10 @@ export const clienteRoutes: Routes = [
         loadComponent: () => import('../shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
       },
       {
+        path: 'soporte', title: 'NaviPort | Soporte',
+        loadComponent: () => import('./soporte/cliente-soporte.page').then(m => m.ClienteSoportePage),
+      },
+      {
         path: 'perfil', title: 'NaviPort | Mi perfil',
         loadComponent: () => import('../shared/perfil/profile.page').then(m => m.ProfilePage),
       },

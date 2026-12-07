@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
@@ -27,6 +28,8 @@ describe('IncidentsService', () => {
     create: jest.fn(),
     find: jest.fn(),
     findById: jest.fn(),
+    findByIdAndDelete: jest.fn(),
+    countDocuments: jest.fn(),
   };
 
   const mockViajeModel = {
@@ -255,6 +258,123 @@ describe('IncidentsService', () => {
     expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
       'viaje_retrasado:V-2026-014',
     );
+    expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
+  });
+
+  it('should return populated incident by id and throw NotFoundException when missing or invalid', async () => {
+    const incidenteId = new Types.ObjectId();
+
+    await expect(service.obtenerIncidentePorId('not-an-id')).rejects.toThrow(
+      NotFoundException,
+    );
+
+    mockIncidenteModel.findById.mockReturnValue({
+      populate: jest.fn().mockReturnValue({
+        populate: jest.fn().mockReturnValue({
+          populate: jest.fn().mockReturnValue({
+            lean: jest.fn().mockReturnValue({
+              exec: jest.fn().mockResolvedValue({
+                _id: incidenteId,
+                tipo: 'averia',
+                viajeId: { codigo: 'V-2026-014' },
+                buqueId: { nombre: 'MSC Gülsün' },
+                operadorId: { nombre: 'Operador 1' },
+              }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const detail = await service.obtenerIncidentePorId(String(incidenteId));
+    expect(detail._id).toEqual(incidenteId);
+    expect(detail.tipo).toBe('averia');
+  });
+
+  it('should delete incident, clear Redis alert when no other open incidents remain, log audit, and invalidate KPI', async () => {
+    const incidenteId = new Types.ObjectId();
+    const viajeId = new Types.ObjectId();
+    const adminId = new Types.ObjectId();
+
+    mockIncidenteModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: incidenteId,
+          viajeId,
+          tipo: 'averia',
+          gravedad: 'alta',
+          estado: 'abierto',
+        }),
+      }),
+    });
+    mockIncidenteModel.findByIdAndDelete.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ _id: incidenteId }),
+    });
+    mockIncidenteModel.countDocuments.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(0),
+    });
+    mockViajeModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: viajeId,
+          codigo: 'V-2026-014',
+        }),
+      }),
+    });
+
+    const res = await service.eliminarIncidente(
+      String(incidenteId),
+      String(adminId),
+    );
+
+    expect(res).toEqual({ eliminado: true, id: String(incidenteId) });
+    expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
+      'viaje_retrasado:V-2026-014',
+    );
+    expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
+      'incidente_averia:V-2026-014',
+    );
+    expect(mockRedisService.registrarAuditoria).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accion: 'ELIMINAR_INCIDENTE',
+        entidad: 'incidentes',
+      }),
+    );
+    expect(mockAuditoriaLogModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accion: 'ELIMINAR_INCIDENTE',
+        entidadId: String(incidenteId),
+      }),
+    );
+    expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
+  });
+
+  it('should keep Redis alert when deleting incident if another open incident still exists on the same voyage', async () => {
+    const incidenteId = new Types.ObjectId();
+    const viajeId = new Types.ObjectId();
+    const adminId = new Types.ObjectId();
+
+    mockIncidenteModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: incidenteId,
+          viajeId,
+          tipo: 'clima',
+          gravedad: 'media',
+          estado: 'abierto',
+        }),
+      }),
+    });
+    mockIncidenteModel.findByIdAndDelete.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ _id: incidenteId }),
+    });
+    mockIncidenteModel.countDocuments.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(1),
+    });
+
+    await service.eliminarIncidente(String(incidenteId), String(adminId));
+
+    expect(mockRedisService.eliminarAlerta).not.toHaveBeenCalled();
     expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
   });
 });

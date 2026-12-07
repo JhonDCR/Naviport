@@ -148,4 +148,64 @@ describe('FleetService', () => {
       ConflictException,
     );
   });
+
+  it('should update maintenance record and clear Redis overdue alert when rescheduled to future or completed', async () => {
+    const buqueId = new Types.ObjectId();
+    const mantId = new Types.ObjectId();
+    const mockMantSave = jest.fn().mockResolvedValue(true);
+    const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    const mantDoc = {
+      _id: mantId,
+      buqueId,
+      tipo: 'preventivo',
+      descripcion: 'Inicial',
+      costoUSD: 10000,
+      responsable: 'Taller A',
+      estado: 'pendiente',
+      fechas: { programada: new Date(Date.now() - 86400000) },
+      save: mockMantSave,
+    };
+
+    mockMantenimientoModel.findById
+      .mockReturnValueOnce({
+        exec: jest.fn().mockResolvedValue(mantDoc),
+      })
+      .mockReturnValueOnce({
+        populate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue({
+              _id: mantId,
+              tipo: 'correctivo',
+              costoUSD: 14500,
+              estado: 'pendiente',
+            }),
+          }),
+        }),
+      });
+
+    mockBuqueModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: buqueId,
+        imo: 'IMO-9991112',
+        estado: 'activo',
+        save: jest.fn(),
+      }),
+    });
+
+    const updated = await service.actualizarMantenimiento(String(mantId), {
+      tipo: 'correctivo',
+      descripcion: 'Reprogramado para próxima ventana',
+      costoUSD: 14500,
+      fechaProgramada: futureDate,
+    });
+
+    expect(updated?.tipo).toBe('correctivo');
+    expect(mantDoc.costoUSD).toBe(14500);
+    expect(mockMantSave).toHaveBeenCalled();
+    expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
+      'mantenimiento_vencido:IMO-9991112',
+    );
+    expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
+  });
 });

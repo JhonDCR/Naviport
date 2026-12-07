@@ -29,7 +29,7 @@ const workspaceSchema = new Schema<Workspace>({
 workspaceSchema.index({ 'publications.recipientId': 1 });
 
 @Injectable()
-class PanelsService implements OnModuleInit {
+export class PanelsService implements OnModuleInit {
   constructor(
     @InjectModel(modelName) private readonly workspaces: Model<Workspace>,
     @InjectModel(Usuario.name) private readonly users: Model<Usuario>,
@@ -100,7 +100,7 @@ class PanelsService implements OnModuleInit {
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('paneles')
-class PanelsController {
+export class PanelsController {
   constructor(private readonly panels: PanelsService) {}
 
   @Get('borradores')

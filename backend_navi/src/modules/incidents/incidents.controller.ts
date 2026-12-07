@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -103,6 +104,25 @@ export class IncidentsController {
     };
   }
 
+  @Get(':id')
+  @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Obtener detalle poblado de un incidente por ID (viaje, buque, operador)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Detalle del incidente obtenido correctamente',
+  })
+  @ApiResponse({ status: 404, description: 'Incidente no encontrado' })
+  async obtenerPorId(@Param('id') id: string) {
+    const data = await this.incidentsService.obtenerIncidentePorId(id);
+    return {
+      message: 'Detalle del incidente obtenido correctamente',
+      data,
+    };
+  }
+
   @Patch(':id/estado')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
   @ApiOperation({
@@ -122,6 +142,22 @@ export class IncidentsController {
     );
     return {
       message: 'Estado del incidente actualizado correctamente',
+      data,
+    };
+  }
+
+  @Delete(':id')
+  @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Eliminar un incidente, limpiar alerta Redis si no quedan abiertos en el viaje y registrar auditoría (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Incidente eliminado correctamente' })
+  @ApiResponse({ status: 404, description: 'Incidente no encontrado' })
+  async eliminar(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    const data = await this.incidentsService.eliminarIncidente(id, user.sub);
+    return {
+      message: 'Incidente eliminado correctamente',
       data,
     };
   }

@@ -30,6 +30,7 @@ import {
   UpdateBuqueDto,
   UpdateEstadoBuqueDto,
   UpdateEstadoMantenimientoDto,
+  UpdateMantenimientoDto,
   UpdatePuertoDto,
 } from './dto/fleet.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -251,6 +252,28 @@ export class FleetController {
     const data = await this.fleetService.programarMantenimiento(dto);
     return {
       message: 'Mantenimiento programado correctamente',
+      data,
+    };
+  }
+
+  @Patch('mantenimientos/:id')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Editar registro de mantenimiento (tipo, descripción, costo, responsable, fechas, estado) y sincronizar alerta Redis',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Mantenimiento actualizado correctamente',
+  })
+  @ApiResponse({ status: 404, description: 'Registro de mantenimiento no encontrado' })
+  async actualizarMantenimiento(
+    @Param('id') id: string,
+    @Body() dto: UpdateMantenimientoDto,
+  ) {
+    const data = await this.fleetService.actualizarMantenimiento(id, dto);
+    return {
+      message: 'Mantenimiento actualizado correctamente',
       data,
     };
   }

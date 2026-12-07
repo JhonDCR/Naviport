@@ -289,6 +289,102 @@
     </ng-template>
   </ion-modal>
 
+  <ion-modal [isOpen]="timelineModalOpen()" (didDismiss)="timelineModalOpen.set(false)">
+    <ng-template>
+      <div class="incident-modal timeline-modal">
+        <div class="modal-head">
+          <h2>Registrar Hito en Timeline</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar" (click)="timelineModalOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+
+        <label class="field-label" for="tl-container">Contenedor activo</label>
+        <ion-select
+          id="tl-container"
+          [ngModel]="timelineSelectedContainerId"
+          (ngModelChange)="onTimelineContainerSelect($event)"
+          interface="popover"
+          placeholder="Selecciona un contenedor..."
+          class="modal-field"
+          [disabled]="loadingContainers() || containers().length === 0"
+        >
+          @for (container of containers(); track container.id) {
+            <ion-select-option [value]="container.id">{{ container.label }}</ion-select-option>
+          }
+        </ion-select>
+        @if (loadingContainers()) {
+          <p class="form-hint">Cargando contenedores activos...</p>
+        } @else if (containersLoadError()) {
+          <p class="form-hint">{{ containersLoadError() }}</p>
+        }
+
+        <label class="field-label" for="tl-manual">O ingresa código / ID manualmente</label>
+        <ion-input
+          id="tl-manual"
+          [ngModel]="timelineManualContainer"
+          (ngModelChange)="onTimelineManualContainerChange($event)"
+          placeholder="Ej. #CN-9823 o ID de carga"
+          class="modal-field"
+        ></ion-input>
+
+        <label class="field-label" for="tl-state">Estado o hito</label>
+        <div class="timeline-presets" aria-label="Hitos frecuentes">
+          @for (preset of timelinePresets; track preset) {
+            <button
+              type="button"
+              class="preset-chip"
+              [class.is-active]="timelineState === preset"
+              (click)="applyTimelinePreset(preset)"
+            >
+              {{ preset }}
+            </button>
+          }
+        </div>
+        <ion-input
+          id="tl-state"
+          [(ngModel)]="timelineState"
+          placeholder="Ej. En aduana de destino"
+          class="modal-field"
+        ></ion-input>
+
+        <label class="field-label" for="tl-location">Ubicación / terminal</label>
+        <ion-input
+          id="tl-location"
+          [(ngModel)]="timelineLocation"
+          placeholder="Ej. Puerto Marítimo de Guayaquil (ECU)"
+          class="modal-field"
+        ></ion-input>
+
+        <label class="field-label" for="tl-desc">Descripción operativa (opcional)</label>
+        <ion-textarea
+          id="tl-desc"
+          [(ngModel)]="timelineDescription"
+          [rows]="3"
+          placeholder="Detalle del movimiento, verificación de sello o inspección..."
+          class="modal-textarea"
+        ></ion-textarea>
+
+        <div class="timeline-toggle-row">
+          <div>
+            <strong>Hito completado</strong>
+            <span>Marca si el evento ya ocurrió o está pendiente</span>
+          </div>
+          <ion-toggle [(ngModel)]="timelineCompleted"></ion-toggle>
+        </div>
+
+        <ion-button
+          expand="block"
+          class="submit-incident-btn"
+          [disabled]="submittingTimeline()"
+          (click)="submitTimelineEvent()"
+        >
+          {{ submittingTimeline() ? 'Registrando...' : 'Guardar Hito' }}
+        </ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
   <ion-toast
     [isOpen]="toastMessage() !== null"
     [message]="toastMessage() ?? ''"

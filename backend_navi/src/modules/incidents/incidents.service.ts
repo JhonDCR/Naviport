@@ -233,4 +233,79 @@ export class IncidentsService {
       .lean()
       .exec();
   }
+
+  async obtenerIncidentePorId(id: string) {
+    if (!isValidObjectId(id)) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    const incidente = await this.incidenteModel
+      .findById(id)
+      .populate('viajeId')
+      .populate('buqueId')
+      .populate('operadorId', '-password_hash')
+      .lean()
+      .exec();
+
+    if (!incidente) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    return incidente;
+  }
+
+  async eliminarIncidente(id: string, usuarioId: string) {
+    if (!isValidObjectId(id)) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    const incidente = await this.incidenteModel.findById(id).lean().exec();
+    if (!incidente) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    await this.incidenteModel.findByIdAndDelete(id).exec();
+
+    const otrosAbiertos = await this.incidenteModel
+      .countDocuments({
+        viajeId: incidente.viajeId,
+        estado: { $ne: 'resuelto' },
+      })
+      .exec();
+
+    if (otrosAbiertos === 0) {
+      const viaje = await this.viajeModel
+        .findById(incidente.viajeId)
+        .lean()
+        .exec();
+      const refViaje = viaje?.codigo ?? String(incidente.viajeId);
+      await this.redisService.eliminarAlerta(`viaje_retrasado:${refViaje}`);
+      await this.redisService.eliminarAlerta(
+        `incidente_${incidente.tipo}:${refViaje}`,
+      );
+    }
+
+    await this.redisService.invalidarKpiResumen();
+    await Promise.all([
+      this.redisService.registrarAuditoria({
+        usuarioId,
+        accion: 'ELIMINAR_INCIDENTE',
+        entidad: 'incidentes',
+        detalle: `Incidente ${id} eliminado`,
+      }),
+      this.auditoriaLogModel.create({
+        usuarioId,
+        accion: 'ELIMINAR_INCIDENTE',
+        entidad: 'incidentes',
+        entidadId: id,
+        detalle: `Incidente ${id} eliminado`,
+        fecha: new Date(),
+      }),
+    ]);
+
+    return {
+      eliminado: true,
+      id,
+    };
+  }
 }

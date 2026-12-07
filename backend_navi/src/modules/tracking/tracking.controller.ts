@@ -23,7 +23,9 @@ import {
   AddEventoTimelineDto,
   CreateCargaDto,
   CreateViajeDto,
+  UpdateCargaDto,
   UpdateEstadoViajeDto,
+  UpdateEventoTimelineDto,
   UpdateViajeDto,
 } from './dto/tracking.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -164,13 +166,13 @@ export class TrackingController {
   }
 
   @Get('cargas')
-  @Roles(RolUsuario.ADMIN, RolUsuario.GERENTE)
+  @Roles(RolUsuario.ADMIN, RolUsuario.GERENTE, RolUsuario.OPERADOR)
   @ApiQuery({ name: 'viajeId', required: false })
   @ApiQuery({ name: 'clienteId', required: false })
   @ApiQuery({ name: 'q', required: false })
   @ApiOperation({
     summary:
-      'Listar todos los contenedores registrados con filtro por viaje, cliente o texto (Admin/Gerente)',
+      'Listar todos los contenedores registrados con filtro por viaje, cliente o texto (Admin/Gerente/Operador)',
   })
   @ApiResponse({ status: 200, description: 'Lista de cargas obtenida' })
   async listarTodasCargas(
@@ -280,6 +282,42 @@ export class TrackingController {
     };
   }
 
+  @Patch('cargas/:id')
+  @Roles(RolUsuario.ADMIN, RolUsuario.GERENTE)
+  @ApiOperation({
+    summary:
+      'Actualizar datos de una carga/contenedor y ajustar el resumen de carga del viaje (Admin/Gerente)',
+  })
+  @ApiResponse({ status: 200, description: 'Carga actualizada correctamente' })
+  @ApiResponse({ status: 404, description: 'Contenedor o viaje no encontrado' })
+  @ApiResponse({ status: 409, description: 'Código de contenedor duplicado' })
+  async actualizarCarga(
+    @Param('id') id: string,
+    @Body() dto: UpdateCargaDto,
+  ) {
+    const data = await this.trackingService.actualizarCarga(id, dto);
+    return {
+      message: 'Carga actualizada correctamente',
+      data,
+    };
+  }
+
+  @Delete('cargas/:id')
+  @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Eliminar un contenedor/carga y descontar del resumen del viaje (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Carga eliminada correctamente' })
+  @ApiResponse({ status: 404, description: 'Contenedor no encontrado' })
+  async eliminarCarga(@Param('id') id: string) {
+    const data = await this.trackingService.eliminarCarga(id);
+    return {
+      message: 'Carga eliminada correctamente',
+      data,
+    };
+  }
+
   @Post('cargas/:id/eventos')
   @HttpCode(HttpStatus.CREATED)
   @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
@@ -303,6 +341,37 @@ export class TrackingController {
     );
     return {
       message: 'Evento agregado al timeline del contenedor',
+      data,
+    };
+  }
+
+  @Patch('cargas/:id/eventos/:idx')
+  @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Actualizar un hito/evento existente del timeline de un contenedor por índice',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Evento del timeline actualizado correctamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Índice de evento inválido o fuera de rango',
+  })
+  @ApiResponse({ status: 404, description: 'Contenedor no encontrado' })
+  async actualizarEventoTimeline(
+    @Param('id') id: string,
+    @Param('idx') idx: string,
+    @Body() dto: UpdateEventoTimelineDto,
+  ) {
+    const data = await this.trackingService.actualizarEventoTimeline(
+      id,
+      idx,
+      dto,
+    );
+    return {
+      message: 'Evento del timeline actualizado correctamente',
       data,
     };
   }

@@ -35,6 +35,9 @@ export class ProfilePage {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
+  readonly passwordSaving = signal(false);
+  readonly passwordError = signal('');
+  readonly passwordNotice = signal('');
   readonly role = computed(() => roleLabels[this.profile()?.rol ?? ''] ?? 'Cuenta NaviPort');
 
   constructor() {
@@ -71,6 +74,52 @@ export class ProfilePage {
       if (!this.lifetime.signal.aborted) this.error.set(error instanceof Error ? error.message : 'No pudimos guardar el perfil.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async changePassword(form: HTMLFormElement): Promise<void> {
+    const session = this.sessions.session();
+    if (!session || this.passwordSaving() || !form.reportValidity()) return;
+    const values = new FormData(form);
+    const passwordActual = String(values.get('passwordActual') ?? '');
+    const passwordNueva = String(values.get('passwordNueva') ?? '');
+    const confirmarPassword = String(values.get('confirmarPassword') ?? '');
+
+    this.passwordError.set('');
+    this.passwordNotice.set('');
+
+    if (passwordActual.length < 6 || passwordNueva.length < 6) {
+      this.passwordError.set('Las contraseñas deben tener al menos 6 caracteres.');
+      return;
+    }
+    if (passwordNueva !== confirmarPassword) {
+      this.passwordError.set('La confirmación no coincide con la nueva contraseña.');
+      return;
+    }
+
+    this.passwordSaving.set(true);
+    try {
+      const response = await webRequest('auth/cambiar-password', {
+        token: session.accessToken,
+        method: 'PATCH',
+        body: { passwordActual, passwordNueva },
+        signal: this.lifetime.signal,
+      });
+      if (!response.ok) {
+        const payload: unknown = await response.json().catch(() => null);
+        const msg = isRecord(payload) && typeof payload['message'] === 'string'
+          ? payload['message']
+          : 'No pudimos actualizar tu contraseña. Verifica la contraseña actual.';
+        throw new Error(msg);
+      }
+      form.reset();
+      this.passwordNotice.set('Contraseña actualizada correctamente.');
+    } catch (error) {
+      if (!this.lifetime.signal.aborted) {
+        this.passwordError.set(error instanceof Error ? error.message : 'No pudimos actualizar tu contraseña.');
+      }
+    } finally {
+      this.passwordSaving.set(false);
     }
   }
 

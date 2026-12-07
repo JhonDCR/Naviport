@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -27,7 +28,9 @@ import {
   AddEventoTimelineDto,
   CreateCargaDto,
   CreateViajeDto,
+  UpdateCargaDto,
   UpdateEstadoViajeDto,
+  UpdateEventoTimelineDto,
   UpdateViajeDto,
 } from './dto/tracking.dto';
 
@@ -455,6 +458,7 @@ export class TrackingService {
       pesoToneladas: cargaPop.pesoToneladas,
       numeroPrecinto: cargaPop.numeroPrecinto ?? null,
       valorFleteUSD: cargaPop.valorFleteUSD ?? 0,
+      cotizacionId: cargaPop.cotizacionId ?? null,
       manifiestoAduanero: cargaPop.manifiestoAduanero ?? null,
       clienteId: String(cargaPop.clienteId),
       viaje: viajePop
@@ -618,6 +622,9 @@ export class TrackingService {
       pesoToneladas: dto.pesoToneladas,
       numeroPrecinto: dto.numeroPrecinto?.trim() ?? '#MSK-0001',
       valorFleteUSD: dto.valorFleteUSD ?? 0,
+      ...(dto.cotizacionId?.trim()
+        ? { cotizacionId: dto.cotizacionId.trim() }
+        : {}),
       manifiestoAduanero: {
         numeroDocumento: numeroDoc,
         fechaEmision: new Date(),
@@ -645,6 +652,184 @@ export class TrackingService {
     await this.redisService.invalidarKpiResumen();
 
     return nuevaCarga;
+  }
+
+  private ajustarResumenCarga(
+    viaje: ViajeDocument,
+    deltaContenedores: number,
+    deltaToneladas: number,
+  ): void {
+    const contenedores = Math.max(
+      0,
+      (viaje.resumenCarga?.contenedores ?? 0) + deltaContenedores,
+    );
+    const toneladas = Math.max(
+      0,
+      Number(((viaje.resumenCarga?.toneladas ?? 0) + deltaToneladas).toFixed(2)),
+    );
+    viaje.resumenCarga = { contenedores, toneladas };
+  }
+
+  async actualizarCarga(idOrCodigo: string, dto: UpdateCargaDto) {
+    const carga = await this.buscarCargaDocumento(idOrCodigo);
+
+    if (dto.codigoContenedor !== undefined) {
+      const codigoNormalizado = dto.codigoContenedor.trim().startsWith('#')
+        ? dto.codigoContenedor.trim()
+        : `#${dto.codigoContenedor.trim()}`;
+
+      if (codigoNormalizado !== carga.codigoContenedor) {
+        const duplicada = await this.cargaModel
+          .findOne({
+            codigoContenedor: codigoNormalizado,
+            _id: { $ne: carga._id },
+          })
+          .lean()
+          .exec();
+        if (duplicada) {
+          throw new ConflictException(
+            `Ya existe un contenedor registrado con el código ${codigoNormalizado}`,
+          );
+        }
+        carga.codigoContenedor = codigoNormalizado;
+      }
+    }
+
+    const oldViajeId = String(carga.viajeId);
+    const oldPeso = carga.pesoToneladas;
+    const newViajeId = dto.viajeId ?? oldViajeId;
+    const newPeso = dto.pesoToneladas ?? oldPeso;
+
+    if (newViajeId !== oldViajeId) {
+      const nuevoViaje = await this.viajeModel.findById(newViajeId).exec();
+      if (!nuevoViaje) {
+        throw new NotFoundException('El viaje marítimo especificado no existe');
+      }
+
+      const viejoViaje = await this.viajeModel.findById(oldViajeId).exec();
+      if (viejoViaje) {
+        this.ajustarResumenCarga(viejoViaje, -1, -oldPeso);
+        await viejoViaje.save();
+      }
+
+      this.ajustarResumenCarga(nuevoViaje, 1, newPeso);
+      await nuevoViaje.save();
+      carga.viajeId = new Types.ObjectId(newViajeId);
+    } else if (newPeso !== oldPeso) {
+      const viajeActual = await this.viajeModel.findById(oldViajeId).exec();
+      if (viajeActual) {
+        this.ajustarResumenCarga(viajeActual, 0, newPeso - oldPeso);
+        await viajeActual.save();
+      }
+    }
+
+    if (dto.clienteId !== undefined) {
+      carga.clienteId = new Types.ObjectId(dto.clienteId);
+    }
+    if (dto.tipo !== undefined) {
+      carga.tipo = dto.tipo;
+    }
+    if (dto.pesoToneladas !== undefined) {
+      carga.pesoToneladas = dto.pesoToneladas;
+    }
+    if (dto.numeroPrecinto !== undefined) {
+      carga.numeroPrecinto = dto.numeroPrecinto.trim();
+    }
+    if (dto.valorFleteUSD !== undefined) {
+      carga.valorFleteUSD = dto.valorFleteUSD;
+    }
+    if (dto.cotizacionId !== undefined) {
+      carga.cotizacionId = dto.cotizacionId.trim();
+    }
+    if (dto.partidaArancelaria !== undefined || dto.estadoAduana !== undefined) {
+      const numeroDoc =
+        carga.manifiestoAduanero?.numeroDocumento ??
+        `BL-${carga.codigoContenedor.replace('#', '')}-${new Date().getFullYear()}`;
+      carga.manifiestoAduanero = {
+        numeroDocumento: numeroDoc,
+        fechaEmision: carga.manifiestoAduanero?.fechaEmision ?? new Date(),
+        partidaArancelaria:
+          dto.partidaArancelaria !== undefined
+            ? dto.partidaArancelaria.trim()
+            : (carga.manifiestoAduanero?.partidaArancelaria ?? '8471.30.00.00'),
+        estadoAduana:
+          dto.estadoAduana ??
+          carga.manifiestoAduanero?.estadoAduana ??
+          'declarado',
+      };
+    }
+
+    await carga.save();
+    await this.redisService.invalidarKpiResumen();
+
+    return carga;
+  }
+
+  async eliminarCarga(idOrCodigo: string) {
+    const carga = await this.buscarCargaDocumento(idOrCodigo);
+
+    const viaje = await this.viajeModel.findById(carga.viajeId).exec();
+    if (viaje) {
+      this.ajustarResumenCarga(viaje, -1, -carga.pesoToneladas);
+      await viaje.save();
+    }
+
+    await this.cargaModel.findByIdAndDelete(carga._id).exec();
+    await this.redisService.invalidarKpiResumen();
+
+    return {
+      eliminado: true,
+      id: String(carga._id),
+      codigoContenedor: carga.codigoContenedor,
+    };
+  }
+
+  async actualizarEventoTimeline(
+    idOrCodigo: string,
+    idxParam: number | string,
+    dto: UpdateEventoTimelineDto,
+  ) {
+    const carga = await this.buscarCargaDocumento(idOrCodigo);
+    const idx =
+      typeof idxParam === 'number'
+        ? idxParam
+        : /^\d+$/.test(idxParam.trim())
+          ? Number(idxParam.trim())
+          : -1;
+
+    if (
+      !Number.isInteger(idx) ||
+      idx < 0 ||
+      idx >= carga.historialEventos.length
+    ) {
+      throw new BadRequestException(
+        'Índice de evento del timeline inválido o fuera de rango',
+      );
+    }
+
+    const evento = carga.historialEventos[idx];
+    if (dto.estado !== undefined) {
+      evento.estado = dto.estado.trim();
+    }
+    if (dto.ubicacion !== undefined) {
+      evento.ubicacion = dto.ubicacion.trim();
+    }
+    if (dto.descripcion !== undefined) {
+      evento.descripcion = dto.descripcion.trim();
+    }
+    if (dto.fecha !== undefined) {
+      evento.fecha = new Date(dto.fecha);
+    }
+    if (dto.completado !== undefined) {
+      evento.completado = dto.completado;
+    }
+
+    if (typeof carga.markModified === 'function') {
+      carga.markModified('historialEventos');
+    }
+    await carga.save();
+
+    return carga;
   }
 
   async agregarEventoTimeline(
