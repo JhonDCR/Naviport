@@ -1,8 +1,6 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { Capacitor } from '@capacitor/core';
 import {
   IonBadge,
   IonButton,
@@ -15,6 +13,8 @@ import {
   IonToast,
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
+import { CameraNativeService } from '../../../core/native/camera-native.service';
+import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { ContainerOcrService } from './container-ocr.service';
 
 type InspectionState = 'ok' | 'sello_roto' | 'averia';
@@ -40,6 +40,8 @@ export class ScanCamaraPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
   private readonly ocr = inject(ContainerOcrService);
+  private readonly cameraNative = inject(CameraNativeService);
+  private readonly haptics = inject(HapticsNativeService);
 
   readonly detectedCode = signal('');
   readonly displayedCode = computed(() => this.detectedCode().replace(/^#/, ''));
@@ -92,30 +94,19 @@ export class ScanCamaraPage implements OnDestroy {
 
   async capturePhoto(galleryInput: HTMLInputElement): Promise<void> {
     if (this.ocrInProgress() || this.scanning() || this.scanCaptured()) return;
-    if (!Capacitor.isNativePlatform()) {
+    if (!this.cameraNative.isNative()) {
       this.selectPhoto(galleryInput);
       return;
     }
 
     try {
-      const photo = await Camera.getPhoto({
-        source: CameraSource.Camera,
-        resultType: CameraResultType.Uri,
-        quality: 85,
-        allowEditing: false,
-        saveToGallery: false,
-      });
-      if (!photo.webPath) throw new Error('La cámara no devolvió la imagen.');
-
-      const response = await fetch(photo.webPath);
-      if (!response.ok) throw new Error('No se pudo leer la foto capturada.');
-      const blob = await response.blob();
-      const extension = photo.format === 'png' ? 'png' : photo.format === 'webp' ? 'webp' : 'jpg';
-      const type = blob.type || (extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg');
-      this.processPhoto(new File([blob], `contenedor-${Date.now()}.${extension}`, { type }));
+      const file = await this.cameraNative.capturePhoto();
+      if (!file) return;
+      void this.haptics.impactLight();
+      this.processPhoto(file);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/cancel/i.test(message)) return;
+      void this.haptics.notifyError();
       this.showError(
         message ? `No se pudo tomar la foto: ${message}` : 'No se pudo abrir la cámara. Revisa los permisos.',
       );
@@ -189,6 +180,7 @@ export class ScanCamaraPage implements OnDestroy {
       }
       this.detectedCode.set(payload.codigoContenedor);
       this.scanCaptured.set(true);
+      void this.haptics.notifySuccess();
       this.toastMessage.set(
         `${this.inspectionStateLabel} registrado para ${this.detectedCode()}.`,
       );
@@ -196,6 +188,7 @@ export class ScanCamaraPage implements OnDestroy {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'No se pudo registrar la inspección.';
       this.submitError.set(message);
+      void this.haptics.notifyError();
       this.showError(message);
     } finally {
       this.scanning.set(false);
@@ -218,6 +211,14 @@ export class ScanCamaraPage implements OnDestroy {
     this.detectedCode.set(`#${code}`);
     this.codeSource.set('ocr');
     this.submitError.set(null);
+  }
+
+  openTimelineForScanned(): void {
+    const code = this.detectedCode().trim();
+    void this.haptics.impactLight();
+    void this.router.navigate(['/operador/inicio'], {
+      queryParams: code ? { hito: '1', contenedor: code } : { hito: '1' },
+    });
   }
 
   startNextInspection(): void {
@@ -243,9 +244,11 @@ export class ScanCamaraPage implements OnDestroy {
       this.scanCaptured.set(false);
       this.submitError.set(null);
       this.manualModalOpen.set(false);
+      void this.haptics.impactLight();
       this.toastMessage.set(`Código ${this.detectedCode()} listo para inspeccionar.`);
       this.toastColor.set('success');
     } else {
+      void this.haptics.notifyWarning();
       this.showError('Ingresa un código de contenedor válido.');
     }
   }
@@ -266,6 +269,7 @@ export class ScanCamaraPage implements OnDestroy {
       this.ocrConfidence.set(result.confidence);
       if (result.candidates.length) {
         this.selectOcrCandidate(result.candidates[0]);
+        void this.haptics.impactLight();
         this.toastMessage.set('Revisa el código sugerido antes de guardar.');
         this.toastColor.set('success');
       } else {

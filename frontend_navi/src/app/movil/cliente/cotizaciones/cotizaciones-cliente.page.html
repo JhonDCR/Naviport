@@ -78,11 +78,21 @@
               } @else if (quote.pagoSimulado?.estado !== 'aprobado') {
                 <div class="payment-actions">
                   <ion-button
+                    expand="block"
                     class="quote-action"
                     [disabled]="busyQuoteId() !== null"
-                    (click)="confirmPayment(quote)"
+                    (click)="confirmPayment(quote, 'aprobado')"
                   >
-                    {{ busyQuoteId() === quote._id ? 'Procesando...' : 'Confirmar pago' }}
+                    {{ busyQuoteId() === quote._id ? 'Procesando...' : 'Simular pago aprobado' }}
+                  </ion-button>
+                  <ion-button
+                    expand="block"
+                    fill="outline"
+                    class="quote-action-reject"
+                    [disabled]="busyQuoteId() !== null"
+                    (click)="confirmPayment(quote, 'rechazado')"
+                  >
+                    Simular pago rechazado
                   </ion-button>
                 </div>
               } @else {

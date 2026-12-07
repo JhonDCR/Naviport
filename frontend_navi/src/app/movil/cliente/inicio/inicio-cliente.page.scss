@@ -300,16 +300,33 @@
 }
 
 .notif-row {
+  width: 100%;
+  border: none;
+  text-align: left;
   background: var(--navi-surface-card);
   border-radius: 18px;
   padding: 14px;
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  cursor: default;
 
   &.is-unread {
     border-left: 4px solid var(--navi-color-primary);
+    cursor: pointer;
   }
+}
+
+.notif-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notif-mark-pill {
+  color: var(--navi-color-primary) !important;
+  font-weight: 700;
 }
 
 .notif-dot {
@@ -333,6 +350,9 @@
 }
 
 .notif-body {
+  flex: 1;
+  min-width: 0;
+
   strong {
     display: block;
     font-size: 13.5px;

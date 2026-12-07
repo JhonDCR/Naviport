@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { WebSessionService } from '../../acceso/web-session.service';
@@ -38,6 +38,7 @@ export class OperationListComponent {
   readonly source = input.required<OperationSource>();
   readonly role = input.required<'admin' | 'gerente'>();
   readonly management = input<OperationEdit>();
+  readonly mutated = output<void>();
   readonly admin = computed(() => this.role() === 'admin' && this.sessions.session()?.usuario.rol === 'admin'
     ? this.management() : undefined);
   readonly filter = signal('');
@@ -55,7 +56,7 @@ export class OperationListComponent {
   readonly fields = computed(() => {
     const editor = this.editor();
     if (editor?.action !== 'create' && editor?.action !== 'edit') return [];
-    return this.admin()?.fields.filter(field => editor.action === 'create' || !field.createOnly) ?? [];
+    return this.admin()?.fields.filter(field => (editor.action === 'create' ? !field.editOnly : !field.createOnly)) ?? [];
   });
   readonly relationError = computed(() => relationError(this.values()));
   readonly invalid = computed(() => this.fields().some(field => !!this.errorFor(field)) || !!this.relationError());
@@ -234,6 +235,7 @@ export class OperationListComponent {
       clearTimeout(this.noticeTimer);
       this.noticeTimer = setTimeout(() => this.notice.set(''), 4500);
       this.reload();
+      this.mutated.emit();
     } catch (error) {
       this.formError.set(error instanceof Error ? error.message : 'No se pudo completar la operación.');
     } finally {

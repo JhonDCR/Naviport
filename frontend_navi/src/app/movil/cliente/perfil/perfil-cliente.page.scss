@@ -262,6 +262,95 @@ ion-button.send-btn {
   line-height: 1.6;
 }
 
+.tickets-modal {
+  overflow-y: auto;
+}
+
+.support-ticket {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--navi-text-principal);
+
+  > p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.ticket-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  strong {
+    font-size: 13px;
+  }
+
+  ion-badge {
+    --background: #e5e7eb;
+    --color: var(--navi-text-secundario);
+  }
+
+  ion-badge.ticket-resolved {
+    --background: var(--navi-good-bg);
+    --color: var(--navi-good-text);
+  }
+}
+
+.ticket-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--navi-text-secundario);
+}
+
+.ticket-priority {
+  font-weight: 700;
+
+  &.priority-alta {
+    color: var(--navi-danger-text);
+  }
+
+  &.priority-media {
+    color: var(--navi-warning-text);
+  }
+
+  &.priority-baja {
+    color: var(--navi-good-text);
+  }
+}
+
+.ticket-reply {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--navi-blue-soft-bg);
+  font-size: 12px;
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+.ticket-error {
+  margin: 0;
+  color: var(--navi-danger-text);
+  font-size: 13px;
+}
+
+.tickets-empty {
+  margin: 8px 0;
+  color: var(--navi-text-secundario);
+  font-size: 13px;
+  text-align: center;
+}
+
 body.navi-dark {
   .support-modal,
   .terms-modal {
@@ -273,7 +362,8 @@ body.navi-dark {
   .modal-input,
   .modal-textarea,
   .option-row,
-  .terms-copy {
+  .terms-copy,
+  .support-ticket {
     background: #1f2937;
     color: #f9fafb;
   }
@@ -311,7 +401,8 @@ html.navi-dark body {
   .modal-input,
   .modal-textarea,
   .option-row,
-  .terms-copy {
+  .terms-copy,
+  .support-ticket {
     background: #1f2937;
     color: #f9fafb;
   }

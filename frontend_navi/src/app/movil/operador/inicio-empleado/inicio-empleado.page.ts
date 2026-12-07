@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBadge,
   IonButton,
@@ -14,6 +15,7 @@ import {
   IonSelectOption,
   IonTextarea,
   IonToast,
+  IonToggle,
 } from '@ionic/angular';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
@@ -21,6 +23,7 @@ import {
   ScanRecordMock,
 } from '../../../shared/mock-data';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
+import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 
 interface ApiVoyage {
   _id: string;
@@ -30,6 +33,25 @@ interface ApiVoyage {
   origenId?: string | { ciudad?: string; pais?: string };
   destinoId?: string | { ciudad?: string; pais?: string };
   fechas?: { salida?: string; llegadaEstimada?: string };
+}
+
+interface ApiContainer {
+  _id: string;
+  codigoContenedor: string;
+  tipo?: string;
+  viajeId?:
+    | string
+    | {
+        codigo?: string;
+        estado?: string;
+        destinoId?: { ciudad?: string; nombre?: string };
+      };
+}
+
+interface ContainerOption {
+  id: string;
+  code: string;
+  label: string;
 }
 
 @Component({
@@ -50,12 +72,15 @@ interface ApiVoyage {
     IonSelectOption,
     IonTextarea,
     IonToast,
+    IonToggle,
     MobileHeaderComponent,
   ],
 })
 export class InicioEmpleadoPage {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NaviportApiService);
+  private readonly haptics = inject(HapticsNativeService);
 
   readonly shiftActive = signal(true);
   readonly operatorName = signal('Operador');
@@ -71,6 +96,11 @@ export class InicioEmpleadoPage {
   readonly notificationsLoading = signal(false);
   readonly notificationsError = signal<string | null>(null);
   readonly incidentModalOpen = signal(false);
+  readonly timelineModalOpen = signal(false);
+  readonly loadingContainers = signal(false);
+  readonly submittingTimeline = signal(false);
+  readonly containers = signal<ContainerOption[]>([]);
+  readonly containersLoadError = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
   readonly apiConnected = signal(false);
   readonly loading = signal(false);
@@ -85,13 +115,28 @@ export class InicioEmpleadoPage {
 
   readonly quickActions = [
     { icon: 'scan-outline', label: 'Escanear', tone: 'blue', action: 'scan' },
+    { icon: 'git-commit-outline', label: 'Registrar hito', tone: 'blue', action: 'timeline' },
     { icon: 'warning-outline', label: 'Incidente', tone: 'amber', action: 'incident' },
     { icon: 'time-outline', label: 'Mi turno', tone: 'navy', action: 'shift' },
+  ] as const;
+
+  readonly timelinePresets = [
+    'Inspección en terminal',
+    'En tránsito marítimo',
+    'Arribo a puerto de destino',
+    'En aduana de destino',
+    'Listo para retiro',
   ] as const;
 
   constructor() {
     void this.loadOperatorData();
     void this.loadNotifications();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('hito') === '1') {
+        const containerCode = params.get('contenedor') ?? undefined;
+        this.openTimelineModal(containerCode);
+      }
+    });
   }
 
   async loadNotifications(): Promise<void> {
@@ -290,6 +335,13 @@ export class InicioEmpleadoPage {
   incidentSeverity: 'alta' | 'media' | 'baja' = 'media';
   incidentDetail = '';
 
+  timelineSelectedContainerId = '';
+  timelineManualContainer = '';
+  timelineState = 'Inspección en terminal';
+  timelineLocation = 'Puerto Marítimo de Guayaquil (ECU)';
+  timelineDescription = '';
+  timelineCompleted = true;
+
   async toggleShift(): Promise<void> {
     const next = !this.shiftActive();
     try {
@@ -300,10 +352,12 @@ export class InicioEmpleadoPage {
       });
       this.shiftActive.set(next);
       if (result.horarioTurno) this.shiftStartedAt.set(result.horarioTurno);
+      void this.haptics.impactLight();
       this.toastMessage.set(
         next ? 'Turno operativo iniciado.' : 'Turno operativo finalizado.',
       );
     } catch (error) {
+      void this.haptics.notifyError();
       this.toastMessage.set(
         error instanceof Error ? error.message : 'No se pudo actualizar el turno.',
       );
@@ -378,14 +432,140 @@ export class InicioEmpleadoPage {
         gravedad: this.incidentSeverity,
         codigoContenedor: this.incidentContainer.trim() || undefined,
       });
+      void this.haptics.notifySuccess();
       this.toastMessage.set(`Incidente registrado para ${selectedVoyage.codigo}.`);
       this.incidentModalOpen.set(false);
       this.incidentDetail = '';
       await this.loadOperatorData();
     } catch (error) {
+      void this.haptics.notifyError();
       this.toastMessage.set(
         error instanceof Error ? error.message : 'No se pudo registrar el incidente.',
       );
+    }
+  }
+
+  openTimelineModal(preferredContainerCode?: string): void {
+    const cleanedCode = preferredContainerCode?.trim() ?? '';
+    this.timelineManualContainer = cleanedCode;
+    this.timelineSelectedContainerId = '';
+    this.timelineModalOpen.set(true);
+    void this.loadContainers(cleanedCode || undefined);
+  }
+
+  async loadContainers(preferredCode?: string): Promise<void> {
+    this.loadingContainers.set(true);
+    this.containersLoadError.set(null);
+    try {
+      const allContainers = await this.api.get<ApiContainer[]>('/cargas');
+      const activeContainers = allContainers.filter((item) => {
+        const voyage = typeof item.viajeId === 'object' ? item.viajeId : null;
+        return voyage?.estado !== 'finalizado';
+      });
+      const source = activeContainers.length ? activeContainers : allContainers;
+      const options: ContainerOption[] = source.map((item) => {
+        const voyage = typeof item.viajeId === 'object' ? item.viajeId : null;
+        const suffix = voyage?.codigo ? ` · ${voyage.codigo}` : '';
+        return {
+          id: item._id,
+          code: item.codigoContenedor,
+          label: `${item.codigoContenedor}${suffix}`,
+        };
+      });
+      this.containers.set(options);
+
+      if (preferredCode) {
+        const normalized = preferredCode.replace(/^#/, '').toUpperCase();
+        const matched = options.find(
+          (opt) => opt.code.replace(/^#/, '').toUpperCase() === normalized || opt.id === preferredCode,
+        );
+        if (matched) {
+          this.timelineSelectedContainerId = matched.id;
+          this.timelineManualContainer = '';
+        }
+      } else if (!this.timelineSelectedContainerId && !this.timelineManualContainer && options.length) {
+        this.timelineSelectedContainerId = options[0].id;
+      }
+    } catch (error) {
+      this.containers.set([]);
+      this.containersLoadError.set(
+        error instanceof Error
+          ? `${error.message}. Puedes escribir el código manualmente.`
+          : 'No se pudo cargar la lista de contenedores. Escribe el código manualmente.',
+      );
+    } finally {
+      this.loadingContainers.set(false);
+    }
+  }
+
+  onTimelineContainerSelect(value: string | null | undefined): void {
+    this.timelineSelectedContainerId = value ?? '';
+    if (this.timelineSelectedContainerId) {
+      this.timelineManualContainer = '';
+    }
+  }
+
+  onTimelineManualContainerChange(value: string | null | undefined): void {
+    this.timelineManualContainer = value ?? '';
+    if (this.timelineManualContainer.trim()) {
+      this.timelineSelectedContainerId = '';
+    }
+  }
+
+  applyTimelinePreset(preset: string): void {
+    this.timelineState = preset;
+    void this.haptics.impactLight();
+  }
+
+  async submitTimelineEvent(): Promise<void> {
+    if (this.submittingTimeline()) return;
+    const containerRef = this.timelineManualContainer.trim() || this.timelineSelectedContainerId.trim();
+    const estado = this.timelineState.trim();
+    const ubicacion = this.timelineLocation.trim();
+    const descripcion = this.timelineDescription.trim();
+
+    if (!containerRef) {
+      void this.haptics.notifyWarning();
+      this.toastMessage.set('Selecciona un contenedor o ingresa su código/ID.');
+      return;
+    }
+    if (estado.length < 3) {
+      void this.haptics.notifyWarning();
+      this.toastMessage.set('Indica el estado del hito (mínimo 3 caracteres).');
+      return;
+    }
+    if (ubicacion.length < 2) {
+      void this.haptics.notifyWarning();
+      this.toastMessage.set('Indica la ubicación del hito (mínimo 2 caracteres).');
+      return;
+    }
+
+    this.submittingTimeline.set(true);
+    try {
+      const response = await this.api.post<{ codigoContenedor?: string }>(
+        `/cargas/${encodeURIComponent(containerRef)}/eventos`,
+        {
+          estado,
+          ubicacion,
+          descripcion: descripcion || undefined,
+          completado: this.timelineCompleted,
+        },
+      );
+      void this.haptics.notifySuccess();
+      const targetLabel = response?.codigoContenedor ?? containerRef;
+      this.toastMessage.set(`Hito "${estado}" registrado en ${targetLabel}.`);
+      this.timelineModalOpen.set(false);
+      this.timelineDescription = '';
+      this.timelineManualContainer = '';
+      this.timelineCompleted = true;
+      void this.loadNotifications();
+    } catch (error) {
+      void this.haptics.notifyError();
+      this.toastMessage.set(
+        error instanceof Error ? error.message : 'No se pudo registrar el hito en el timeline.',
+      );
+    } finally {
+      this.submittingTimeline.set(false);
     }
   }
 
@@ -393,9 +573,12 @@ export class InicioEmpleadoPage {
     this.incidentVoyageId = event.detail.value ?? '';
   }
 
-  quickAction(action: 'scan' | 'incident' | 'shift'): void {
+  quickAction(action: 'scan' | 'timeline' | 'incident' | 'shift'): void {
+    void this.haptics.impactLight();
     if (action === 'scan') {
       this.openScanner();
+    } else if (action === 'timeline') {
+      this.openTimelineModal();
     } else if (action === 'incident') {
       this.openIncidentModal();
     } else {

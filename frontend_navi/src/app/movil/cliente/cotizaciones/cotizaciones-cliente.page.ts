@@ -17,6 +17,8 @@ import {
 } from '@ionic/angular';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { NaviportApiService } from '../../../core/naviport-api.service';
+import { HapticsNativeService } from '../../../core/native/haptics-native.service';
+import { PdfExportService } from '../../../core/native/pdf-export.service';
 
 type QuoteState = 'pendiente' | 'aprobada' | 'rechazada';
 type SimulatedPaymentResult = 'aprobado' | 'rechazado';
@@ -81,6 +83,8 @@ interface SimulatedReceipt {
 export class CotizacionesClientePage {
   private readonly api = inject(NaviportApiService);
   private readonly router = inject(Router);
+  private readonly haptics = inject(HapticsNativeService);
+  private readonly pdfExport = inject(PdfExportService);
 
   readonly quotes = signal<FreightQuote[]>([]);
   readonly loading = signal(true);
@@ -185,11 +189,13 @@ export class CotizacionesClientePage {
         indicaciones: '',
       };
       this.toastMessage.set('Solicitud enviada. Administración revisará la ruta y propondrá un precio.');
+      void this.haptics.notifySuccess();
       await this.loadQuotes();
     } catch (error) {
       this.errorMessage.set(
         error instanceof Error ? error.message : 'No se pudo enviar la solicitud.',
       );
+      void this.haptics.notifyError();
     } finally {
       this.submitting.set(false);
     }
@@ -198,16 +204,26 @@ export class CotizacionesClientePage {
   async acceptQuote(quote: FreightQuote): Promise<void> {
     await this.runQuoteAction(quote, async () => {
       await this.api.patch(`/cotizaciones/${encodeURIComponent(quote._id)}/aceptar`, {});
+      void this.haptics.notifySuccess();
       this.toastMessage.set('Cotización aceptada. Ya puedes continuar con el pago.');
     });
   }
 
-  async confirmPayment(quote: FreightQuote): Promise<void> {
+  async confirmPayment(
+    quote: FreightQuote,
+    resultado: SimulatedPaymentResult = 'aprobado',
+  ): Promise<void> {
     await this.runQuoteAction(quote, async () => {
       await this.api.post(`/cotizaciones/${encodeURIComponent(quote._id)}/pago-simulado`, {
-        resultado: 'aprobado' satisfies SimulatedPaymentResult,
+        resultado,
       });
-      this.toastMessage.set('Pago registrado. Ya puedes descargar el comprobante.');
+      if (resultado === 'aprobado') {
+        void this.haptics.notifySuccess();
+        this.toastMessage.set('Pago simulado aprobado. Ya puedes descargar el comprobante.');
+      } else {
+        void this.haptics.notifyWarning();
+        this.toastMessage.set('Pago simulado rechazado. Puedes volver a intentarlo.');
+      }
     });
   }
 
@@ -217,7 +233,8 @@ export class CotizacionesClientePage {
         `/cotizaciones/${encodeURIComponent(quote._id)}/comprobante-simulado`,
       );
       await this.createReceiptPdf(receipt);
-      this.toastMessage.set(`Comprobante ${receipt.numero} descargado.`);
+      void this.haptics.impactLight();
+      this.toastMessage.set(`Comprobante ${receipt.numero} listo.`);
     });
   }
 
@@ -235,6 +252,7 @@ export class CotizacionesClientePage {
       this.errorMessage.set(
         error instanceof Error ? error.message : 'No se pudo completar la acción.',
       );
+      void this.haptics.notifyError();
     } finally {
       this.busyQuoteId.set(null);
     }
@@ -320,6 +338,11 @@ export class CotizacionesClientePage {
       },
       defaultStyle: { fontSize: 11 },
     };
-    pdfMake.createPdf(document).download(`${receipt.numero}.pdf`);
+    const blob = await pdfMake.createPdf(document).getBlob();
+    await this.pdfExport.savePdf(
+      blob,
+      `${receipt.numero}.pdf`,
+      `Comprobante ${receipt.numero}`,
+    );
   }
 }

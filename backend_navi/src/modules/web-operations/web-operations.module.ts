@@ -32,7 +32,7 @@ class TransitionDto {
 }
 
 @Injectable()
-class WebAlertsService {
+export class WebAlertsService {
   private cursor = '0-0';
   private syncing?: Promise<void>;
 
@@ -87,7 +87,7 @@ class WebAlertsService {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RolUsuario.GERENTE)
 @Controller('alertas-web')
-class WebAlertsController {
+export class WebAlertsController {
   constructor(private readonly alerts: WebAlertsService) {}
 
   @Get()

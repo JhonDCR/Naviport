@@ -71,7 +71,7 @@ export const routes: Routes = [
   ] : []),
   {
     path: 'gerente',
-    canActivateChild: isNative ? [] : [requireManager],
+    canActivateChild: [requireManager],
     loadComponent: () =>
       withNaviIcons(import('./web/gerente/gerente-shell.component').then((m) => m.GerenteShellComponent)),
     children: [
@@ -96,6 +96,28 @@ export const routes: Routes = [
         title: 'NaviPort | Flota',
         loadComponent: () =>
           import('./web/gerente/flota/gerente-flota.page').then((m) => m.GerenteFlotaPage),
+      },
+      {
+        path: 'cargas',
+        title: 'NaviPort | Cargas y contenedores',
+        loadComponent: () =>
+          import('./web/shared/cargas/web-cargas.page').then((m) => m.WebCargasPage),
+      },
+      {
+        path: 'mantenimientos',
+        title: 'NaviPort | Mantenimientos',
+        loadComponent: () =>
+          import('./web/shared/mantenimientos/web-mantenimientos.page').then(
+            (m) => m.WebMantenimientosPage,
+          ),
+      },
+      {
+        path: 'incidentes',
+        title: 'NaviPort | Incidentes y operaciones',
+        loadComponent: () =>
+          import('./web/shared/incidentes/web-incidentes.page').then(
+            (m) => m.WebIncidentesPage,
+          ),
       },
       {
         path: 'alertas',
@@ -181,6 +203,28 @@ export const routes: Routes = [
         path: 'viajes',
         loadComponent: () =>
           import('./web/admin/viajes/admin-viajes.page').then((m) => m.AdminViajesPage),
+      },
+      {
+        path: 'cargas',
+        title: 'NaviPort | Cargas y contenedores',
+        loadComponent: () =>
+          import('./web/shared/cargas/web-cargas.page').then((m) => m.WebCargasPage),
+      },
+      {
+        path: 'mantenimientos',
+        title: 'NaviPort | Mantenimientos',
+        loadComponent: () =>
+          import('./web/shared/mantenimientos/web-mantenimientos.page').then(
+            (m) => m.WebMantenimientosPage,
+          ),
+      },
+      {
+        path: 'incidentes',
+        title: 'NaviPort | Incidentes y operaciones',
+        loadComponent: () =>
+          import('./web/shared/incidentes/web-incidentes.page').then(
+            (m) => m.WebIncidentesPage,
+          ),
       },
       {
         path: 'usuarios',

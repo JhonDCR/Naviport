@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
-import { boatOutline, compassOutline, documentTextOutline, gridOutline, headsetOutline, listOutline, locationOutline, peopleOutline, personCircleOutline, statsChartOutline } from 'ionicons/icons';
+import { boatOutline, compassOutline, constructOutline, cubeOutline, documentTextOutline, gridOutline, headsetOutline, listOutline, locationOutline, peopleOutline, personCircleOutline, statsChartOutline, warningOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -26,6 +26,9 @@ export class AdminShellComponent {
     fleetItem,
     { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
     { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
+    { label: 'Cargas', icon: cubeOutline, path: '/admin/cargas' },
+    { label: 'Mantenimientos', icon: constructOutline, path: '/admin/mantenimientos' },
+    { label: 'Incidentes', icon: warningOutline, path: '/admin/incidentes' },
     { label: 'Usuarios y roles', icon: peopleOutline, path: '/admin/usuarios' },
     { label: 'Cotizaciones', icon: documentTextOutline, path: '/admin/cotizaciones' },
     { label: 'Auditoría', icon: listOutline, path: '/admin/auditoria' },
@@ -38,6 +41,12 @@ export class AdminShellComponent {
   });
   readonly hasPageHeading = computed(() => {
     const path = this.activeItem().path;
-    return path === builder || path === profile || path === adminReportsPath || path === '/admin/soporte';
+    return path === builder
+      || path === profile
+      || path === adminReportsPath
+      || path === '/admin/soporte'
+      || path === '/admin/cargas'
+      || path === '/admin/mantenimientos'
+      || path === '/admin/incidentes';
   });
 }

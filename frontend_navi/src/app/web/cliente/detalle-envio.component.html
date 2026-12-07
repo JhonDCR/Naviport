@@ -65,6 +65,50 @@
       <div><dt>Peso</dt><dd>{{ shipment.pesoToneladas | number }} t</dd></div>
       <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
     </dl>
-    <a routerLink="/contenedores">Consultar tamaños de referencia</a>
+    <div class="detail-fact-actions">
+      <button type="button" class="manifest-button" [disabled]="manifestLoading()" (click)="openManifest()">
+        <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true"></ion-icon>
+        Manifiesto aduanero (BL)
+      </button>
+      <a routerLink="/contenedores">Consultar tamaños de referencia</a>
+    </div>
   </section>
 </div>
+
+<dialog #manifestDialog class="manifest-dialog" aria-labelledby="client-manifest-title">
+  <div class="manifest-body">
+    <header>
+      <div>
+        <h2 id="client-manifest-title">Manifiesto aduanero (BL)</h2>
+        <p>{{ shipment.codigoContenedor }}</p>
+      </div>
+      <button type="button" class="dialog-close" (click)="closeManifest()" aria-label="Cerrar">×</button>
+    </header>
+    @if (manifestLoading()) {
+      <app-web-skeleton label="Consultando manifiesto aduanero…" />
+    } @else if (manifestError()) {
+      <p class="manifest-error" role="alert">{{ manifestError() }}</p>
+    } @else if (manifest(); as bl) {
+      <dl class="manifest-grid">
+        <div><dt>Documento</dt><dd>{{ bl.numeroDocumento }}</dd></div>
+        <div><dt>Fecha emisión</dt><dd>{{ bl.fechaEmision | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
+        <div><dt>Partida arancelaria</dt><dd>{{ bl.partidaArancelaria }}</dd></div>
+        <div><dt>Estado aduana</dt><dd>{{ bl.estadoAduana }}</dd></div>
+        <div><dt>Consignatario</dt><dd>{{ bl.consignatario.nombre }} · {{ bl.consignatario.empresa }}</dd></div>
+        <div><dt>RUC / Dirección</dt><dd>{{ bl.consignatario.ruc }} · {{ bl.consignatario.direccionLegal }}</dd></div>
+        <div><dt>Contenedor</dt><dd>{{ bl.contenedor.codigo }} ({{ bl.contenedor.tipo }}, {{ bl.contenedor.pesoToneladas }} t)</dd></div>
+        <div><dt>Precinto / Flete</dt><dd>{{ bl.contenedor.numeroPrecinto }} · {{ bl.contenedor.valorFleteUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+        @if (bl.embarque) {
+          <div><dt>Viaje / Buque</dt><dd>{{ bl.embarque.codigo }} · {{ bl.embarque.buque }}</dd></div>
+          <div><dt>Ruta</dt><dd>{{ bl.embarque.origen }} → {{ bl.embarque.destino }}</dd></div>
+        }
+      </dl>
+    }
+    <footer>
+      <button type="button" class="calendar-button" (click)="closeManifest()">Cerrar</button>
+      @if (manifest()) {
+        <button type="button" class="manifest-download" (click)="downloadManifest()">Descargar manifiesto</button>
+      }
+    </footer>
+  </div>
+</dialog>

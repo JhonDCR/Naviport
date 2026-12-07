@@ -12,6 +12,7 @@ type Status = 'pendiente' | 'aprobada' | 'rechazada';
 type Decision = Exclude<Status, 'pendiente'>;
 interface Quote {
   _id: string;
+  clienteId?: string;
   clienteNombre?: string;
   origen: string;
   destino: string;
@@ -31,6 +32,19 @@ interface Quote {
   };
   createdAt: string;
 }
+interface SimulatedReceipt {
+  numero: string;
+  fechaEmision: string;
+  referenciaPago: string;
+  montoUSD: number;
+  aviso: string;
+  cliente: string;
+  origen: string;
+  destino: string;
+  tipo: string;
+  cantidad: number;
+  simulado: true;
+}
 const statusLabels: Record<Status, string> = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 
 @Component({
@@ -46,6 +60,7 @@ export class QuotesPage {
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
+  private readonly receiptDialog = viewChild<ElementRef<HTMLDialogElement>>('receiptDialog');
   readonly client = this.route.snapshot.data['quoteRole'] === 'cliente';
   readonly selectedId = computed(() => {
     const id = this.query().get('solicitud');
@@ -60,6 +75,9 @@ export class QuotesPage {
   readonly copiedText = signal('');
   readonly filter = signal<Status | ''>(this.client ? '' : 'pendiente');
   readonly decision = signal<{ id: string; status: Decision } | null>(null);
+  readonly receipt = signal<SimulatedReceipt | null>(null);
+  readonly receiptLoading = signal(false);
+  readonly receiptError = signal('');
   readonly quoteValid = signal(false);
   readonly labels = statusLabels;
   readonly statuses = ['pendiente', 'aprobada', 'rechazada'] as const;
@@ -180,6 +198,79 @@ export class QuotesPage {
       this.filter.set('');
       this.notice.set('Solicitud enviada. Puedes seguir su estado aquí.');
     }
+  }
+
+  async acceptQuote(quote: Quote): Promise<void> {
+    if (!this.client || this.saving()) return;
+    this.error.set('');
+    const ok = await this.save(`cotizaciones/${encodeURIComponent(quote._id)}/aceptar`, 'PATCH', {});
+    if (ok) this.notice.set('Cotización aceptada. Ahora puedes simular el pago.');
+    else if (this.formError()) this.error.set(this.formError());
+  }
+
+  async simulatePayment(quote: Quote, resultado: 'aprobado' | 'rechazado'): Promise<void> {
+    if (!this.client || this.saving()) return;
+    this.error.set('');
+    const ok = await this.save(`cotizaciones/${encodeURIComponent(quote._id)}/pago-simulado`, 'POST', { resultado });
+    if (ok) {
+      this.notice.set(
+        resultado === 'aprobado'
+          ? 'Pago simulado aprobado. Ya puedes consultar tu comprobante académico.'
+          : 'Se registró un intento de pago rechazado. Puedes intentarlo de nuevo.',
+      );
+    } else if (this.formError()) {
+      this.error.set(this.formError());
+    }
+  }
+
+  async openReceipt(quote: Quote): Promise<void> {
+    const token = this.session.session()?.accessToken;
+    if (!this.client || !token || this.receiptLoading()) return;
+    this.receipt.set(null);
+    this.receiptError.set('');
+    this.receiptLoading.set(true);
+    this.receiptDialog()?.nativeElement.showModal();
+    try {
+      const response = await webRequest(`cotizaciones/${encodeURIComponent(quote._id)}/comprobante-simulado`, {
+        token,
+        signal: this.lifetime.signal,
+      });
+      if (!response.ok) throw new Error('No se pudo obtener el comprobante académico.');
+      const data = await readWebData(response);
+      if (!isRecord(data) || typeof data['numero'] !== 'string') throw new Error('Comprobante no válido.');
+      this.receipt.set(data as unknown as SimulatedReceipt);
+    } catch (err) {
+      if (!this.lifetime.signal.aborted) {
+        this.receiptError.set(err instanceof Error ? err.message : 'No se pudo obtener el comprobante.');
+      }
+    } finally {
+      if (!this.lifetime.signal.aborted) this.receiptLoading.set(false);
+    }
+  }
+
+  closeReceipt(): void {
+    this.receiptDialog()?.nativeElement.close();
+  }
+
+  downloadReceipt(): void {
+    const data = this.receipt();
+    if (!data) return;
+    const lines = [
+      'NAVIPORT — COMPROBANTE ACADÉMICO DE PAGO SIMULADO',
+      `Número: ${data.numero}`,
+      `Referencia de pago: ${data.referenciaPago}`,
+      `Fecha de emisión: ${data.fechaEmision}`,
+      `Cliente: ${data.cliente}`,
+      `Ruta: ${data.origen} -> ${data.destino}`,
+      `Contenedor: ${data.cantidad} x Tipo ${data.tipo}`,
+      `Monto USD: ${data.montoUSD.toFixed(2)}`,
+      '',
+      `Aviso: ${data.aviso}`,
+    ];
+    downloadFile({
+      blob: new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }),
+      filename: `${data.numero}.txt`,
+    });
   }
 
   async submitDecision(form: HTMLFormElement): Promise<void> {

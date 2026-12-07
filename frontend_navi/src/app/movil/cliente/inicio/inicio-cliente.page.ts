@@ -150,6 +150,27 @@ export class InicioClientePage {
     this.notificationsOpen.set(false);
   }
 
+  async markNotificationRead(notification: NotificationItemMock): Promise<void> {
+    if (!notification.unread) return;
+    const previous = this.notifications();
+    this.notifications.update((items) =>
+      items.map((item) => (item.id === notification.id ? { ...item, unread: false } : item)),
+    );
+    try {
+      await this.api.patch(
+        `/cargas/notificaciones/${encodeURIComponent(notification.id)}/leer`,
+        {},
+      );
+    } catch (error) {
+      this.notifications.set(previous);
+      this.toastMessage.set(
+        error instanceof Error
+          ? `No se pudo marcar como leída: ${error.message}`
+          : 'No se pudo marcar la notificación como leída.',
+      );
+    }
+  }
+
   async markAllRead(): Promise<void> {
     const previous = this.notifications();
     this.notifications.update((items) => items.map((item) => ({ ...item, unread: false })));

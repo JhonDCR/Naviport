@@ -167,7 +167,20 @@ ion-card.quote-card {
   font-size: 11px;
 }
 
-.payment-actions { display: grid; }
+.payment-actions {
+  display: grid;
+  gap: 8px;
+}
+
+ion-button.quote-action-reject {
+  --border-color: var(--navi-danger-text);
+  --color: var(--navi-danger-text);
+  --border-radius: 14px;
+  min-height: 42px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
 
 ion-button.quote-action-secondary {
   --border-color: var(--navi-color-primary);

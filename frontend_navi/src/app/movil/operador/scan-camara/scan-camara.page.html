@@ -14,6 +14,7 @@
         class="camera-input"
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        capture="environment"
         (change)="onPhotoSelected($event)"
       />
 
@@ -170,6 +171,10 @@
             <span>Para solicitar atención del gerente, registra también un incidente desde Inicio.</span>
           }
           <div class="registered-actions">
+            <button type="button" class="timeline-shortcut-btn" (click)="openTimelineForScanned()">
+              <ion-icon name="git-commit-outline"></ion-icon>
+              Registrar hito
+            </button>
             <button type="button" (click)="startNextInspection()">Otra inspección</button>
             <button type="button" (click)="goBack()">Volver a Inicio</button>
           </div>

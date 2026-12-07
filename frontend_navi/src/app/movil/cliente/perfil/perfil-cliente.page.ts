@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import {
+  IonBadge,
   IonButton,
   IonCard,
   IonIcon,
@@ -13,7 +14,19 @@ import {
   IonToggle,
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
+import { DeviceUiNativeService } from '../../../core/native/device-ui-native.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
+
+interface ClientSupportTicket {
+  _id?: string;
+  codigo?: string;
+  tipo?: string;
+  asunto: string;
+  prioridad?: 'baja' | 'media' | 'alta' | string;
+  estado: 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado' | string;
+  respuesta?: string;
+  createdAt?: string;
+}
 
 interface ClientProfile {
   nombre?: string;
@@ -35,6 +48,7 @@ interface ClientProfile {
   styleUrls: ['./perfil-cliente.page.scss'],
   imports: [
     FormsModule,
+    IonBadge,
     IonCard,
     IonIcon,
     IonToggle,
@@ -50,9 +64,14 @@ export class PerfilClientePage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NaviportApiService);
+  private readonly deviceUi = inject(DeviceUiNativeService);
 
   readonly pushEnabled = signal(true);
   readonly supportModalOpen = signal(false);
+  readonly supportTicketsOpen = signal(false);
+  readonly loadingSupportTickets = signal(false);
+  readonly supportTickets = signal<ClientSupportTicket[]>([]);
+  readonly supportTicketsError = signal('');
   readonly toastMessage = signal<string | null>(null);
   readonly darkMode = signal(localStorage.getItem('naviport_dark_mode') === 'true');
   readonly companyModalOpen = signal(false);
@@ -139,10 +158,58 @@ export class PerfilClientePage {
   private applyDarkMode(enabled: boolean): void {
     document.body.classList.toggle('navi-dark', enabled);
     document.documentElement.classList.toggle('navi-dark', enabled);
+    void this.deviceUi.syncStatusBar(enabled);
   }
 
   openSupportModal(): void {
     this.supportModalOpen.set(true);
+  }
+
+  async openSupportTickets(): Promise<void> {
+    this.supportTicketsOpen.set(true);
+    await this.loadSupportTickets();
+  }
+
+  async loadSupportTickets(): Promise<void> {
+    this.loadingSupportTickets.set(true);
+    this.supportTicketsError.set('');
+    try {
+      const tickets = await this.api.get<ClientSupportTicket[]>('/soporte/mis-tickets');
+      this.supportTickets.set(tickets);
+    } catch (error) {
+      this.supportTicketsError.set(
+        error instanceof Error ? error.message : 'No se pudieron cargar tus tickets de soporte.',
+      );
+    } finally {
+      this.loadingSupportTickets.set(false);
+    }
+  }
+
+  ticketStateLabel(state: string): string {
+    const labels: Record<string, string> = {
+      abierto: 'Abierto',
+      en_proceso: 'En proceso',
+      resuelto: 'Resuelto',
+      cerrado: 'Cerrado',
+    };
+    return labels[state] ?? state;
+  }
+
+  ticketPriorityLabel(priority?: string): string {
+    const labels: Record<string, string> = {
+      alta: 'Prioridad alta',
+      media: 'Prioridad media',
+      baja: 'Prioridad baja',
+    };
+    return priority ? (labels[priority] ?? `Prioridad ${priority}`) : 'Prioridad media';
+  }
+
+  ticketDate(date?: string): string {
+    if (!date) return 'Fecha no disponible';
+    const parsed = new Date(date);
+    return Number.isNaN(parsed.getTime())
+      ? 'Fecha no disponible'
+      : new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' }).format(parsed);
   }
 
   async sendSupportTicket(): Promise<void> {
@@ -152,15 +219,18 @@ export class PerfilClientePage {
     }
     this.sendingSupport.set(true);
     try {
-      await this.api.post('/soporte', {
+      const created = await this.api.post<ClientSupportTicket>('/soporte', {
         tipo: 'agente_aduanas',
         asunto: this.supportSubject,
         mensaje: this.supportMessage,
       });
-      this.toastMessage.set('Solicitud enviada al agente aduanero.');
+      this.toastMessage.set(
+        `Ticket${created?.codigo ? ` ${created.codigo}` : ''} enviado al agente aduanero.`,
+      );
       this.supportModalOpen.set(false);
       this.supportSubject = '';
       this.supportMessage = '';
+      void this.loadSupportTickets();
     } catch {
       this.toastMessage.set('No se pudo enviar la solicitud. Comprueba tu conexión e inténtalo de nuevo.');
     } finally {

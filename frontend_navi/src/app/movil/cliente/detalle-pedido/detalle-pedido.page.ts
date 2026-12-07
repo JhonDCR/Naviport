@@ -10,6 +10,7 @@ import {
 } from '@ionic/angular';
 import { ShipmentMock } from '../../../shared/mock-data';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
+import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 
@@ -22,6 +23,7 @@ import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 export class DetallePedidoPage {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
+  private readonly pdfExport = inject(PdfExportService);
 
   readonly id = input<string>('');
   readonly toastOpen = signal(false);
@@ -166,11 +168,10 @@ export class DetallePedidoPage {
       },
     };
     const blob = await pdfMake.createPdf(pdfDocument).getBlob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${manifest.numeroDocumento}.pdf`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await this.pdfExport.savePdf(
+      blob,
+      `${manifest.numeroDocumento}.pdf`,
+      `Manifiesto ${manifest.numeroDocumento}`,
+    );
   }
 }

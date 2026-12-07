@@ -73,6 +73,9 @@ export class Carga {
   @Prop({ default: 0, min: 0 })
   valorFleteUSD: number;
 
+  @Prop({ type: String, trim: true, index: true })
+  cotizacionId?: string;
+
   @Prop({ type: ManifiestoAduanero })
   manifiestoAduanero?: ManifiestoAduanero;
 

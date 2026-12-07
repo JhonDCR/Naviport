@@ -154,9 +154,9 @@ export class AccesoWebPage implements OnDestroy {
       const role = data.usuario.rol;
       const destination = this.router.parseUrl(this.router.url).queryParamMap.get('destino') ?? '';
       const clientPage = /^\/portal-cliente(?:[/?#]|$)/.test(destination) ? destination : '/portal-cliente';
-      const managerPage = /^\/gerente\/(?:dashboard|resumen-operativo|flota|alertas|reportes)(?:[?#]|$)/.test(destination)
+      const managerPage = /^\/gerente\/(?:dashboard|resumen-operativo|flota|cargas|mantenimientos|incidentes|alertas|soporte|reportes|perfil)(?:[?#]|$)/.test(destination)
         ? destination : this.managerDashboard;
-      const adminPage = /^\/admin(?:\/(?:overview|buques|puertos|viajes|usuarios|auditoria|cotizaciones|constructor-paneles))?(?:[?#]|$)/.test(destination)
+      const adminPage = /^\/admin(?:\/(?:overview|reportes|soporte|buques|puertos|viajes|cargas|mantenimientos|incidentes|usuarios|auditoria|cotizaciones|constructor-paneles|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : '/admin';
       const next = role === 'cliente' ? clientPage : role === 'gerente' ? managerPage : role === 'admin' ? adminPage : null;
       if (next) {

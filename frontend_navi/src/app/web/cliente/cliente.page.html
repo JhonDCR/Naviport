@@ -93,6 +93,11 @@
           <div class="notification-filters" role="group" aria-label="Filtrar avisos">
             <button type="button" [attr.aria-pressed]="!onlyUnread()" (click)="onlyUnread.set(false)">Todas</button>
             <button type="button" [attr.aria-pressed]="onlyUnread()" (click)="onlyUnread.set(true)">Sin leer</button>
+            @if (unread().length) {
+              <button type="button" class="mark-all-button" [disabled]="markingAll() || !!pendingAviso()" (click)="leerTodas()">
+                {{ markingAll() ? 'Marcando…' : 'Marcar todas como leídas' }}
+              </button>
+            }
           </div>
         }
         @if (avisoError()) { <p class="notification-empty" role="alert">{{ avisoError() }}</p> }

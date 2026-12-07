@@ -111,7 +111,7 @@ quoteSchema.index({ estado: 1, createdAt: -1 });
 quoteSchema.index({ avisada: 1, decididoEn: 1 });
 
 @Injectable()
-class QuotesService implements OnModuleInit, OnModuleDestroy {
+export class QuotesService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(QuotesService.name);
   private timer?: ReturnType<typeof setInterval>;
   private dispatching = false;
@@ -173,7 +173,19 @@ class QuotesService implements OnModuleInit, OnModuleDestroy {
       { $set: { aceptadaEn: new Date() } },
       { new: true },
     ).lean();
-    if (accepted) return accepted;
+    if (accepted) {
+      await this.notices
+        .create({
+          rolDestino: 'admin',
+          tipo: 'sistema',
+          titulo: 'Cotización aceptada por cliente',
+          mensaje: `${accepted.clienteNombre} aceptó la cotización ${accepted.origen} -> ${accepted.destino} por $${accepted.montoUSD ?? 0} USD.`,
+          referenciaId: id,
+          leida: false,
+        })
+        .catch(error => this.noticeFailure(error));
+      return accepted;
+    }
 
     const current = await this.findOwnedQuote(id, user.sub);
     if (current.aceptadaEn) return current;
@@ -235,7 +247,21 @@ class QuotesService implements OnModuleInit, OnModuleDestroy {
       { $set: setFields, $push: { intentosPagoSimulados: attempt } },
       { new: true },
     ).lean();
-    if (updated) return updated;
+    if (updated) {
+      if (dto.resultado === 'aprobado') {
+        await this.notices
+          .create({
+            rolDestino: 'admin',
+            tipo: 'sistema',
+            titulo: 'Pago simulado aprobado en cotización',
+            mensaje: `${updated.clienteNombre} aprobó el pago simulado ($${updated.montoUSD ?? 0} USD) para ${updated.origen} -> ${updated.destino}. Cotización lista para creación manual de carga.`,
+            referenciaId: id,
+            leida: false,
+          })
+          .catch(error => this.noticeFailure(error));
+      }
+      return updated;
+    }
 
     const current = await this.findOwnedQuote(id, user.sub);
     if (current.pagoSimulado?.estado === 'aprobado') return current;
@@ -307,7 +333,7 @@ class QuotesService implements OnModuleInit, OnModuleDestroy {
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('cotizaciones')
-class QuotesController {
+export class QuotesController {
   constructor(private readonly quotes: QuotesService) {}
 
   @Post()

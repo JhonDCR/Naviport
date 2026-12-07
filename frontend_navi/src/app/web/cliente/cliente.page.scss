@@ -60,8 +60,19 @@
 
 .notification-filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   padding-inline: var(--web-card-padding);
   border-bottom: 1px solid var(--web-line);
+}
+.notification-filters .mark-all-button {
+  margin-inline-start: auto;
+  color: var(--web-link);
+}
+.notification-filters .mark-all-button:disabled {
+  color: var(--navi-text-secundario);
+  cursor: wait;
 }
 .notification-filters button, .notification-meta button {
   min-height: var(--web-control-height);
