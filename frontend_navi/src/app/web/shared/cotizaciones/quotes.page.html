@@ -71,6 +71,9 @@
               <p><strong>Total cotizado</strong> {{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</p>
             }
           }
+          @if (!client && quote.estado === 'aprobada') {
+            <p class="quote-process-state"><strong>Seguimiento:</strong> {{ quotePaymentStatus(quote) }}</p>
+          }
           @if (client && quote.estado !== 'pendiente') {
             <div class="actions"><button type="button" (click)="copyQuote(quote)">Copiar resumen</button></div>
           }
@@ -81,7 +84,9 @@
                   <fieldset [disabled]="saving()">
                     <legend>{{ choice.status === 'aprobada' ? 'Confirmar aprobación' : 'Confirmar rechazo' }}</legend>
                     @if (choice.status === 'aprobada') {
-                      <label>Monto total (USD)<input name="monto" type="number" min="0.01" max="10000000" step="0.01" required></label>
+                      <label>Monto total propuesto (USD)<input name="monto" type="number" min="0.01" max="10000000" step="0.01" required>
+                        <span>El precio lo establece Administración; no se calcula automáticamente.</span>
+                      </label>
                     }
                     <label class="full">Mensaje para el cliente<textarea name="mensaje" maxlength="400" rows="3" required></textarea></label>
                   </fieldset>

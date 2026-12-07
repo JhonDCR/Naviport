@@ -208,3 +208,116 @@ ion-button.send-btn {
   text-transform: none;
   font-weight: 600;
 }
+
+.option-row {
+  min-height: 56px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--navi-text-principal);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.option-row.is-selected {
+  border-color: var(--navi-color-primary);
+  background: var(--navi-blue-soft-bg);
+  color: var(--navi-color-primary);
+}
+
+.option-row ion-icon {
+  font-size: 20px;
+}
+
+.terms-modal {
+  height: auto;
+  min-height: 100%;
+}
+
+.terms-copy {
+  flex: 1;
+  border-radius: 18px;
+  background: #ffffff;
+  padding: 18px;
+  font-size: 13px;
+  color: var(--navi-text-secundario);
+}
+
+.terms-copy h3 {
+  margin: 0 0 6px;
+  color: var(--navi-text-principal);
+  font-size: 14px;
+}
+
+.terms-copy p {
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+
+body.navi-dark {
+  .support-modal,
+  .terms-modal {
+    background: #111827;
+    color: #f9fafb;
+  }
+
+  .close-btn,
+  .modal-input,
+  .modal-textarea,
+  .option-row,
+  .terms-copy {
+    background: #1f2937;
+    color: #f9fafb;
+  }
+
+  .modal-input,
+  .modal-textarea,
+  .option-row,
+  .terms-copy {
+    --background: #1f2937;
+  }
+
+  .option-row {
+    border-color: #374151;
+  }
+
+  .option-row.is-selected {
+    background: #1e3a5f;
+    border-color: var(--navi-color-primary);
+  }
+
+  .close-btn {
+    color: #f9fafb;
+  }
+}
+
+html.navi-dark,
+html.navi-dark body {
+  .support-modal,
+  .terms-modal {
+    background: #111827;
+    color: #f9fafb;
+  }
+
+  .close-btn,
+  .modal-input,
+  .modal-textarea,
+  .option-row,
+  .terms-copy {
+    background: #1f2937;
+    color: #f9fafb;
+  }
+
+  .option-row {
+    border-color: #374151;
+  }
+
+  .option-row.is-selected {
+    background: #1e3a5f;
+    border-color: var(--navi-color-primary);
+  }
+}

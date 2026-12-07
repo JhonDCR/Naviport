@@ -1,3 +1,8 @@
+@if (errorMessage()) {
+  <div class="detail-api-status" role="status">{{ errorMessage() }}</div>
+}
+
+@if (shipment(); as shipmentData) {
 <div class="detail-shell">
   <section class="route-map-hero">
       <div class="ocean-backdrop" aria-hidden="true">
@@ -41,7 +46,7 @@
         </svg>
       </div>
 
-      <button type="button" class="back-circle-btn" aria-label="Volver a seguimiento" (click)="goBack()">
+      <button type="button" class="back-circle-btn" aria-label="Volver" (click)="goBack()">
         <ion-icon name="arrow-back"></ion-icon>
       </button>
 
@@ -52,7 +57,7 @@
           </div>
         </div>
         <div class="vessel-float-pill">
-          <span>{{ shipment().vessel }}</span>
+          <span>{{ shipmentData.vessel }}</span>
           <span class="amber-dot"></span>
         </div>
       </div>
@@ -62,38 +67,38 @@
       <div class="sheet-handle" aria-hidden="true"></div>
 
       <div class="sheet-header">
-        <h1 class="detail-code">{{ shipment().code }}</h1>
+        <h1 class="detail-code">{{ shipmentData.code }}</h1>
         <span class="vessel-pill">
           <ion-icon name="boat"></ion-icon>
-          Buque: {{ shipment().vessel }}
+          Buque: {{ shipmentData.vessel }}
         </span>
       </div>
 
       <ion-card class="transit-box">
         <ion-card-content>
-          <h2 class="transit-title">{{ shipment().stageLabel }}</h2>
+          <h2 class="transit-title">{{ shipmentData.stageLabel }}</h2>
 
           <div class="navi-progress-track-wrapper">
-            <ion-progress-bar class="navi-progress" [value]="shipment().progress"></ion-progress-bar>
-            <div class="navi-ship-pin" [style.left.%]="shipment().progress * 100" aria-hidden="true">
+            <ion-progress-bar class="navi-progress" [value]="shipmentData.progress"></ion-progress-bar>
+            <div class="navi-ship-pin" [style.left.%]="shipmentData.progress * 100" aria-hidden="true">
               <ion-icon name="boat"></ion-icon>
             </div>
           </div>
 
           <div class="ports-summary">
             <div>
-              <strong>{{ shipment().originCity }},</strong>
-              <span>{{ shipment().originCode }}</span>
+              <strong>{{ shipmentData.originCity }},</strong>
+              <span>{{ shipmentData.originCode }}</span>
             </div>
             <div class="is-right">
-              <strong>{{ shipment().destinationCity }},</strong>
-              <span>{{ shipment().destinationCode }}</span>
+              <strong>{{ shipmentData.destinationCity }},</strong>
+              <span>{{ shipmentData.destinationCode }}</span>
             </div>
           </div>
 
           <div class="eta-row">
             <span class="eta-label">Fecha estimada:</span>
-            <ion-badge class="navi-badge badge-ruta">{{ shipment().etaSummary }}</ion-badge>
+            <ion-badge class="navi-badge badge-ruta">{{ shipmentData.etaSummary }}</ion-badge>
           </div>
         </ion-card-content>
       </ion-card>
@@ -102,7 +107,7 @@
         <h3 class="timeline-heading">Proceso del Embarque</h3>
 
         <div class="timeline-list">
-          @for (event of shipment().timeline; track event.title; let last = $last) {
+          @for (event of shipmentData.timeline; track event.title; let last = $last) {
             <div class="timeline-item" [class.is-last]="last">
               <div class="marker-col">
                 @if (event.state === 'done') {
@@ -133,13 +138,18 @@
         </div>
       </section>
 
-      <button type="button" class="manifest-pill-btn" (click)="downloadManifest()">
+      <button
+        type="button"
+        class="manifest-pill-btn"
+        [disabled]="creatingManifest()"
+        (click)="downloadManifest()"
+      >
         <span class="manifest-left-icon">
           <ion-icon name="barcode-outline"></ion-icon>
         </span>
         <span class="manifest-text">
-          <strong>Descargar Manifiesto (PDF)</strong>
-          <span>Documento aduanero</span>
+          <strong>{{ creatingManifest() ? 'Generando manifiesto...' : 'Descargar Manifiesto (PDF)' }}</strong>
+          <span>Documento aduanero verificado</span>
         </span>
         <span class="manifest-right-icon">
           <ion-icon name="download-outline"></ion-icon>
@@ -150,9 +160,21 @@
 
   <ion-toast
     [isOpen]="toastOpen()"
-    message="Manifiesto aduanero de {{ shipment().code }} preparado en PDF."
+    [message]="toastMessage()"
     [duration]="2500"
     position="top"
     color="primary"
     (didDismiss)="toastOpen.set(false)"
   ></ion-toast>
+} @else if (loading()) {
+  <section class="detail-load-state" aria-live="polite">
+    <ion-icon name="boat-outline"></ion-icon>
+    <strong>Cargando detalle del embarque...</strong>
+  </section>
+} @else {
+  <section class="detail-load-state" role="alert">
+    <ion-icon name="warning-outline"></ion-icon>
+    <strong>{{ errorMessage() ?? 'No hay información disponible para este embarque.' }}</strong>
+    <button type="button" (click)="loadShipment(id())">Reintentar</button>
+  </section>
+}

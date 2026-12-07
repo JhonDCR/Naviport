@@ -1,0 +1,94 @@
+<div class="statistics-shell">
+  <header class="statistics-header">
+    <button type="button" class="back-button" (click)="goBack()" aria-label="Volver">
+      <ion-icon name="arrow-back"></ion-icon>
+    </button>
+    <div>
+      <span>Rendimiento diario</span>
+      <h1>Mis escaneos</h1>
+    </div>
+  </header>
+
+  <section class="period-switch" aria-label="Periodo">
+    <button type="button" [class.is-active]="period() === 'Hoy'" (click)="setPeriod('Hoy')">Hoy</button>
+    <button type="button" [class.is-active]="period() === 'Semana'" (click)="setPeriod('Semana')">Semana</button>
+  </section>
+
+  <section class="statistics-grid">
+    @for (item of stats(); track item.label) {
+      <ion-card class="stat-card" [class]="'tone-' + item.tone">
+        <ion-card-content>
+          <span class="stat-icon"><ion-icon [name]="item.icon"></ion-icon></span>
+          <strong>{{ item.value }}</strong>
+          <span>{{ item.label }}</span>
+        </ion-card-content>
+      </ion-card>
+    }
+  </section>
+
+  <ion-card class="goal-card">
+    <ion-card-content>
+      <div class="goal-head">
+        <div>
+          <span>Meta operativa</span>
+          <strong>{{ goal().total }} de {{ goal().target }} escaneos</strong>
+        </div>
+        <ion-badge>{{ goal().percentage }}%</ion-badge>
+      </div>
+      <div class="goal-track"><span [style.width.%]="goal().percentage"></span></div>
+    </ion-card-content>
+  </ion-card>
+
+  <section class="scan-history">
+    <div class="history-head">
+      <h2>Resultado de escaneos</h2>
+      <span>{{ filteredScans().length }} registros</span>
+    </div>
+
+    <div class="result-filters">
+      <button type="button" [class.is-active]="selectedFilter() === 'todos'" (click)="setFilter('todos')">Todos</button>
+      <button type="button" [class.is-active]="selectedFilter() === 'ok'" (click)="setFilter('ok')">Exitosos</button>
+      <button type="button" [class.is-active]="selectedFilter() === 'sello'" (click)="setFilter('sello')">Sellos</button>
+      <button type="button" [class.is-active]="selectedFilter() === 'averia'" (click)="setFilter('averia')">Averías</button>
+    </div>
+
+    @if (loading()) {
+      <p class="statistics-status">Cargando inspecciones...</p>
+    } @else if (errorMessage()) {
+      <p class="statistics-status is-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    @for (scan of filteredScans(); track scan.id) {
+      <ion-card class="scan-result-card">
+        <ion-card-content>
+          @if (scan.image) {
+            <img
+              class="scan-result-image"
+              [src]="scan.image"
+              [alt]="'Foto de inspección de ' + scan.code"
+              (error)="onScanPhotoError(scan.id)"
+            />
+          } @else {
+            <span class="scan-result-icon" [class]="'result-' + scan.result.toLowerCase()">
+              <ion-icon [name]="scan.result === 'OK' ? 'checkmark' : 'warning'"></ion-icon>
+            </span>
+          }
+          <div class="scan-result-copy">
+            <strong>{{ scan.code }}</strong>
+            <span>{{ scan.detail }}</span>
+            <small>{{ scan.vessel }} · {{ scan.time }}</small>
+          </div>
+          <ion-badge
+            [class.result-ok]="scan.result === 'OK'"
+            [class.result-sello]="scan.result === 'Sello'"
+            [class.result-averia]="scan.result === 'Avería'"
+          >{{ scan.confidence }}%</ion-badge>
+        </ion-card-content>
+      </ion-card>
+    } @empty {
+      @if (!loading() && !errorMessage()) {
+        <p class="statistics-status">No hay escaneos para este periodo y filtro.</p>
+      }
+    }
+  </section>
+</div>

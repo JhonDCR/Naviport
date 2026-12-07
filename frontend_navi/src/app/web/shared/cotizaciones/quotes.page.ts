@@ -21,6 +21,14 @@ interface Quote {
   estado: Status;
   mensaje?: string;
   montoUSD?: number;
+  aceptadaEn?: string;
+  pagoSimulado?: {
+    estado: 'aprobado' | 'rechazado';
+    referencia: string;
+    fecha: string;
+    montoUSD: number;
+    simulado: true;
+  };
   createdAt: string;
 }
 const statusLabels: Record<Status, string> = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
@@ -114,12 +122,24 @@ export class QuotesPage {
     }
   }
 
+  quotePaymentStatus(quote: Quote): string {
+    if (quote.pagoSimulado?.estado === 'aprobado') {
+      return `Pago completado · ${quote.pagoSimulado.referencia}`;
+    }
+    if (quote.pagoSimulado?.estado === 'rechazado') {
+      return `Último intento no completado · ${quote.pagoSimulado.referencia}`;
+    }
+    return quote.aceptadaEn
+      ? 'El cliente aceptó la cotización; pago pendiente.'
+      : 'Esperando aceptación del cliente.';
+  }
+
   exportCsv(): void {
     const rows = this.visible();
     if (this.client || !rows.length) return;
-    const fields = [['Cliente', 'Origen', 'Destino', 'Tipo', 'Cantidad', 'Estado', 'Total USD', 'Fecha de solicitud'],
+    const fields = [['Cliente', 'Origen', 'Destino', 'Tipo', 'Cantidad', 'Estado', 'Total USD', 'Estado de pago', 'Fecha de solicitud'],
       ...rows.map(item => [item.clienteNombre ?? '', item.origen, item.destino, item.tipo, item.cantidad,
-        this.labels[item.estado], item.montoUSD ?? '', item.createdAt])];
+        this.labels[item.estado], item.montoUSD ?? '', item.pagoSimulado?.estado ?? 'sin intento', item.createdAt])];
     const csv = fields.map(row => row.map(quoteCsvCell).join(',')).join('\r\n');
     downloadFile({ blob: new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), filename: 'naviport-cotizaciones.csv' });
   }

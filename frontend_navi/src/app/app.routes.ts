@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
+import { environment } from '../environments/environment';
 import { movilRoutes } from './movil/movil.routes';
 import { requireManager } from './web/gerente/gerente.guard';
 import { requireAdmin } from './web/admin/admin.guard';
@@ -23,6 +24,16 @@ const accessRoutes: Routes = isNative
       },
     ];
 
+const mobilePreviewRoutes: Routes = !isNative && !environment.production
+  ? [
+      ...movilRoutes.filter((route) => route.path !== 'login'),
+      {
+        path: 'login-movil',
+        loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
+      },
+    ]
+  : [];
+
 export const routes: Routes = [
   {
     path: 'servicios',
@@ -30,6 +41,7 @@ export const routes: Routes = [
     loadComponent: () => import('./web/servicios/servicios.page').then((m) => m.ServiciosPage),
   },
   ...accessRoutes,
+  ...mobilePreviewRoutes,
   ...(!isNative ? [
     ...[
       ['rutas-maritimas', 'Rutas marítimas'],
@@ -100,6 +112,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'soporte',
+        title: 'NaviPort | Solicitudes de soporte',
+        loadComponent: () =>
+          import('./web/shared/soporte/support-inbox.page').then((m) => m.SupportInboxPage),
+      },
+      {
         path: 'perfil',
         title: 'NaviPort | Mi perfil',
         loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
@@ -141,6 +159,12 @@ export const routes: Routes = [
         title: 'NaviPort | Reportes',
         loadComponent: () =>
           import('./web/admin/reportes/admin-reportes.page').then((m) => m.AdminReportsPage),
+      },
+      {
+        path: 'soporte',
+        title: 'NaviPort | Solicitudes de soporte',
+        loadComponent: () =>
+          import('./web/shared/soporte/support-inbox.page').then((m) => m.SupportInboxPage),
       },
       { path: 'overview', redirectTo: 'reportes', pathMatch: 'full' },
       {

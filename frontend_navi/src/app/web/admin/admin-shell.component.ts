@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
-import { boatOutline, compassOutline, documentTextOutline, gridOutline, listOutline, locationOutline, peopleOutline, personCircleOutline, statsChartOutline } from 'ionicons/icons';
+import { boatOutline, compassOutline, documentTextOutline, gridOutline, headsetOutline, listOutline, locationOutline, peopleOutline, personCircleOutline, statsChartOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -22,6 +22,7 @@ export class AdminShellComponent {
   private readonly router = inject(Router);
   readonly navItems: readonly WebNavItem[] = [
     { label: 'Reportes', icon: statsChartOutline, path: adminReportsPath },
+    { label: 'Soporte', icon: headsetOutline, path: '/admin/soporte' },
     fleetItem,
     { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
     { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
@@ -37,6 +38,6 @@ export class AdminShellComponent {
   });
   readonly hasPageHeading = computed(() => {
     const path = this.activeItem().path;
-    return path === builder || path === profile || path === adminReportsPath;
+    return path === builder || path === profile || path === adminReportsPath || path === '/admin/soporte';
   });
 }

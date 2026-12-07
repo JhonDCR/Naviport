@@ -12,7 +12,8 @@ flowchart TD
         MobileClient["App Móvil Cliente (Ionic/Angular)
         • Seguimiento en vivo
         • Timeline de contenedor
-        • Notificaciones"]
+        • Notificaciones
+        • Cotización y pago simulado"]
         
         MobileOperator["App Móvil Operador (Ionic/Angular)
         • Escáner IA con Cámara
@@ -33,6 +34,7 @@ flowchart TD
         FleetModule["Módulo Buques & Puertos"]
         KPIModule["Módulo Analítica & KPIs"]
         SupportModule["Módulo Soporte & Tickets"]
+        QuotesModule["Módulo Cotizaciones y pago simulado"]
     end
 
     subgraph FastStorage ["Capa de Caché y Sesiones (Redis)"]
@@ -44,7 +46,7 @@ flowchart TD
         (Alertas críticas y turno en curso)"]
     end
 
-    subgraph Persistencia ["Capa de Datos Persistente (MongoDB - 12 Colecciones)"]
+    subgraph Persistencia ["Capa de Datos Persistente (MongoDB - 13 Colecciones)"]
         MongoUsers[("usuarios")]
         MongoShips[("buques")]
         MongoPorts[("puertos")]
@@ -57,10 +59,11 @@ flowchart TD
         MongoSupport[("tickets_soporte")]
         MongoShifts[("turnos")]
         MongoAudit[("auditoria_logs")]
+        MongoQuotes[("cotizaciones_web")]
     end
 
     MobileClient & MobileOperator & WebManager -->|HTTPS / JSON| Gateway
-    Gateway --> AuthModule & TrackingModule & ScannerModule & FleetModule & KPIModule & SupportModule
+    Gateway --> AuthModule & TrackingModule & ScannerModule & FleetModule & KPIModule & SupportModule & QuotesModule
     
     AuthModule <--> RedisSession
     KPIModule <--> RedisKPI
@@ -71,6 +74,7 @@ flowchart TD
     ScannerModule --> MongoImages & MongoIncidents & MongoShifts
     AuthModule --> MongoUsers & MongoShifts & MongoAudit
     SupportModule --> MongoSupport & MongoNotifs & MongoAudit
+    QuotesModule --> MongoQuotes & MongoNotifs
 ```
 
 ---
@@ -79,12 +83,14 @@ flowchart TD
 
 | Rol | Entorno Principal | Capacidades Clave |
 | :--- | :--- | :--- |
-| **`cliente`** | App Móvil (Ionic) | Visualiza sus cargas activas, búsqueda de contenedores por código, timeline interactivo de eventos, consulta de fechas estimadas y notificaciones push. |
+| **`cliente`** | App Móvil (Ionic) | Visualiza sus cargas activas, búsqueda de contenedores por código, timeline interactivo de eventos, consulta de fechas estimadas, notificaciones y cotizaciones con pago simulado. |
 | **`operador`** | App Móvil (Ionic) | Escáner de contenedores con cámara (IA), lectura óptica de dígitos, detección de precintos dañados, registro de incidentes en puerto con fotografía de evidencia. |
 | **`gerente`** | Web Dashboard / Móvil | Visualización de KPIs operacionales (puntualidad, toneladas transportadas), monitor de alertas urgentes, reportes agregados. |
 | **`admin`** | Web Dashboard | Control maestro de usuarios (activación/suspensión inmediata vía Redis), registro de buques, puertos y programación de rutas y viajes. |
 
 > Ver el diagrama completo de flujo end-to-end por rol en [FLUJO_ROLES_DIAGRAMA.md](docs/FLUJO_ROLES_DIAGRAMA.md).
+
+El precio de flete lo fija Administración manualmente. El pago simulado solo acredita el recorrido académico: no procesa dinero, no reserva capacidad ni crea una carga o asignación de buque. La programación y el alta operativa de contenedores permanecen separadas.
 
 ---
 

@@ -8,9 +8,23 @@ import {
   IonIcon,
   IonModal,
   IonProgressBar,
+  IonToast,
 } from '@ionic/angular';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
-import { CLIENT_NOTIFICATIONS_MOCK, CLIENT_SHIPMENTS_MOCK } from '../../../shared/mock-data';
+import {
+  CLIENT_NOTIFICATIONS_MOCK,
+  CLIENT_SHIPMENTS_MOCK,
+  NotificationItemMock,
+  ShipmentMock,
+} from '../../../shared/mock-data';
+import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
+import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
+
+interface ClientSummary {
+  totalContenedores: number;
+  proximoArriboDias: number;
+  cargaDestacada: ApiShipment | null;
+}
 
 @Component({
   selector: 'app-inicio-cliente',
@@ -24,22 +38,98 @@ import { CLIENT_NOTIFICATIONS_MOCK, CLIENT_SHIPMENTS_MOCK } from '../../../share
     IonIcon,
     IonModal,
     IonButton,
+    IonToast,
     MobileHeaderComponent,
   ],
 })
 export class InicioClientePage {
   private readonly router = inject(Router);
+  private readonly api = inject(NaviportApiService);
 
   readonly primaryShipment = signal(CLIENT_SHIPMENTS_MOCK[0]);
   readonly notifications = signal(CLIENT_NOTIFICATIONS_MOCK);
   readonly notificationsOpen = signal(false);
+  readonly loading = signal(false);
+  readonly apiConnected = signal(false);
+  readonly apiStatusMessage = signal('Inicia sesión para sincronizar tus embarques.');
+  readonly toastMessage = signal<string | null>(null);
+  readonly hasShipmentData = signal(true);
+  readonly totalContainers = signal(4);
+  readonly nextArrivalDays = signal(6);
+  readonly activeShipments = signal(CLIENT_SHIPMENTS_MOCK.filter((item) => item.status !== 'ENTREGADO'));
+  readonly quickActions = [
+    { icon: 'pricetag-outline', label: 'Cotizar flete', route: '/cliente/cotizaciones', tone: 'amber' },
+    { icon: 'headset-outline', label: 'Soporte', route: '/cliente/perfil?soporte=1', tone: 'navy' },
+  ];
+
+  constructor() {
+    void this.loadDashboard();
+  }
+
+  async loadDashboard(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [summary, shipments, notifications] = await Promise.all([
+        this.api.get<ClientSummary>('/cargas/resumen-cliente'),
+        this.api.get<ApiShipment[]>('/cargas/mis-cargas'),
+        this.api.get<unknown[]>('/cargas/notificaciones'),
+      ]);
+      const mappedShipments = shipments.map(mapApiShipment);
+      const featured = summary.cargaDestacada
+        ? mapApiShipment(summary.cargaDestacada)
+        : mappedShipments[0];
+
+      this.apiConnected.set(true);
+      this.apiStatusMessage.set('');
+      this.hasShipmentData.set(Boolean(featured));
+      this.activeShipments.set(mappedShipments.filter((item) => item.status !== 'ENTREGADO'));
+      this.totalContainers.set(summary.totalContenedores);
+      this.nextArrivalDays.set(summary.proximoArriboDias);
+      if (featured) {
+        this.primaryShipment.set(featured);
+      }
+      if (Array.isArray(notifications)) {
+        this.notifications.set(
+          notifications.map((value, index): NotificationItemMock => {
+            const item = value as Record<string, unknown>;
+            const type = String(item['tipo'] ?? '');
+            const tone =
+              type.includes('retraso') || type.includes('alerta')
+                ? 'warning'
+                : type.includes('entregado')
+                  ? 'success'
+                  : 'info';
+            return {
+              id: String(item['id'] ?? `notif-${index}`),
+              title: String(item['titulo'] ?? item['title'] ?? 'Actualización de carga'),
+              detail: String(item['mensaje'] ?? item['detail'] ?? 'Nueva información disponible.'),
+              time: this.formatNotificationTime(item['fecha'] ?? item['tiempo'] ?? item['time']),
+              unread: item['leida'] === false || item['unread'] === true,
+              tone,
+            };
+          }),
+        );
+      }
+    } catch (error) {
+      this.apiConnected.set(false);
+      this.apiStatusMessage.set(
+        error instanceof NaviportApiError && error.status === 401
+          ? 'Tu sesión no está activa. Inicia sesión para ver tus datos.'
+          : 'No se pudieron cargar los datos del servidor.',
+      );
+    } finally {
+      this.loading.set(false);
+    }
+  }
 
   readonly hasUnreadNotifications = computed(() =>
     this.notifications().some((item) => item.unread),
   );
 
   openDetail(id: string): void {
-    void this.router.navigate(['/cliente/detalle', id]);
+    void this.router.navigate(['/cliente/detalle', id], {
+      state: { returnUrl: this.router.url },
+    });
   }
 
   openNotifications(): void {
@@ -50,7 +140,34 @@ export class InicioClientePage {
     this.notificationsOpen.set(false);
   }
 
-  markAllRead(): void {
+  async markAllRead(): Promise<void> {
+    const previous = this.notifications();
     this.notifications.update((items) => items.map((item) => ({ ...item, unread: false })));
+    try {
+      await this.api.patch('/cargas/notificaciones/leer-todas', {});
+    } catch (error) {
+      this.notifications.set(previous);
+      this.toastMessage.set(
+        error instanceof Error
+          ? `No se pudieron marcar como leídas: ${error.message}`
+          : 'No se pudieron marcar como leídas.',
+      );
+    }
+  }
+
+  private formatNotificationTime(value: unknown): string {
+    if (typeof value !== 'string' && !(value instanceof Date)) return 'Reciente';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? 'Reciente'
+      : new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+  }
+
+  navigate(route: string): void {
+    void this.router.navigateByUrl(route);
+  }
+
+  navigateQuickAction(action: { label: string; route: string }): void {
+    this.navigate(action.route);
   }
 }

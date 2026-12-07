@@ -47,6 +47,38 @@ describe('ScannerService', () => {
     service = module.get<ScannerService>(ScannerService);
   });
 
+  it('rejects optical scans when the OCR result and manual code are both empty', async () => {
+    await expect(
+      service.procesarInspeccionOptica(
+        { codigoContenedor: '' },
+        undefined,
+        undefined,
+        {
+          sub: new Types.ObjectId().toString(),
+          correo: 'operador@naviport.com',
+          rol: RolUsuario.OPERADOR,
+          nombre: 'Javier Mendoza',
+        },
+      ),
+    ).rejects.toThrow('El código del contenedor es obligatorio.');
+    expect(mockCargaModel.findOne).not.toHaveBeenCalled();
+  });
+
+  it('rejects scans for containers that are not registered in the database', async () => {
+    mockCargaModel.findOne.mockReturnValue({
+      populate: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(null),
+        }),
+      }),
+    });
+
+    await expect(
+      service.procesarInspeccionOptica({ codigoContenedor: '#UNKNOWN-001' }),
+    ).rejects.toThrow('No existe el contenedor #UNKNOWN-001');
+    expect(mockImagenModel.create).not.toHaveBeenCalled();
+  });
+
   it('should process optical scan, persist operadorId and register alert in Redis when damage is detected', async () => {
     const operadorId = new Types.ObjectId();
 

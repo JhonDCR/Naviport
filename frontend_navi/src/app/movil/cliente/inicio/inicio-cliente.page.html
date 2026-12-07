@@ -6,6 +6,31 @@
   (bellClick)="openNotifications()"
 />
 
+@if (!apiConnected()) {
+  <section class="status-strip is-offline">
+    <span class="live-pulse"></span>
+    <div>
+      <strong>Datos de demostración</strong>
+      <span>{{ loading() ? 'Actualizando embarques...' : apiStatusMessage() }}</span>
+    </div>
+    <button type="button" class="refresh-btn" aria-label="Actualizar" (click)="loadDashboard()">
+      <ion-icon name="refresh-outline"></ion-icon>
+    </button>
+  </section>
+}
+
+<section class="quick-actions" aria-label="Acciones rápidas">
+  @for (action of quickActions; track action.label) {
+    <button type="button" class="quick-action" [class]="'tone-' + action.tone" (click)="navigateQuickAction(action)">
+      <span class="quick-icon">
+        <ion-icon [name]="action.icon"></ion-icon>
+      </span>
+      <span>{{ action.label }}</span>
+    </button>
+  }
+</section>
+
+@if (hasShipmentData()) {
 <ion-card class="navi-card featured-card" button="true" (click)="openDetail(primaryShipment().id)">
   <ion-card-content>
     <div class="card-top-row">
@@ -63,7 +88,7 @@
         </div>
         <ion-badge class="kpi-mini-pill">Activos</ion-badge>
       </div>
-      <strong class="kpi-value">04</strong>
+      <strong class="kpi-value">{{ totalContainers().toString().padStart(2, '0') }}</strong>
       <h2 class="kpi-title">Contenedores</h2>
       <p class="kpi-sub">Terminal Yangshan (CHN) &amp; Miami</p>
     </ion-card-content>
@@ -77,7 +102,7 @@
         </div>
         <ion-badge class="kpi-mini-pill is-amber">GYE</ion-badge>
       </div>
-      <strong class="kpi-value">6 días</strong>
+      <strong class="kpi-value">{{ nextArrivalDays() }} días</strong>
       <h2 class="kpi-title">Próximo Arribo</h2>
       <p class="kpi-sub">Puerto Marítimo (ECU)</p>
     </ion-card-content>
@@ -105,6 +130,46 @@
   </ion-card>
 </section>
 
+<section class="active-section">
+  <div class="section-head">
+    <div>
+      <h3>Mis embarques activos</h3>
+      <span>{{ activeShipments().length }} en movimiento</span>
+    </div>
+    <button type="button" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
+  </div>
+
+  <div class="active-list">
+    @for (shipment of activeShipments(); track shipment.id) {
+      <ion-card class="navi-card active-shipment" button="true" (click)="openDetail(shipment.id)">
+        <ion-card-content>
+          <div class="active-shipment-head">
+            <span class="route-icon"><ion-icon name="cube-outline"></ion-icon></span>
+            <div>
+              <strong>{{ shipment.code }}</strong>
+              <span>{{ shipment.vessel }}</span>
+            </div>
+            <ion-badge class="navi-badge badge-ruta">{{ shipment.status }}</ion-badge>
+          </div>
+          <div class="mini-route">
+            <span>{{ shipment.originCity }}</span>
+            <span class="route-line"><i [style.width.%]="shipment.progress * 100"></i></span>
+            <span>{{ shipment.destinationCity }}</span>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    }
+  </div>
+</section>
+} @else {
+  <ion-card class="navi-card empty-shipments">
+    <ion-card-content>
+      <strong>No tienes embarques registrados</strong>
+      <p>Cuando se asigne una carga a tu cuenta, aparecerá aquí.</p>
+    </ion-card-content>
+  </ion-card>
+}
+
 <ion-modal [isOpen]="notificationsOpen()" (didDismiss)="closeNotifications()">
   <ng-template>
     <div class="modal-sheet">
@@ -128,9 +193,20 @@
         }
       </div>
 
-      <ion-button expand="block" class="mark-read-btn" (click)="markAllRead()">
-        Marcar todas como leídas
-      </ion-button>
+      @if (hasUnreadNotifications()) {
+        <ion-button expand="block" class="mark-read-btn" (click)="markAllRead()">
+          Marcar todas como leídas
+        </ion-button>
+      }
     </div>
   </ng-template>
 </ion-modal>
+
+<ion-toast
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="3500"
+  position="top"
+  color="danger"
+  (didDismiss)="toastMessage.set(null)"
+></ion-toast>

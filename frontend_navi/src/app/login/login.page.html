@@ -4,77 +4,96 @@
       <button type="button" class="back-pill" (click)="backToIntro()" aria-label="Volver a introducción">
         <ion-icon name="arrow-back"></ion-icon>
       </button>
-
-      <div class="brand-lockup">
-        <div class="logo-badge">
-          <ion-icon name="boat"></ion-icon>
-        </div>
-        <div>
-          <span class="brand-over">OceanTrack Logistics</span>
-          <h1 class="brand-title">NaviPort Tracker</h1>
-        </div>
+      <div class="login-intro">
+        <span class="brand-over">ACCESO DE CLIENTE</span>
+        <h1>Tu embarque, siempre a la vista</h1>
+        <p>Ingresa o crea una cuenta para gestionar tus solicitudes y envíos.</p>
       </div>
     </div>
 
     <ion-card class="navi-card login-card">
       <ion-card-content>
-        <h2 class="card-heading">Iniciar Sesión</h2>
-        <p class="card-sub">Selecciona un perfil de acceso para previsualizar el flujo o ingresa tus credenciales.</p>
+        <div class="mode-tabs" role="tablist" aria-label="Acceso a la cuenta">
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'login'" [class.is-active]="mode() === 'login'" (click)="selectMode('login')">Iniciar sesión</button>
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'register'" [class.is-active]="mode() === 'register'" (click)="selectMode('register')">Crear cuenta</button>
+        </div>
 
-        <div class="role-grid">
-          @for (item of roleOptions; track item.role) {
-            <button
-              type="button"
-              class="role-chip"
-              [class.is-selected]="selectedRole() === item.role"
-              (click)="selectRole(item)"
-            >
-              <ion-icon [name]="item.icon"></ion-icon>
-              <div class="role-text">
-                <strong>{{ item.label }}</strong>
-                <span>{{ item.subtitle }}</span>
-              </div>
-            </button>
+        <h2 class="card-heading">{{ mode() === 'login' ? 'Bienvenido de nuevo' : 'Crea tu cuenta de cliente' }}</h2>
+        <p class="card-sub">
+          {{ mode() === 'login'
+            ? 'Usa el correo y la contraseña de tu cuenta NaviPort.'
+            : 'Regístrate para solicitar cotizaciones y consultar tus embarques.' }}
+        </p>
+
+        <form class="access-form" (ngSubmit)="submit()">
+          @if (mode() === 'register') {
+            <div class="form-group">
+              <label for="login-name">Nombre o empresa</label>
+              <ion-input
+                id="login-name"
+                name="name"
+                type="text"
+                [(ngModel)]="name"
+                autocomplete="name"
+                minlength="2"
+                maxlength="120"
+                required
+                placeholder="Nombre o razón social"
+                class="navi-input"
+              ></ion-input>
+            </div>
           }
-        </div>
-
-        <div class="form-group">
-          <label for="login-email">Correo electrónico</label>
-          <ion-input
-            id="login-email"
-            type="email"
-            [(ngModel)]="email"
-            placeholder="correo@naviport.ec"
-            class="navi-input"
-          ></ion-input>
-        </div>
-
-        <div class="form-group">
-          <label for="login-pass">Contraseña</label>
-          <ion-input
-            id="login-pass"
-            type="password"
-            [(ngModel)]="password"
-            placeholder="••••••••"
-            class="navi-input"
-          ></ion-input>
-        </div>
-
-        <ion-button expand="block" class="login-cta" (click)="login()">
-          <span>Entrar como {{ activeRoleConfig().label }}</span>
-          <ion-icon slot="end" name="arrow-forward"></ion-icon>
-        </ion-button>
-
-        <div class="quick-links">
-          <span class="quick-caption">Accesos rápidos de maquetado:</span>
-          <div class="quick-pills">
-            @for (item of roleOptions; track item.role) {
-              <button type="button" class="mini-pill" (click)="goDirect(item.route)">
-                {{ item.label }}
-              </button>
-            }
+          <div class="form-group">
+            <label for="login-email">Correo electrónico</label>
+            <ion-input
+              id="login-email"
+              name="email"
+              type="email"
+              [(ngModel)]="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+              placeholder="correo@empresa.com"
+              class="navi-input"
+            ></ion-input>
           </div>
-        </div>
+
+          <div class="form-group">
+            <label for="login-pass">Contraseña</label>
+            <ion-input
+              id="login-pass"
+              name="password"
+              type="password"
+              [(ngModel)]="password"
+              [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+              minlength="6"
+              maxlength="72"
+              required
+              placeholder="Mínimo 6 caracteres"
+              class="navi-input"
+            ></ion-input>
+          </div>
+
+          <ion-button expand="block" type="submit" class="login-cta" [disabled]="loading()">
+            <span>
+              {{ loading()
+                ? 'Procesando...'
+                : mode() === 'login'
+                  ? 'Iniciar sesión'
+                  : 'Crear cuenta de cliente' }}
+            </span>
+            <ion-icon slot="end" [name]="mode() === 'login' ? 'arrow-forward' : 'person-outline'"></ion-icon>
+          </ion-button>
+        </form>
+
+        @if (errorMessage()) {
+          <p class="login-error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        @if (successMessage()) {
+          <p class="login-success" role="status">{{ successMessage() }}</p>
+        }
+
       </ion-card-content>
     </ion-card>
 
