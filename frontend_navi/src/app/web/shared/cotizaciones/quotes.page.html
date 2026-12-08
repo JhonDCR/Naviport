@@ -29,8 +29,8 @@
       <div class="receipt-body">
         <header>
           <div>
-            <h2 id="receipt-dialog-title">Comprobante académico</h2>
-            <p>Documento de pago simulado con fines educativos.</p>
+            <h2 id="receipt-dialog-title">Comprobante de pago</h2>
+            <p>Constancia digital del pago registrado en NaviPort.</p>
           </div>
           <button type="button" class="dialog-close" (click)="closeReceipt()" aria-label="Cerrar">×</button>
         </header>
@@ -127,7 +127,7 @@
                   <button type="button" [disabled]="saving()" (click)="simulatePayment(quote, 'rechazado')">Simular pago rechazado</button>
                 }
                 @if (quote.pagoSimulado?.estado === 'aprobado') {
-                  <button type="button" class="primary" [disabled]="receiptLoading()" (click)="openReceipt(quote)">Ver comprobante académico</button>
+                  <button type="button" class="primary" [disabled]="receiptLoading()" (click)="openReceipt(quote)">Ver comprobante</button>
                 }
               }
             </div>

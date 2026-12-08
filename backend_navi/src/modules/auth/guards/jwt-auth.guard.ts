@@ -10,9 +10,18 @@ import { Request } from 'express';
 import { RedisService } from '../../../redis/redis.service';
 import { JwtPayload } from '../../../common/interfaces/api-response.interface';
 import { getRequiredEnv } from '../../../common/config/env.config';
+import {
+  isSessionTokenActive,
+  SessionChannel,
+} from '../session-registry.util';
+
+export interface AuthenticatedJwtPayload extends JwtPayload {
+  jti?: string;
+  canal?: SessionChannel;
+}
 
 interface AuthenticatedRequest extends Request {
-  user?: JwtPayload;
+  user?: AuthenticatedJwtPayload;
 }
 
 @Injectable()
@@ -32,18 +41,25 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const secret = getRequiredEnv(this.configService, 'JWT_SECRET');
-    let payload: JwtPayload;
+    let payload: AuthenticatedJwtPayload;
     try {
-      payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret,
-      });
+      payload = await this.jwtService.verifyAsync<AuthenticatedJwtPayload>(
+        token,
+        {
+          secret,
+        },
+      );
     } catch {
       throw new UnauthorizedException('Token JWT inválido o expirado');
     }
 
-    // Verificar sesión activa en Redis (sesion:{idUsuario})
+    // Verificar sesión activa en Redis (sesion:{idUsuario}) con soporte concurrente
     const sesion = await this.redisService.obtenerSesion(payload.sub);
-    if (!sesion || sesion.activo !== 'true' || sesion.token !== token) {
+    if (
+      !sesion ||
+      sesion.activo !== 'true' ||
+      !isSessionTokenActive(sesion.token, token, payload.jti)
+    ) {
       throw new UnauthorizedException(
         'Sesión expirada o revocada en tiempo real',
       );

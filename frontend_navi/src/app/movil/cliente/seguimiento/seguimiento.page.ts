@@ -8,6 +8,8 @@ import {
   IonModal,
   IonProgressBar,
   IonSearchbar,
+  IonSelect,
+  IonSelectOption,
 } from '@ionic/angular';
 import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
@@ -25,6 +27,8 @@ import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
     IonProgressBar,
     IonIcon,
     IonModal,
+    IonSelect,
+    IonSelectOption,
   ],
 })
 export class SeguimientoPage {
@@ -135,19 +139,16 @@ export class SeguimientoPage {
     this.statusFilter.set(status);
   }
 
-  setVesselFilter(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.vesselFilter.set(value || 'ALL');
+  setVesselFilter(event: CustomEvent<{ value?: string | null }>): void {
+    this.vesselFilter.set(event.detail.value || 'ALL');
   }
 
-  setOriginFilter(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.originFilter.set(value || 'ALL');
+  setOriginFilter(event: CustomEvent<{ value?: string | null }>): void {
+    this.originFilter.set(event.detail.value || 'ALL');
   }
 
-  setDestinationFilter(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.destinationFilter.set(value || 'ALL');
+  setDestinationFilter(event: CustomEvent<{ value?: string | null }>): void {
+    this.destinationFilter.set(event.detail.value || 'ALL');
   }
 
   clearFilters(): void {

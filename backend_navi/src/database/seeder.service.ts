@@ -68,6 +68,7 @@ export class SeederService implements OnApplicationBootstrap {
       const count = await this.usuarioModel.countDocuments().exec();
       if (count > 0) {
         await this.sincronizarAlertasRedis();
+        await this.sincronizarTurnoOperadorRedis();
         return;
       }
 
@@ -530,7 +531,7 @@ export class SeederService implements OnApplicationBootstrap {
           accion: 'SEED_INICIAL',
           entidad: 'sistema',
           detalle:
-            'Inicialización profesional de datos NaviPort (12 colecciones MongoDB + Redis)',
+            'Inicialización profesional de datos NaviPort (15 colecciones MongoDB + Redis)',
           fecha: new Date(),
         },
         {
@@ -543,6 +544,12 @@ export class SeederService implements OnApplicationBootstrap {
       ]);
 
       await this.sincronizarAlertasRedis();
+      await this.sincronizarTurnoOperadorRedis(String(operador._id), {
+        turnoId: String(turnoActivo._id),
+        tipoTurno: turnoActivo.tipoTurno,
+        horarioAsignado: turnoActivo.horarioAsignado,
+        fechaInicio: new Date(turnoActivo.fechaInicio).toISOString(),
+      });
       this.logger.log('Datos semilla de NaviPort insertados con éxito.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error desconocido';
@@ -553,6 +560,54 @@ export class SeederService implements OnApplicationBootstrap {
   private async sincronizarAlertasRedis(): Promise<void> {
     await this.redisService.agregarAlerta('viaje_retrasado:V-2026-014');
     await this.redisService.agregarAlerta('mantenimiento_vencido:IMO-9876543');
+  }
+
+  private async sincronizarTurnoOperadorRedis(
+    operadorId?: string,
+    turnoData?: {
+      turnoId: string;
+      tipoTurno: string;
+      horarioAsignado: string;
+      fechaInicio: string;
+    },
+  ): Promise<void> {
+    let idOp = operadorId;
+    let payload = turnoData;
+
+    if (!idOp) {
+      const operadorDemo = await this.usuarioModel
+        .findOne({ correo: 'operador@naviport.com', rol: RolUsuario.OPERADOR })
+        .lean()
+        .exec();
+      if (!operadorDemo) {
+        return;
+      }
+      idOp = String(operadorDemo._id);
+    }
+
+    const existente = await this.redisService.obtenerTurnoActivo(idOp);
+    if (existente) {
+      return;
+    }
+
+    if (!payload) {
+      const turnoActivo = await this.turnoModel
+        .findOne({ operadorId: idOp, estado: 'activo' })
+        .sort({ fechaInicio: -1 })
+        .lean()
+        .exec();
+      if (!turnoActivo) {
+        return;
+      }
+      payload = {
+        turnoId: String(turnoActivo._id),
+        tipoTurno: turnoActivo.tipoTurno,
+        horarioAsignado: turnoActivo.horarioAsignado,
+        fechaInicio: new Date(turnoActivo.fechaInicio).toISOString(),
+      };
+    }
+
+    await this.redisService.guardarTurnoActivo(idOp, payload);
   }
 }
 

@@ -252,6 +252,7 @@ export class PerfilEmpleadoPage {
   }
 
   async sendReport(): Promise<void> {
+    if (this.sending()) return;
     if (this.bugSubject.trim().length < 4 || this.bugDescription.trim().length < 10) {
       this.toastMessage.set('Completa el asunto y describe el problema.');
       return;

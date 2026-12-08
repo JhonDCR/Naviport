@@ -11,7 +11,7 @@
 - **División del Equipo (3 Integrantes)**:
   - **Frontend Dev 1**: Vistas principales de cliente (`Introduccion`, `Inicio`, `Seguimiento`), navegación y componentes visuales Figma con Ionic/Angular.
   - **Frontend Dev 2**: Vistas de operador (`Inicio Empleado`, `Scan Camara` con IA, `Detalle Pedido`, `Perfil`), servicios Capacitor (cámara, almacenamiento) y consumo de APIs.
-  - **Backend Dev**: API RESTful NestJS modular, esquemas Mongoose (8 colecciones), capa de caché/sesiones Redis (`kpi:resumen`, `alertas:activas`, `sesion:{idUsuario}`), JWT y Docker.
+  - **Backend Dev**: API RESTful NestJS modular, esquemas Mongoose (15 colecciones), capa de caché/sesiones Redis (`kpi:resumen`, `alertas:activas`, `sesion:{idUsuario}`, `auditoria:eventos`, `turno:activo:{idOperador}`), JWT y Docker.
 
 ---
 
@@ -53,12 +53,14 @@
 - Variables de tema centralizadas en `src/theme/variables.scss`.
 
 ### 4.2 Backend (NestJS + MongoDB + Redis)
-- **8 Colecciones Mongoose**:
-  `usuarios`, `puertos`, `buques`, `viajes`, `cargas`, `incidentes`, `imagenes`, `mantenimientos`.
+- **15 Colecciones Mongoose**:
+  `usuarios`, `puertos`, `buques`, `viajes`, `cargas`, `incidentes`, `imagenes`, `mantenimientos`, `notificaciones`, `tickets_soporte`, `turnos`, `auditoria_logs`, `paneles_web`, `cotizaciones_web`, `alertas_web`.
 - **Estrategia Redis**:
-  - `kpi:resumen` -> TTL 300 segundos, cache-aside del pipeline de agregación.
-  - `alertas:activas` -> Set de alertas urgentes (`viaje_retrasado:...`, `mantenimiento_vencido:...`).
+  - `kpi:resumen` y `kpi:reportes:{periodo}` -> TTL 300 segundos, cache-aside del pipeline de agregación.
+  - `alertas:activas`, `alertas:web:eventos` y `alertas:web:cursor` -> Set y Stream sincronizados de alertas urgentes (`viaje_retrasado:...`, `mantenimiento_vencido:...`, `averia_detectada:...`, `incidente_*:...`).
   - `sesion:{idUsuario}` -> Hash para validación rápida y revocación inmediata de JWT al suspender usuarios.
+  - `auditoria:eventos` -> List acotada (últimos 100 eventos) sincronizada con `auditoria_logs`.
+  - `turno:activo:{idOperador}` -> Hash (TTL 12h) del turno operativo vigente.
 - **Validación Estricta**: `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })` con DTOs en `class-validator`.
 - **Documentación Swagger**: `@ApiTags()`, `@ApiOperation()`, `@ApiResponse()` en todos los controladores.
 

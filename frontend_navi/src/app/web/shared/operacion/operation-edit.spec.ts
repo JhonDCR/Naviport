@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { fieldValue, operationPayload, portEdit, relationError, tripEdit } from './operation-edit';
+import { accountEdit, fieldError, fieldValue, gerenteShipEdit, operationPayload, portEdit, relationError, tripEdit } from './operation-edit';
 
 describe('Formularios de operación', () => {
+  it('unifica la longitud mínima de contraseña inicial en 6 caracteres', () => {
+    const passwordField = accountEdit.fields.find(field => field.key === 'password');
+    expect(passwordField?.min).toBe(6);
+    expect(fieldError(passwordField!, '12345')).toContain('6');
+    expect(fieldError(passwordField!, '123456')).toBe('');
+  });
+
+  it('expone edición restringida de estado de buques para gerencia sin creación ni eliminación', () => {
+    expect(gerenteShipEdit.allowCreate).toBe(false);
+    expect(gerenteShipEdit.remove).toBeUndefined();
+    expect(gerenteShipEdit.fields.map(field => field.key)).toEqual(['estado', 'estadoOperativo']);
+    expect(operationPayload(
+      gerenteShipEdit.fields,
+      { estado: 'mantenimiento', estadoOperativo: 'mantenimiento' },
+      { estado: 'activo', estadoOperativo: 'en_puerto' },
+    )).toEqual({ estado: 'mantenimiento', estadoOperativo: 'mantenimiento' });
+  });
+
   it('envía ambos ejes de un puerto al editar una sola coordenada', () => {
     const original = { nombre: 'Puerto', ciudad: 'Manta', pais: 'ECU', longitud: '-80.7', latitud: '-0.9' };
     expect(operationPayload(portEdit.fields, { ...original, latitud: '-1' }, original))

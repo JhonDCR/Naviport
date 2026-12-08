@@ -307,10 +307,12 @@ ion-card.transit-box {
   gap: 6px;
   margin: 0 0 14px;
 
-  progress {
+  ion-progress-bar.ocr-progress-bar {
     width: 100%;
     height: 7px;
-    accent-color: var(--navi-color-primary);
+    border-radius: 99px;
+    --background: var(--navi-progress-track, #dde4ec);
+    --progress-background: var(--navi-color-primary);
   }
 }
 

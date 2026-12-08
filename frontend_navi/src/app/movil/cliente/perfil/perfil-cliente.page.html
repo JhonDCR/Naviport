@@ -56,7 +56,7 @@
         </span>
         <span class="row-copy">
           <strong>Cotizaciones y pagos</strong>
-          <span>Solicitudes, respuestas y comprobantes académicos</span>
+          <span>Solicitudes, respuestas y comprobantes de pago</span>
         </span>
         <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
       </button>
@@ -74,6 +74,7 @@
         </span>
         <ion-toggle
           class="navi-toggle"
+          aria-label="Preferencia de notificaciones"
           [checked]="pushEnabled()"
           (ionChange)="togglePush($event)"
         ></ion-toggle>
@@ -91,6 +92,7 @@
         </span>
         <ion-toggle
           class="navi-toggle"
+          aria-label="Modo oscuro"
           [checked]="darkMode()"
           (ionChange)="toggleDarkMode($event)"
         ></ion-toggle>
@@ -154,17 +156,19 @@
       <div class="support-modal">
         <div class="modal-head">
           <h2>Contactar Agente</h2>
-          <button type="button" class="close-btn" (click)="supportModalOpen.set(false)">
+          <button type="button" class="close-btn" aria-label="Cerrar soporte" (click)="supportModalOpen.set(false)">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
         <p class="modal-desc">Envía una consulta directa sobre tu embarque o trámites SENAE.</p>
         <ion-input
+          aria-label="Asunto de tu consulta"
           [(ngModel)]="supportSubject"
           placeholder="Asunto de tu consulta"
           class="modal-input"
         ></ion-input>
         <ion-textarea
+          aria-label="Descripción de tu solicitud"
           [(ngModel)]="supportMessage"
           placeholder="Describe tu solicitud..."
           [rows]="5"
@@ -228,7 +232,7 @@
       <div class="support-modal">
         <div class="modal-head">
           <h2>Datos empresariales</h2>
-          <button type="button" class="close-btn" (click)="companyModalOpen.set(false)">
+          <button type="button" class="close-btn" aria-label="Cerrar datos empresariales" (click)="companyModalOpen.set(false)">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
@@ -245,7 +249,7 @@
       <div class="support-modal terms-modal">
         <div class="modal-head">
           <h2>Términos y privacidad</h2>
-          <button type="button" class="close-btn" (click)="termsModalOpen.set(false)">
+          <button type="button" class="close-btn" aria-label="Cerrar términos y privacidad" (click)="termsModalOpen.set(false)">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>

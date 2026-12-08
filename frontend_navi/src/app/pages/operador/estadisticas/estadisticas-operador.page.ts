@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonBadge, IonCard, IonCardContent, IonIcon } from '@ionic/angular';
+import { IonBadge, IonCard, IonCardContent, IonIcon, IonProgressBar } from '@ionic/angular';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 
 interface ScanStatistic {
@@ -19,7 +19,7 @@ interface ScanStatistic {
   selector: 'app-estadisticas-operador',
   templateUrl: './estadisticas-operador.page.html',
   styleUrls: ['./estadisticas-operador.page.scss'],
-  imports: [IonCard, IonCardContent, IonBadge, IonIcon],
+  imports: [IonCard, IonCardContent, IonBadge, IonIcon, IonProgressBar],
 })
 export class EstadisticasOperadorPage {
   private readonly router = inject(Router);

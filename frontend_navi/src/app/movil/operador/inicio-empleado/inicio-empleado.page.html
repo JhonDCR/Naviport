@@ -228,7 +228,7 @@
       <div class="incident-modal">
         <div class="modal-head">
           <h2>Reportar Incidente en Muelle</h2>
-          <button type="button" class="close-btn" (click)="incidentModalOpen.set(false)">
+          <button type="button" class="close-btn" aria-label="Cerrar reporte de incidente" (click)="incidentModalOpen.set(false)">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
@@ -236,6 +236,7 @@
         <label class="field-label" for="inc-code">Código de Contenedor</label>
         <ion-input
           id="inc-code"
+          aria-label="Código de Contenedor"
           [(ngModel)]="incidentContainer"
           placeholder="Código de contenedor (opcional)"
           class="modal-field"
@@ -244,6 +245,7 @@
         <label class="field-label" for="inc-voyage">Viaje asociado</label>
         <ion-select
           id="inc-voyage"
+          aria-label="Viaje asociado"
           [(ngModel)]="incidentVoyageId"
           interface="popover"
           class="modal-field"
@@ -260,14 +262,14 @@
         }
 
         <label class="field-label" for="inc-type">Clasificación de Novedad</label>
-        <ion-select id="inc-type" [(ngModel)]="incidentType" interface="popover" class="modal-field">
+        <ion-select id="inc-type" aria-label="Clasificación de Novedad" [(ngModel)]="incidentType" interface="popover" class="modal-field">
           <ion-select-option value="averia">Avería o precinto dañado</ion-select-option>
           <ion-select-option value="retraso">Retraso de viaje</ion-select-option>
           <ion-select-option value="clima">Condición climática</ion-select-option>
         </ion-select>
 
         <label class="field-label" for="inc-severity">Gravedad</label>
-        <ion-select id="inc-severity" [(ngModel)]="incidentSeverity" interface="popover" class="modal-field">
+        <ion-select id="inc-severity" aria-label="Gravedad" [(ngModel)]="incidentSeverity" interface="popover" class="modal-field">
           <ion-select-option value="alta">Alta</ion-select-option>
           <ion-select-option value="media">Media</ion-select-option>
           <ion-select-option value="baja">Baja</ion-select-option>
@@ -276,6 +278,7 @@
         <label class="field-label" for="inc-desc">Observaciones</label>
         <ion-textarea
           id="inc-desc"
+          aria-label="Observaciones"
           [(ngModel)]="incidentDetail"
           [rows]="4"
           placeholder="Describe el incidente (mínimo 10 caracteres)..."
@@ -307,6 +310,7 @@
         <label class="field-label" for="tl-container">Contenedor activo</label>
         <ion-select
           id="tl-container"
+          aria-label="Contenedor activo"
           [ngModel]="timelineSelectedContainerId"
           (ngModelChange)="onTimelineContainerSelect($event)"
           interface="popover"
@@ -327,6 +331,7 @@
         <label class="field-label" for="tl-manual">O ingresa código / ID manualmente</label>
         <ion-input
           id="tl-manual"
+          aria-label="Código o ID de contenedor manual"
           [ngModel]="timelineManualContainer"
           (ngModelChange)="onTimelineManualContainerChange($event)"
           placeholder="Código de contenedor o ID de carga"
@@ -348,6 +353,7 @@
         </div>
         <ion-input
           id="tl-state"
+          aria-label="Estado o hito"
           [(ngModel)]="timelineState"
           placeholder="Ej. En aduana de destino"
           class="modal-field"
@@ -356,6 +362,7 @@
         <label class="field-label" for="tl-location">Ubicación / terminal</label>
         <ion-input
           id="tl-location"
+          aria-label="Ubicación o terminal"
           [(ngModel)]="timelineLocation"
           placeholder="Ej. Puerto Marítimo de Guayaquil (ECU)"
           class="modal-field"
@@ -364,6 +371,7 @@
         <label class="field-label" for="tl-desc">Descripción operativa (opcional)</label>
         <ion-textarea
           id="tl-desc"
+          aria-label="Descripción operativa"
           [(ngModel)]="timelineDescription"
           [rows]="3"
           placeholder="Detalle del movimiento, verificación de sello o inspección..."
@@ -375,7 +383,7 @@
             <strong>Hito completado</strong>
             <span>Marca si el evento ya ocurrió o está pendiente</span>
           </div>
-          <ion-toggle [(ngModel)]="timelineCompleted"></ion-toggle>
+          <ion-toggle aria-label="Hito completado" [(ngModel)]="timelineCompleted"></ion-toggle>
         </div>
 
         <ion-button

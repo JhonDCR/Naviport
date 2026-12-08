@@ -35,7 +35,11 @@
         </div>
         <ion-badge>{{ goal().percentage }}%</ion-badge>
       </div>
-      <div class="goal-track"><span [style.width.%]="goal().percentage"></span></div>
+      <ion-progress-bar
+        class="goal-progress"
+        [value]="goal().percentage / 100"
+        aria-label="Progreso de meta operativa"
+      ></ion-progress-bar>
     </ion-card-content>
   </ion-card>
 
@@ -69,7 +73,12 @@
               (error)="onScanPhotoError(scan.id)"
             />
           } @else {
-            <span class="scan-result-icon" [class]="'result-' + scan.result.toLowerCase()">
+            <span
+              class="scan-result-icon"
+              [class.result-ok]="scan.result === 'OK'"
+              [class.result-sello]="scan.result === 'Sello'"
+              [class.result-averia]="scan.result === 'Avería'"
+            >
               <ion-icon [name]="scan.result === 'OK' ? 'checkmark' : 'warning'"></ion-icon>
             </span>
           }

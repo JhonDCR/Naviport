@@ -169,8 +169,12 @@ export class WebChartComponent {
       animationDuration: theme.animationDuration,
       animationDurationUpdate: theme.animationDurationUpdate,
       color: theme.palette, textStyle: { ...theme.textStyle, color: ink },
-      legend: { show: ['donut', 'pie', 'rose', 'radar', 'dual', 'stackedArea', ...stackedBars].includes(kind), type: 'scroll', bottom: 0,
-        itemWidth: 8, itemHeight: 8, textStyle: { color: muted, fontSize: 13 }, pageTextStyle: { color: muted } },
+      legend: {
+        show: ['donut', 'pie', 'rose', 'radar', 'dual', 'stackedArea', ...stackedBars].includes(kind),
+        type: 'scroll', bottom: 0, left: 'center', padding: [4, 12], itemGap: 12,
+        itemWidth: 10, itemHeight: 10, textStyle: { color: muted, fontSize: 12 },
+        pageTextStyle: { color: muted }, pageIconColor: muted, pageIconInactiveColor: line,
+      },
       tooltip: {
         trigger: ['bar', ...stackedBars, ...timeSeries].includes(kind) ? 'axis' : 'item',
         renderMode: 'richText', confine: true, backgroundColor: surface, borderColor: line,
@@ -216,7 +220,7 @@ export class WebChartComponent {
     if (kind === 'radar') {
       const maximum = Math.max(100, ...chartValues.map(point => point.dimensions?.[0] ?? 0));
       return { ...common,
-        radar: { radius: '59%', center: ['50%', '45%'], axisName: { color: muted },
+        radar: { radius: '54%', center: ['50%', '44%'], axisNameGap: 10, axisName: { color: muted, fontSize: 12 },
           indicator: radarLabels.map((name, index) => ({ name, max: index === 0 ? maximum : 100 })) },
         series: [{ type: 'radar', symbolSize: 4,
           data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
@@ -224,11 +228,11 @@ export class WebChartComponent {
     }
     if (kind === 'scatter' || kind === 'gantt') {
       const gantt = kind === 'gantt';
-      return { ...common, grid: { left: gantt ? 84 : 54, right: 18, top: 14, bottom: gantt ? 49 : 38 },
-        xAxis: gantt ? { type: 'time', axisLabel: { color: muted } }
-          : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 23, axisLabel: { color: muted } },
-        yAxis: gantt ? { type: 'category', inverse: true, data: chartValues.map(point => point.label), axisLabel: { color: muted } }
-          : { type: 'value', name: 't', axisLabel: { color: muted } },
+      return { ...common, grid: { left: 16, right: 24, top: gantt ? 16 : 30, bottom: gantt ? 48 : 34, containLabel: true },
+        xAxis: gantt ? { type: 'time', axisLabel: { color: muted, hideOverlap: true } }
+          : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: muted }, axisLabel: { color: muted, hideOverlap: true } },
+        yAxis: gantt ? { type: 'category', inverse: true, data: chartValues.map(point => point.label), axisLabel: { color: muted, width: 112, overflow: 'truncate' } }
+          : { type: 'value', name: 't', nameGap: 10, nameTextStyle: { color: muted }, axisLabel: { color: muted } },
         dataZoom: gantt ? [{ type: 'slider', xAxisIndex: 0, height: 14, bottom: 4, filterMode: 'weakFilter' }] : [],
         series: gantt ? [{
           type: 'custom', encode: { x: [1, 2], y: 0 },
@@ -251,23 +255,22 @@ export class WebChartComponent {
       return {
         ...common,
         title: kind === 'donut' ? {
-          text: this.format(this.amount()), subtext: 'Total', left: 'center', top: '36%',
-          textStyle: { color: ink, fontSize: 21, fontWeight: 600, fontFamily: theme.textStyle.fontFamily },
-          subtextStyle: { color: muted, fontSize: 13, fontFamily: theme.textStyle.fontFamily },
+          text: this.format(this.amount()), subtext: 'Total', left: 'center', top: '33%',
+          textStyle: { color: ink, fontSize: 19, fontWeight: 600, fontFamily: theme.textStyle.fontFamily },
+          subtextStyle: { color: muted, fontSize: 12, fontFamily: theme.textStyle.fontFamily },
         } : undefined,
         legend: {
           ...common.legend, show: true, bottom: 0, left: 'center',
-          itemWidth: 8, itemHeight: 8,
         },
         series: [{
           type: 'pie',
-          center: ['50%', kind === 'donut' ? '45%' : '43%'],
-          radius: kind === 'pie' ? '52%' : kind === 'rose' ? ['12%', '58%'] : ['42%', '60%'],
+          center: ['50%', '42%'],
+          radius: kind === 'pie' ? '50%' : kind === 'rose' ? ['12%', '54%'] : ['42%', '58%'],
           roseType: kind === 'rose' ? 'radius' : undefined,
           avoidLabelOverlap: true,
           data, stillShowZeroSum: false,
-          label: { show: true, position: 'outside', alignTo: 'edge', edgeDistance: 8, formatter: '{b}\n{d}%', color: ink, fontSize: 11,
-            width: 92, overflow: 'break' },
+          label: { show: true, position: 'outside', alignTo: 'edge', edgeDistance: 12, formatter: '{b}\n{d}%', color: ink, fontSize: 11,
+            width: 84, overflow: 'truncate' },
           labelLayout: { hideOverlap: true },
           labelLine: { show: true, length: 8, length2: 6, lineStyle: { color: muted, width: 1 } },
           itemStyle: { borderColor: surface, borderWidth: 1.5 },
@@ -300,7 +303,7 @@ export class WebChartComponent {
       const markerEnd = Math.min(1, ratio + targetMarkerWidth);
       const base: GaugeSeriesOption = {
         type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: maximum,
-        center: ['50%', '71%'], radius: '88%', pointer: { show: true, length: '54%', width: 4, itemStyle: { color: accent } },
+        center: ['50%', '72%'], radius: '84%', pointer: { show: true, length: '54%', width: 4, itemStyle: { color: accent } },
         progress: { show: true, width: 12, itemStyle: { color: accent } },
         axisLine: { lineStyle: { width: 12, color: [[1, line]] } },
         axisTick: { show: true, distance: 3, length: 3, lineStyle: { color: muted } },
@@ -318,7 +321,7 @@ export class WebChartComponent {
       if (target !== null) {
         series.push({
           type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: maximum,
-          center: ['50%', '71%'], radius: '88%', pointer: { show: false },
+          center: ['50%', '72%'], radius: '84%', pointer: { show: false },
           progress: { show: false },
           axisLine: { lineStyle: { width: 12, color: [
             [ratio, 'transparent'], [markerEnd, dark ? ink : '#252423'], [1, 'transparent'],
@@ -355,14 +358,14 @@ export class WebChartComponent {
       };
       return {
         ...common,
-        grid: { left: 66, right: 25, top: 6, bottom: 58 },
+        grid: { left: 16, right: 24, top: 12, bottom: 56, containLabel: true },
         xAxis: {
           type: 'category', data: xLabels, axisTick: { show: false }, axisLine: { lineStyle: { color: line } },
-          axisLabel: { ...axisLabel, interval: 0 },
+          axisLabel: { ...axisLabel, interval: 0, hideOverlap: true },
         },
         yAxis: {
           type: 'category', data: yLabels, axisTick: { show: false }, axisLine: { lineStyle: { color: line } },
-          axisLabel,
+          axisLabel: { ...axisLabel, width: 112, overflow: 'truncate' },
         },
         visualMap: {
           show: true, min: 0, max: Math.max(1, ...matrix.flat()), orient: 'horizontal',
@@ -390,8 +393,8 @@ export class WebChartComponent {
       type: 'category' as const, data: chartValues.map(point => point.label),
       axisTick: { show: false }, axisLine: { show: true, lineStyle: { color: line } },
       axisLabel: {
-        color: muted, fontSize: 13, hideOverlap: true,
-        width: horizontal ? 168 : 76, overflow: 'truncate' as const,
+        color: muted, fontSize: 12, hideOverlap: true, margin: 10,
+        width: horizontal ? 156 : 84, overflow: 'truncate' as const,
       },
     };
     const numeric = {
@@ -427,7 +430,7 @@ export class WebChartComponent {
       type: 'line', data: lineData, smooth: false, showSymbol: true, symbol: 'circle',
       symbolSize: 5, lineStyle: { width: 2, color: accent },
       itemStyle: { color: accent },
-      label: { show: true, position: 'top', color: ink, fontSize: 12, formatter: lastLabel(chartValues.length - 1) },
+      label: { show: true, position: 'top', align: 'right', color: ink, fontSize: 12, formatter: lastLabel(chartValues.length - 1) },
       areaStyle: kind === 'area' ? { color: accent, opacity: 0.2 } : undefined,
     };
     const zoom = timeSeries.includes(kind) && chartValues.length > 6;
@@ -446,11 +449,20 @@ export class WebChartComponent {
     }
     return {
       ...common,
-      grid: { top: 28, bottom: 38 + (zoom ? 22 : 0) + (legend ? 18 : 0), left: 16, right: kind === 'dual' || horizontal ? 46 : 20, containLabel: true },
-      dataZoom: zoom ? [{ type: 'slider', height: 14, bottom: legend ? 23 : 2 }, { type: 'inside' }] : [],
+      grid: {
+        top: kind === 'dual' ? 36 : 30,
+        bottom: 16 + (zoom ? 24 : 0) + (legend ? 26 : 0),
+        left: 16,
+        right: kind === 'dual' || horizontal ? 54 : 32,
+        containLabel: true,
+      },
+      dataZoom: zoom ? [{ type: 'slider', height: 14, bottom: legend ? 28 : 4 }, { type: 'inside' }] : [],
       xAxis: horizontal ? numeric : categories,
       yAxis: horizontal ? { ...categories, inverse: true } : kind === 'dual'
-        ? [{ ...numeric, name: 't' }, { ...numeric, name: '%', max: 100, splitLine: { show: false } }] : numeric,
+        ? [
+          { ...numeric, name: 't', nameGap: 10, nameTextStyle: { color: muted } },
+          { ...numeric, name: '%', nameGap: 10, nameTextStyle: { color: muted }, max: 100, splitLine: { show: false } },
+        ] : numeric,
       series: kind === 'dual' ? [
         { type: 'bar', name: 'Carga', data, barMaxWidth: 36 },
         { type: 'line', name: 'Puntualidad', data: chartValues.map(point => point.secondary ?? null), yAxisIndex: 1, connectNulls: false },

@@ -102,7 +102,8 @@
               class="navi-badge"
               [class.badge-retraso]="shipmentData.status === 'RETRASADO'"
               [class.badge-ok]="shipmentData.status === 'ENTREGADO'"
-              [class.badge-puerto]="shipmentData.status === 'EN ADUANA' || shipmentData.status === 'PROGRAMADO'"
+              [class.badge-aduana]="shipmentData.status === 'EN ADUANA'"
+              [class.badge-puerto]="shipmentData.status === 'PROGRAMADO'"
               [class.badge-ruta]="shipmentData.status === 'EN RUTA'"
             >{{ shipmentData.etaSummary }}</ion-badge>
           </div>

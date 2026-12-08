@@ -1,6 +1,7 @@
 <div class="search-toolbar">
   <ion-searchbar
     class="navi-searchbar"
+    aria-label="Buscar contenedores o buques"
     placeholder="Buscar contenedores/buques..."
     [value]="searchQuery()"
     (ionInput)="onSearchInput($event)"
@@ -63,7 +64,7 @@
           <span>Filtros de seguimiento</span>
           <h2>Encontrar embarque</h2>
         </div>
-        <button type="button" class="filter-close" (click)="filterModalOpen.set(false)">
+        <button type="button" class="filter-close" aria-label="Cerrar filtros" (click)="filterModalOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>
@@ -85,43 +86,61 @@
       </section>
 
       <section class="filter-section">
-        <h3>Buque</h3>
-        <label class="native-select">
-          <ion-icon name="boat-outline"></ion-icon>
-          <select [value]="vesselFilter()" (change)="setVesselFilter($event)">
-            <option value="ALL">Todos los buques</option>
+        <h3 id="filter-vessel-label">Buque</h3>
+        <div class="native-select">
+          <ion-icon name="boat-outline" aria-hidden="true"></ion-icon>
+          <ion-select
+            aria-labelledby="filter-vessel-label"
+            interface="popover"
+            class="filter-ion-select"
+            [value]="vesselFilter()"
+            (ionChange)="setVesselFilter($event)"
+          >
+            <ion-select-option value="ALL">Todos los buques</ion-select-option>
             @for (vessel of vesselOptions(); track vessel) {
-              <option [value]="vessel">{{ vessel }}</option>
+              <ion-select-option [value]="vessel">{{ vessel }}</ion-select-option>
             }
-          </select>
-        </label>
+          </ion-select>
+        </div>
       </section>
 
       <section class="filter-grid">
         <div class="filter-section">
-          <h3>Origen</h3>
-          <label class="native-select">
-            <ion-icon name="location-outline"></ion-icon>
-            <select [value]="originFilter()" (change)="setOriginFilter($event)">
-              <option value="ALL">Todos</option>
+          <h3 id="filter-origin-label">Origen</h3>
+          <div class="native-select">
+            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+            <ion-select
+              aria-labelledby="filter-origin-label"
+              interface="popover"
+              class="filter-ion-select"
+              [value]="originFilter()"
+              (ionChange)="setOriginFilter($event)"
+            >
+              <ion-select-option value="ALL">Todos</ion-select-option>
               @for (origin of originOptions(); track origin) {
-                <option [value]="origin">{{ origin }}</option>
+                <ion-select-option [value]="origin">{{ origin }}</ion-select-option>
               }
-            </select>
-          </label>
+            </ion-select>
+          </div>
         </div>
 
         <div class="filter-section">
-          <h3>Destino</h3>
-          <label class="native-select">
-            <ion-icon name="navigate-outline"></ion-icon>
-            <select [value]="destinationFilter()" (change)="setDestinationFilter($event)">
-              <option value="ALL">Todos</option>
+          <h3 id="filter-destination-label">Destino</h3>
+          <div class="native-select">
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            <ion-select
+              aria-labelledby="filter-destination-label"
+              interface="popover"
+              class="filter-ion-select"
+              [value]="destinationFilter()"
+              (ionChange)="setDestinationFilter($event)"
+            >
+              <ion-select-option value="ALL">Todos</ion-select-option>
               @for (destination of destinationOptions(); track destination) {
-                <option [value]="destination">{{ destination }}</option>
+                <ion-select-option [value]="destination">{{ destination }}</ion-select-option>
               }
-            </select>
-          </label>
+            </ion-select>
+          </div>
         </div>
       </section>
 
@@ -149,7 +168,8 @@
             class="navi-badge"
             [class.badge-retraso]="item.status === 'RETRASADO'"
             [class.badge-ok]="item.status === 'ENTREGADO'"
-            [class.badge-puerto]="item.status === 'EN ADUANA' || item.status === 'PROGRAMADO'"
+            [class.badge-aduana]="item.status === 'EN ADUANA'"
+            [class.badge-puerto]="item.status === 'PROGRAMADO'"
             [class.badge-ruta]="item.status === 'EN RUTA'"
           >
             {{ item.status }}

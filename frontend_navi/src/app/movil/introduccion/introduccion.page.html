@@ -25,8 +25,10 @@
         @for (slide of slides; track slide.highlight; let i = $index) {
           <button
             type="button"
+            role="tab"
             class="dot-pill"
             [class.is-active]="activeSlideIndex() === i"
+            [attr.aria-selected]="activeSlideIndex() === i"
             [attr.aria-label]="'Ir a diapositiva ' + (i + 1)"
             (click)="selectSlide(i)"
           ></button>

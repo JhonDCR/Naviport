@@ -15,6 +15,7 @@ import { RolUsuario } from '../../common/enums/rol.enum';
 import { Usuario, UsuarioDocument } from '../../database/schemas';
 import { RedisService } from '../../redis/redis.service';
 import { AuthService, LoginResult } from './auth.service';
+import { SessionChannel } from './session-registry.util';
 
 @Injectable()
 export class GoogleAuthService {
@@ -39,7 +40,10 @@ export class GoogleAuthService {
     return { clientId: this.clientId, nonce };
   }
 
-  async login(credential: string): Promise<LoginResult> {
+  async login(
+    credential: string,
+    canal?: SessionChannel,
+  ): Promise<LoginResult> {
     const clientId = this.clientId;
     if (!clientId) {
       throw new ServiceUnavailableException('El acceso con Google aún no está configurado');
@@ -62,7 +66,9 @@ export class GoogleAuthService {
     if (!user.activo) {
       throw new ForbiddenException('La cuenta de usuario se encuentra suspendida');
     }
-    return this.auth.iniciarSesion(user);
+    return canal
+      ? this.auth.iniciarSesion(user, canal)
+      : this.auth.iniciarSesion(user);
   }
 
   private async verify(credential: string, audience: string): Promise<TokenPayload> {

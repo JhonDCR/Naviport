@@ -30,6 +30,9 @@
   @switch (view.tipo) {
     @case ('resumen') {
       <section class="summary-dashboard" aria-label="Panel de resumen">
+        @if (partialWarning()) {
+          <p class="summary-warning" role="status">{{ partialWarning() }}</p>
+        }
         <dl class="summary-metrics">
           <div><dt>Contenedores</dt><dd>{{ view.data.totalContenedores }}</dd><small>Total asociado</small></div>
           <div><dt>En curso</dt><dd>{{ view.data.enCurso }}</dd><small>Requieren seguimiento</small></div>

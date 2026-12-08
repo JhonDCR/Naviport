@@ -579,19 +579,36 @@ ion-button.mark-read-btn {
   font-weight: 700;
 }
 
-.route-line {
-  height: 4px;
-  border-radius: 99px;
-  background: #e5e7eb;
-  overflow: hidden;
+ion-badge.navi-badge.badge-aduana {
+  --background: var(--navi-purple-bg);
+  --color: var(--navi-purple-text);
 }
 
-.route-line i {
-  display: block;
-  height: 100%;
+ion-badge.navi-badge.badge-puerto {
+  --background: var(--navi-blue-soft-bg);
+  --color: var(--navi-color-primary);
+}
+
+ion-badge.navi-badge.badge-retraso {
+  --background: var(--navi-danger-bg);
+  --color: var(--navi-danger-text);
+}
+
+ion-badge.navi-badge.badge-ok {
+  --background: var(--navi-good-bg);
+  --color: var(--navi-good-text);
+}
+
+ion-badge.navi-badge.badge-ruta {
+  --background: var(--navi-color-accent);
+  --color: #1f2937;
+}
+
+ion-progress-bar.route-line-progress {
+  height: 4px;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--navi-color-primary), #57a3ff);
-  transition: width 1s ease;
+  --background: var(--navi-progress-track, #e5e7eb);
+  --progress-background: var(--navi-color-primary);
 }
 
 @keyframes live-pulse {

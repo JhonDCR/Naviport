@@ -225,6 +225,11 @@ export class QuotesService implements OnModuleInit, OnModuleDestroy {
       },
     };
 
+    const updateOps: Record<string, unknown> = {
+      $set: setFields,
+      $push: { intentosPagoSimulados: attempt },
+    };
+
     if (dto.resultado === 'aprobado') {
       setFields['comprobanteSimulado'] = {
         numero: `SIM-${fecha.getFullYear()}-${id.slice(-8).toUpperCase()}`,
@@ -234,7 +239,7 @@ export class QuotesService implements OnModuleInit, OnModuleDestroy {
         aviso: 'Comprobante académico. No es una factura fiscal.',
       } satisfies SimulatedReceipt;
     } else {
-      setFields['comprobanteSimulado'] = undefined;
+      updateOps['$unset'] = { comprobanteSimulado: '' };
     }
 
     const updated = await this.quotes.findOneAndUpdate(
@@ -245,7 +250,7 @@ export class QuotesService implements OnModuleInit, OnModuleDestroy {
         aceptadaEn: { $exists: true },
         'pagoSimulado.estado': { $ne: 'aprobado' },
       },
-      { $set: setFields, $push: { intentosPagoSimulados: attempt } },
+      updateOps,
       { new: true },
     ).lean();
     if (updated) {

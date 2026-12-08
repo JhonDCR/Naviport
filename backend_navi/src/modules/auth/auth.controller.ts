@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -30,8 +31,12 @@ import {
   UpdatePreferenciasDto,
   UpdateUsuarioAdminDto,
 } from './dto/auth.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import {
+  AuthenticatedJwtPayload,
+  JwtAuthGuard,
+} from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { resolveSessionChannel } from './session-registry.util';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -79,10 +84,16 @@ export class AuthController {
     status: 503,
     description: 'El acceso con Google no está configurado en el servidor',
   })
-  async iniciarConGoogle(@Body() dto: GoogleLoginDto) {
+  async iniciarConGoogle(
+    @Body() dto: GoogleLoginDto,
+    @Headers('x-client-platform') platform?: string,
+    @Headers('origin') origin?: string,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    const canal = resolveSessionChannel({ platform, origin, userAgent });
     return {
       message: 'Autenticación satisfactoria',
-      data: await this.googleAuth.login(dto.credential),
+      data: await this.googleAuth.login(dto.credential, canal),
     };
   }
 
@@ -93,8 +104,14 @@ export class AuthController {
   })
   @ApiResponse({ status: 200, description: 'Autenticación satisfactoria' })
   @ApiResponse({ status: 401, description: 'Credenciales inválidas' })
-  async login(@Body() dto: LoginDto) {
-    const data = await this.authService.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Headers('x-client-platform') platform?: string,
+    @Headers('origin') origin?: string,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    const canal = resolveSessionChannel({ platform, origin, userAgent });
+    const data = await this.authService.login(dto, canal);
     return {
       message: 'Autenticación satisfactoria',
       data,
@@ -125,8 +142,8 @@ export class AuthController {
     summary: 'Cerrar sesión e invalidar sesion:{idUsuario} en Redis',
   })
   @ApiResponse({ status: 200, description: 'Sesión cerrada exitosamente' })
-  async logout(@CurrentUser() user: JwtPayload) {
-    const data = await this.authService.logout(user.sub);
+  async logout(@CurrentUser() user: AuthenticatedJwtPayload) {
+    const data = await this.authService.logout(user.sub, user.jti);
     return {
       message: 'Sesión cerrada y revocada en Redis',
       data,

@@ -316,7 +316,7 @@ export class CotizacionesClientePage {
 
     const content: Content[] = [
       { text: 'NaviPort · Comprobante de pago', style: 'header' },
-      { text: 'DOCUMENTO ACADÉMICO · SIN VALIDEZ FISCAL', style: 'warning' },
+      { text: 'COMPROBANTE DE REFERENCIA · SIN VALIDEZ FISCAL', style: 'warning' },
       { text: `Número: ${receipt.numero}`, margin: [0, 12, 0, 4] },
       { text: `Emisión: ${new Date(receipt.fechaEmision).toLocaleString('es-EC')}` },
       { text: `Referencia: ${receipt.referenciaPago}`, margin: [0, 0, 0, 14] },

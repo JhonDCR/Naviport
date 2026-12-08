@@ -35,11 +35,7 @@
   <ion-card-content>
     <div class="card-top-row">
       <ion-badge
-        class="navi-badge"
-        [class.badge-retraso]="shipment.status === 'RETRASADO'"
-        [class.badge-ok]="shipment.status === 'ENTREGADO'"
-        [class.badge-puerto]="shipment.status === 'EN ADUANA' || shipment.status === 'PROGRAMADO'"
-        [class.badge-ruta]="shipment.status === 'EN RUTA'"
+        [class]="'navi-badge ' + statusBadgeClass(shipment.status)"
       >{{ shipment.status }}</ion-badge>
       <span class="shipment-code">{{ shipment.code }}</span>
     </div>
@@ -156,16 +152,16 @@
               <span>{{ shipment.vessel }}</span>
             </div>
             <ion-badge
-              class="navi-badge"
-              [class.badge-retraso]="shipment.status === 'RETRASADO'"
-              [class.badge-ok]="shipment.status === 'ENTREGADO'"
-              [class.badge-puerto]="shipment.status === 'EN ADUANA' || shipment.status === 'PROGRAMADO'"
-              [class.badge-ruta]="shipment.status === 'EN RUTA'"
+              [class]="'navi-badge ' + statusBadgeClass(shipment.status)"
             >{{ shipment.status }}</ion-badge>
           </div>
           <div class="mini-route">
             <span>{{ shipment.originCity }}</span>
-            <span class="route-line"><i [style.width.%]="shipment.progress * 100"></i></span>
+            <ion-progress-bar
+              class="route-line-progress"
+              [value]="shipment.progress"
+              [attr.aria-label]="'Progreso del embarque ' + shipment.code"
+            ></ion-progress-bar>
             <span>{{ shipment.destinationCity }}</span>
           </div>
         </ion-card-content>
@@ -187,7 +183,7 @@
     <div class="modal-sheet">
       <div class="modal-head">
         <h2>Notificaciones de Carga</h2>
-        <button type="button" class="close-btn" (click)="closeNotifications()">
+        <button type="button" class="close-btn" aria-label="Cerrar notificaciones" (click)="closeNotifications()">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>

@@ -5,9 +5,9 @@
         <ion-icon name="arrow-back"></ion-icon>
       </button>
       <div class="login-intro">
-        <span class="brand-over">ACCESO DE CLIENTE</span>
+        <span class="brand-over">ACCESO NAVIPORT</span>
         <h1>Tu embarque, siempre a la vista</h1>
-        <p>Ingresa o crea una cuenta para gestionar tus solicitudes y envíos.</p>
+        <p>Ingresa con tu cuenta NaviPort o regístrate para gestionar tus solicitudes y envíos.</p>
       </div>
     </div>
 
@@ -33,6 +33,7 @@
                 id="login-name"
                 name="name"
                 type="text"
+                aria-label="Nombre o empresa"
                 [(ngModel)]="name"
                 autocomplete="name"
                 minlength="2"
@@ -49,6 +50,7 @@
               id="login-email"
               name="email"
               type="email"
+              aria-label="Correo electrónico"
               [(ngModel)]="email"
               autocomplete="email"
               maxlength="254"
@@ -64,6 +66,7 @@
               id="login-pass"
               name="password"
               type="password"
+              aria-label="Contraseña"
               [(ngModel)]="password"
               [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
               minlength="6"

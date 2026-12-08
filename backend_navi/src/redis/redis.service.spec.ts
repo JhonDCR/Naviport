@@ -235,5 +235,47 @@ describe('RedisService', () => {
       await service.onModuleDestroy();
       expect(mockRedisClient.quit).toHaveBeenCalled();
     });
+
+    it('falls back to in-memory storage when Redis fails mid-operation and recovers on reconnect', async () => {
+      await service.guardarSesion('u-fail', {
+        token: 'tok-mem',
+        rol: 'admin',
+        activo: 'true',
+      });
+
+      mockRedisClient.hgetall.mockRejectedValueOnce(new Error('ECONNRESET'));
+      const session = await service.obtenerSesion('u-fail');
+      expect(session).toEqual({
+        token: 'tok-mem',
+        rol: 'admin',
+        activo: 'true',
+      });
+
+      // Subsequent write while disconnected succeeds via memory fallback without throwing
+      await service.guardarCursorAlertasWeb('1700000000099-0');
+      expect(await service.obtenerCursorAlertasWeb()).toBe('1700000000099-0');
+
+      // Reconnect event restores connected mode
+      listeners['ready']?.();
+      mockRedisClient.get.mockResolvedValueOnce('1700000000100-0');
+      expect(await service.obtenerCursorAlertasWeb()).toBe('1700000000100-0');
+    });
+
+    it('handles corrupt JSON safely in KPI caches and audit logs without throwing', async () => {
+      mockRedisClient.get.mockResolvedValueOnce('{invalid-json');
+      expect(await service.obtenerKpiResumen()).toBeNull();
+
+      mockRedisClient.get.mockResolvedValueOnce('not-json-at-all');
+      expect(await service.obtenerKpiReportes('mes')).toBeNull();
+
+      mockRedisClient.lrange.mockResolvedValueOnce([
+        JSON.stringify({ usuarioId: 'u1', accion: 'OK', entidad: 'viajes' }),
+        '{corrupt-entry',
+      ]);
+      const logs = await service.obtenerAuditoria(10);
+      expect(logs).toEqual([
+        { usuarioId: 'u1', accion: 'OK', entidad: 'viajes' },
+      ]);
+    });
   });
 });

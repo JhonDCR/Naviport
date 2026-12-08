@@ -201,4 +201,19 @@ export class InicioClientePage {
   navigateQuickAction(action: { label: string; route: string }): void {
     this.navigate(action.route);
   }
+
+  statusBadgeClass(status: MobileShipment['status']): string {
+    switch (status) {
+      case 'RETRASADO':
+        return 'badge-retraso';
+      case 'ENTREGADO':
+        return 'badge-ok';
+      case 'EN ADUANA':
+        return 'badge-aduana';
+      case 'PROGRAMADO':
+        return 'badge-puerto';
+      default:
+        return 'badge-ruta';
+    }
+  }
 }
