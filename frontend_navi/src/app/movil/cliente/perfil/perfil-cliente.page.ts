@@ -16,6 +16,7 @@ import {
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { DeviceUiNativeService } from '../../../core/native/device-ui-native.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
+import { WebSessionService } from '../../../web/acceso/web-session.service';
 
 interface ClientSupportTicket {
   _id?: string;
@@ -65,6 +66,7 @@ export class PerfilClientePage {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NaviportApiService);
   private readonly deviceUi = inject(DeviceUiNativeService);
+  private readonly webSession = inject(WebSessionService);
 
   readonly pushEnabled = signal(true);
   readonly supportModalOpen = signal(false);
@@ -252,6 +254,10 @@ export class PerfilClientePage {
     } catch (error) {
       console.error('No se pudo revocar la sesión en el servidor:', error);
     } finally {
+      const activeWebSession = this.webSession.session();
+      if (activeWebSession) {
+        this.webSession.expire(activeWebSession.accessToken);
+      }
       await this.router.navigateByUrl(
         Capacitor.isNativePlatform() ? '/login' : '/login-movil',
         { replaceUrl: true },

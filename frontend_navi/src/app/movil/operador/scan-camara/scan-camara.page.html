@@ -17,6 +17,13 @@
         capture="environment"
         (change)="onPhotoSelected($event)"
       />
+      <input
+        #galleryInput
+        class="camera-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        (change)="onPhotoSelected($event)"
+      />
 
       <button type="button" class="back-circle-btn" aria-label="Volver al inicio" (click)="goBack()">
         <ion-icon name="arrow-back"></ion-icon>
@@ -69,7 +76,7 @@
         type="button"
         class="gallery-btn"
         [disabled]="scanCaptured() || ocrInProgress() || scanning()"
-        (click)="selectPhoto(cameraInput)"
+        (click)="selectPhoto(galleryInput)"
       >
         <ion-icon name="image-outline"></ion-icon>
         Elegir de galería

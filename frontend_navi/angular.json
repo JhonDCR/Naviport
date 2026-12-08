@@ -48,7 +48,20 @@
                 "output": "assets/tessdata"
               }
             ],
-            "styles": ["src/global.scss", "src/theme/variables.scss"],
+            "allowedCommonJsDependencies": [
+              "pdfmake",
+              "pdfmake/build/pdfmake",
+              "pdfmake/build/vfs_fonts",
+              "exceljs",
+              "leaflet",
+              "tesseract.js",
+              "regenerator-runtime/runtime"
+            ],
+            "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/global.scss",
+              "src/theme/variables.scss"
+            ],
             "scripts": [],
             "browser": "src/main.ts"
           },

@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { IonContent, IonIcon, ViewWillEnter } from '@ionic/angular';
+import { getRoleHomeRoute, NaviportApiService } from '../../core/naviport-api.service';
 
 interface IntroSlide {
   prefix: string;
@@ -44,8 +45,9 @@ const INTRO_SLIDES: IntroSlide[] = [
   styleUrls: ['./introduccion.page.scss'],
   imports: [IonContent, IonIcon],
 })
-export class IntroduccionPage {
+export class IntroduccionPage implements OnInit, ViewWillEnter {
   private readonly router = inject(Router);
+  private readonly api = inject(NaviportApiService);
 
   readonly slides = INTRO_SLIDES;
   readonly activeSlideIndex = signal(0);
@@ -55,6 +57,22 @@ export class IntroduccionPage {
   readonly dragging = signal(false);
   private gestureStart: { x: number; y: number } | null = null;
   private sliderPointerId: number | null = null;
+
+  ngOnInit(): void {
+    this.redirectIfAuthenticated();
+  }
+
+  ionViewWillEnter(): void {
+    this.redirectIfAuthenticated();
+  }
+
+  private redirectIfAuthenticated(): void {
+    const token = this.api.getToken();
+    const homeRoute = getRoleHomeRoute(this.api.getStoredUser()?.rol);
+    if (token && homeRoute) {
+      void this.router.navigateByUrl(homeRoute, { replaceUrl: true });
+    }
+  }
 
   selectSlide(index: number): void {
     this.activeSlideIndex.set(Math.max(0, Math.min(this.slides.length - 1, index)));

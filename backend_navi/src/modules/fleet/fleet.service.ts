@@ -290,16 +290,35 @@ export class FleetService {
     };
   }
 
+  private esErrorClaveDuplicada(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: unknown }).code === 11000
+    );
+  }
+
   async crearBuque(dto: CreateBuqueDto) {
     const estadoOperativo = this.derivarEstadoOperativo(
       dto.estado,
       dto.estadoOperativo,
     );
-    const buque = await this.buqueModel.create({
-      ...dto,
-      capitan: dto.capitan ?? 'Luis Andrade',
-      estadoOperativo,
-    });
+    let buque: BuqueDocument;
+    try {
+      buque = await this.buqueModel.create({
+        ...dto,
+        capitan: dto.capitan ?? 'Luis Andrade',
+        estadoOperativo,
+      });
+    } catch (error) {
+      if (this.esErrorClaveDuplicada(error)) {
+        throw new ConflictException(
+          `Ya existe un buque registrado con el IMO ${dto.imo.trim()}`,
+        );
+      }
+      throw error;
+    }
     await this.redisService.invalidarKpiResumen();
     return buque;
   }
@@ -324,7 +343,16 @@ export class FleetService {
       buque.estadoOperativo = this.derivarEstadoOperativo(dto.estado);
     }
 
-    await buque.save();
+    try {
+      await buque.save();
+    } catch (error) {
+      if (this.esErrorClaveDuplicada(error)) {
+        throw new ConflictException(
+          `Ya existe un buque registrado con el IMO ${buque.imo}`,
+        );
+      }
+      throw error;
+    }
     await this.redisService.invalidarKpiResumen();
     return buque.toObject();
   }
@@ -432,6 +460,11 @@ export class FleetService {
   }
 
   async programarMantenimiento(dto: CreateMantenimientoDto) {
+    const buque = await this.buqueModel.findById(dto.buqueId).lean().exec();
+    if (!buque) {
+      throw new NotFoundException('Buque no encontrado');
+    }
+
     const mant = await this.mantenimientoModel.create({
       buqueId: new Types.ObjectId(dto.buqueId),
       tipo: dto.tipo,
@@ -444,8 +477,7 @@ export class FleetService {
       estado: 'pendiente',
     });
 
-    const buque = await this.buqueModel.findById(dto.buqueId).lean().exec();
-    if (buque && new Date(dto.fechaProgramada).getTime() < Date.now()) {
+    if (new Date(dto.fechaProgramada).getTime() < Date.now()) {
       await this.redisService.agregarAlerta(
         `mantenimiento_vencido:${buque.imo}`,
       );

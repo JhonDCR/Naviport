@@ -1,6 +1,19 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
+import { WebSessionService } from '../web/acceso/web-session.service';
+
+export const ROLE_HOME_ROUTES: Record<string, string> = {
+  cliente: '/cliente/inicio',
+  operador: '/operador/inicio',
+  gerente: '/gerente/dashboard',
+  admin: '/admin/buques',
+};
+
+export function getRoleHomeRoute(role?: string | null): string | null {
+  return role && role in ROLE_HOME_ROUTES ? ROLE_HOME_ROUTES[role] : null;
+}
 
 interface ApiEnvelope<T> {
   success?: boolean;
@@ -46,6 +59,9 @@ export function resolveApiMediaUrl(
 
 @Injectable({ providedIn: 'root' })
 export class NaviportApiService {
+  private readonly router = inject(Router);
+  private readonly webSession = inject(WebSessionService);
+
   private get apiUrl(): string {
     if (!Capacitor.isNativePlatform()) return environment.apiUrl;
     if (!environment.nativeApiUrl) {
@@ -106,6 +122,14 @@ export class NaviportApiService {
       // Storage may be unavailable.
     }
     try {
+      const activeWebSession = this.webSession.session();
+      if (activeWebSession) {
+        this.webSession.expire(activeWebSession.accessToken);
+      }
+    } catch {
+      // Web session cleanup is best-effort.
+    }
+    try {
       sessionStorage.removeItem('naviport.web-session');
       sessionStorage.removeItem('naviport.client-session');
       sessionStorage.removeItem('naviport.manager-session');
@@ -138,8 +162,17 @@ export class NaviportApiService {
         }
       }
     } catch {
-      return null;
+      // Storage may be unavailable; fall back to in-memory web session below.
     }
+
+    const activeWebSession = this.webSession.session();
+    if (activeWebSession) {
+      return {
+        accessToken: activeWebSession.accessToken,
+        usuario: activeWebSession.usuario,
+      };
+    }
+
     return null;
   }
 
@@ -194,8 +227,9 @@ export class NaviportApiService {
     });
 
     if (!response.ok) {
-      if (response.status === 401) {
+      if (response.status === 401 && !this.isAuthEndpoint(path)) {
         this.clearSession();
+        this.redirectToLoginIfNeeded();
       }
       let message = `Error ${response.status}`;
       try {
@@ -217,5 +251,28 @@ export class NaviportApiService {
       return (payload as ApiEnvelope<T>).data as T;
     }
     return payload as T;
+  }
+
+  private isAuthEndpoint(path: string): boolean {
+    const pathname = path.split(/[?#]/)[0].replace(/\/+$/, '');
+    const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
+    return (
+      normalized === '/auth/login' ||
+      normalized === '/auth/registro' ||
+      normalized === '/auth/google'
+    );
+  }
+
+  private redirectToLoginIfNeeded(): void {
+    const currentUrl = this.router.url || '';
+    if (
+      currentUrl.startsWith('/login') ||
+      currentUrl.startsWith('/login-movil') ||
+      currentUrl.startsWith('/servicios')
+    ) {
+      return;
+    }
+    const loginPath = Capacitor.isNativePlatform() ? '/login' : '/login-movil';
+    void this.router.navigateByUrl(loginPath, { replaceUrl: true });
   }
 }

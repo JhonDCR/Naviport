@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { FleetService } from './fleet.service';
 import { Buque, Mantenimiento, Puerto, Viaje } from '../../database/schemas';
@@ -207,5 +207,84 @@ describe('FleetService', () => {
       'mantenimiento_vencido:IMO-9991112',
     );
     expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
+  });
+
+  it('should throw NotFoundException (404) when scheduling maintenance for non-existent ship', async () => {
+    const missingBuqueId = new Types.ObjectId().toHexString();
+    mockBuqueModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(null),
+      }),
+    });
+
+    await expect(
+      service.programarMantenimiento({
+        buqueId: missingBuqueId,
+        tipo: 'preventivo',
+        fechaProgramada: '2026-12-20T08:00:00.000Z',
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockMantenimientoModel.create).not.toHaveBeenCalled();
+  });
+
+  it('should schedule maintenance and push overdue alert when ship exists and date is past', async () => {
+    const buqueId = new Types.ObjectId();
+    const pastDate = new Date(Date.now() - 86400000).toISOString();
+
+    mockBuqueModel.findById.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: buqueId, imo: 'IMO-5554443' }),
+      }),
+    });
+    mockMantenimientoModel.create.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      buqueId,
+      tipo: 'correctivo',
+      estado: 'pendiente',
+    });
+
+    const created = await service.programarMantenimiento({
+      buqueId: String(buqueId),
+      tipo: 'correctivo',
+      fechaProgramada: pastDate,
+    });
+
+    expect(created.tipo).toBe('correctivo');
+    expect(mockRedisService.agregarAlerta).toHaveBeenCalledWith(
+      'mantenimiento_vencido:IMO-5554443',
+    );
+  });
+
+  it('should map Mongo duplicate key (11000) to ConflictException (409) in crearBuque', async () => {
+    mockBuqueModel.create.mockRejectedValue({ code: 11000 });
+
+    await expect(
+      service.crearBuque({
+        nombre: 'Duplicado',
+        imo: 'IMO-9839430',
+        tipo: 'Portacontenedores',
+        capacidadToneladas: 40000,
+        bandera: 'Panamá',
+        estado: 'activo',
+      }),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('should map Mongo duplicate key (11000) to ConflictException (409) in actualizarBuque', async () => {
+    const buqueId = new Types.ObjectId();
+    mockBuqueModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: buqueId,
+        nombre: 'Ship A',
+        imo: 'IMO-1111111',
+        estado: 'activo',
+        save: jest.fn().mockRejectedValue({ code: 11000 }),
+        toObject: jest.fn(),
+      }),
+    });
+
+    await expect(
+      service.actualizarBuque(String(buqueId), { imo: 'IMO-9839430' }),
+    ).rejects.toThrow(ConflictException);
   });
 });

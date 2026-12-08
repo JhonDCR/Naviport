@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -8,9 +8,14 @@ import {
   IonContent,
   IonIcon,
   IonInput,
+  ViewWillEnter,
 } from '@ionic/angular';
 import { UserRole } from '../shared/mock-data';
-import { NaviportApiError, NaviportApiService } from '../core/naviport-api.service';
+import {
+  getRoleHomeRoute,
+  NaviportApiError,
+  NaviportApiService,
+} from '../core/naviport-api.service';
 import { WebSessionService } from '../web/acceso/web-session.service';
 
 type AccessMode = 'login' | 'register';
@@ -21,7 +26,7 @@ type AccessMode = 'login' | 'register';
   styleUrls: ['./login.page.scss'],
   imports: [FormsModule, IonContent, IonCard, IonCardContent, IonInput, IonButton, IonIcon],
 })
-export class LoginPage {
+export class LoginPage implements OnInit, ViewWillEnter {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
   private readonly webSession = inject(WebSessionService);
@@ -34,6 +39,22 @@ export class LoginPage {
   name = '';
   email = '';
   password = '';
+
+  ngOnInit(): void {
+    this.redirectIfAuthenticated();
+  }
+
+  ionViewWillEnter(): void {
+    this.redirectIfAuthenticated();
+  }
+
+  private redirectIfAuthenticated(): void {
+    const token = this.api.getToken();
+    const homeRoute = getRoleHomeRoute(this.api.getStoredUser()?.rol);
+    if (token && homeRoute) {
+      void this.router.navigateByUrl(homeRoute, { replaceUrl: true });
+    }
+  }
 
   selectMode(mode: AccessMode): void {
     this.mode.set(mode);
@@ -73,16 +94,17 @@ export class LoginPage {
         usuario: { id: string; rol: UserRole; nombre: string; correo: string };
       }>('/auth/login', { correo, password: this.password });
       this.api.setSession(session.accessToken, session.usuario);
-      if (session.usuario.rol === 'gerente' || session.usuario.rol === 'admin') {
+      if (
+        session.usuario.rol === 'cliente' ||
+        session.usuario.rol === 'gerente' ||
+        session.usuario.rol === 'admin'
+      ) {
         this.webSession.start(session);
       }
-      const roleRoute: Record<UserRole, string> = {
-        cliente: '/cliente/inicio',
-        operador: '/operador/inicio',
-        gerente: '/gerente/dashboard',
-        admin: '/admin/buques',
-      };
-      await this.router.navigateByUrl(roleRoute[session.usuario.rol]);
+      await this.router.navigateByUrl(
+        getRoleHomeRoute(session.usuario.rol) ?? '/cliente/inicio',
+        { replaceUrl: true },
+      );
     } catch (error) {
       if (error instanceof NaviportApiError && error.status === 409) {
         this.errorMessage.set('Ese correo ya tiene una cuenta. Inicia sesión.');

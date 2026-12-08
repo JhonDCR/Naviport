@@ -1,10 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 
 type TicketState = 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado';
+type TicketStateFilter = 'todos' | TicketState;
 type TicketType = 'agente_aduanas' | 'supervisor' | 'fallo_app' | 'consulta_general';
 
 interface Ticket {
@@ -39,7 +41,7 @@ function isTicket(value: unknown): value is Ticket {
 
 @Component({
   selector: 'app-support-inbox',
-  imports: [DatePipe],
+  imports: [DatePipe, WebSkeletonComponent],
   template: `
     <section class="support-page">
       <header class="page-head">
@@ -53,16 +55,43 @@ function isTicket(value: unknown): value is Ticket {
         </button>
       </header>
 
+      <section class="support-toolbar" aria-label="Filtros de solicitudes">
+        <label class="filter-field">
+          Buscar por código, asunto o remitente
+          <input
+            type="search"
+            [value]="search()"
+            (input)="setSearch($event)"
+            placeholder="Ej. SUP-101, aduanas, nombre…"
+          >
+        </label>
+        <label class="filter-field">
+          Estado
+          <select [value]="stateFilter()" (change)="setStateFilter($event)">
+            <option value="todos">Todos</option>
+            <option value="abierto">Abierto</option>
+            <option value="en_proceso">En proceso</option>
+            <option value="resuelto">Resuelto</option>
+            <option value="cerrado">Cerrado</option>
+          </select>
+        </label>
+      </section>
+
       <p class="notice" role="status">{{ notice() }}</p>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
-      @if (loading() && !tickets().length) {
-        <p class="empty-state">Cargando solicitudes…</p>
+      @if (loading()) {
+        <app-web-skeleton label="Cargando solicitudes de soporte…" />
       } @else if (!tickets().length && !error()) {
         <p class="empty-state">No hay tickets recibidos.</p>
+      } @else if (!filteredTickets().length && !error()) {
+        <div class="empty-state empty-filtered">
+          <p>No hay solicitudes que coincidan con los filtros seleccionados.</p>
+          <button type="button" class="secondary-button" (click)="clearFilters()">Limpiar filtros</button>
+        </div>
       } @else {
         <div class="ticket-list">
-          @for (ticket of tickets(); track ticket._id) {
+          @for (ticket of filteredTickets(); track ticket._id) {
             <article class="ticket-card">
               <header class="ticket-head">
                 <div>
@@ -133,11 +162,16 @@ function isTicket(value: unknown): value is Ticket {
     .page-head p,.ticket-meta { color:var(--g-muted); }
     .page-head p { margin:0; }
     .eyebrow,.ticket-code { color:var(--g-muted); font-size:.75rem; font-weight:700; letter-spacing:.06em; }
+    .support-toolbar { display:grid; grid-template-columns:minmax(220px,1fr) minmax(170px,240px); gap:12px; padding:16px; border:1px solid var(--g-line); border-radius:16px; background:var(--g-white); }
+    .filter-field { display:grid; gap:6px; font-size:.82rem; font-weight:600; color:var(--g-muted); }
     .refresh-button,.reply-actions button { min-height:40px; padding:8px 14px; border:0; border-radius:10px; background:var(--g-blue,#1455d9); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+    .secondary-button { min-height:38px; padding:8px 14px; border:1px solid var(--g-line); border-radius:10px; background:var(--g-white); color:var(--g-ink); font:inherit; font-weight:600; cursor:pointer; }
     button:disabled { cursor:wait; opacity:.6; }
     .notice:empty { display:none; }
     .error { padding:12px; border-radius:10px; background:#fff1f2; color:#9f1239; }
     .empty-state,.ticket-card { padding:18px; border:1px solid var(--g-line); border-radius:16px; background:var(--g-white); }
+    .empty-filtered { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    .empty-filtered p { margin:0; }
     .ticket-list { display:grid; gap:14px; }
     .ticket-head { align-items:flex-start; }
     .ticket-head h2 { margin:6px 0 0; font-size:1.05rem; }
@@ -150,13 +184,14 @@ function isTicket(value: unknown): value is Ticket {
     .previous-reply { margin-top:14px; padding:12px; border-radius:12px; background:var(--g-bg); }
     .previous-reply p { margin:6px 0 0; }
     .reply-form { display:grid; gap:8px; margin-top:18px; }
-    textarea,select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--g-line); border-radius:10px; background:var(--g-white); color:var(--g-ink); font:inherit; }
+    input[type=search],textarea,select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--g-line); border-radius:10px; background:var(--g-white); color:var(--g-ink); font:inherit; }
     .reply-actions { justify-content:flex-start; flex-wrap:wrap; }
     .reply-actions label { margin-right:auto; }
     .reply-actions select { width:auto; min-width:150px; }
     @media (max-width:600px) {
       .support-page { padding:16px; }
       .page-head { align-items:flex-start; flex-direction:column; }
+      .support-toolbar { grid-template-columns:1fr; }
       .ticket-head { flex-direction:column; }
       .reply-actions { align-items:stretch; }
       .reply-actions label { flex-basis:100%; }
@@ -167,6 +202,9 @@ function isTicket(value: unknown): value is Ticket {
 export class SupportInboxPage {
   private readonly session = inject(WebSessionService);
   private readonly router = inject(Router);
+  private readonly destroy = inject(DestroyRef);
+  private readonly lifetime = new AbortController();
+  private readonly reloadRequest = signal(0);
 
   readonly tickets = signal<Ticket[]>([]);
   readonly loading = signal(true);
@@ -175,36 +213,58 @@ export class SupportInboxPage {
   readonly pending = signal('');
   readonly drafts = signal<Record<string, string>>({});
   readonly replyStates = signal<Record<string, Exclude<TicketState, 'abierto'>>>({});
+  readonly search = signal('');
+  readonly stateFilter = signal<TicketStateFilter>('todos');
+  readonly filteredTickets = computed(() => {
+    const state = this.stateFilter();
+    const query = this.search().trim().toLocaleLowerCase('es-EC');
+    return this.tickets().filter((ticket) => {
+      if (state !== 'todos' && ticket.estado !== state) return false;
+      if (!query) return true;
+      const haystack = [
+        ticket.codigo,
+        ticket.asunto,
+        this.requester(ticket),
+        ticket.codigoContenedor ?? '',
+      ].join(' ').toLocaleLowerCase('es-EC');
+      return haystack.includes(query);
+    });
+  });
 
   constructor() {
-    void this.reload();
-  }
-
-  async reload(): Promise<void> {
-    const account = this.session.session();
-    if (!account || !['gerente', 'admin'].includes(account.usuario.rol)) {
-      this.error.set('Inicia sesión con una cuenta de gerente o administrador.');
-      this.loading.set(false);
-      return;
-    }
-
-    this.loading.set(true);
-    this.error.set('');
-    try {
-      const response = await webRequest('soporte', { token: account.accessToken });
-      if (response.status === 401) {
-        this.expireSession(account.accessToken);
+    this.destroy.onDestroy(() => this.lifetime.abort());
+    effect((onCleanup) => {
+      this.reloadRequest();
+      const account = this.session.session();
+      if (!account || !['gerente', 'admin'].includes(account.usuario.rol)) {
+        this.tickets.set([]);
+        this.error.set('Inicia sesión con una cuenta de gerente o administrador.');
+        this.loading.set(false);
         return;
       }
-      if (!response.ok) throw new Error();
-      const data = await readWebData(response);
-      if (!Array.isArray(data) || !data.every(isTicket)) throw new Error();
-      this.tickets.set(data);
-    } catch {
-      this.error.set('No se pudieron cargar los tickets. Comprueba la conexión e inténtalo de nuevo.');
-    } finally {
-      this.loading.set(false);
-    }
+
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      void this.load(account.accessToken, controller.signal);
+    });
+  }
+
+  reload(): void {
+    this.reloadRequest.update((value) => value + 1);
+  }
+
+  setSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+  }
+
+  setStateFilter(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value as TicketStateFilter;
+    this.stateFilter.set(value);
+  }
+
+  clearFilters(): void {
+    this.search.set('');
+    this.stateFilter.set('todos');
   }
 
   typeLabel(type: TicketType): string {
@@ -268,25 +328,59 @@ export class SupportInboxPage {
         token: account.accessToken,
         method: 'PATCH',
         body: { respuesta: responseText, estado: this.replyState(ticket) },
+        signal: this.lifetime.signal,
       });
+      if (this.lifetime.signal.aborted) return;
       if (response.status === 401) {
         this.expireSession(account.accessToken);
         return;
       }
       if (!response.ok) throw new Error();
       const data = await readWebData(response);
+      if (this.lifetime.signal.aborted) return;
       if (!isTicket(data)) throw new Error();
       this.tickets.update((tickets) => tickets.map((item) => item._id === data._id ? data : item));
       this.drafts.update((drafts) => ({ ...drafts, [ticket._id]: '' }));
       this.notice.set(`Respuesta enviada al solicitante del ticket ${ticket.codigo}.`);
     } catch {
-      this.error.set('No se pudo enviar la respuesta. El ticket no se marcó como atendido.');
+      if (!this.lifetime.signal.aborted) {
+        this.error.set('No se pudo enviar la respuesta. El ticket no se marcó como atendido.');
+      }
     } finally {
-      this.pending.set('');
+      if (!this.lifetime.signal.aborted) this.pending.set('');
+    }
+  }
+
+  private async load(token: string, signal: AbortSignal): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const response = await webRequest('soporte', { token, signal });
+      if (signal.aborted) return;
+      if (response.status === 401) {
+        this.expireSession(token);
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const data = await readWebData(response);
+      if (signal.aborted) return;
+      if (!Array.isArray(data) || !data.every(isTicket)) throw new Error();
+      this.tickets.set(data);
+    } catch {
+      if (!signal.aborted) {
+        this.error.set('No se pudieron cargar los tickets. Comprueba la conexión e inténtalo de nuevo.');
+      }
+    } finally {
+      if (!signal.aborted) this.loading.set(false);
     }
   }
 
   private expireSession(token: string): void {
-    if (this.session.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });
+    if (this.session.expire(token)) {
+      void this.router.navigate(['/servicios'], {
+        queryParams: { acceso: 'login', destino: this.router.url },
+        replaceUrl: true,
+      });
+    }
   }
 }

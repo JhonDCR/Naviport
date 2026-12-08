@@ -1,5 +1,3 @@
-@import 'leaflet/dist/leaflet.css';
-
 app-board-map { display: block; min-width: 0; }
 app-board-map .board-map { height: 300px; border: 1px solid var(--board-line); z-index: 0; }
 app-board-map .leaflet-tile { filter: grayscale(1); }

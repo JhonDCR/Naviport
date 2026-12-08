@@ -1,14 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { NaviportApiService } from './naviport-api.service';
-
-const ROLE_HOME_ROUTES: Record<string, string> = {
-  cliente: '/cliente/inicio',
-  operador: '/operador/inicio',
-  gerente: '/gerente/dashboard',
-  admin: '/admin/buques',
-};
+import { getRoleHomeRoute, NaviportApiService } from './naviport-api.service';
 
 function requireMobileRole(
   expectedRole: 'cliente' | 'operador',
@@ -30,7 +23,7 @@ function requireMobileRole(
       return true;
     }
 
-    return router.createUrlTree([ROLE_HOME_ROUTES[role] ?? loginPath]);
+    return router.createUrlTree([getRoleHomeRoute(role) ?? loginPath]);
   };
 }
 

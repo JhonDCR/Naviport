@@ -6,6 +6,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import type { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 import { Notificacion, NotificacionSchema } from '../../database/schemas/notificacion.schema';
 import { AuthModule } from '../auth/auth.module';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -329,7 +330,7 @@ export class QuotesService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-@ApiTags('Cotizaciones web')
+@ApiTags('Cotizaciones web (/cotizaciones)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('cotizaciones')
@@ -338,30 +339,63 @@ export class QuotesController {
 
   @Post()
   @Roles(RolUsuario.CLIENTE)
+  @ApiOperation({
+    summary: 'Solicitar una nueva cotización de transporte marítimo (Cliente)',
+  })
+  @ApiResponse({ status: 201, description: 'Cotización solicitada correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos inválidos o puertos de origen y destino idénticos',
+  })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol cliente' })
   async create(@Body() dto: NewQuoteDto, @CurrentUser() user: JwtPayload) {
     return { message: 'Cotización solicitada', data: await this.quotes.create(dto, user) };
   }
 
   @Get('mias')
   @Roles(RolUsuario.CLIENTE)
+  @ApiOperation({
+    summary: 'Listar las cotizaciones solicitadas por el cliente autenticado',
+  })
+  @ApiResponse({ status: 200, description: 'Cotizaciones del cliente consultadas' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol cliente' })
   async mine(@CurrentUser() user: JwtPayload) {
     return { message: 'Cotizaciones consultadas', data: await this.quotes.mine(user.sub) };
   }
 
   @Patch(':id/aceptar')
   @Roles(RolUsuario.CLIENTE)
-  @ApiOperation({ summary: 'Aceptar una cotización aprobada para iniciar el pago simulado' })
+  @ApiOperation({
+    summary: 'Aceptar una cotización aprobada para iniciar el pago simulado',
+  })
   @ApiResponse({ status: 200, description: 'Cotización aceptada' })
-  async accept(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Cotización no encontrada' })
+  @ApiResponse({
+    status: 409,
+    description: 'La cotización no está aprobada o cambió de estado',
+  })
+  async accept(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return { message: 'Cotización aceptada', data: await this.quotes.accept(id, user) };
   }
 
   @Post(':id/pago-simulado')
   @Roles(RolUsuario.CLIENTE)
-  @ApiOperation({ summary: 'Registrar un resultado de pago exclusivamente simulado' })
+  @ApiOperation({
+    summary: 'Registrar un resultado de pago exclusivamente simulado',
+  })
   @ApiResponse({ status: 201, description: 'Intento de pago simulado registrado' })
+  @ApiResponse({ status: 400, description: 'Identificador o resultado inválido' })
+  @ApiResponse({ status: 404, description: 'Cotización no encontrada' })
+  @ApiResponse({
+    status: 409,
+    description: 'La cotización no está aprobada/aceptada o carece de monto válido',
+  })
   async simulatePayment(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: SimulatedPaymentDto,
     @CurrentUser() user: JwtPayload,
   ) {
@@ -373,9 +407,19 @@ export class QuotesController {
 
   @Get(':id/comprobante-simulado')
   @Roles(RolUsuario.CLIENTE)
-  @ApiOperation({ summary: 'Obtener el comprobante académico de un pago simulado aprobado' })
+  @ApiOperation({
+    summary: 'Obtener el comprobante académico de un pago simulado aprobado',
+  })
   @ApiResponse({ status: 200, description: 'Comprobante simulado obtenido' })
-  async simulatedReceipt(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({
+    status: 404,
+    description: 'Cotización no encontrada o sin comprobante de pago simulado aprobado',
+  })
+  async simulatedReceipt(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return {
       message: 'Comprobante simulado obtenido',
       data: await this.quotes.simulatedReceipt(id, user.sub),
@@ -384,13 +428,35 @@ export class QuotesController {
 
   @Get()
   @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary: 'Consultar bandeja de cotizaciones pendientes y decididas (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Bandeja de cotizaciones obtenida' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol admin' })
   async inbox() {
     return { message: 'Cotizaciones consultadas', data: await this.quotes.inbox() };
   }
 
   @Patch(':id/decision')
   @Roles(RolUsuario.ADMIN)
-  async decide(@Param('id') id: string, @Body() dto: QuoteDecisionDto, @CurrentUser() user: JwtPayload) {
+  @ApiOperation({
+    summary: 'Aprobar (con monto USD) o rechazar una solicitud de cotización (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Decisión registrada correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Identificador inválido o monto incluido en rechazo',
+  })
+  @ApiResponse({ status: 404, description: 'Cotización no encontrada' })
+  @ApiResponse({
+    status: 409,
+    description: 'La cotización ya tiene una decisión diferente',
+  })
+  async decide(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: QuoteDecisionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return { message: 'Decisión registrada', data: await this.quotes.decide(id, dto, user) };
   }
 }

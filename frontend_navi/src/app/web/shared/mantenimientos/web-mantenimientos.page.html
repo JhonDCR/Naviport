@@ -60,14 +60,14 @@
                 @if (item.responsable) { <small class="cell-sub">Responsable: {{ item.responsable }}</small> }
               </td>
               <td>
-                @if (item.fechas?.programada) {
-                  <span>{{ item.fechas?.programada | date:'dd/MM/yyyy HH:mm':'-0500' }}</span>
+                @if (item.fechas?.programada; as fechaProgramada) {
+                  <span>{{ fechaProgramada | date:'dd/MM/yyyy HH:mm':'-0500' }}</span>
                 } @else { — }
                 @if (isOverdue(item)) {
                   <small class="overdue-tag">Vencido</small>
                 }
-                @if (item.fechas?.real) {
-                  <small class="cell-sub">Real: {{ item.fechas?.real | date:'dd/MM/yyyy':'-0500' }}</small>
+                @if (item.fechas?.real; as fechaReal) {
+                  <small class="cell-sub">Real: {{ fechaReal | date:'dd/MM/yyyy HH:mm':'-0500' }}</small>
                 }
               </td>
               <td>{{ (item.costoUSD ?? 0) | currency:'USD':'symbol':'1.2-2' }}</td>

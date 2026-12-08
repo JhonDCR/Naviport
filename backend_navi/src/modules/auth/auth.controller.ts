@@ -36,6 +36,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 @ApiTags('Autenticación y Usuarios (/auth)')
 @Controller('auth')
@@ -48,6 +49,11 @@ export class AuthController {
   @Post('google/challenge')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Preparar una comprobación de acceso con Google' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Retorna el desafío (clientId y nonce) si el acceso con Google está habilitado, o null si no está configurado',
+  })
   async prepararGoogle() {
     return { enabled: await this.googleAuth.challenge() };
   }
@@ -55,6 +61,24 @@ export class AuthController {
   @Post('google')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Validar la credencial firmada por Google' })
+  @ApiResponse({
+    status: 200,
+    description: 'Autenticación con Google satisfactoria',
+  })
+  @ApiResponse({ status: 400, description: 'Credencial de Google inválida' })
+  @ApiResponse({
+    status: 401,
+    description: 'Token de Google inválido, vencido o correo no verificado',
+  })
+  @ApiResponse({ status: 403, description: 'Cuenta de usuario suspendida' })
+  @ApiResponse({
+    status: 409,
+    description: 'El correo ya está registrado con contraseña local',
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'El acceso con Google no está configurado en el servidor',
+  })
   async iniciarConGoogle(@Body() dto: GoogleLoginDto) {
     return {
       message: 'Autenticación satisfactoria',
@@ -281,9 +305,11 @@ export class AuthController {
       'Editar nombre, rol, estado o detalles de perfil de un usuario (Admin)',
   })
   @ApiResponse({ status: 200, description: 'Usuario actualizado correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido o datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
   async actualizarUsuarioAdmin(
     @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateUsuarioAdminDto,
   ) {
     const data = await this.authService.actualizarUsuarioAdmin(
@@ -306,9 +332,11 @@ export class AuthController {
       'Activar o suspender un usuario (revoca sesión en Redis en tiempo real)',
   })
   @ApiResponse({ status: 200, description: 'Estado de usuario actualizado' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
   async cambiarEstadoUsuario(
     @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateEstadoUsuarioDto,
   ) {
     const data = await this.authService.cambiarEstadoUsuario(
