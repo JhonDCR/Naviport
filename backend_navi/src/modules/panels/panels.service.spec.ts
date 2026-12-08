@@ -62,7 +62,7 @@ describe('PanelsService', () => {
     service = module.get<PanelsService>(PanelsService);
   });
 
-  it('returns saved draft layout or null when no drafts exist', async () => {
+  it('returns saved draft layout with its publications, or null when no drafts exist', async () => {
     const layout = buildValidLayout();
     mockWorkspaceModel.findOne.mockReturnValue({
       select: jest.fn().mockReturnValue({
@@ -70,7 +70,16 @@ describe('PanelsService', () => {
       }),
     });
 
-    expect(await service.drafts('admin-1')).toEqual(layout);
+    expect(await service.drafts('admin-1')).toEqual({ ...layout, publications: [] });
+
+    const board = layout.boards[0];
+    mockWorkspaceModel.findOne.mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({ layout, publications: [{ board, recipientId: '*' }] }),
+      }),
+    });
+
+    expect(await service.drafts('admin-1')).toEqual({ ...layout, publications: [{ board, recipient: '*' }] });
 
     mockWorkspaceModel.findOne.mockReturnValue({
       select: jest.fn().mockReturnValue({

@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
 import { OperationSource, operationRows } from './operation-sources';
 import { fieldError, fieldValue, operationPayload, relationError, type Field, type OperationEdit } from './operation-edit';
 
@@ -18,7 +19,7 @@ type ListState =
 
 @Component({
   selector: 'app-operation-list',
-  imports: [WebSkeletonComponent],
+  imports: [WebSkeletonComponent, WebToastComponent],
   templateUrl: './operation-list.component.html',
   styleUrl: './operation-list.component.scss',
 })
@@ -32,7 +33,6 @@ export class OperationListComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private lookupRequest?: AbortController;
-  private noticeTimer?: ReturnType<typeof setTimeout>;
   private readonly result = signal<{ token: string; state: ListState } | null>(null);
 
   readonly source = input.required<OperationSource>();
@@ -57,7 +57,7 @@ export class OperationListComponent {
   readonly lookupFailed = signal(false);
   readonly options = signal<Partial<Record<Lookup, [string, string][]>>>({});
   readonly formError = signal('');
-  readonly notice = signal('');
+  readonly notice = new TimedNotice();
   readonly fields = computed(() => {
     const editor = this.editor();
     if (editor?.action !== 'create' && editor?.action !== 'edit') return [];
@@ -88,7 +88,7 @@ export class OperationListComponent {
   });
 
   constructor() {
-    this.destroy.onDestroy(() => { this.lookupRequest?.abort(); clearTimeout(this.noticeTimer); });
+    this.destroy.onDestroy(() => this.lookupRequest?.abort());
     effect((onCleanup) => {
       const account = this.sessions.session();
       const source = this.source();
@@ -112,13 +112,14 @@ export class OperationListComponent {
     this.customFilters.update(filters => ({ ...filters, [key]: value }));
   }
 
-  statusTone(value: string | number): 'success' | 'danger' | 'pending' | 'info' | null {
+  /** Tono de la celda; solo se aplica a la columna que la fuente declara como estado. */
+  statusTone(value: string | number, column: number): 'success' | 'danger' | 'pending' | 'info' | null {
+    if (column !== this.source().statusColumn) return null;
     const normalized = String(value).toLocaleLowerCase('es-EC');
     if (/activo|finalizado|completado|aprobado/.test(normalized)) return 'success';
     if (/suspendido|inactivo|rechazado|retras/.test(normalized)) return 'danger';
     if (/pendiente|programado|mantenimiento/.test(normalized)) return 'pending';
-    if (/ruta|puerto|revisión/.test(normalized)) return 'info';
-    return null;
+    return 'info';
   }
 
   isOwnAccount(row: RecordRow): boolean {
@@ -225,7 +226,7 @@ export class OperationListComponent {
     }
     this.busy.set(true);
     this.formError.set('');
-    this.notice.set('');
+    this.notice.clear();
     try {
       const response = await webRequest(endpoint + (action === 'status' ? '/estado' : ''), {
         token: account.accessToken,
@@ -240,9 +241,7 @@ export class OperationListComponent {
       }
       if (this.sessions.session()?.accessToken !== account.accessToken) return;
       this.dialog()?.nativeElement.close();
-      this.notice.set(action === 'delete' ? 'Registro eliminado.' : 'Cambios guardados.');
-      clearTimeout(this.noticeTimer);
-      this.noticeTimer = setTimeout(() => this.notice.set(''), 4500);
+      this.notice.show(action === 'delete' ? 'Registro eliminado.' : 'Cambios guardados.');
       this.reload();
       this.mutated.emit();
     } catch (error) {

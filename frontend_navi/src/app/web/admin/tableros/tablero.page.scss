@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  min-height: 100%;
+  padding: 0 var(--web-gutter) 40px;
+  background: var(--board-canvas);
+}
+
+// Única barra fija: identidad, guardado y acciones.
+.board-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-inline: calc(var(--web-gutter) * -1);
+  padding: 12px var(--web-gutter);
+  border-bottom: 1px solid var(--g-line);
+  background: var(--g-white);
+}
+
+.back { color: var(--g-blue); font-size: .85rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.back:hover { text-decoration: underline; }
+
+.board-title { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
+.name-field { display: grid; flex: 1 1 14rem; min-width: 0; max-width: 28rem; }
+.board-name {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--web-control-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  transition: border-color var(--web-motion) ease-out;
+}
+.board-name:hover, .board-name:focus { border-color: var(--g-line); }
+.board-name[aria-invalid='true'] { border-color: var(--web-status-danger); }
+
+.save-state { margin: 0; color: var(--g-muted); font-size: .8rem; white-space: nowrap; }
+.save-state[data-state='error'] { color: var(--web-status-danger); font-weight: 600; }
+.link-button { padding: 0; border: 0; background: none; color: var(--g-blue); font: inherit; text-decoration: underline; cursor: pointer; }
+
+.bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.bar-actions .g-button { min-height: 38px; text-decoration: none; }
+
+.status-badge {
+  padding: 4px 8px;
+  border-radius: var(--web-control-radius);
+  background: var(--web-status-info-bg);
+  color: var(--web-status-info);
+  font-size: var(--web-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-badge[data-status='published'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
+.status-badge[data-status='changed'] { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+
+.filter-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; padding-block: 14px; }
+.add-visual { flex: none; }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.workspace.with-inspector { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); }
+.inspector {
+  position: sticky;
+  top: 76px;
+  max-height: calc(100dvh - 96px);
+  animation: inspector-enter var(--web-motion) ease-out both;
+}
+
+.canvas { min-width: 0; }
+.canvas.is-presenting { overflow: auto; padding: 20px; background: var(--board-canvas); }
+.presentation-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.presentation-head h2 { margin: 0; font-size: 1.2rem; }
+
+.empty-board {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  border: 1px dashed var(--board-line);
+  border-radius: 4px;
+  background: var(--board-surface);
+  text-align: center;
+  h2 { margin: 0; font-size: 1.05rem; }
+  p { margin: 0 0 8px; color: var(--g-muted); font-size: .88rem; }
+  .g-button { text-decoration: none; }
+}
+
+.page-state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 40rem;
+  padding-block: 40px;
+  h1 { margin: 0; font-size: 1.4rem; }
+  p { margin: 0; color: var(--g-muted); }
+  .g-button { text-decoration: none; }
+}
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes inspector-enter { from { opacity: 0; transform: translateX(8px); } }
+
+@media (max-width: 1100px) {
+  .workspace.with-inspector { grid-template-columns: minmax(0, 1fr); }
+  .inspector { position: static; max-height: none; order: -1; }
+}
+
+@media (max-width: 640px) {
+  .bar-actions { width: 100%; margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector { animation: none; }
+}

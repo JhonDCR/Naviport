@@ -1,10 +1,11 @@
 export const kindLabels = {
-  kpi: 'KPI', line: 'Línea', area: 'Área', bar: 'Columnas', stacked: 'Apiladas', pie: 'Torta', donut: 'Anillo',
+  image: 'Imagen', kpi: 'KPI', line: 'Línea', area: 'Área', bar: 'Columnas', stacked: 'Apiladas', pie: 'Torta', donut: 'Anillo',
   funnel: 'Embudo', heatmap: 'Matriz', gauge: 'Medidor', table: 'Tabla', map: 'Mapa',
   stackedHorizontal: 'Barras apiladas', stackedArea: 'Área apilada', dual: 'Doble eje',
   rose: 'Rosa', radar: 'Radar', scatter: 'Dispersión', gantt: 'Cronograma',
 } as const;
 export const kindDescriptions: Record<keyof typeof kindLabels, string> = {
+  image: 'Imagen o logo por URL HTTPS',
   kpi: 'Valor frente a la meta',
   line: 'Tendencia en el tiempo',
   area: 'Volumen acumulado',
@@ -64,7 +65,7 @@ export const kindsByCategory: Record<VisualCategory, readonly WidgetKind[]> = {
   trend: ['line', 'area', 'stackedArea', 'dual'],
   comparison: ['bar', 'stacked', 'stackedHorizontal', 'radar', 'scatter'],
   composition: ['pie', 'donut', 'rose'],
-  operation: ['funnel', 'heatmap', 'gauge', 'table', 'map', 'gantt'],
+  operation: ['funnel', 'heatmap', 'gauge', 'table', 'map', 'gantt', 'image'],
 };
 export type WidgetPeriod = 'all' | '30' | '90';
 export const widths = [2, 3, 4, 6, 8, 12] as const;
@@ -77,6 +78,9 @@ export const templateLabels = {
 export type BoardTemplate = keyof typeof templateLabels;
 export interface BoardWidget {
   id: string;
+  imageUrl?: string;
+  color?: string;
+  background?: 'muted' | 'accent';
   kind: WidgetKind;
   metric: WidgetMetric;
   period: WidgetPeriod;
@@ -97,8 +101,35 @@ export interface BoardLayout {
   active: string;
 }
 
+export function validImageUrl(value?: string): boolean {
+  if (!value || value.length > 2048 || !/^https:\/\//i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !url.username && !url.password;
+  } catch { return false; }
+}
+
+/** Título visible de una visualización: el mismo en editor, vista previa y visor de Gerencia. */
+export function widgetLabel(widget: BoardWidget): string {
+  if (widget.kind === 'image') return kindLabels.image;
+  if (widget.kind === 'kpi' && widget.kpiVariant === 'group') return kpiVariantLabels.group;
+  return metricLabels[widget.metric];
+}
+
+export const maxBoardNameLength = 64;
+
+/** Valida el nombre de un tablero; `exceptId` excluye al propio tablero al renombrar. */
+export function boardNameError(name: string, boards: readonly Board[], exceptId?: string): string {
+  const value = name.trim();
+  if (!value) return 'Escribe un nombre para el tablero.';
+  if (value.length > maxBoardNameLength) return `El nombre no puede superar ${maxBoardNameLength} caracteres.`;
+  const key = value.toLocaleLowerCase('es');
+  return boards.some(board => board.id !== exceptId && board.name.toLocaleLowerCase('es') === key)
+    ? 'Ya existe un tablero con ese nombre.' : '';
+}
+
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
-  if (kind === 'map') return ['trips'];
+  if (kind === 'image' || kind === 'map') return ['trips'];
   if (kind === 'gantt') return ['trips'];
   if (kind === 'radar') return ['routes'];
   if (kind === 'dual' || kind === 'scatter') return ['tonnes'];
@@ -168,4 +199,34 @@ export function createBoard(template: BoardTemplate, name: string): Board {
     case 'empty': widgets = []; break;
   }
   return { id: crypto.randomUUID(), name, template, widgets };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const keyOf = <T extends object>(map: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(map, key);
+
+function isWidget(value: unknown): value is BoardWidget {
+  if (!isRecord(value)) return false;
+  const { id, kind, metric, period, height, width } = value;
+  const variant = value['kpiVariant'];
+  const target = value['target'];
+  const groupMetrics = value['groupMetrics'];
+  return typeof id === 'string' && id.length > 0
+    && (value['color'] === undefined || (typeof value['color'] === 'string' && /^#[0-9a-f]{6}$/i.test(value['color'])))
+    && (value['background'] === undefined || value['background'] === 'muted' || value['background'] === 'accent')
+    && (kind !== 'image' || (typeof value['imageUrl'] === 'string' && validImageUrl(value['imageUrl'])))
+    && keyOf(kindLabels, kind) && keyOf(metricLabels, metric) && metricsFor(kind).includes(metric)
+    && keyOf(periodLabels, period) && keyOf(heightLabels, height) && widths.some((size) => size === width)
+    && (variant === undefined || keyOf(kpiVariantLabels, variant))
+    && (target === undefined || target === null || (typeof target === 'number' && Number.isFinite(target) && target >= 0))
+    && (groupMetrics === undefined || (Array.isArray(groupMetrics)
+      && groupMetrics.length > 0 && groupMetrics.length <= maxGroupMetrics
+      && groupMetrics.every((item) => keyOf(metricLabels, item))));
+}
+
+export function isBoard(value: unknown): value is Board {
+  if (!isRecord(value)) return false;
+  const { id, name, template, widgets } = value;
+  return typeof id === 'string' && id.length > 0 && typeof name === 'string' && !!name.trim()
+    && keyOf(templateLabels, template) && Array.isArray(widgets) && widgets.every(isWidget)
+    && new Set(widgets.map((widget) => widget.id)).size === widgets.length;
 }

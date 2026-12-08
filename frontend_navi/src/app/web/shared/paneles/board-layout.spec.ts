@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createBoard, isSourceMetric, makeWidget, metricsFor, targetFor } from './board-layout';
+import { boardNameError, createBoard, isSourceMetric, makeWidget, maxBoardNameLength, metricsFor, targetFor, widgetLabel } from './board-layout';
 
-describe('Plantillas y widgets de paneles', () => {
-  it('crea tableros con widgets válidos para las plantillas predefinidas y vacío para empty', () => {
+describe('Plantillas y visualizaciones de tableros', () => {
+  it('crea tableros con visualizaciones válidas para las plantillas predefinidas y vacío para empty', () => {
     const operation = createBoard('operation', 'Operación');
     expect(operation.name).toBe('Operación');
     expect(operation.template).toBe('operation');
@@ -30,5 +30,20 @@ describe('Plantillas y widgets de paneles', () => {
     expect(metricsFor('gauge')).toEqual(['occupancy', 'ontime']);
     expect(isSourceMetric('fleet')).toBe(true);
     expect(isSourceMetric('trips')).toBe(false);
+  });
+
+  it('valida nombre obligatorio, longitud y duplicados sin distinguir mayúsculas', () => {
+    const boards = [createBoard('empty', 'Operación')];
+    expect(boardNameError('   ', boards)).toBe('Escribe un nombre para el tablero.');
+    expect(boardNameError('x'.repeat(maxBoardNameLength + 1), boards)).toContain(String(maxBoardNameLength));
+    expect(boardNameError('OPERACIÓN', boards)).toBe('Ya existe un tablero con ese nombre.');
+    expect(boardNameError('Operación', boards, boards[0].id)).toBe('');
+    expect(boardNameError('Flota', boards)).toBe('');
+  });
+
+  it('nombra igual una visualización en editor y visor', () => {
+    expect(widgetLabel(makeWidget('bar', 'tonnes'))).toBe('Carga movilizada');
+    expect(widgetLabel({ ...makeWidget('kpi', 'trips'), kpiVariant: 'group' })).toBe('Grupo de tarjetas');
+    expect(widgetLabel(makeWidget('image', 'trips'))).toBe('Imagen');
   });
 });

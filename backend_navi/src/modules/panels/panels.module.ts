@@ -57,9 +57,12 @@ export class PanelsService implements OnModuleInit {
     }, { upsert: true });
   }
 
+  /** Borradores del administrador y, por tablero, la última instantánea publicada con su destinatario (ID o `*`). */
   async drafts(owner: string) {
-    const state = await this.workspaces.findOne({ owner }).select('layout').lean();
-    return state?.layout ?? null;
+    const state = await this.workspaces.findOne({ owner }).select('layout publications').lean();
+    if (!state?.layout) return null;
+    const publications = (state.publications ?? []).map(({ board, recipientId }) => ({ board, recipient: recipientId }));
+    return { ...state.layout, publications };
   }
 
   async save(owner: string, layout: LayoutDto) {
@@ -116,7 +119,7 @@ export class PanelsController {
   @ApiResponse({ status: 200, description: 'Borradores consultados correctamente' })
   @ApiResponse({ status: 403, description: 'Acceso restringido a rol admin' })
   async drafts(@CurrentUser() user: JwtPayload) {
-    return { message: 'Borradores consultados', data: (await this.panels.drafts(user.sub)) ?? { boards: [], active: '' } };
+    return { message: 'Borradores consultados', data: (await this.panels.drafts(user.sub)) ?? { boards: [], active: '', publications: [] } };
   }
 
   @Put('borradores')

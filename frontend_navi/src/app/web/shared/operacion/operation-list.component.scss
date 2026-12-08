@@ -63,5 +63,3 @@ dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 
 .operation-fields label { width: 100%; }
 .field-error { color: var(--web-status-danger); }
 [aria-invalid=true] { border-color: var(--web-status-danger); }
-.operation-toast { position: fixed; z-index: 25; inset: auto 20px 20px auto; margin: 0; pointer-events: none; }
-.operation-toast-visible { padding: 10px 16px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--navi-surface-card, white); color: var(--navi-text-principal); box-shadow: 0 6px 24px #0002; }

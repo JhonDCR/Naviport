@@ -105,6 +105,24 @@
             </button>
           </form>
 
+          @if (currentMode === 'login') {
+            <section class="demo-access" aria-labelledby="demo-access-title">
+              <div class="demo-access-heading">
+                <span id="demo-access-title">Acceso de demostración</span>
+                <span>Entorno de prueba</span>
+              </div>
+              <div class="demo-account-list">
+                @for (account of demoAccounts; track account.email) {
+                  <button type="button" class="demo-account" [disabled]="busy()"
+                    (click)="useDemoAccount(account)" [attr.aria-label]="'Entrar como ' + account.label">
+                    <span class="demo-account-main"><strong>{{ account.label }}</strong><small>{{ account.role }}</small></span>
+                    <span class="demo-account-arrow" aria-hidden="true">→</span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
           <p class="switch-mode">
             <span>{{ currentMode === 'registro' ? '¿Ya tienes cuenta?' : '¿Aún sin cuenta?' }}</span>
             <button type="button" class="text-link"

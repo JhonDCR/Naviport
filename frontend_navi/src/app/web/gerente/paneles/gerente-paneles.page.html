@@ -1,72 +1,44 @@
-<section class="assigned-viewer" (document:fullscreenchange)="syncPresentation()">
-  <header class="g-page-head">
-    <h1>Mis paneles</h1>
-    @if (activeBoard() && trips() !== null && !invalidDateRange()) {
-      <button type="button" class="g-button" (click)="fullscreen()">Pantalla completa</button>
-    }
-  </header>
-  @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="reload()">Reintentar</button></p> }
-  @if (presentationError()) { <p role="alert">{{ presentationError() }}</p> }
-
-  @if (assignedBoards() === null && !error()) {
-    <app-web-skeleton label="Cargando paneles asignados…" kind="chart" />
-  } @else if (assignedBoards(); as boards) {
-    @if (boards.length === 0) {
-      <section class="g-panel viewer-empty" role="status">
-        <p>Tu cuenta aún no tiene paneles asignados.</p>
-      </section>
-    } @else if (trips() === null && !error()) {
-      <app-web-skeleton label="Cargando los datos del panel…" kind="chart" />
-    } @else if (trips() !== null) {
-      @if (activeBoard(); as board) {
-        <div class="viewer-controls" aria-label="Filtros del tablero">
-          <label class="g-control viewer-board-select">
-            Panel asignado
-            <select #boardChoice (change)="selectBoard(boardChoice.value)">
-              @for (assigned of boards; track assigned.id) {
-                <option [value]="assigned.id" [selected]="assigned.id === board.id">{{ assigned.name }}</option>
-              }
-            </select>
-          </label>
-          <app-board-date-filter [(range)]="dateRange" />
-          <label class="g-control">Ruta
-            <select #route [value]="routeFilter()" (change)="routeFilter.set(route.value)">
-              <option value="">Todas</option>
-              @for (name of routes(); track name) { <option [value]="name">{{ name }}</option> }
-            </select>
-          </label>
-          <label class="g-control">Estado del viaje
-            <select #state [value]="statusFilter()" (change)="statusFilter.set(state.value)">
-              <option value="">Todos</option>
-              @for (choice of statusChoices; track choice[0]) { <option [value]="choice[0]">{{ choice[1] }}</option> }
-            </select>
-          </label>
-        </div>
-
-        @if (!invalidDateRange()) {
-          <div #presentation class="dashboard-presentation">
-          <header class="g-panel-head viewer-title">
-            <h2>{{ board.name }}</h2>
-            @if (presenting()) { <button type="button" class="g-button" (click)="fullscreen()">Salir de pantalla completa</button> }
-          </header>
-          <div class="viewer-grid">
-            @for (widget of board.widgets; track widget.id) {
-              <article class="viewer-widget" [style.grid-column]="'span ' + widget.width">
-              <h3>{{ metricLabels[widget.metric] }}</h3>
-              <app-board-widget
-                [widget]="widget"
-                [trips]="filteredTrips()"
-                [from]="dateRange().from"
-                [to]="dateRange().to"
-              />
-              </article>
-            } @empty {
-              <p class="g-panel viewer-empty">Este panel no contiene widgets.</p>
-            }
-          </div>
-          </div>
-        }
-      }
-    }
+<header class="viewer-head">
+  <h1>Mis tableros</h1>
+  @if (activeBoard()?.widgets?.length) {
+    <button type="button" class="g-button g-button-secondary" (click)="toggleFullscreen()">Pantalla completa</button>
   }
-</section>
+</header>
+@if (presentationError()) { <p class="viewer-alert" role="alert">{{ presentationError() }}</p> }
+
+@if (error()) {
+  <section class="g-panel viewer-state" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
+  </section>
+} @else if (assignedBoards() === null) {
+  <app-web-skeleton label="Cargando tableros asignados…" kind="chart" />
+} @else if (activeBoard(); as board) {
+  <div class="viewer-controls">
+    @if (assignedBoards()!.length > 1) {
+      <label class="g-control board-select">Tablero
+        <select #boardChoice (change)="selectBoard(boardChoice.value)">
+          @for (assigned of assignedBoards(); track assigned.id) {
+            <option [value]="assigned.id" [selected]="assigned.id === board.id">{{ assigned.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    <app-board-filters [filters]="filters" [trips]="trips() ?? []" />
+  </div>
+
+  <div #presentation class="presentation" [class.is-presenting]="presenting()">
+    <header class="board-head">
+      <h2>{{ board.name }}</h2>
+      @if (presenting()) { <button type="button" class="g-button g-button-secondary" (click)="toggleFullscreen()">Salir de pantalla completa</button> }
+    </header>
+    <app-board-grid [widgets]="board.widgets" [trips]="trips()" [error]="tripsError()" [filters]="filters" (retry)="reload()">
+      <p boardEmpty class="g-panel viewer-state">Este tablero no contiene visualizaciones.</p>
+    </app-board-grid>
+  </div>
+} @else {
+  <section class="g-panel viewer-state" role="status">
+    <h2>Aún no tienes tableros asignados</h2>
+    <p class="g-muted">Cuando Administración publique un tablero para ti, aparecerá aquí.</p>
+  </section>
+}

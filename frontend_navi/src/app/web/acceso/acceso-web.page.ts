@@ -9,6 +9,12 @@ import { WebSessionService } from './web-session.service';
 
 export type AccessMode = 'login' | 'registro';
 
+type DemoAccount = {
+  label: string;
+  role: string;
+  email: string;
+};
+
 @Component({
   selector: 'app-acceso-web',
   templateUrl: './acceso-web.page.html',
@@ -28,6 +34,12 @@ export class AccesoWebPage implements OnDestroy {
   readonly closed = output<void>();
   readonly session = this.webSession.session;
   readonly managerDashboard = '/gerente/dashboard';
+  readonly demoPassword = 'naviport123';
+  readonly demoAccounts: readonly DemoAccount[] = [
+    { label: 'Cliente', role: 'Portal de envíos', email: 'contacto@garyindustries.com' },
+    { label: 'Administrador', role: 'Gestión del sistema', email: 'admin@naviport.com' },
+    { label: 'Gerente', role: 'Panel operativo', email: 'gerente@naviport.com' },
+  ];
   readonly form = this.forms.group({
     nombre: ['', [Validators.minLength(2), Validators.maxLength(120)]],
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
@@ -108,6 +120,14 @@ export class AccesoWebPage implements OnDestroy {
     await this.send(mode, body);
   }
 
+  async useDemoAccount(account: DemoAccount): Promise<void> {
+    if (this.busy() || this.mode() !== 'login') return;
+    this.form.controls.correo.setValue(account.email);
+    this.form.controls.password.setValue(this.demoPassword);
+    this.form.markAsUntouched();
+    await this.submit();
+  }
+
   async signInWithGoogle(credential: string): Promise<void> {
     if (this.busy() || !this.mode()) return;
     this.message.set('');
@@ -156,7 +176,7 @@ export class AccesoWebPage implements OnDestroy {
       const clientPage = /^\/portal-cliente(?:[/?#]|$)/.test(destination) ? destination : '/portal-cliente';
       const managerPage = /^\/gerente(?:\/(?:dashboard|resumen-operativo|resumen|paneles|flota|viajes|cargas|mantenimientos|incidentes|alertas|cotizaciones|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : this.managerDashboard;
-      const adminPage = /^\/admin(?:\/(?:overview|dashboard|resumen|paneles|constructor-paneles|buques|puertos|viajes|cargas|mantenimientos|incidentes|usuarios|cotizaciones|auditoria|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
+      const adminPage = /^\/admin(?:\/(?:inicio|tableros(?:\/[0-9a-f-]{36}(?:\/editar)?)?|overview|dashboard|resumen|paneles|constructor-paneles|buques|puertos|viajes|cargas|mantenimientos|incidentes|usuarios|cotizaciones|auditoria|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : '/admin';
       const next = role === 'cliente' ? clientPage : role === 'gerente' ? managerPage : role === 'admin' ? adminPage : null;
       if (next) {

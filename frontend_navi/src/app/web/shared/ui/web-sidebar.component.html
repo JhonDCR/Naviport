@@ -7,16 +7,16 @@
 </header>
 
 <aside #sidebar class="rail nav-web-theme-rail" [id]="menuId()" [attr.popover]="compact() ? 'auto' : null">
-  <a class="brand" [routerLink]="home()" (click)="close()">
+  <a class="brand" [routerLink]="home()" [attr.aria-label]="'Inicio de ' + area()" [attr.title]="'Inicio de ' + area()" (click)="close()">
     <ion-icon [icon]="boat" aria-hidden="true" />
     <span>NaviPort <small>{{ area() }}</small></span>
   </a>
 
   <nav [attr.aria-label]="area()">
     @for (item of items(); track item.label) {
-      <a [routerLink]="item.path" [queryParams]="item.query" routerLinkActive="current" ariaCurrentWhenActive="page"
+      <a [routerLink]="item.path" [queryParams]="item.query" [attr.title]="item.label" routerLinkActive="current" ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="item.queryMatch === 'exact' ? queryExact : item.queryMatch === 'subset' ? querySubset : item.exact === false ? sectionMatch : pageMatch" (click)="close()">
-        <ion-icon [icon]="item.icon" aria-hidden="true" /> {{ item.label }}
+        <ion-icon [icon]="item.icon" aria-hidden="true" /> <span class="nav-label">{{ item.label }}</span>
       </a>
     }
   </nav>

@@ -216,7 +216,7 @@ Todos los cuerpos de petición pasan por `ValidationPipe({ whitelist: true, forb
 
 ### 2.9 Módulo de Paneles Analíticos Web (`/paneles`)
 
-- **`GET /paneles/borradores`** (`admin`): Obtiene `{ boards, active }` del administrador autenticado.
+- **`GET /paneles/borradores`** (`admin`): Obtiene `{ boards, active, publications }` del administrador autenticado; `publications` es `[{ board, recipient }]` con la última instantánea publicada de cada tablero (ID del gerente o `*`).
 - **`PUT /paneles/borradores`** (`admin`): Guarda hasta 30 paneles y 40 widgets por panel con IDs UUID y validación de compatibilidad widget-métrica (`400`).
 - **`PUT /paneles/:id/publicacion`** (`admin`, `ParseUUIDPipe`): Publica un panel (por UUID) a un correo de gerente activo o `*` (`400` UUID o destinatario inválido, `404` si el panel no existe en la cuenta).
 - **`GET /paneles/asignados`** (`gerente`): Obtiene los paneles publicados para el gerente autenticado o para todos (`*`).
