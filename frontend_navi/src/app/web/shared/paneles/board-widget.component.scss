@@ -52,10 +52,12 @@ time, .numeric { white-space: nowrap; }
 .state-finalizado { background: var(--board-status-success); }
 .state-retrasado { background: var(--board-status-danger); }
 .pagination small { margin-inline-end: auto; }
-.kpi-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.kpi-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--admin-group-track, 120px), 1fr)); gap: 12px; }
 .kpi-group__item { display: grid; align-content: start; gap: 5px; min-width: 0; padding-inline-end: 8px; }
 .kpi-group__item span { color: var(--g-muted); font-size: 13px; }
-.kpi-group__item strong { overflow-wrap: anywhere; font-size: clamp(24px, 2.4vw, 32px); font-weight: 600; }
+.kpi-group__item strong { overflow-wrap: anywhere; font-size: var(--admin-group-value-size, clamp(24px, 2.4vw, 32px)); font-weight: 600; }
 @media (max-width: 600px) {
   table { min-width: 430px; }
 }
+
+.board-image { display: block; width: 100%; height: var(--widget-height, 208px); object-fit: contain; }

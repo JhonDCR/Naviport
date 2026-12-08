@@ -1,21 +1,29 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { BoardTextComponent } from '../../shared/paneles/board-text.component';
+import { SceneRectDirective } from '../../shared/paneles/scene-rect.directive';
+import { LocalCanvas, textStyles, type CanvasCard, type CanvasStyle } from './local-canvas';
+import { sceneImage, storeScene, type BrowserScene, type CanvasFilters, type CanvasRect } from '../../shared/paneles/browser-scene';
+import { IonIcon } from '@ionic/angular';
+import { expandOutline, trashOutline } from 'ionicons/icons';
+import { BoardVisualCatalogComponent } from './board-visual-catalog.component';
 import { publishDraft, saveDrafts } from '../../shared/paneles/board-api';
 import {
-  Component, ElementRef, HostListener, TemplateRef, computed, inject, input, linkedSignal, signal, viewChild,
+  Component, ElementRef, HostListener, TemplateRef, computed, effect, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
 import {
-  BoardLayout, BoardTemplate, BoardWidget, KpiVariant, VisualCategory, WidgetKind, WidgetMetric, WidgetPeriod,
-  createBoard, defaultTargets, kindDescriptions, kindLabels, kindsByCategory, kpiVariantLabels, makeWidget,
-  maxGroupMetrics, metricLabels, metricsFor, periodLabels, targetFor, templateLabels, visualCategories, widths,
+  validImageUrl, widgetLabel, BoardLayout, BoardTemplate, BoardWidget, KpiVariant, WidgetKind, WidgetMetric, WidgetPeriod,
+  createBoard, defaultTargets, kindLabels, kpiVariantLabels, makeWidget,
+  maxGroupMetrics, metricLabels, metricsFor, periodLabels, targetFor, templateLabels, widths,
 } from '../../shared/paneles/board-layout';
 
-type Action = 'new' | 'rename' | 'duplicate' | 'delete' | 'reset' | 'widget' | 'remove';
+type Action = 'new' | 'rename' | 'duplicate' | 'delete' | 'reset' | 'widget' | 'remove' | 'text';
 interface PendingAction {
   action: Action;
   name: string;
   template: BoardTemplate;
   widget: BoardWidget | null;
   newWidget: boolean;
+  position: number;
 }
 interface ResizePreview {
   pointerId: number;
@@ -35,100 +43,162 @@ const sizePresets = [
 ] as const;
 const widgetHeights: BoardWidget['height'][] = ['compact', 'normal', 'tall'];
 const maxBoardNameLength = 64;
-const normalizeText = (value: string) =>
-  value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es').trim();
 const entries = <K extends string>(labels: Record<K, string>) =>
   (Object.keys(labels) as K[]).map((key) => ({ key, label: labels[key] }));
 
 @Component({
   selector: 'app-board-editor',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, IonIcon, BoardVisualCatalogComponent, BoardTextComponent, SceneRectDirective],
   templateUrl: './board-editor.component.html',
   styleUrl: './board-editor.component.scss',
 })
 export class BoardEditorComponent {
+  readonly validImageUrl = validImageUrl;
+  readonly widgetLabel = widgetLabel;
+
+  @HostListener('document:click', ['$event'])
+  dismissMenus(event: MouseEvent): void {
+    const target = event.target;
+    for (const menu of this.host.nativeElement.querySelectorAll<HTMLDetailsElement>('details.context-menu[open]')) {
+      if (target instanceof Element && (!menu.contains(target) || target.closest('button'))) menu.open = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  dismissMenuOnEscape(event: Event): void {
+    const menu = this.host.nativeElement.querySelector<HTMLDetailsElement>('details.context-menu[open]');
+    if (!menu) return;
+    event.preventDefault();
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
+
   readonly sizePresets = sizePresets;
-  readonly miniatures: Record<WidgetKind, string> = {
-    kpi: 'M3 3h42v25H3z M9 10h12m-12 10h19m6 0l3-4 3 4',
-    line: 'M3 4v21h42M6 21l9-8 9 4 9-10 10 3',
-    area: 'M4 26V20l10-7 8 3 11-10 10 4v16z',
-    bar: 'M4 26h40 M8 26V15h7v11m6 0V10h7v16m6 0V5h7v21',
-    stacked: 'M6 26V11h8v15z M20 26V7h8v19z M34 26V3h8v23z M6 18h8m6-3h8m6-4h8',
-    stackedHorizontal: 'M5 4h27v5H5z M5 13h37v5H5z M5 22h30v5H5z M16 4v5m4 4v5m-3 4v5',
-    stackedArea: 'M4 26v-8l11-6 8 3 11-9 10 3v17z M4 22l12-4 8 2 10-6 10 2',
-    dual: 'M4 26h40 M8 26V15h7v11m6 0V11h7v15m6 0V16h7v10 M8 8l15-3 15 5',
-    donut: 'M35 15a11 11 0 1 0-22 0 11 11 0 1 0 22 0 M29 15a5 5 0 1 0-10 0 5 5 0 1 0 10 0 M24 4v6m11 5h-6',
-    pie: 'M35 15a11 11 0 1 0-22 0 11 11 0 1 0 22 0 M24 4v11h11m-11 0-7 8',
-    rose: 'M24 15V3a12 12 0 0 1 9 4l-9 8h15a15 15 0 0 1-9 13l-6-13-6 10a12 12 0 0 1-4-18z',
-    radar: 'M24 3l15 8-6 16H15L9 11z M24 3v24m-15-16 24 16m6-16L15 27 M24 8l8 6-7 8-8-1-4-8z',
-    funnel: 'M5 4h38l-7 7H12z M14 14h20l-5 6H19z M20 23h8l-4 5z',
-    heatmap: 'M7 4h34v22H7z M18 4v22m11-22v22M7 12h34M7 19h34 M9 6h7m15 8h7m-18 7h7',
-    gauge: 'M7 24a17 17 0 0 1 34 0 M11 16l3 2m10-12v5m13 5-3 2m-10 6 7-11',
-    scatter: 'M4 4v22h40 M11 19h2m5 2h2m2-6h2m4 2h2m-4-7h2m7 3h2m2-7h2',
-    gantt: 'M4 5h40m-40 7h40M4 19h40M4 26h40 M10 8h15m-8 7h20m-10 7h13',
-    table: 'M5 4h38v23H5z m0 7h38m-38 8h38M17 4v23m13-23v23',
-    map: 'M5 24V7l12-4 13 5 13-4v18l-13 5-13-5z M17 3v19m13-14v19 M10 15l11-4 13 9',
-  };
   readonly token = input.required<string>();
+  readonly startEditing = input(false);
   readonly initialLayout = input.required<BoardLayout>();
   readonly widgetTemplate = input.required<TemplateRef<{ $implicit: BoardWidget }>>();
   readonly filterTemplate = input.required<TemplateRef<unknown>>();
+  readonly filters = input<CanvasFilters>();
+  readonly sceneImage = sceneImage;
+  readonly backgroundError = signal('');
+
+  setImage(url: string): void {
+    const image = url.trim();
+    if (image && !/^https?:\/\//i.test(image)) {
+      this.backgroundError.set('Introduce una URL http o https válida.');
+      return;
+    }
+    this.backgroundError.set('');
+    this.canvas().background({ ...this.canvas().data().background, image });
+  }
+
+  async uploadBackground(field: HTMLInputElement): Promise<void> {
+    const file = field.files?.[0];
+    field.value = '';
+    if (!file) return;
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 800_000) {
+      this.backgroundError.set('Elige una imagen PNG, JPEG o WebP de hasta 800 KB.');
+      return;
+    }
+    const canvas = this.canvas();
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (this.canvas() !== canvas) return;
+      canvas.background({ ...canvas.data().background, image: String(reader.result) });
+      this.backgroundError.set('');
+    };
+    reader.onerror = () => this.backgroundError.set('No se pudo leer la imagen.');
+    reader.readAsDataURL(file);
+  }
+
+  private captureScene(): BrowserScene {
+    const grid = this.grid().nativeElement;
+    const items: Record<string, CanvasRect> = {};
+    const order: string[] = [];
+    let height = grid.clientHeight;
+    for (const tile of grid.querySelectorAll<HTMLElement>(':scope > [data-widget]')) {
+      const id = tile.dataset['widget']!;
+      const rect = { x: tile.offsetLeft, y: tile.offsetTop, width: tile.offsetWidth, height: tile.offsetHeight };
+      items[id] = rect;
+      order.push(id);
+      height = Math.max(height, rect.y + rect.height);
+    }
+    const geometry = { width: grid.clientWidth, height, items, order };
+    const canvas = this.canvas();
+    canvas.geometry(geometry);
+    const { cards, styles, background } = canvas.data();
+    return { ...geometry, cards, styles, background, filters:this.filters() };
+  }
   readonly filtersOpen = signal(false);
-  readonly presenting = signal(false);
-  private readonly presentation = viewChild.required<ElementRef<HTMLElement>>('presentation');
+
+  selectDraftTextStyle(value: string): void {
+    const selected = this.textStyles.find(item => item.key === value);
+    if (selected) this.editText({ style: selected.key });
+  }
+
+  addLocalCard(kind: 'text' | 'filter'): void {
+    const id = this.canvas().add(kind);
+    requestAnimationFrame(() => {
+      const card = this.grid().nativeElement.querySelector<HTMLElement>(`[data-widget="${id}"]`);
+      card?.querySelector<HTMLElement>(kind === 'text' ? 'textarea' : '.move-handle')?.focus();
+    });
+  }
   readonly layout = linkedSignal(() => this.initialLayout());
   readonly board = computed(() => this.layout().boards.find((item) => item.id === this.layout().active)!);
-  readonly displayedWidgets = computed(() => {
-    const widgets = this.board().widgets;
-    const pending = this.pending();
-    return pending?.newWidget && pending.widget ? [...widgets, pending.widget] : widgets;
-  });
-  readonly editing = linkedSignal(() => { this.token(); return false; });
+  readonly positionSlots = computed(() => Array.from({ length: this.board().widgets.length + Number(!!this.pending()?.newWidget) }));
+  readonly editing = linkedSignal(() => { this.token(); return this.startEditing(); });
+  readonly railCollapsed = signal(true);
+  readonly icons = { expandOutline, trashOutline };
+  readonly focusedWidget = signal<BoardWidget | null>(null);
+  readonly widgetTab = signal<'data' | 'style' | 'position'>('data');
+  readonly inspectorTabs = [
+    { key: 'data', label: 'Datos' }, { key: 'style', label: 'Estilo' }, { key: 'position', label: 'Posición' },
+  ] as const;
+  readonly saveStatus = signal<'saved' | 'pending' | 'saving' | 'error'>('saved');
+  constructor() {
+    effect(onCleanup => {
+      const layout = this.layout();
+      if (this.saveStatus() !== 'pending') return;
+      const timer = setTimeout(() => { if (this.layout() === layout) void this.persist(); }, 850);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
 
   chooseSize(width: BoardWidget['width']): void {
     this.patchWidget({ width });
   }
 
-  async present(): Promise<void> {
-    if (this.editing()) return;
-    try {
-      await this.presentation().nativeElement.requestFullscreen();
-    } catch {
-      this.message.set('El navegador no permite la pantalla completa.');
-    }
-  }
-
-  closePresentation(): void {
-    if (document.fullscreenElement === this.presentation().nativeElement) void document.exitFullscreen();
-  }
-
-  syncPresentation(): void {
-    this.presenting.set(document.fullscreenElement === this.presentation().nativeElement);
-  }
   readonly dragged = signal('');
-  readonly over = signal('');
+  readonly owner = input('');
+  private readonly boardId = computed(() => this.board().id);
+  readonly canvas = computed(() => new LocalCanvas(this.owner(), this.boardId()));
+  readonly textStyles = entries(textStyles);
+  readonly textDraft = signal<{ card: CanvasCard; format: CanvasStyle } | null>(null);
+  openText(card: CanvasCard): void {
+    this.textDraft.set({ card: { ...card }, format: { ...this.canvas().data().styles[card.id] } });
+    this.open('text');
+  }
+  formatText(patch: CanvasStyle): void {
+    this.textDraft.update(d => d && ({ ...d, format: { ...d.format, ...patch } }));
+  }
+  editText(patch: Partial<Pick<CanvasCard,'content' | 'style'>>): void {
+    this.textDraft.update(d => d && ({ ...d, card: { ...d.card, ...patch } }));
+  }
+  private drag?: { id: string; pointer: number; clientX: number; clientY: number; x: number; y: number; minX: number; maxX: number; minY: number };
   readonly resizing = signal<ResizePreview | null>(null);
   readonly message = signal('');
-  readonly catalogOpen = signal(false);
-  readonly catalogSearch = signal('');
-  readonly catalogCategory = signal<VisualCategory>('all');
-  readonly selectedKind = signal<WidgetKind | null>(null);
+  readonly catalog = viewChild(BoardVisualCatalogComponent);
   readonly recipient = signal('*');
   readonly history = linkedSignal({ source: this.token, computation: (): BoardLayout[] => [] });
   readonly future = linkedSignal({ source: this.token, computation: (): BoardLayout[] => [] });
   readonly saving = signal(false);
-  readonly filteredKinds = computed(() => {
-    const query = normalizeText(this.catalogSearch());
-    return kindsByCategory[this.catalogCategory()].filter(kind =>
-      normalizeText(`${kindLabels[kind]} ${kindDescriptions[kind]}`).includes(query));
-  });
+  private inFlight?: Promise<void>;
   readonly pending = signal<PendingAction | null>(null);
   readonly metricLabels = metricLabels;
   readonly kindLabels = kindLabels;
-  readonly kindDescriptions = kindDescriptions;
   readonly kpiVariantLabels = kpiVariantLabels;
   readonly catalogKinds = Object.keys(kindLabels) as WidgetKind[];
-  readonly categoryTabs = entries(visualCategories);
   readonly kpiVariants = entries(kpiVariantLabels);
   readonly groupMetricOptions = metricsFor('kpi');
   readonly maxGroupMetrics = maxGroupMetrics;
@@ -157,6 +227,7 @@ export class BoardEditorComponent {
     this.future.set([]);
     this.layout.set(layout);
     this.message.set('Cambios sin guardar.');
+    this.saveStatus.set('pending');
   }
 
   private updateWidgets(widgets: BoardWidget[]): void {
@@ -182,7 +253,6 @@ export class BoardEditorComponent {
 
   toggleEdit(): void {
     this.editing.update(edit => !edit);
-    this.catalogOpen.set(false);
     this.endDrag();
   }
 
@@ -192,6 +262,7 @@ export class BoardEditorComponent {
     this.future.update(items => [...items, this.layout()]);
     this.history.update(items => items.slice(0, -1));
     this.layout.set(previous);
+    this.saveStatus.set('pending');
     this.message.set('Cambios sin guardar.');
   }
 
@@ -201,6 +272,7 @@ export class BoardEditorComponent {
     this.history.update(items => [...items, this.layout()]);
     this.future.update(items => items.slice(0, -1));
     this.layout.set(next);
+    this.saveStatus.set('pending');
     this.message.set('Cambios sin guardar.');
   }
 
@@ -208,7 +280,17 @@ export class BoardEditorComponent {
     void this.persist();
   }
 
+  async flushChanges(): Promise<boolean> {
+    if (this.inFlight) await this.inFlight;
+    while (this.saveStatus() !== 'saved') {
+      await this.persist();
+      if (this.saveStatus() === 'error') return false;
+    }
+    return true;
+  }
+
   publish(): void {
+    if (this.inFlight) return;
     const recipient = this.recipient().trim();
     if (recipient !== '*' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
       this.message.set('Indica el correo del gerente o * para todos.'); return;
@@ -216,18 +298,29 @@ export class BoardEditorComponent {
     void this.persist(recipient);
   }
 
-  private async persist(recipient?: string): Promise<void> {
-    if (this.saving()) return;
+  private persist(recipient?: string): Promise<void> {
+    this.inFlight ??= this.writeSnapshot(recipient).finally(() => { this.inFlight = undefined; });
+    return this.inFlight;
+  }
+
+  private async writeSnapshot(recipient?: string): Promise<void> {
     const layout = this.layout();
     const token = this.token();
     this.saving.set(true);
+    this.saveStatus.set('saving');
     try {
+      const scene = this.captureScene();
       await saveDrafts(token, layout);
-      if (recipient) await publishDraft(token, layout.active, recipient);
+      if (recipient) {
+        await publishDraft(token, layout.active, recipient);
+        storeScene(layout.active, recipient, scene);
+      }
+      this.saveStatus.set(this.layout() === layout ? 'saved' : 'pending');
       if (this.token() === token && this.layout() === layout) {
         this.message.set(recipient ? 'Panel publicado para Gerencia.' : 'Borrador guardado.');
       }
     } catch (error) {
+      this.saveStatus.set('error');
       if (this.token() === token) this.message.set(error instanceof Error ? error.message : 'No se pudo guardar.');
     } finally {
       this.saving.set(false);
@@ -239,22 +332,31 @@ export class BoardEditorComponent {
   }
 
   addWidget(kind: WidgetKind): void {
-    this.catalogOpen.set(false);
     this.open('widget', makeWidget(kind, metricsFor(kind)[0]), true);
   }
 
   open(action: Action, widget?: BoardWidget, newWidget = false): void {
+    this.widgetTab.set('data');
     this.host.nativeElement.querySelectorAll<HTMLDetailsElement>('details[open]').forEach(menu => menu.open = false);
     const board = this.board();
     const name = action === 'duplicate' ? `${board.name.slice(0, 55)} (copia)` : action === 'rename' ? board.name : '';
     this.pending.set({
       action, name, template: 'operation',
       widget: widget ? { ...widget } : action === 'widget' ? makeWidget('line', 'tonnes') : null,
-      newWidget,
+      newWidget, position: newWidget ? board.widgets.length : board.widgets.findIndex(item => item.id === widget?.id),
     });
     const dialog = this.dialog().nativeElement;
     dialog.showModal();
-    requestAnimationFrame(() => (dialog.querySelector<HTMLElement>('[data-initial]') ?? dialog.querySelector<HTMLElement>('button'))?.focus());
+    requestAnimationFrame(() => (dialog.querySelector<HTMLElement>('[aria-pressed="true"], [data-initial]') ?? dialog.querySelector<HTMLElement>('button'))?.focus());
+  }
+
+  openWidgetTab(widget: BoardWidget, tab: 'style' | 'position'): void {
+    this.open('widget', widget);
+    this.widgetTab.set(tab);
+  }
+
+  setWidgetBackground(value: string): void {
+    this.patchWidget({ background: value === 'muted' || value === 'accent' ? value : undefined });
   }
 
   close(): void {
@@ -277,7 +379,7 @@ export class BoardEditorComponent {
     const metrics = metricsFor(kind);
     const metric = metrics.includes(widget.metric) ? widget.metric : metrics[0];
     this.patchWidget({
-      kind,
+      kind, imageUrl: kind === 'image' ? widget.imageUrl : undefined,
       metric,
       target: metric === widget.metric ? widget.target : defaultTargets[metric] ?? null,
     });
@@ -286,86 +388,6 @@ export class BoardEditorComponent {
   setKindFromInput(value: string): void {
     const kind = this.catalogKinds.find((candidate) => candidate === value);
     if (kind) this.setKind(kind);
-  }
-
-  setCategory(category: VisualCategory): void {
-    this.catalogCategory.set(category);
-    this.selectedKind.set(kindsByCategory[category][0] ?? null);
-  }
-
-  searchCatalog(value: string): void {
-    this.catalogSearch.set(value);
-    const filtered = this.filteredKinds();
-    const selected = this.selectedKind();
-    if (!selected || !filtered.includes(selected)) this.selectedKind.set(filtered[0] ?? null);
-  }
-
-  openCatalog(): void {
-    this.catalogOpen.set(true);
-    this.catalogCategory.set('all');
-    this.catalogSearch.set('');
-    this.selectedKind.set(this.catalogKinds[0] ?? null);
-    requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLInputElement>('.catalog-search')?.focus());
-  }
-
-  closeCatalog(): void {
-    this.catalogOpen.set(false);
-    requestAnimationFrame(() => this.host.nativeElement.querySelector<HTMLButtonElement>('.add-visual')?.focus());
-  }
-
-  catalogKeydown(event: KeyboardEvent): void {
-    if (!this.catalogOpen()) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.closeCatalog();
-      return;
-    }
-    if (event.key === 'Enter' && (event.target as HTMLElement).matches('.catalog-search')) {
-      const current = this.filteredKinds();
-      const currentSelection = this.selectedKind();
-      const selected = currentSelection && current.includes(currentSelection) ? currentSelection : current[0];
-      if (selected) {
-        event.preventDefault();
-        this.addWidget(selected);
-      }
-      return;
-    }
-    if (['ArrowLeft', 'ArrowRight'].includes(event.key) && (event.target as HTMLElement).matches('[role="tab"]')) {
-      const index = this.categoryTabs.findIndex(tab => tab.key === this.catalogCategory());
-      const direction = event.key === 'ArrowRight' ? 1 : -1;
-      const next = this.categoryTabs[(index + direction + this.categoryTabs.length) % this.categoryTabs.length];
-      event.preventDefault();
-      this.setCategory(next.key);
-      requestAnimationFrame(() => this.host.nativeElement
-        .querySelector<HTMLButtonElement>(`[role="tab"][aria-selected="true"]`)?.focus());
-      return;
-    }
-    if ((event.target as HTMLElement).matches('[role="tab"]')) return;
-    if (event.key === 'ArrowDown' && (event.target as HTMLElement).matches('.catalog-search')) {
-      const selected = this.filteredKinds()[0];
-      if (selected) {
-        event.preventDefault();
-        this.selectedKind.set(selected);
-        requestAnimationFrame(() => this.host.nativeElement
-          .querySelector<HTMLButtonElement>(`[data-catalog-visual="${selected}"]`)?.focus());
-      }
-      return;
-    }
-    const offsets: Record<string, number> = {
-      ArrowRight: 1, ArrowDown: 4, ArrowLeft: -1, ArrowUp: -4,
-    };
-    const offset = offsets[event.key];
-    if (offset === undefined) return;
-    const current = this.filteredKinds();
-    if (!current.length) return;
-    event.preventDefault();
-    const selected = this.selectedKind();
-    const currentIndex = selected ? current.indexOf(selected) : -1;
-    const index = Math.max(0, Math.min(current.length - 1, Math.max(currentIndex, 0) + offset));
-    const next = current[index];
-    this.selectedKind.set(next);
-    requestAnimationFrame(() => this.host.nativeElement
-      .querySelector<HTMLButtonElement>(`[data-catalog-visual="${next}"]`)?.focus());
   }
 
   addGroupMetric(): void {
@@ -378,13 +400,8 @@ export class BoardEditorComponent {
   }
 
   addGroupField(widget: BoardWidget): void {
-    const current = widget.groupMetrics?.length ? widget.groupMetrics : [widget.metric];
-    if (current.length >= maxGroupMetrics) return;
-    const next = this.groupMetricOptions.find(metric => !current.includes(metric));
-    if (!next) return;
-    const updated = { ...widget, groupMetrics: [...current, next] };
-    this.updateWidgets(this.board().widgets.map(item => item.id === widget.id ? updated : item));
-    this.open('widget', updated);
+    this.open('widget', widget);
+    this.addGroupMetric();
   }
 
   removeGroupMetric(metric: WidgetMetric): void {
@@ -451,6 +468,13 @@ export class BoardEditorComponent {
     const state = this.layout();
     const name = form.name.trim();
     switch (form.action) {
+      case 'text': {
+        const draft = this.textDraft();
+        if (!draft) return;
+        this.canvas().edit(draft.card.id, { style: draft.card.style, content: draft.card.content });
+        this.canvas().style(draft.card.id, draft.format);
+        break;
+      }
       case 'new':
       case 'duplicate': {
         const next = createBoard(form.action === 'new' ? form.template : board.template, name);
@@ -475,44 +499,44 @@ export class BoardEditorComponent {
         break;
       case 'widget': {
         const widget = form.widget;
-        if (!widget) return;
-        this.updateWidgets(board.widgets.some((item) => item.id === widget.id)
-          ? board.widgets.map((item) => item.id === widget.id ? widget : item)
-          : [...board.widgets, widget]);
+        if (!widget || (widget.kind === 'image' && !validImageUrl(widget.imageUrl))) return;
+        const widgets = board.widgets.filter(item => item.id !== widget.id);
+        widgets.splice(form.position, 0, widget);
+        this.updateWidgets(widgets);
         break;
       }
     }
     this.close();
   }
 
-  move(id: string, target: number): void {
-    const widgets = [...this.board().widgets];
-    const source = widgets.findIndex((w) => w.id === id);
-    if (source < 0 || target < 0 || target >= widgets.length || target === source) return;
-    widgets.splice(target, 0, widgets.splice(source, 1)[0]);
-    this.updateWidgets(widgets);
-  }
 
-  startDrag(event: DragEvent, id: string): void {
-    if (!this.editing() || !event.dataTransfer) return;
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', id);
-    const item = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-widget]');
-    if (item) event.dataTransfer.setDragImage(item, 16, 16);
+  startDrag(event: PointerEvent, id: string): void {
+    if (!this.editing() || !event.isPrimary || event.button !== 0) return;
+    const handle = event.currentTarget as HTMLElement;
+    const tile = handle.closest('article')!.getBoundingClientRect();
+    const grid = this.grid().nativeElement.getBoundingClientRect();
+    const { x = 0, y = 0 } = this.canvas().data().styles[id] ?? {};
+    this.drag = { id, pointer: event.pointerId, clientX: event.clientX, clientY: event.clientY,
+      x, y, minX: x + grid.left - tile.left, maxX: x + grid.right - tile.right, minY: y + grid.top - tile.top };
+    handle.setPointerCapture(event.pointerId);
     this.dragged.set(id);
   }
-  enterTile(event: DragEvent, id: string): void {
-    if (!this.editing() || !this.dragged()) return;
-    event.preventDefault();
-    this.over.set(id);
+
+  moveDrag(event: PointerEvent, finish = false): void {
+    const drag = this.drag;
+    if (!drag || drag.pointer !== event.pointerId) return;
+    this.canvas().style(drag.id, {
+      x: Math.max(drag.minX, Math.min(drag.maxX, drag.x + event.clientX - drag.clientX)),
+      y: Math.max(drag.minY, drag.y + event.clientY - drag.clientY),
+    }, finish);
+    if (finish) { this.drag = undefined; this.dragged.set(''); }
   }
-  drop(event: DragEvent, index: number): void {
-    if (!this.editing() || !this.dragged()) return;
-    event.preventDefault();
-    this.move(this.dragged(), index);
-    this.endDrag();
+
+  endDrag(): void {
+    if (this.drag) this.canvas().style(this.drag.id, { x: this.drag.x, y: this.drag.y }, false);
+    this.drag = undefined;
+    this.dragged.set('');
   }
-  endDrag(): void { this.dragged.set(''); this.over.set(''); }
 
   widgetWidth(widget: BoardWidget): BoardWidget['width'] {
     const preview = this.resizing();
@@ -524,7 +548,12 @@ export class BoardEditorComponent {
     return preview?.widgetId === widget.id ? preview.height : widget.height;
   }
 
-  startResize(event: PointerEvent, widget: BoardWidget): void {
+  localSize(id: string): Pick<BoardWidget, 'id' | 'width' | 'height'> {
+    const style = this.canvas().data().styles[id];
+    return { id, width: widths.find(width => width === style?.width) ?? 6, height: widgetHeights[Math.min(2,(style?.height || 3)-1)] };
+  }
+
+  startResize(event: PointerEvent, widget: Pick<BoardWidget,'id' | 'width' | 'height'>): void {
     if (!this.editing() || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
@@ -570,13 +599,22 @@ export class BoardEditorComponent {
     const preview = this.resizing();
     if (!preview || event.pointerId !== preview.pointerId) return;
     this.resizing.set(null);
+    if (event.type === 'pointercancel') return;
+    if (this.canvas().data().cards.some(card => card.id === preview.widgetId)) {
+      const rows = widgetHeights.indexOf(preview.height) + 1;
+      this.canvas().style(preview.widgetId, {
+        ...(preview.width !== preview.startWidth && { width: preview.width, maxWidthPx: undefined }),
+        ...(preview.height !== preview.startHeight && { height: rows, minHeightPx: rows * preview.rowStep }),
+      });
+      return;
+    }
     const widgets = this.board().widgets.map((widget) => widget.id === preview.widgetId
       ? { ...widget, width: preview.width, height: preview.height }
       : widget);
     if (preview.width !== preview.startWidth || preview.height !== preview.startHeight) this.updateWidgets(widgets);
   }
 
-  resizeByKeyboard(event: KeyboardEvent, widget: BoardWidget): void {
+  resizeByKeyboard(event: KeyboardEvent, widget: Pick<BoardWidget,'id' | 'width' | 'height'>): void {
     const widthIndex = widths.indexOf(widget.width);
     const heightIndex = widgetHeights.indexOf(widget.height);
     const changes: Partial<Pick<BoardWidget, 'width' | 'height'>> = {};
@@ -591,13 +629,24 @@ export class BoardEditorComponent {
     }
     event.preventDefault();
     event.stopPropagation();
+    if (this.canvas().data().cards.some(card => card.id === widget.id)) {
+      this.canvas().style(widget.id, changes.width ? { width: changes.width, maxWidthPx: undefined } : { height: widgetHeights.indexOf(changes.height!) + 1, minHeightPx: (widgetHeights.indexOf(changes.height!) + 1) * 116 });
+      return;
+    }
     this.updateWidgets(this.board().widgets.map((item) => item.id === widget.id ? { ...item, ...changes } : item));
   }
 
-  moveByKeyboard(event: KeyboardEvent, id: string, index: number): void {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  moveByKeyboard(event: KeyboardEvent, id: string): void {
+    const offsets: Record<string, [number, number]> = {
+      ArrowUp: [0, -8], ArrowDown: [0, 8], ArrowLeft: [-8, 0], ArrowRight: [8, 0],
+    };
+    const offset = offsets[event.key];
+    if (!offset) return;
     event.preventDefault();
-    event.stopPropagation();
-    this.move(id, index + (event.key === 'ArrowDown' ? 1 : -1));
+    const { x = 0, y = 0 } = this.canvas().data().styles[id] ?? {};
+    const rect = (event.currentTarget as HTMLElement).closest('article')!.getBoundingClientRect();
+    const grid = this.grid().nativeElement.getBoundingClientRect();
+    this.canvas().style(id, { x: x + Math.max(grid.left - rect.left, Math.min(grid.right - rect.right, offset[0])),
+      y: y + Math.max(grid.top - rect.top, offset[1]) });
   }
 }

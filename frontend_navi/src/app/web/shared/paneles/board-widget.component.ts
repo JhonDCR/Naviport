@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceMetric } from './board-layout';
+import { validImageUrl, isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceMetric } from './board-layout';
 import { normalized, periodRows, printNumber, rowValue, sourceValue, states, tripRow, unitFor, widgetSeries, type SourceValue, type Trip, type TripRow } from './board-data';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
@@ -24,6 +24,8 @@ export class BoardWidgetComponent {
   private readonly back = viewChild<ElementRef<HTMLButtonElement>>('back');
   private readonly detail = viewChild<ElementRef<HTMLDialogElement>>('detail');
   readonly widget = input.required<BoardWidget>();
+  readonly validImageUrl = validImageUrl;
+  readonly failedImage = linkedSignal({ source: () => this.widget().imageUrl, computation: () => false });
   readonly trips = input.required<readonly Trip[]>();
   readonly from = input('');
   readonly to = input('');

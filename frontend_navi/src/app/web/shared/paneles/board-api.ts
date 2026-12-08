@@ -23,7 +23,18 @@ async function request<T>(path: string, token: string, options: { signal?: Abort
 }
 
 export const loadDrafts = (token: string, signal: AbortSignal) => request<BoardLayout>('borradores', token, { signal });
-export const saveDrafts = (token: string, body: BoardLayout, signal?: AbortSignal) => request<BoardLayout>('borradores', token, { body, signal });
+function boardForSave(board: Board): Board {
+  return {
+    ...board,
+    widgets: board.widgets.map(widget => {
+      const { imageUrl, ...fields } = widget;
+      return imageUrl == null ? fields : widget;
+    }),
+  };
+}
+
+export const saveDrafts = (token: string, layout: BoardLayout, signal?: AbortSignal) =>
+  request<BoardLayout>('borradores', token, { body: { ...layout, boards: layout.boards.map(boardForSave) }, signal });
 export const publishDraft = (token: string, id: string, recipient: string, signal?: AbortSignal, snapshot?: Board) =>
-  request<{ id: string }>(encodeURIComponent(id) + '/publicacion', token, { body: { recipient, snapshot }, signal });
+  request<{ id: string }>(encodeURIComponent(id) + '/publicacion', token, { body: { recipient, snapshot: snapshot && boardForSave(snapshot) }, signal });
 export const loadAssigned = (token: string, signal: AbortSignal) => request<Board[]>('asignados', token, { signal });

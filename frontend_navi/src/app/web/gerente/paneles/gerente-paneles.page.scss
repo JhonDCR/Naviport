@@ -1,10 +1,10 @@
+
 .assigned-viewer {
   background: var(--g-bg, var(--g-white));
   padding: 12px;
   display: grid;
   gap: 16px;
 }
-.local-notice { color: var(--g-muted); font-size: 12px; margin: 0; }
 .viewer-widget { min-width: 0; padding: 12px; background: var(--board-surface); border: 1px solid var(--board-line); border-radius: 0; }
 .viewer-widget h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
 
@@ -24,34 +24,6 @@
   color: var(--g-muted);
 }
 
-.viewer-empty-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  aspect-ratio: 1;
-  border-radius: 18px;
-  color: var(--g-blue);
-  background: color-mix(in srgb, var(--g-blue) 10%, var(--g-white));
-  font-size: 30px;
-}
-
-.viewer-empty-copy {
-  max-width: 680px;
-}
-
-.viewer-empty-label {
-  margin: 0 0 8px;
-  color: var(--g-blue);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.viewer-empty h2 {
-  margin-bottom: 8px;
-  color: var(--g-ink);
-}
 
 .viewer-empty p {
   margin: 0;
@@ -81,7 +53,12 @@
 
 
 
-.viewer-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.viewer-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.viewer-grid app-board-text { align-self: start; }
+@media (prefers-reduced-motion: no-preference) {
+  .viewer-grid > * { animation: viewer-appear 140ms ease-out; }
+  @keyframes viewer-appear { from { opacity: .4; transform: translateY(3px); } }
+}
 .viewer-controls label { min-width: min(150px, 100%); }
 .viewer-controls select { max-width: min(280px, 80vw); }
 .viewer-title { margin: 0 0 12px; }

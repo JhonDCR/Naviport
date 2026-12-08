@@ -15,6 +15,7 @@ import type {
 import { init, use } from 'echarts/core';
 import type { ComposeOption, EChartsType } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
 import { kindLabels, type KpiVariant, type WidgetKind } from '../paneles/board-layout';
@@ -50,9 +51,12 @@ const interchangeable: readonly (readonly WidgetKind[])[] = [['line', 'area'], [
   selector: 'app-web-chart',
   templateUrl: './web-chart.component.html',
   styleUrl: './web-chart.component.scss',
+  imports: [NgxEchartsDirective],
+  providers: [provideEchartsCore({ echarts: { init } })],
 })
 export class WebChartComponent {
   readonly kind = input.required<string>();
+  readonly seriesColor = input<string>();
   readonly points = input.required<readonly ChartPoint[]>();
   readonly kpiVariant = input<KpiVariant>('trend');
   readonly target = input<number | null>(null);
@@ -87,8 +91,9 @@ export class WebChartComponent {
   });
   readonly targetMet = computed(() => this.target() !== null && this.amount() >= (this.target() ?? 0));
 
-  private readonly plot = viewChild.required<ElementRef<HTMLDivElement>>('plot');
+  private readonly plot = viewChild<ElementRef<HTMLDivElement>>('plot');
   private readonly chart = signal<EChartsType | null>(null);
+  readonly chartOptions = signal<ChartOption>({});
   private readonly reducedMotion = signal(false);
   private readonly zone = inject(NgZone);
   private readonly theme = inject(WebTheme);
@@ -96,50 +101,36 @@ export class WebChartComponent {
 
   constructor() {
     afterNextRender(() => this.zone.runOutsideAngular(() => {
-      const element = this.plot().nativeElement;
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
       const updateMotion = () => this.reducedMotion.set(motion.matches);
       updateMotion();
       motion.addEventListener('change', updateMotion);
-      // Ionic may cache pages with zero-size layouts. Initialize on the first visible size.
-      const resize = new ResizeObserver(() => {
-        if (this.kind() === 'kpi' || !element.clientWidth || !element.clientHeight) return;
-        const chart = this.chart();
-        if (chart) {
-          chart.resize();
-          return;
-        }
-        const instance = init(element, undefined, { renderer: 'canvas' });
-        instance.on('click', event => {
-          if (event.componentType !== 'series') return;
-          const point = this.kind() === 'gauge'
-            ? this.values().at(-1)
-            : this.kind() === 'heatmap'
-              ? this.values().find(item => item.label === event.name)
-              : this.chartValues()[event.dataIndex];
-          if (point) this.zone.run(() => this.selectPoint.emit(point.label));
-        });
-        this.chart.set(instance);
-      });
-      resize.observe(element);
-      this.destroy.onDestroy(() => {
-        resize.disconnect();
-        motion.removeEventListener('change', updateMotion);
-        this.chart()?.dispose();
-      });
+      this.destroy.onDestroy(() => motion.removeEventListener('change', updateMotion));
     }));
     afterRenderEffect(() => {
-      const chart = this.chart();
-      if (!chart || this.kind() === 'kpi') return;
-      const options = this.options();
-      this.zone.runOutsideAngular(() => chart.setOption(options, { notMerge: true }));
+      const plot = this.plot()?.nativeElement;
+      if (plot) this.chartOptions.set(this.options(plot));
+    });
+  }
+
+  connectChart(chart: EChartsType): void {
+    this.chart.set(chart);
+    chart.on('click', event => {
+      if (event.componentType !== 'series') return;
+      const point = this.activeKind() === 'gauge'
+        ? this.values().at(-1)
+        : this.activeKind() === 'heatmap'
+          ? this.values().find(item => item.label === event.name)
+          : this.chartValues()[event.dataIndex];
+      if (point) this.zone.run(() => this.selectPoint.emit(point.label));
     });
   }
 
   exportImage(): { png: string; width: number; height: number } | null {
     const chart = this.chart();
-    if (!chart || !this.values().length) return null;
-    const backgroundColor = getComputedStyle(this.plot().nativeElement).getPropertyValue('--g-white').trim();
+    const plot = this.plot()?.nativeElement;
+    if (!chart || !plot || chart.isDisposed() || chart.getDom() !== plot || !this.values().length) return null;
+    const backgroundColor = getComputedStyle(plot).getPropertyValue('--g-white').trim();
     const png = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor });
     return { png, width: chart.getWidth(), height: chart.getHeight() };
   }
@@ -152,23 +143,25 @@ export class WebChartComponent {
     return number.format(value);
   }
 
-  private options(): ChartOption {
+  private options(plot: HTMLElement): ChartOption {
     const values = this.values();
     const chartValues = this.chartValues();
     const kind = this.activeKind();
     const dark = this.theme.dark();
-    const style = getComputedStyle(this.plot().nativeElement);
+    const style = getComputedStyle(plot);
     const ink = style.getPropertyValue('--g-ink').trim();
     const muted = style.getPropertyValue('--g-muted').trim();
     const line = style.getPropertyValue('--g-line').trim();
     const surface = style.getPropertyValue('--g-white').trim();
     const theme = naviportChartTheme(dark);
+    const seriesColor = this.seriesColor();
+    if (seriesColor) theme.palette[0] = seriesColor;
     const accent = theme.palette[0];
     const common: ChartOption = {
       animation: !this.reducedMotion(),
       animationDuration: theme.animationDuration,
       animationDurationUpdate: theme.animationDurationUpdate,
-      color: theme.palette, textStyle: { ...theme.textStyle, color: ink },
+      color: theme.palette, textStyle: { ...theme.textStyle, fontFamily: style.fontFamily, color: ink },
       legend: {
         show: ['donut', 'pie', 'rose', 'radar', 'dual', 'stackedArea', ...stackedBars].includes(kind),
         type: 'scroll', bottom: 0, left: 'center', padding: [4, 12], itemGap: 12,
@@ -178,7 +171,7 @@ export class WebChartComponent {
       tooltip: {
         trigger: ['bar', ...stackedBars, ...timeSeries].includes(kind) ? 'axis' : 'item',
         renderMode: 'richText', confine: true, backgroundColor: surface, borderColor: line,
-        borderWidth: 1, padding: [9, 12], textStyle: { color: ink, fontSize: 13, fontFamily: theme.textStyle.fontFamily },
+        borderWidth: 1, padding: [9, 12], textStyle: { color: ink, fontSize: 13, fontFamily: style.fontFamily },
         formatter: (params) => {
           const entries = Array.isArray(params) ? params : [params];
           const first = entries[0];
@@ -255,9 +248,9 @@ export class WebChartComponent {
       return {
         ...common,
         title: kind === 'donut' ? {
-          text: this.format(this.amount()), subtext: 'Total', left: 'center', top: '33%',
-          textStyle: { color: ink, fontSize: 19, fontWeight: 600, fontFamily: theme.textStyle.fontFamily },
-          subtextStyle: { color: muted, fontSize: 12, fontFamily: theme.textStyle.fontFamily },
+          text: this.format(this.amount()), subtext: 'Total', left: 'center', top: '36%',
+          textStyle: { color: ink, fontSize: 21, fontWeight: 600, fontFamily: style.fontFamily },
+          subtextStyle: { color: muted, fontSize: 13, fontFamily: style.fontFamily },
         } : undefined,
         legend: {
           ...common.legend, show: true, bottom: 0, left: 'center',

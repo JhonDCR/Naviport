@@ -1,25 +1,75 @@
+  <section class="boards-manager" [hidden]="!!selectedBoard()">
+    <header class="g-page-head manager-heading"><div><h1>Gestor de tableros</h1></div>
+      <div class="manager-heading-actions">
+        <button type="button" class="g-button report-style-button" [disabled]="!drafts() || boardActionBusy()" (click)="addBoard()">Nuevo tablero</button>
+        @if (drafts(); as workspace) { <span>{{ workspace.boards.length }} {{ workspace.boards.length === 1 ? 'tablero' : 'tableros' }}</span> }
+      </div>
+    </header>
+    @if (boardActionMessage()) { <p role="alert" class="manager-message">{{ boardActionMessage() }}</p> }
+    @if (draftError()) {
+      <div class="manager-state" role="alert"><h2>No se pudieron cargar los tableros</h2>
+        <button type="button" (click)="draftRetry.update(value => value + 1)">Reintentar</button></div>
+    } @else if (drafts(); as workspace) {
+      <div class="boards-surface"><div class="boards-scroll" aria-label="Tableros disponibles" tabindex="0"><div class="boards-grid">
+        @for (board of workspace.boards; track board.id) {
+          <article class="board-card">
+            <div class="card-heading"><h2>{{ board.name }}</h2><span>{{ board.widgets.length }} visualizaciones</span></div>
+            <div class="card-preview">
+              @if (board.widgets.length) {
+                <div class="preview-visuals" aria-label="Tipos de visualización del tablero">
+                  @for (widget of board.widgets.slice(0, 3); track widget.id) {
+                    <div class="preview-visual"><ion-icon [icon]="previewIcon(widget.kind)" aria-hidden="true" /><span>{{ kindLabels[widget.kind] }}</span></div>
+                  }
+                </div>
+              } @else {
+                <div class="preview-empty"><ion-icon [icon]="icons.barChartOutline" aria-hidden="true" />
+                  <span>Sin visualizaciones</span></div>
+              }
+            </div>
+            <div class="card-actions">
+              <button type="button" title="Expandir completa" aria-label="Expandir {{ board.name }} a pantalla completa" (click)="openBoard(board.id, true)"><ion-icon [icon]="icons.expandOutline" aria-hidden="true" /></button>
+              <button type="button" title="Visualizar normal" aria-label="Visualizar {{ board.name }}" (click)="openBoard(board.id)"><ion-icon [icon]="icons.eyeOutline" aria-hidden="true" /></button>
+              <button type="button" title="Editar" aria-label="Editar {{ board.name }}" (click)="openBoard(board.id, false, true)"><ion-icon [icon]="icons.createOutline" aria-hidden="true" /></button>
+              <button type="button" class="delete-action" title="Eliminar" aria-label="Eliminar {{ board.name }}" (click)="boardActionMessage.set(''); pendingDelete.set(board); deleteDialog.showModal()"><ion-icon [icon]="icons.trashOutline" aria-hidden="true" /></button>
+            </div>
+          </article>
+        } @empty {
+          <div class="manager-state"><ion-icon [icon]="icons.barChartOutline" class="preview-icon" aria-hidden="true" /><h2>Sin datos aún</h2>
+            <p>Crea tu primer tablero para comenzar.</p></div>
+        }
+      </div></div></div>
+    } @else {
+      <app-web-skeleton label="Cargando tableros…" kind="chart" />
+    }
+    <dialog #deleteDialog class="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description"
+      (cancel)="boardActionBusy() && $event.preventDefault()" (close)="pendingDelete.set(null)">
+      @if (pendingDelete(); as board) {
+        <h2 id="delete-title">¿Eliminar tablero?</h2><p id="delete-description">Se eliminará «{{ board.name }}» con sus visualizaciones.</p>
+        @if (boardActionMessage()) { <p role="alert">{{ boardActionMessage() }}</p> }
+        <div><button type="button" autofocus [disabled]="boardActionBusy()" (click)="deleteDialog.close()">Cancelar</button>
+          <button type="button" [disabled]="boardActionBusy()" (click)="deleteBoard(deleteDialog)">Eliminar tablero</button></div>
+      }
+    </dialog>
+  </section>
+@if (selectedBoard()) {
 <section class="panel-builder">
-  <header class="builder-header">
-    <h1>Constructor de paneles</h1>
-    <div class="builder-header__meta">
-      <p>Actualizado: <time>{{ updatedAt() || 'Aún no disponible' }}</time></p>
-      <button type="button" class="refresh-button" [disabled]="loading()" (click)="reload()">
-        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
-      </button>
-    </div>
-  </header>
 
   <div class="builder-layout">
     <ng-template #filters>
-    <aside class="filter-panel" aria-labelledby="filter-title">
-      <h2 id="filter-title">Filtros</h2>
+    <aside class="filter-panel" aria-label="Filtros del tablero">
+      <header class="slicer-heading"><h2>Filtros</h2><button type="button" [disabled]="!hasFilters()" (click)="resetFilters()">Limpiar filtros</button></header>
+      <details class="slicer" open><summary>Fecha de salida</summary>
       <app-board-date-filter [range]="dateRange()" (rangeChange)="dateRange.set($event); crossFilter.set(null)" />
-      <label class="g-control">Ruta del viaje
-        <select #route [value]="routeFilter()" (change)="routeFilter.set(route.value); crossFilter.set(null)">
+      </details>
+      <details class="slicer" open><summary>Ruta del viaje @if (routeFilter()) { <small>{{ routeFilter() }}</small> }</summary>
+      <label class="g-control" aria-label="Ruta del viaje">
+        <select #route aria-label="Ruta del viaje" [value]="routeFilter()" (change)="routeFilter.set(route.value); crossFilter.set(null)">
           <option value="">Todas las rutas</option>
           @for (name of routes(); track name) { <option [value]="name">{{ name }}</option> }
         </select>
       </label>
+      </details>
+      <details class="slicer" open><summary>Estado del viaje · {{ selectedStates().length }}/{{ tripStates.length }}</summary>
       <fieldset class="state-filters" [disabled]="loading()">
         <legend>Estado del viaje</legend>
         <div class="state-filter-actions">
@@ -34,6 +84,7 @@
           </label>
         }
       </fieldset>
+      </details>
 
       @if (crossFilter(); as selection) {
         <div class="cross-filter" role="status">
@@ -53,7 +104,9 @@
       }
 
       <ng-template #widgetContent let-widget>
-        @if (loading()) {
+        @if (widget.kind === 'image') {
+          <app-board-widget [widget]="widget" [trips]="[]" />
+        } @else if (loading()) {
           <app-web-skeleton label="Cargando datos de viajes…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
         } @else if (error()) {
           <p class="widget-empty">Datos no disponibles. Reintenta desde el encabezado.</p>
@@ -68,8 +121,14 @@
 
       @if (account(); as admin) {
         @if (drafts(); as workspace) {
-          <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace"
-            [widgetTemplate]="widgetContent" [filterTemplate]="filters" />
+          <app-board-editor [owner]="admin.usuario.id || admin.usuario.correo" [token]="admin.accessToken" [startEditing]="editBoard()" [initialLayout]="{ boards: workspace.boards, active: selectedBoard()! }"
+            [widgetTemplate]="widgetContent" [filterTemplate]="filters">
+            <div class="board-return">
+              <button type="button" (click)="returnToBoards()">← Tableros</button>
+              @if (!fullscreenBoard()) { <button type="button" (click)="expandBoard()">Pantalla completa</button> }
+              <button type="button" [disabled]="loading()" [title]="updatedAt()" (click)="reload()">Actualizar</button>
+            </div>
+          </app-board-editor>
         } @else if (draftError()) {
           <p class="builder-message" role="alert">
             {{ draftError() }}
@@ -82,3 +141,4 @@
     </div>
   </div>
 </section>
+}

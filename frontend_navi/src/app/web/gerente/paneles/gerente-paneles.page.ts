@@ -2,6 +2,8 @@ import { Component, computed, effect, ElementRef, inject, signal, viewChild } fr
 import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardApiError, loadAssigned } from '../../shared/paneles/board-api';
+import { assignedBoardText } from '../../shared/paneles/published-text';
+import { BoardTextComponent } from '../../shared/paneles/board-text.component';
 import { webRequest, readWebData } from '../../shared/api/web-api';
 import { metricLabels } from '../../shared/paneles/board-layout';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
@@ -14,7 +16,7 @@ import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/boa
   selector: 'app-gerente-paneles',
   templateUrl: './gerente-paneles.page.html',
   styleUrl: './gerente-paneles.page.scss',
-  imports: [WebSkeletonComponent, BoardDateFilterComponent, BoardWidgetComponent],
+  imports: [WebSkeletonComponent, BoardDateFilterComponent, BoardWidgetComponent, BoardTextComponent],
 })
 export class GerentePanelesPage {
   readonly metricLabels = metricLabels;
@@ -103,7 +105,20 @@ export class GerentePanelesPage {
     const boards = this.assignedBoards();
     return boards?.find((board) => board.id === this.selectedBoardId()) ?? boards?.[0] ?? null;
   });
+  readonly publishedText = computed(() => {
+    const board = this.activeBoard();
+    const user = this.sessions.session()?.usuario;
+    return board && user?.rol === 'gerente' ? assignedBoardText(board.id, user.correo) : [];
+  });
   readonly invalidDateRange = computed(() => invalidBoardRange(this.dateRange()));
+
+  readonly hasFilters = computed(() => Boolean(this.routeFilter() || this.statusFilter() || this.dateRange().from || this.dateRange().to));
+
+  resetFilters(): void {
+    this.routeFilter.set('');
+    this.statusFilter.set('');
+    this.dateRange.set({ from: '', to: '' });
+  }
 
   selectBoard(id: string): void {
     if (this.assignedBoards()?.some((board) => board.id === id)) this.selectedBoardId.set(id);
