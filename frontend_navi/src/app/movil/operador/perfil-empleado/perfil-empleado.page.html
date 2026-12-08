@@ -42,6 +42,7 @@
     <span class="row-copy"><strong>Preferencia de notificaciones</strong><span>Avisos en la app; el envío push aún no está configurado</span></span>
     <ion-toggle
       class="navi-toggle"
+      aria-label="Preferencia de notificaciones"
       [checked]="pushEnabled()"
       (ionChange)="togglePush($event)"
     ></ion-toggle>
@@ -52,6 +53,7 @@
     <span class="row-copy"><strong>Modo oscuro</strong><span>Reduce brillo y mejora uso nocturno</span></span>
     <ion-toggle
       class="navi-toggle"
+      aria-label="Modo oscuro"
       [checked]="darkMode()"
       (ionChange)="toggleDarkMode($event)"
     ></ion-toggle>
@@ -91,7 +93,7 @@
     <div class="support-modal">
       <div class="modal-head">
         <h2>{{ supportType() === 'fallo_app' ? 'Reportar fallo de la App' : 'Contactar Supervisor' }}</h2>
-        <button type="button" class="close-btn" (click)="supportModalOpen.set(false)">
+        <button type="button" class="close-btn" aria-label="Cerrar soporte" (click)="supportModalOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>
@@ -99,11 +101,13 @@
         Este formulario crea un ticket que recibirá {{ supportType() === 'fallo_app' ? 'Administración' : 'Gerencia' }}.
       </p>
       <ion-input
+        [attr.aria-label]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
         [(ngModel)]="bugSubject"
         [placeholder]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
         class="modal-input"
       ></ion-input>
       <ion-textarea
+        [attr.aria-label]="supportType() === 'fallo_app' ? 'Descripción del fallo' : 'Descripción de la solicitud'"
         [(ngModel)]="bugDescription"
         [placeholder]="supportType() === 'fallo_app' ? 'Describe el problema de la aplicación...' : 'Describe tu solicitud al supervisor...'"
         [rows]="5"
@@ -121,7 +125,7 @@
     <div class="support-modal tickets-modal">
       <div class="modal-head">
         <h2>Mis solicitudes</h2>
-        <button type="button" class="close-btn" (click)="supportTicketsOpen.set(false)">
+        <button type="button" class="close-btn" aria-label="Cerrar mis solicitudes" (click)="supportTicketsOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>
@@ -159,7 +163,7 @@
     <div class="support-modal">
       <div class="modal-head">
         <h2>Editar perfil</h2>
-        <button type="button" class="close-btn" (click)="editProfileOpen.set(false)">
+        <button type="button" class="close-btn" aria-label="Cerrar edición de perfil" (click)="editProfileOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>
@@ -175,7 +179,7 @@
     <div class="support-modal">
       <div class="modal-head">
         <h2>Historial de turnos</h2>
-        <button type="button" class="close-btn" (click)="shiftHistoryOpen.set(false)">
+        <button type="button" class="close-btn" aria-label="Cerrar historial de turnos" (click)="shiftHistoryOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>
@@ -197,7 +201,7 @@
     <div class="support-modal">
       <div class="modal-head">
         <h2>Historial de escaneos</h2>
-        <button type="button" class="close-btn" (click)="scanHistoryOpen.set(false)">
+        <button type="button" class="close-btn" aria-label="Cerrar historial de escaneos" (click)="scanHistoryOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
       </div>

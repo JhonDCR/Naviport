@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RedisModule } from './redis/redis.module';
@@ -16,6 +18,11 @@ import { PanelsModule } from './modules/panels/panels.module';
 import { WebOperationsModule } from './modules/web-operations/web-operations.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
 import { getRequiredEnv } from './common/config/env.config';
+import {
+  AppThrottlerGuard,
+  DEFAULT_THROTTLE_LIMIT,
+  DEFAULT_THROTTLE_TTL,
+} from './common/guards/app-throttler.guard';
 
 @Module({
   imports: [
@@ -30,6 +37,13 @@ import { getRequiredEnv } from './common/config/env.config';
         serverSelectionTimeoutMS: 3000,
       }),
     }),
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',
+        ttl: DEFAULT_THROTTLE_TTL,
+        limit: DEFAULT_THROTTLE_LIMIT,
+      },
+    ]),
     RedisModule,
     DatabaseModule,
     AuthModule,
@@ -44,6 +58,12 @@ import { getRequiredEnv } from './common/config/env.config';
     QuotesModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

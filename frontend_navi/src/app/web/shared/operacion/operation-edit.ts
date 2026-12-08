@@ -24,6 +24,8 @@ export interface OperationEdit {
   filter?: { key: string; choices: readonly Choice[]; read?: (row: OperationRow) => string };
   remove?: (row: OperationRow) => boolean;
   accounts?: boolean;
+  allowCreate?: boolean;
+  editLabel?: string;
 }
 
 const tripStates = [['programado', 'Programado'], ['en_ruta', 'En ruta'], ['finalizado', 'Finalizado'], ['retrasado', 'Retrasado']] as const;
@@ -71,6 +73,17 @@ export const shipEdit: OperationEdit = {
   ],
 };
 
+export const gerenteShipEdit: OperationEdit = {
+  singular: 'buque',
+  allowCreate: false,
+  editLabel: 'Editar estado',
+  filter: shipEdit.filter,
+  fields: [
+    { key: 'estado', label: 'Estado del registro', options: shipStates, initial: 'activo' },
+    { key: 'estadoOperativo', label: 'Estado operativo', options: shipOperations, initial: 'en_puerto' },
+  ],
+};
+
 export const portEdit: OperationEdit = {
   singular: 'puerto', remove: () => true,
   fields: [
@@ -86,7 +99,7 @@ export const accountEdit: OperationEdit = {
   fields: [
     { key: 'nombre', label: 'Nombre', min: 2 },
     { key: 'correo', label: 'Correo', type: 'email', createOnly: true },
-    { key: 'password', label: 'Contraseña inicial', type: 'password', min: 8, createOnly: true },
+    { key: 'password', label: 'Contraseña inicial', type: 'password', min: 6, createOnly: true },
     { key: 'rol', label: 'Rol', options: roles, initial: 'cliente' },
   ],
 };

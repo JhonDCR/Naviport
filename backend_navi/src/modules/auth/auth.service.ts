@@ -10,6 +10,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
 import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import {
   AuditoriaLog,
@@ -24,6 +25,7 @@ import {
   CambiarPasswordDto,
   ControlTurnoDto,
   CreateUsuarioDto,
+  DetallesPerfilDto,
   LoginDto,
   UpdatePerfilDto,
   UpdatePreferenciasDto,
@@ -31,6 +33,11 @@ import {
 } from './dto/auth.dto';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { RolUsuario } from '../../common/enums/rol.enum';
+import {
+  registerSessionInRegistry,
+  removeSessionFromRegistry,
+  SessionChannel,
+} from './session-registry.util';
 
 export interface LoginResult {
   accessToken: string;
@@ -78,7 +85,52 @@ export class AuthService {
     ]);
   }
 
-  async login(dto: LoginDto): Promise<LoginResult> {
+  private filtrarDetallesPerfilPorRol(
+    detalles: Partial<DetallesPerfilDto>,
+    rol: RolUsuario,
+    permitirCamposOperador: boolean,
+  ): Partial<Usuario['detallesPerfil']> {
+    const resultado: Partial<Usuario['detallesPerfil']> = {};
+
+    if (detalles.empresa !== undefined) {
+      resultado.empresa = detalles.empresa;
+    }
+    if (detalles.ruc !== undefined) {
+      resultado.ruc = detalles.ruc;
+    }
+    if (detalles.direccionLegal !== undefined) {
+      resultado.direccionLegal = detalles.direccionLegal;
+    }
+    if (detalles.telefono !== undefined) {
+      resultado.telefono = detalles.telefono;
+    }
+
+    const puedeEditarCamposOperador =
+      permitirCamposOperador &&
+      (rol === RolUsuario.OPERADOR || rol === RolUsuario.ADMIN);
+
+    if (puedeEditarCamposOperador) {
+      if (detalles.turno !== undefined) {
+        resultado.turno = detalles.turno;
+      }
+      if (detalles.horarioTurno !== undefined) {
+        resultado.horarioTurno = detalles.horarioTurno;
+      }
+      if (detalles.turnoActivo !== undefined) {
+        resultado.turnoActivo = detalles.turnoActivo;
+      }
+      if (detalles.idEmpleado !== undefined) {
+        resultado.idEmpleado = detalles.idEmpleado;
+      }
+    }
+
+    return resultado;
+  }
+
+  async login(
+    dto: LoginDto,
+    canal: SessionChannel = 'web',
+  ): Promise<LoginResult> {
     const correoNormalizado = dto.correo.toLowerCase().trim();
     const rateLimit =
       await this.redisService.verificarYRegistrarIntentoLogin(correoNormalizado);
@@ -119,22 +171,36 @@ export class AuthService {
     }
 
     await this.redisService.limpiarIntentosLogin(correoNormalizado);
-    return this.iniciarSesion(usuario);
+    return this.iniciarSesion(usuario, canal);
   }
 
-  async iniciarSesion(usuario: UsuarioDocument): Promise<LoginResult> {
+  async iniciarSesion(
+    usuario: UsuarioDocument,
+    canal: SessionChannel = 'web',
+  ): Promise<LoginResult> {
     const idUsuario = String(usuario._id);
-    const payload: JwtPayload = {
+    const jti = randomUUID();
+    const payload: JwtPayload & { jti: string; canal: SessionChannel } = {
       sub: idUsuario,
       correo: usuario.correo,
       rol: usuario.rol,
       nombre: usuario.nombre,
+      jti,
+      canal,
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
 
+    const sesionExistente = await this.redisService.obtenerSesion(idUsuario);
+    const tokenRegistry = registerSessionInRegistry(
+      sesionExistente?.activo === 'true' ? sesionExistente.token : null,
+      jti,
+      accessToken,
+      canal,
+    );
+
     await this.redisService.guardarSesion(idUsuario, {
-      token: accessToken,
+      token: tokenRegistry,
       rol: usuario.rol,
       activo: String(usuario.activo),
     });
@@ -144,7 +210,7 @@ export class AuthService {
       accion: 'LOGIN',
       entidad: 'usuarios',
       entidadId: idUsuario,
-      detalle: `Inicio de sesión exitoso (${usuario.rol})`,
+      detalle: `Inicio de sesión exitoso (${usuario.rol}, canal=${canal})`,
     });
 
     return {
@@ -182,13 +248,21 @@ export class AuthService {
       ? (dto.rol ?? RolUsuario.CLIENTE)
       : RolUsuario.CLIENTE;
 
+    const detallesSeguros = dto.detallesPerfil
+      ? this.filtrarDetallesPerfilPorRol(
+          dto.detallesPerfil,
+          rolAsignado,
+          permitirRolPersonalizado,
+        )
+      : {};
+
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const nuevo = await this.usuarioModel.create({
       nombre: dto.nombre.trim(),
       correo: correoNormalizado,
       password_hash: passwordHash,
       rol: rolAsignado,
-      detallesPerfil: dto.detallesPerfil ?? {},
+      detallesPerfil: detallesSeguros,
       preferencias: {
         notificacionesPush: true,
         modoOscuro: false,
@@ -216,8 +290,33 @@ export class AuthService {
     };
   }
 
-  async logout(idUsuario: string): Promise<{ revocado: boolean }> {
-    await this.redisService.revocarSesion(idUsuario);
+  async logout(
+    idUsuario: string,
+    sessionId?: string,
+  ): Promise<{ revocado: boolean }> {
+    if (sessionId) {
+      const sesion = await this.redisService.obtenerSesion(idUsuario);
+      if (sesion) {
+        const { serialized, remainingCount } = removeSessionFromRegistry(
+          sesion.token,
+          sessionId,
+        );
+        if (remainingCount > 0 && serialized) {
+          await this.redisService.guardarSesion(idUsuario, {
+            token: serialized,
+            rol: sesion.rol,
+            activo: sesion.activo,
+          });
+        } else {
+          await this.redisService.revocarSesion(idUsuario);
+        }
+      } else {
+        await this.redisService.revocarSesion(idUsuario);
+      }
+    } else {
+      await this.redisService.revocarSesion(idUsuario);
+    }
+
     await this.persistirAuditoria({
       usuarioId: idUsuario,
       accion: 'LOGOUT',
@@ -255,9 +354,14 @@ export class AuthService {
     }
 
     if (dto.detallesPerfil !== undefined) {
+      const detallesSeguros = this.filtrarDetallesPerfilPorRol(
+        dto.detallesPerfil,
+        usuario.rol,
+        true,
+      );
       usuario.detallesPerfil = {
         ...usuario.detallesPerfil,
-        ...dto.detallesPerfil,
+        ...detallesSeguros,
       };
     }
 
@@ -468,9 +572,14 @@ export class AuthService {
       usuario.activo = dto.activo;
     }
     if (dto.detallesPerfil !== undefined) {
+      const detallesSeguros = this.filtrarDetallesPerfilPorRol(
+        dto.detallesPerfil,
+        usuario.rol,
+        true,
+      );
       usuario.detallesPerfil = {
         ...usuario.detallesPerfil,
-        ...dto.detallesPerfil,
+        ...detallesSeguros,
       };
     }
 

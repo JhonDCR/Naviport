@@ -215,6 +215,7 @@ export class PerfilClientePage {
   }
 
   async sendSupportTicket(): Promise<void> {
+    if (this.sendingSupport()) return;
     if (this.supportSubject.trim().length < 4 || this.supportMessage.trim().length < 10) {
       this.toastMessage.set('Completa el asunto y describe tu solicitud.');
       return;

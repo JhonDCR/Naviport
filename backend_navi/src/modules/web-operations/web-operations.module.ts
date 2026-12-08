@@ -45,25 +45,46 @@ class TransitionDto {
 @Injectable()
 export class WebAlertsService {
   private cursor = '0-0';
+  private cursorLoaded = false;
   private syncing?: Promise<void>;
 
   constructor(@InjectModel(alertModel) private readonly alerts: Model<WebAlert>, private readonly redis: RedisService) {}
 
   private async project(): Promise<void> {
     await this.alerts.init();
+    if (!this.cursorLoaded) {
+      const savedCursor = await this.redis.obtenerCursorAlertasWeb?.();
+      if (savedCursor && cursorPattern.test(savedCursor)) {
+        this.cursor = savedCursor;
+      }
+      this.cursorLoaded = true;
+    }
+
+    const initialCursor = this.cursor;
     while (true) {
       const events = await this.redis.webAlertEvents(this.cursor);
       for (const event of events) {
         await this.alerts.updateOne({ reference: event.reference }, {
           $setOnInsert: { reference: event.reference, state: event.state, updated: event.at },
         }, { upsert: true });
-        await this.alerts.updateOne({ reference: event.reference, 'history.event': { $ne: event.id } }, {
+        const filter: Record<string, unknown> = {
+          reference: event.reference,
+          'history.event': { $ne: event.id },
+        };
+        if (event.state === 'resuelta') {
+          filter.state = { $ne: 'resuelta' };
+        }
+        await this.alerts.updateOne(filter, {
           $set: { state: event.state, updated: event.at },
           $push: { history: { state: event.state, at: event.at, by: 'Sistema', event: event.id } },
         });
         this.cursor = event.id;
       }
-      if (events.length < 100) return;
+      if (events.length < 100) break;
+    }
+
+    if (this.cursor !== initialCursor) {
+      await this.redis.guardarCursorAlertasWeb?.(this.cursor);
     }
   }
 
@@ -91,14 +112,31 @@ export class WebAlertsService {
       $set: { state, updated: at }, $push: { history: { state, at, by: user.nombre } },
     }, { new: true }).lean();
     if (!result) throw new ConflictException('La alerta cambió de estado o ya no existe');
+    if (state === 'resuelta') {
+      await this.redis.eliminarAlerta(result.reference);
+      await this.redis.invalidarKpiResumen?.();
+    }
     return result;
+  }
+
+  async marcarResueltaPorReferencia(reference: string, by = 'Sistema'): Promise<void> {
+    const cleanRef = reference.trim();
+    if (!cleanRef) return;
+    const at = new Date().toISOString();
+    await this.alerts.updateOne(
+      { reference: cleanRef, state: { $ne: 'resuelta' } },
+      {
+        $set: { state: 'resuelta', updated: at },
+        $push: { history: { state: 'resuelta', at, by } },
+      },
+    );
   }
 }
 
 @ApiTags('Alertas operativas web (/alertas-web)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(RolUsuario.GERENTE)
+@Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
 @Controller('alertas-web')
 export class WebAlertsController {
   constructor(private readonly alerts: WebAlertsService) {}
@@ -106,10 +144,10 @@ export class WebAlertsController {
   @Get()
   @ApiOperation({
     summary:
-      'Listar hasta 200 alertas operativas proyectadas desde el stream de Redis (Gerente)',
+      'Listar hasta 200 alertas operativas proyectadas desde el stream de Redis (Gerente/Admin)',
   })
   @ApiResponse({ status: 200, description: 'Alertas operativas consultadas' })
-  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a roles gerente o admin' })
   async list() {
     return { message: 'Alertas consultadas', data: await this.alerts.list() };
   }
@@ -123,11 +161,11 @@ export class WebAlertsController {
   })
   @ApiOperation({
     summary:
-      'Consultar eventos incrementales del stream de alertas operativas desde un cursor',
+      'Consultar eventos incrementales del stream de alertas operativas desde un cursor (Gerente/Admin)',
   })
   @ApiResponse({ status: 200, description: 'Eventos de alertas obtenidos' })
   @ApiResponse({ status: 400, description: 'Cursor de alertas inválido' })
-  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a roles gerente o admin' })
   async events(@Query('desde') after?: string) {
     return { message: 'Eventos de alertas', data: await this.alerts.events(after) };
   }
@@ -135,14 +173,14 @@ export class WebAlertsController {
   @Patch(':id/estado')
   @ApiOperation({
     summary:
-      'Transicionar el estado de una alerta operativa (nueva -> en_atencion -> resuelta)',
+      'Transicionar el estado de una alerta operativa (nueva -> en_atencion -> resuelta) y sincronizar con Redis (Gerente/Admin)',
   })
   @ApiResponse({ status: 200, description: 'Alerta actualizada correctamente' })
   @ApiResponse({
     status: 400,
     description: 'Identificador inválido o transición no admitida',
   })
-  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a roles gerente o admin' })
   @ApiResponse({
     status: 409,
     description: 'La alerta cambió de estado o ya no existe',
@@ -162,5 +200,6 @@ export class WebAlertsController {
   ])],
   controllers: [WebAlertsController],
   providers: [WebAlertsService, { provide: APP_INTERCEPTOR, useClass: WebAuditInterceptor }],
+  exports: [WebAlertsService],
 })
 export class WebOperationsModule {}

@@ -186,6 +186,12 @@ describe('QuotesService', () => {
       mensaje: string;
     };
     expect(createdNotice.mensaje.toLowerCase()).toContain('creación manual');
+    const approvedUpdate = mockQuoteModel.findOneAndUpdate.mock.calls[0][1] as {
+      $set: Record<string, unknown>;
+      $unset?: Record<string, unknown>;
+    };
+    expect(approvedUpdate.$set.comprobanteSimulado).toBeDefined();
+    expect(approvedUpdate.$unset).toBeUndefined();
   });
 
   it('does NOT notify admin when simulated payment is rejected', async () => {
@@ -227,6 +233,12 @@ describe('QuotesService', () => {
     );
 
     expect(mockNoticeModel.create).not.toHaveBeenCalled();
+    const rejectedUpdate = mockQuoteModel.findOneAndUpdate.mock.calls[0][1] as {
+      $set: Record<string, unknown>;
+      $unset?: Record<string, unknown>;
+    };
+    expect(rejectedUpdate.$unset).toEqual({ comprobanteSimulado: '' });
+    expect('comprobanteSimulado' in rejectedUpdate.$set).toBe(false);
   });
 
   it('decides a pending quote and rejects invalid amounts on rejected decisions', async () => {

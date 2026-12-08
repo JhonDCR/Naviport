@@ -118,20 +118,12 @@
   ion-badge { --background: var(--navi-blue-soft-bg); --color: var(--navi-color-primary); }
 }
 
-.goal-track {
+ion-progress-bar.goal-progress {
   height: 7px;
   margin-top: 12px;
   border-radius: 99px;
-  background: #dde4ec;
-  overflow: hidden;
-
-  span {
-    display: block;
-    height: 100%;
-    border-radius: 99px;
-    background: linear-gradient(90deg, var(--navi-color-primary), #60a5fa);
-    transition: width 0.8s ease;
-  }
+  --background: var(--navi-progress-track, #dde4ec);
+  --progress-background: var(--navi-color-primary);
 }
 
 .history-head {
@@ -170,7 +162,7 @@
 
   &.result-ok { background: var(--navi-good-bg); color: var(--navi-good-text); }
   &.result-sello { background: var(--navi-warning-bg); color: var(--navi-warning-text); }
-  &.result-avería { background: var(--navi-danger-bg); color: var(--navi-danger-text); }
+  &.result-averia { background: var(--navi-danger-bg); color: var(--navi-danger-text); }
 }
 
 .scan-result-image {
@@ -199,7 +191,7 @@
 
   &.result-ok { --background: var(--navi-good-bg); --color: var(--navi-good-text); }
   &.result-sello { --background: var(--navi-warning-bg); --color: var(--navi-warning-text); }
-  &.result-avería { --background: var(--navi-danger-bg); --color: var(--navi-danger-text); }
+  &.result-averia { --background: var(--navi-danger-bg); --color: var(--navi-danger-text); }
 }
 
 .statistics-status {

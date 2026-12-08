@@ -162,12 +162,12 @@
     flex-shrink: 0;
   }
 
-  select {
+  ion-select.filter-ion-select {
     width: 100%;
-    height: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
+    min-height: 100%;
+    --background: transparent;
+    --padding-start: 0;
+    --padding-end: 0;
     color: var(--navi-text-principal);
     font-size: 13px;
     font-weight: 600;
@@ -379,7 +379,7 @@ html.navi-dark body {
     border-color: #374151;
   }
 
-  .native-select select,
+  .native-select ion-select.filter-ion-select,
   .filter-head h2,
   .filter-section h3,
   .tracking-code,

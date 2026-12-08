@@ -87,12 +87,12 @@ function auditDate(row: Row): string {
 export const auditSource: OperationSource = {
   name: 'Auditoría',
   endpoint: 'auth/auditoria?limite=200',
-  columns: ['Acción', 'Usuario', 'Entidad', 'Referencia', 'Fecha'],
+  columns: ['Acción', 'ID de usuario', 'Entidad', 'Referencia', 'Fecha'],
   cells: row => [text(row['accion']), text(row['usuarioId']), text(row['entidad']), text(row['entidadId']),
     arrival(row['fecha'] ?? row['timestamp'])],
   filters: [
-    { key: 'usuario', label: 'ID o correo del usuario', match: (row, value) => String(row['usuarioId']).toLowerCase().includes(value) },
-    { key: 'accion', label: 'Acción', match: (row, value) => String(row['accion']).toLowerCase().includes(value) },
+    { key: 'usuarioId', label: 'ID de usuario', match: (row, value) => String(row['usuarioId'] ?? '').toLowerCase().includes(value) },
+    { key: 'accion', label: 'Acción', match: (row, value) => String(row['accion'] ?? '').toLowerCase().includes(value) },
     { key: 'desde', label: 'Desde', type: 'date', match: (row, value) => auditDate(row) >= value },
     { key: 'hasta', label: 'Hasta', type: 'date', match: (row, value) => !!auditDate(row) && auditDate(row) <= value },
   ],
@@ -104,7 +104,7 @@ export function operationRows(data: unknown, source: OperationSource) {
     if (!isRecord(row)) throw new Error('Invalid list row');
     const id = row['_id'] ?? row['id'] ?? (source === auditSource ? 'evento-' + index : undefined);
     const cells = source.cells(row);
-    if (typeof id !== 'string' || !id || cells[0] === '—') throw new Error('Invalid list row');
+    if (typeof id !== 'string' || !id.trim()) throw new Error('Invalid list row');
     return { id, cells, data: row };
   });
 }

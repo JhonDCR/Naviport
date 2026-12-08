@@ -92,15 +92,43 @@ export class SupportController {
     required: false,
     enum: ['agente_aduanas', 'supervisor', 'fallo_app', 'consulta_general'],
   })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Página opcional (1..N). Si se omite junto con limit, retorna el arreglo plano por retrocompatibilidad.',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Límite por página opcional (1..100).',
+  })
   @ApiOperation({
-    summary: 'Listar todos los tickets de soporte (Gerente/Admin)',
+    summary: 'Listar todos los tickets de soporte con paginación opcional (Gerente/Admin)',
   })
   @ApiResponse({ status: 200, description: 'Tickets obtenidos correctamente' })
   async listarTickets(
     @Query('estado') estado?: string,
     @Query('tipo') tipo?: string,
+    @Query('page') pageRaw?: string,
+    @Query('limit') limitRaw?: string,
   ) {
-    const data = await this.supportService.listarTickets({ estado, tipo });
+    const parsePositiveInt = (val?: string): number | undefined => {
+      if (val === undefined || val === '') return undefined;
+      const parsed = Number(val);
+      return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : undefined;
+    };
+
+    const page = parsePositiveInt(pageRaw);
+    const limit = parsePositiveInt(limitRaw);
+
+    const data = await this.supportService.listarTickets({
+      estado,
+      tipo,
+      page,
+      limit,
+    });
     return {
       message: 'Tickets de soporte obtenidos correctamente',
       data,

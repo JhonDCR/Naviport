@@ -39,8 +39,13 @@ export class OperationListComponent {
   readonly role = input.required<'admin' | 'gerente'>();
   readonly management = input<OperationEdit>();
   readonly mutated = output<void>();
-  readonly admin = computed(() => this.role() === 'admin' && this.sessions.session()?.usuario.rol === 'admin'
-    ? this.management() : undefined);
+  readonly admin = computed(() => {
+    const expectedRole = this.role();
+    const sessionRole = this.sessions.session()?.usuario.rol;
+    return sessionRole === expectedRole && (expectedRole === 'admin' || expectedRole === 'gerente')
+      ? this.management()
+      : undefined;
+  });
   readonly filter = signal('');
   readonly customFilters = signal<Record<string, string>>({});
   readonly editor = signal<Editor | null>(null);
@@ -132,7 +137,11 @@ export class OperationListComponent {
   }
 
   open(action: Editor['action'], row?: RecordRow): void {
-    if (!this.admin() || this.busy()) return;
+    const edit = this.admin();
+    if (!edit || this.busy()) return;
+    if (action === 'create' && edit.allowCreate === false) return;
+    if (action === 'delete' && (!row || !edit.remove?.(row.data))) return;
+    if (action === 'status' && (!row || !edit.accounts)) return;
     this.editor.set({ action, row });
     const initial = Object.fromEntries(this.fields().map(field => [field.key, fieldValue(field, row?.data)]));
     this.initial.set(initial);

@@ -7,16 +7,21 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { resolveJwtExpiresIn } from './auth.module';
+import { isSessionTokenActive } from './session-registry.util';
 import { AuditoriaLog, Turno, Usuario } from '../../database/schemas';
 import { RedisService } from '../../redis/redis.service';
 import { RolUsuario } from '../../common/enums/rol.enum';
+import { UpdatePerfilDto } from './dto/auth.dto';
 
 describe('AuthService', () => {
   let service: AuthService;
 
   const mockRedisService = {
     guardarSesion: jest.fn(),
+    obtenerSesion: jest.fn().mockResolvedValue(null),
     revocarSesion: jest.fn(),
     verificarYRegistrarIntentoLogin: jest.fn().mockResolvedValue({
       permitido: true,
@@ -73,6 +78,8 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockRedisService.obtenerSesion.mockResolvedValue(null);
+    mockJwtService.signAsync.mockResolvedValue('mock-jwt-token');
     mockRedisService.verificarYRegistrarIntentoLogin.mockResolvedValue({
       permitido: true,
       intentos: 1,
@@ -121,12 +128,177 @@ describe('AuthService', () => {
     );
     expect(mockRedisService.guardarSesion).toHaveBeenCalledWith(
       '672f0b9f91a24d0012ab34cd',
-      {
-        token: 'mock-jwt-token',
+      expect.objectContaining({
         rol: RolUsuario.CLIENTE,
         activo: 'true',
+      }),
+    );
+    const savedSession = mockRedisService.guardarSesion.mock.calls[0][1] as {
+      token: string;
+    };
+    expect(isSessionTokenActive(savedSession.token, 'mock-jwt-token')).toBe(
+      true,
+    );
+  });
+
+  it('should support concurrent web and mobile sessions and revoke only the logged-out session', async () => {
+    const hash = await bcrypt.hash('naviport123', 10);
+    const userId = '672f0b9f91a24d0012ab34cf';
+    const userDoc = {
+      _id: userId,
+      nombre: 'Operador Concurrente',
+      correo: 'op@naviport.com',
+      password_hash: hash,
+      rol: RolUsuario.OPERADOR,
+      detallesPerfil: {},
+      preferencias: { notificacionesPush: true, modoOscuro: false, idioma: 'es' },
+      activo: true,
+    };
+    mockUsuarioModel.findOne.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(userDoc),
+    });
+
+    const sessionStore: {
+      current: { token: string; rol: string; activo: string } | null;
+    } = { current: null };
+    mockRedisService.obtenerSesion.mockImplementation(() =>
+      Promise.resolve(sessionStore.current),
+    );
+    mockRedisService.guardarSesion.mockImplementation(
+      (_id: string, data: { token: string; rol: string; activo: string }) => {
+        sessionStore.current = data;
+        return Promise.resolve();
       },
     );
+    mockRedisService.revocarSesion.mockImplementation(() => {
+      sessionStore.current = null;
+      return Promise.resolve();
+    });
+
+    const signedPayloads: Array<{ jti: string; canal: string }> = [];
+    mockJwtService.signAsync.mockImplementation(
+      (payload: { jti: string; canal: string }) => {
+        signedPayloads.push(payload);
+        return Promise.resolve(`jwt-${payload.canal}-${payload.jti}`);
+      },
+    );
+
+    const webLogin = await service.login(
+      { correo: 'op@naviport.com', password: 'naviport123' },
+      'web',
+    );
+    const mobileLogin = await service.login(
+      { correo: 'op@naviport.com', password: 'naviport123' },
+      'movil',
+    );
+
+    expect(sessionStore.current).not.toBeNull();
+    expect(
+      isSessionTokenActive(
+        sessionStore.current?.token,
+        webLogin.accessToken,
+        signedPayloads[0].jti,
+      ),
+    ).toBe(true);
+    expect(
+      isSessionTokenActive(
+        sessionStore.current?.token,
+        mobileLogin.accessToken,
+        signedPayloads[1].jti,
+      ),
+    ).toBe(true);
+
+    // Logout web session only: mobile session stays active
+    await service.logout(userId, signedPayloads[0].jti);
+    expect(mockRedisService.revocarSesion).not.toHaveBeenCalled();
+    expect(
+      isSessionTokenActive(
+        sessionStore.current?.token,
+        webLogin.accessToken,
+        signedPayloads[0].jti,
+      ),
+    ).toBe(false);
+    expect(
+      isSessionTokenActive(
+        sessionStore.current?.token,
+        mobileLogin.accessToken,
+        signedPayloads[1].jti,
+      ),
+    ).toBe(true);
+
+    // Logout last remaining session: revokes key in Redis
+    await service.logout(userId, signedPayloads[1].jti);
+    expect(mockRedisService.revocarSesion).toHaveBeenCalledWith(userId);
+  });
+
+  it('should prevent cliente from overwriting operator profile fields in actualizarPerfil', async () => {
+    const userId = '672f0b9f91a24d0012ab34d0';
+    const userDoc = {
+      _id: userId,
+      nombre: 'Cliente Demo',
+      rol: RolUsuario.CLIENTE,
+      detallesPerfil: {
+        empresa: 'Original Corp',
+        turno: undefined as string | undefined,
+        idEmpleado: undefined as string | undefined,
+      },
+      save: jest.fn().mockResolvedValue(true),
+    };
+
+    mockUsuarioModel.findById
+      .mockReturnValueOnce({
+        exec: jest.fn().mockResolvedValue(userDoc),
+      })
+      .mockReturnValueOnce({
+        select: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue(userDoc),
+          }),
+        }),
+      });
+
+    const maliciousDto = {
+      nombre: 'Cliente Actualizado',
+      detallesPerfil: {
+        empresa: 'Importadora Segura S.A.',
+        telefono: '+593 99 000 1111',
+        turno: 'Nocturno',
+        horarioTurno: '00:00 - 08:00',
+        turnoActivo: true,
+        idEmpleado: 'OP-9999',
+        codigoEmpleado: 'OP-9999',
+        muelleAsignado: 'Muelle 1',
+        zonaAsignada: 'Patio A',
+      },
+    } as unknown as UpdatePerfilDto;
+
+    await service.actualizarPerfil(userId, maliciousDto);
+
+    expect(userDoc.detallesPerfil.empresa).toBe('Importadora Segura S.A.');
+    expect(
+      (userDoc.detallesPerfil as Record<string, unknown>).telefono,
+    ).toBe('+593 99 000 1111');
+    expect(userDoc.detallesPerfil.turno).toBeUndefined();
+    expect(userDoc.detallesPerfil.idEmpleado).toBeUndefined();
+    expect(
+      (userDoc.detallesPerfil as Record<string, unknown>).codigoEmpleado,
+    ).toBeUndefined();
+    expect(
+      (userDoc.detallesPerfil as Record<string, unknown>).muelleAsignado,
+    ).toBeUndefined();
+    expect(
+      (userDoc.detallesPerfil as Record<string, unknown>).zonaAsignada,
+    ).toBeUndefined();
+  });
+
+  it('should resolve JWT_EXPIRES_IN from ConfigService with 24h fallback', () => {
+    expect(resolveJwtExpiresIn(new ConfigService({}))).toBe('24h');
+    expect(resolveJwtExpiresIn(new ConfigService({ JWT_EXPIRES_IN: '12h' }))).toBe(
+      '12h',
+    );
+    expect(
+      resolveJwtExpiresIn(new ConfigService({ JWT_EXPIRES_IN: '3600' })),
+    ).toBe(3600);
   });
 
   it('should block login with 429 when Redis rate limit is exceeded', async () => {

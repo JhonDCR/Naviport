@@ -57,6 +57,7 @@ export class QuotesPage {
   private readonly session = inject(WebSessionService);
   private readonly lifetime = new AbortController();
   private readonly reloadRequest = signal(0);
+  private preserveErrorOnNextReload = false;
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
@@ -94,15 +95,20 @@ export class QuotesPage {
         this.loading.set(false);
         return;
       }
+      const preserveError = this.preserveErrorOnNextReload;
+      this.preserveErrorOnNextReload = false;
       const request = new AbortController();
       this.loading.set(true);
-      this.error.set('');
+      if (!preserveError) this.error.set('');
       void this.load(account.accessToken, request.signal);
       onCleanup(() => request.abort());
     });
   }
 
-  reload(): void { this.reloadRequest.update(value => value + 1); }
+  reload(preserveError = false): void {
+    this.preserveErrorOnNextReload = preserveError;
+    this.reloadRequest.update(value => value + 1);
+  }
 
   openRequest(): void {
     this.formError.set('');
@@ -215,7 +221,7 @@ export class QuotesPage {
     if (ok) {
       this.notice.set(
         resultado === 'aprobado'
-          ? 'Pago simulado aprobado. Ya puedes consultar tu comprobante académico.'
+          ? 'Pago aprobado. Ya puedes consultar tu comprobante de operación.'
           : 'Se registró un intento de pago rechazado. Puedes intentarlo de nuevo.',
       );
     } else if (this.formError()) {
@@ -235,7 +241,7 @@ export class QuotesPage {
         token,
         signal: this.lifetime.signal,
       });
-      if (!response.ok) throw new Error('No se pudo obtener el comprobante académico.');
+      if (!response.ok) throw new Error('No se pudo obtener el comprobante de pago.');
       const data = await readWebData(response);
       if (!isRecord(data) || typeof data['numero'] !== 'string') throw new Error('Comprobante no válido.');
       this.receipt.set(data as unknown as SimulatedReceipt);
@@ -256,7 +262,7 @@ export class QuotesPage {
     const data = this.receipt();
     if (!data) return;
     const lines = [
-      'NAVIPORT — COMPROBANTE ACADÉMICO DE PAGO SIMULADO',
+      'NAVIPORT — COMPROBANTE DE PAGO DE COTIZACIÓN',
       `Número: ${data.numero}`,
       `Referencia de pago: ${data.referenciaPago}`,
       `Fecha de emisión: ${data.fechaEmision}`,
@@ -318,8 +324,8 @@ export class QuotesPage {
         const message = isRecord(payload) ? payload['message'] : null;
         if (response.status === 409) {
           this.decision.set(null);
-          this.reload();
           this.error.set('Otra sesión ya registró una decisión. Consulta el estado actualizado.');
+          this.reload(true);
           return false;
         }
         throw new Error(typeof message === 'string' ? message : 'Revisa los datos e inténtalo de nuevo.');

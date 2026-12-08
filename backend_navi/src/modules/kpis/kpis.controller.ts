@@ -19,6 +19,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import type { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { reportRange } from './kpis-report-range';
 
 @ApiTags('KPIs y Analítica (/kpis)')
@@ -144,8 +146,11 @@ export class KpisController {
     description: 'Identificador completo de la alerta en Redis',
   })
   @ApiResponse({ status: 200, description: 'Alerta resuelta y eliminada' })
-  async resolverAlerta(@Param('id') id: string) {
-    const data = await this.kpisService.resolverAlertaActiva(id);
+  async resolverAlerta(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const data = await this.kpisService.resolverAlertaActiva(id, user);
     return {
       message: 'Alerta crítica resuelta y eliminada de Redis',
       data,

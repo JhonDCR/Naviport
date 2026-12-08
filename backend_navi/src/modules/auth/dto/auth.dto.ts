@@ -38,7 +38,7 @@ export class LoginDto {
   password: string;
 }
 
-export class DetallesPerfilDto {
+export class DetallesPerfilGeneralDto {
   @ApiPropertyOptional({ example: 'Gary Industries' })
   @IsOptional()
   @IsString()
@@ -58,7 +58,9 @@ export class DetallesPerfilDto {
   @IsOptional()
   @IsString()
   telefono?: string;
+}
 
+export class DetallesPerfilDto extends DetallesPerfilGeneralDto {
   @ApiPropertyOptional({ example: 'Matutino' })
   @IsOptional()
   @IsString()
@@ -132,11 +134,11 @@ export class UpdatePerfilDto {
   @IsString()
   avatarUrl?: string;
 
-  @ApiPropertyOptional({ type: DetallesPerfilDto })
+  @ApiPropertyOptional({ type: DetallesPerfilGeneralDto })
   @IsOptional()
   @ValidateNested()
-  @Type(() => DetallesPerfilDto)
-  detallesPerfil?: DetallesPerfilDto;
+  @Type(() => DetallesPerfilGeneralDto)
+  detallesPerfil?: DetallesPerfilGeneralDto;
 }
 
 export class UpdatePreferenciasDto {

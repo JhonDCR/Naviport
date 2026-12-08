@@ -142,6 +142,9 @@ describe('IncidentsService', () => {
     expect(mockRedisService.agregarAlerta).toHaveBeenCalledWith(
       'viaje_retrasado:V-2026-014',
     );
+    expect(mockRedisService.agregarAlerta).toHaveBeenCalledWith(
+      'averia_detectada:#CN-9823',
+    );
     expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
     expect(result.evidenciaImagen).toEqual({
       id: String(imagenId),
@@ -208,18 +211,27 @@ describe('IncidentsService', () => {
     expect(mockImagenModel.create).not.toHaveBeenCalled();
   });
 
-  it('should resolve incident and remove associated Redis alerts', async () => {
+  it('should resolve incident, restore voyage state and remove associated Redis alerts when no other open incidents remain', async () => {
     const incidenteId = new Types.ObjectId();
     const viajeId = new Types.ObjectId();
     const adminId = new Types.ObjectId();
     const mockIncidenteSave = jest.fn().mockResolvedValue(true);
+    const mockViajeSave = jest.fn().mockResolvedValue(true);
+    const viajeDoc = {
+      _id: viajeId,
+      codigo: 'V-2026-014',
+      estado: 'retrasado',
+      save: mockViajeSave,
+    };
 
     mockIncidenteModel.findById
       .mockReturnValueOnce({
         exec: jest.fn().mockResolvedValue({
           _id: incidenteId,
           viajeId,
-          tipo: 'retraso',
+          tipo: 'averia',
+          gravedad: 'alta',
+          codigoContenedor: '#CN-9823',
           estado: 'abierto',
           save: mockIncidenteSave,
         }),
@@ -239,13 +251,12 @@ describe('IncidentsService', () => {
         }),
       });
 
+    mockIncidenteModel.countDocuments.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(0),
+    });
+
     mockViajeModel.findById.mockReturnValue({
-      lean: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({
-          _id: viajeId,
-          codigo: 'V-2026-014',
-        }),
-      }),
+      exec: jest.fn().mockResolvedValue(viajeDoc),
     });
 
     const updated = await service.actualizarEstadoIncidente(
@@ -255,10 +266,77 @@ describe('IncidentsService', () => {
     );
 
     expect(updated?.estado).toBe('resuelto');
+    expect(viajeDoc.estado).toBe('en_ruta');
+    expect(mockViajeSave).toHaveBeenCalled();
     expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
       'viaje_retrasado:V-2026-014',
     );
+    expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
+      'incidente_averia:V-2026-014',
+    );
+    expect(mockRedisService.eliminarAlerta).toHaveBeenCalledWith(
+      'averia_detectada:#CN-9823',
+    );
     expect(mockRedisService.invalidarKpiResumen).toHaveBeenCalled();
+  });
+
+  it('should keep voyage delayed and preserve Redis alerts when resolving an incident if another active incident remains', async () => {
+    const incidenteId = new Types.ObjectId();
+    const viajeId = new Types.ObjectId();
+    const adminId = new Types.ObjectId();
+    const mockIncidenteSave = jest.fn().mockResolvedValue(true);
+    const mockViajeSave = jest.fn().mockResolvedValue(true);
+    const viajeDoc = {
+      _id: viajeId,
+      codigo: 'V-2026-014',
+      estado: 'retrasado',
+      save: mockViajeSave,
+    };
+
+    mockIncidenteModel.findById
+      .mockReturnValueOnce({
+        exec: jest.fn().mockResolvedValue({
+          _id: incidenteId,
+          viajeId,
+          tipo: 'averia',
+          gravedad: 'alta',
+          codigoContenedor: '#CN-9823',
+          estado: 'abierto',
+          save: mockIncidenteSave,
+        }),
+      })
+      .mockReturnValueOnce({
+        populate: jest.fn().mockReturnValue({
+          populate: jest.fn().mockReturnValue({
+            populate: jest.fn().mockReturnValue({
+              lean: jest.fn().mockReturnValue({
+                exec: jest.fn().mockResolvedValue({
+                  _id: incidenteId,
+                  estado: 'resuelto',
+                }),
+              }),
+            }),
+          }),
+        }),
+      });
+
+    mockIncidenteModel.countDocuments.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(1),
+    });
+
+    mockViajeModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(viajeDoc),
+    });
+
+    await service.actualizarEstadoIncidente(
+      String(incidenteId),
+      { estado: 'resuelto' },
+      String(adminId),
+    );
+
+    expect(viajeDoc.estado).toBe('retrasado');
+    expect(mockViajeSave).not.toHaveBeenCalled();
+    expect(mockRedisService.eliminarAlerta).not.toHaveBeenCalled();
   });
 
   it('should return populated incident by id and throw NotFoundException when missing or invalid', async () => {
@@ -314,11 +392,11 @@ describe('IncidentsService', () => {
       exec: jest.fn().mockResolvedValue(0),
     });
     mockViajeModel.findById.mockReturnValue({
-      lean: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({
-          _id: viajeId,
-          codigo: 'V-2026-014',
-        }),
+      exec: jest.fn().mockResolvedValue({
+        _id: viajeId,
+        codigo: 'V-2026-014',
+        estado: 'retrasado',
+        save: jest.fn().mockResolvedValue(true),
       }),
     });
 
@@ -370,6 +448,13 @@ describe('IncidentsService', () => {
     });
     mockIncidenteModel.countDocuments.mockReturnValue({
       exec: jest.fn().mockResolvedValue(1),
+    });
+    mockViajeModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: viajeId,
+        codigo: 'V-2026-014',
+        estado: 'en_ruta',
+      }),
     });
 
     await service.eliminarIncidente(String(incidenteId), String(adminId));

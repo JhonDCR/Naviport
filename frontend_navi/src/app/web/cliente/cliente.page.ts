@@ -50,6 +50,7 @@ export class ClientePage {
   readonly id = input('');
   readonly vista = signal<Vista | null>(null);
   readonly error = signal('');
+  readonly partialWarning = signal('');
   readonly ready = computed(() => this.vista() !== null || !!this.error());
   readonly avisoError = signal('');
   readonly pendingAviso = signal<string | null>(null);
@@ -101,6 +102,7 @@ export class ClientePage {
       this.retry();
       this.vista.set(null);
       this.error.set('');
+      this.partialWarning.set('');
       this.avisoError.set('');
       if (!active) return;
 
@@ -164,13 +166,27 @@ export class ClientePage {
   private async load(section: Vista['tipo'], id: string, token: string, signal: AbortSignal): Promise<Vista> {
     switch (section) {
       case 'resumen': {
-        const [summary, cargas, avisos, cotizaciones] = await Promise.all([
+        const [summaryResult, cargasResult, avisosResult, cotizacionesResult] = await Promise.allSettled([
           this.api<Resumen>('resumen-cliente', token, signal),
           this.api<EnvioWeb[]>('mis-cargas', token, signal),
           this.api<Aviso[]>('notificaciones', token, signal),
           this.data<QuoteSummary[]>('cotizaciones/mias', token, signal),
         ]);
-        return { tipo: section, data: { ...summary, cargas, avisos, cotizaciones } };
+        if (summaryResult.status === 'rejected') {
+          throw summaryResult.reason;
+        }
+        const failedSections: string[] = [];
+        const cargas = cargasResult.status === 'fulfilled' ? cargasResult.value : (failedSections.push('envíos'), []);
+        const avisos = avisosResult.status === 'fulfilled' ? avisosResult.value : (failedSections.push('notificaciones'), []);
+        const cotizaciones = cotizacionesResult.status === 'fulfilled'
+          ? cotizacionesResult.value
+          : (failedSections.push('cotizaciones'), []);
+        if (failedSections.length && !signal.aborted) {
+          this.partialWarning.set(
+            `No se pudieron cargar algunas secciones (${failedSections.join(', ')}). Mostrando la información disponible.`,
+          );
+        }
+        return { tipo: section, data: { ...summaryResult.value, cargas, avisos, cotizaciones } };
       }
       case 'envios': return { tipo: section, data: await this.api<EnvioWeb[]>('mis-cargas', token, signal) };
       case 'detalle': return { tipo: section, data: await this.api<DetalleEnvio>(encodeURIComponent(id), token, signal) };
