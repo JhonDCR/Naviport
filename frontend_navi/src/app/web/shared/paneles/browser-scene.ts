@@ -37,4 +37,3 @@ export function readScene(id: string, email: string): BrowserScene | null {
     return record?.scene?.items && Array.isArray(record.scene.cards) ? record.scene : null;
   } catch { return null; }
 }
-

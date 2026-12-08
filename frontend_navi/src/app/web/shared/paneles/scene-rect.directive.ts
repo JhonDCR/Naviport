@@ -2,7 +2,7 @@ import { computed, Directive, input } from '@angular/core';
 import type { CanvasRect } from './browser-scene';
 
 @Directive({
-  selector: '[sceneRect]',
+  selector: '[appSceneRect]',
   host: {
     '[style.position]': 'rect() ? "absolute" : null',
     '[style.inset-inline-start.px]': 'rect()?.x',
@@ -13,6 +13,6 @@ import type { CanvasRect } from './browser-scene';
   },
 })
 export class SceneRectDirective {
-  readonly sceneRect = input<CanvasRect | null | undefined>();
-  readonly rect = computed(() => this.sceneRect());
+  readonly appSceneRect = input<CanvasRect | null | undefined>();
+  readonly rect = computed(() => this.appSceneRect());
 }

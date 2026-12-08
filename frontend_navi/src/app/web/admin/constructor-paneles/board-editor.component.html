@@ -85,7 +85,7 @@
        [attr.aria-label]="editing() ? 'Cuadrícula editable del tablero' : 'Widgets del tablero'">
     @for (widget of board().widgets; track widget.id) {
       @let style = local.styles[widget.id];
-      <article class="board-tile" [sceneRect]="!editing() ? local.geometry?.items?.[widget.id] : null"
+      <article class="board-tile" [appSceneRect]="!editing() ? local.geometry?.items?.[widget.id] : null"
                [attr.data-kind]="widget.kind"
                [style.color]="widget.kind === 'kpi' ? widget.color : null"
                [attr.data-widget-background]="widget.background"
@@ -146,7 +146,7 @@
     @for (card of local.cards; track card.id) {
       @let style = local.styles[card.id];
       @let resizingCard = resizing()?.widgetId === card.id ? resizing() : null;
-      <article class="board-tile local-card" [sceneRect]="!editing() ? local.geometry?.items?.[card.id] : null" [class.text-tile]="card.kind === 'text'" [attr.data-widget]="card.id" [style.left.px]="style?.x" [style.top.px]="style?.y"
+      <article class="board-tile local-card" [appSceneRect]="!editing() ? local.geometry?.items?.[card.id] : null" [class.text-tile]="card.kind === 'text'" [attr.data-widget]="card.id" [style.left.px]="style?.x" [style.top.px]="style?.y"
         [style.background-color]="card.kind === 'text' ? null : style?.background" [style.grid-column]="'span ' + (resizingCard?.width || style?.width || 6)" [style.grid-row]="'span ' + (resizingCard ? (resizingCard.height === 'compact' ? 1 : resizingCard.height === 'normal' ? 2 : 3) : style?.height || (card.kind === 'text' ? 1 : 3))">
         <header class="tile-header">
           @if (editing()) { <ng-container [ngTemplateOutlet]="handle" [ngTemplateOutletContext]="{ $implicit:card.id,label:card.kind === 'text' ? 'Texto' : 'Filtro' }" /> }
