@@ -216,6 +216,73 @@ form {
   }
 }
 
+.demo-access {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--access-line);
+}
+
+.demo-access-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--access-muted);
+  font-size: var(--web-label);
+
+  span:first-child {
+    color: var(--access-ink);
+    font-weight: 600;
+  }
+}
+
+.demo-account-list {
+  display: grid;
+  gap: 6px;
+}
+
+.demo-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--access-line);
+  border-radius: var(--web-control-radius);
+  background: var(--access-white);
+  color: var(--access-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--access-blue);
+    background: color-mix(in srgb, var(--access-blue) 6%, var(--access-white));
+  }
+
+  &:disabled {
+    opacity: .6;
+    cursor: wait;
+  }
+}
+
+.demo-account-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+
+  strong { font-size: var(--web-small); }
+  small { overflow: hidden; color: var(--access-muted); font-size: var(--web-label); text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.demo-account-arrow {
+  flex: none;
+  color: var(--access-blue);
+  font-size: 1.1rem;
+}
+
 .text-link {
   color: var(--access-blue);
   font: inherit;

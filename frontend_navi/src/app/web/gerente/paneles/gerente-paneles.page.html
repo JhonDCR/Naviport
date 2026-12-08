@@ -41,6 +41,7 @@
               @for (choice of statusChoices; track choice[0]) { <option [value]="choice[0]">{{ choice[1] }}</option> }
             </select>
           </label>
+          <button type="button" class="g-button" [disabled]="!hasFilters()" (click)="resetFilters()">Limpiar filtros</button>
         </div>
 
         @if (!invalidDateRange()) {
@@ -51,8 +52,8 @@
           </header>
           <div class="viewer-grid">
             @for (widget of board.widgets; track widget.id) {
-              <article class="viewer-widget" [style.grid-column]="'span ' + widget.width">
-              <h3>{{ metricLabels[widget.metric] }}</h3>
+              <article class="viewer-widget" [attr.data-widget-background]="widget.background" [style.grid-column]="'span ' + widget.width">
+              <h3>{{ widget.kind === 'image' ? 'Imagen' : metricLabels[widget.metric] }}</h3>
               <app-board-widget
                 [widget]="widget"
                 [trips]="filteredTrips()"
@@ -60,8 +61,13 @@
                 [to]="dateRange().to"
               />
               </article>
-            } @empty {
-              <p class="g-panel viewer-empty">Este panel no contiene widgets.</p>
+            }
+            @for (text of publishedText(); track text.id) {
+              <app-board-text aria-label="Texto" [style.grid-column]="'span ' + (text.width || 6)"
+                [content]="text.content" [variant]="text.style" [format]="text" />
+            }
+            @if (!board.widgets.length && !publishedText().length) {
+              <p class="g-panel viewer-empty">Este tablero no contiene visualizaciones.</p>
             }
           </div>
           </div>

@@ -28,7 +28,7 @@ export class AdminShellComponent {
     { label: 'Usuarios y roles', icon: peopleOutline, path: '/admin/usuarios' },
     { label: 'Cotizaciones', icon: documentTextOutline, path: '/admin/cotizaciones' },
     { label: 'Auditoría', icon: listOutline, path: '/admin/auditoria' },
-    { label: 'Constructor de paneles', icon: gridOutline, path: builder },
+    { label: 'Tableros', icon: gridOutline, path: builder },
     { label: 'Mi perfil', icon: personCircleOutline, path: '/admin/perfil' },
   ];
   readonly activeItem = computed(() => {

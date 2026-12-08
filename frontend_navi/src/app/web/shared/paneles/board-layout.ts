@@ -1,10 +1,11 @@
 export const kindLabels = {
-  kpi: 'KPI', line: 'Línea', area: 'Área', bar: 'Columnas', stacked: 'Apiladas', pie: 'Torta', donut: 'Anillo',
+  image: 'Imagen', kpi: 'KPI', line: 'Línea', area: 'Área', bar: 'Columnas', stacked: 'Apiladas', pie: 'Torta', donut: 'Anillo',
   funnel: 'Embudo', heatmap: 'Matriz', gauge: 'Medidor', table: 'Tabla', map: 'Mapa',
   stackedHorizontal: 'Barras apiladas', stackedArea: 'Área apilada', dual: 'Doble eje',
   rose: 'Rosa', radar: 'Radar', scatter: 'Dispersión', gantt: 'Cronograma',
 } as const;
 export const kindDescriptions: Record<keyof typeof kindLabels, string> = {
+  image: 'Imagen o logo por URL HTTPS',
   kpi: 'Valor frente a la meta',
   line: 'Tendencia en el tiempo',
   area: 'Volumen acumulado',
@@ -64,7 +65,7 @@ export const kindsByCategory: Record<VisualCategory, readonly WidgetKind[]> = {
   trend: ['line', 'area', 'stackedArea', 'dual'],
   comparison: ['bar', 'stacked', 'stackedHorizontal', 'radar', 'scatter'],
   composition: ['pie', 'donut', 'rose'],
-  operation: ['funnel', 'heatmap', 'gauge', 'table', 'map', 'gantt'],
+  operation: ['funnel', 'heatmap', 'gauge', 'table', 'map', 'gantt', 'image'],
 };
 export type WidgetPeriod = 'all' | '30' | '90';
 export const widths = [2, 3, 4, 6, 8, 12] as const;
@@ -77,6 +78,9 @@ export const templateLabels = {
 export type BoardTemplate = keyof typeof templateLabels;
 export interface BoardWidget {
   id: string;
+  imageUrl?: string;
+  color?: string;
+  background?: 'muted' | 'accent';
   kind: WidgetKind;
   metric: WidgetMetric;
   period: WidgetPeriod;
@@ -97,8 +101,20 @@ export interface BoardLayout {
   active: string;
 }
 
+export function validImageUrl(value?: string): boolean {
+  if (!value || value.length > 2048 || !/^https:\/\//i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !url.username && !url.password;
+  } catch { return false; }
+}
+
+export function widgetLabel(widget: BoardWidget): string {
+  return widget.kind === 'image' ? kindLabels.image : metricLabels[widget.metric];
+}
+
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
-  if (kind === 'map') return ['trips'];
+  if (kind === 'image' || kind === 'map') return ['trips'];
   if (kind === 'gantt') return ['trips'];
   if (kind === 'radar') return ['routes'];
   if (kind === 'dual' || kind === 'scatter') return ['tonnes'];
@@ -181,6 +197,9 @@ function isWidget(value: unknown): value is BoardWidget {
   const target = value['target'];
   const groupMetrics = value['groupMetrics'];
   return typeof id === 'string' && id.length > 0
+    && (value['color'] === undefined || (typeof value['color'] === 'string' && /^#[0-9a-f]{6}$/i.test(value['color'])))
+    && (value['background'] === undefined || value['background'] === 'muted' || value['background'] === 'accent')
+    && (kind !== 'image' || (typeof value['imageUrl'] === 'string' && validImageUrl(value['imageUrl'])))
     && keyOf(kindLabels, kind) && keyOf(metricLabels, metric) && metricsFor(kind).includes(metric)
     && keyOf(periodLabels, period) && keyOf(heightLabels, height) && widths.some((size) => size === width)
     && (variant === undefined || keyOf(kpiVariantLabels, variant))

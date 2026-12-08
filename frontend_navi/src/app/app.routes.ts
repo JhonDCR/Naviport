@@ -1,3 +1,4 @@
+import type { ConstructorPanelesPage } from './web/admin/constructor-paneles/constructor-paneles.page';
 import { Routes } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { movilRoutes } from './movil/movil.routes';
@@ -130,6 +131,7 @@ export const routes: Routes = [
       },
       {
         path: 'constructor-paneles',
+        canDeactivate: [(page: ConstructorPanelesPage) => page.flushEditor()],
         title: 'NaviPort | Constructor de paneles',
         loadComponent: () =>
           import('./web/admin/constructor-paneles/constructor-paneles.page').then(

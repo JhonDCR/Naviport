@@ -1,5 +1,7 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
+import { barChartOutline, createOutline, expandOutline, eyeOutline, gridOutline, mapOutline, pieChartOutline, pulseOutline, trashOutline } from 'ionicons/icons';
 import { webRequest } from '../../shared/api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
@@ -9,7 +11,7 @@ import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardEditorComponent } from './board-editor.component';
 import { loadDrafts, publishDraft, saveDrafts } from '../../shared/paneles/board-api';
 import { legacyPublications } from '../../shared/paneles/board-publication';
-import { createBoard, readLayout, type BoardLayout } from '../../shared/paneles/board-layout';
+import { createBoard, kindLabels, readLayout, type Board, type BoardLayout, type WidgetKind } from '../../shared/paneles/board-layout';
 
 const PANEL_MESSAGES = {
   loadFailed: 'No se pudieron cargar los viajes. Intenta actualizar de nuevo.',
@@ -35,13 +37,19 @@ function isTripList(value: unknown): value is Trip[] {
 
 @Component({
   selector: 'app-constructor-paneles',
+  host: { '[class.expanded]': 'fullscreenBoard()' },
   templateUrl: './constructor-paneles.page.html',
   styleUrl: './constructor-paneles.page.scss',
-  imports: [BoardDateFilterComponent, BoardEditorComponent, BoardWidgetComponent, WebSkeletonComponent],
+  imports: [BoardDateFilterComponent, BoardEditorComponent, BoardWidgetComponent, WebSkeletonComponent, IonIcon],
 })
 export class ConstructorPanelesPage {
   private readonly sessions = inject(WebSessionService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly editor = viewChild(BoardEditorComponent);
+  private managerScroll = 0;
+  private managerFocus?: HTMLElement;
+  private returning = false;
   private readonly reloadRequest = signal(0);
 
   readonly account = computed(() => {
@@ -72,6 +80,113 @@ export class ConstructorPanelesPage {
   readonly draftError = signal('');
   readonly migrationNotice = signal('');
   readonly draftRetry = signal(0);
+  readonly selectedBoard = signal<string | null>(null);
+  readonly fullscreenBoard = signal(false);
+  readonly editBoard = signal(false);
+  readonly boardActionBusy = signal(false);
+  readonly boardActionMessage = signal('');
+  readonly kindLabels = kindLabels;
+  readonly icons = { barChartOutline, createOutline, expandOutline, eyeOutline, trashOutline };
+  readonly pendingDelete = signal<Board | null>(null);
+
+  previewIcon(kind: WidgetKind): string {
+    if (kind === 'map') return mapOutline;
+    if (kind === 'table' || kind === 'heatmap') return gridOutline;
+    if (kind === 'pie' || kind === 'donut' || kind === 'rose') return pieChartOutline;
+    if (kind === 'line' || kind === 'area' || kind === 'stackedArea') return pulseOutline;
+    return barChartOutline;
+  }
+
+  openBoard(id: string, fullscreen = false, editing = false): void {
+    this.managerScroll = this.host.nativeElement.querySelector('.boards-scroll')?.scrollTop ?? 0;
+    this.managerFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    this.selectedBoard.set(id);
+    this.editBoard.set(editing);
+    if (fullscreen) this.expandBoard();
+  }
+
+  expandBoard(): void {
+    this.fullscreenBoard.set(true);
+    void this.host.nativeElement.requestFullscreen?.().catch(() => undefined);
+  }
+
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange(): void {
+    if (this.fullscreenBoard() && document.fullscreenElement !== this.host.nativeElement) this.returnToBoards();
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (event.defaultPrevented || this.host.nativeElement.querySelector('dialog[open]')) return;
+    if (this.fullscreenBoard()) {
+      event.preventDefault();
+      void this.returnToBoards();
+    }
+  }
+
+  flushEditor(): Promise<boolean> | boolean {
+    return this.account() ? this.editor()?.flushChanges() ?? true : true;
+  }
+
+  async returnToBoards(): Promise<void> {
+    if (this.returning || !this.selectedBoard()) return;
+    this.returning = true;
+    try {
+      const editor = this.editor();
+      if (editor && !(await editor.flushChanges())) return;
+      const layout = editor?.layout();
+      this.selectedBoard.set(null);
+      if (layout) this.drafts.set(layout);
+      this.fullscreenBoard.set(false);
+      if (document.fullscreenElement === this.host.nativeElement) await document.exitFullscreen().catch(() => undefined);
+      requestAnimationFrame(() => {
+        const scroll = this.host.nativeElement.querySelector('.boards-scroll');
+        if (scroll) scroll.scrollTop = this.managerScroll;
+        this.managerFocus?.focus({ preventScroll: true });
+      });
+    } finally {
+      this.returning = false;
+    }
+  }
+
+  async addBoard(): Promise<void> {
+    const current = this.drafts();
+    const account = this.account();
+    if (!current || !account || this.boardActionBusy()) return;
+    const names = new Set(current.boards.map(item => item.name.toLocaleLowerCase('es')));
+    let sequence = current.boards.length + 1;
+    while (names.has(`tablero ${sequence}`)) sequence++;
+    const board = createBoard('empty', `Tablero ${sequence}`);
+    const layout = { boards: [...current.boards, board], active: board.id };
+    await this.persistBoards(layout, board.id);
+  }
+
+  async deleteBoard(dialog: HTMLDialogElement): Promise<void> {
+    const board = this.pendingDelete();
+    const current = this.drafts();
+    if (!board || !current || this.boardActionBusy()) return;
+    const boards = current.boards.filter(item => item.id !== board.id);
+    const active = current.active === board.id ? boards[0]?.id ?? '' : current.active;
+    if (await this.persistBoards({ boards, active })) dialog.close();
+  }
+
+  private async persistBoards(layout: BoardLayout, openId?: string): Promise<boolean> {
+    const account = this.account();
+    if (!account) return false;
+    this.boardActionBusy.set(true);
+    this.boardActionMessage.set('');
+    try {
+      await saveDrafts(account.accessToken, layout);
+      this.drafts.set(layout);
+      if (openId) this.openBoard(openId, false, true);
+      return true;
+    } catch {
+      this.boardActionMessage.set('No se pudieron guardar los tableros. Intenta de nuevo.');
+      return false;
+    } finally {
+      this.boardActionBusy.set(false);
+    }
+  }
 
   constructor() {
     effect(onCleanup => {
@@ -118,6 +233,15 @@ export class ConstructorPanelesPage {
       : current.filter(value => value !== state));
   }
 
+  readonly hasFilters = computed(() => Boolean(this.routeFilter() || this.dateRange().from || this.dateRange().to ||
+    this.crossFilter() || this.selectedStates().length !== tripStates.length));
+
+  resetFilters(): void {
+    this.dateRange.set({ from: '', to: '' });
+    this.routeFilter.set('');
+    this.selectAllStates();
+  }
+
   selectAllStates(): void {
     this.crossFilter.set(null);
     this.selectedStates.set([...tripStates]);
@@ -148,9 +272,6 @@ export class ConstructorPanelesPage {
           if (results.some(result => result.status === 'rejected') && !signal.aborted) {
             this.migrationNotice.set('Se importaron los borradores. Revisa los destinatarios y vuelve a publicar los paneles que falten.');
           }
-        } else {
-          const board = createBoard('operation', 'Operación');
-          layout = { boards: [board], active: board.id };
         }
       }
       if (!signal.aborted) this.drafts.set(layout);

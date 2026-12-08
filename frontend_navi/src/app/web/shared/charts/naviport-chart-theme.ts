@@ -6,7 +6,7 @@ export const naviportChartPalette = [
 /** Shared Power BI-inspired chart theme; surfaces inherit the active web theme. */
 export function naviportChartTheme(dark: boolean) {
   return {
-    palette: [...naviportChartPalette],
+    palette: Array.from<string>(naviportChartPalette),
     gridColor: dark ? '#484644' : '#E1DFDD',
     animationDuration: 250,
     animationDurationUpdate: 180,

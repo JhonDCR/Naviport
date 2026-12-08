@@ -29,7 +29,7 @@ describe('GerentePanelesPage', () => {
     expect(fixture.nativeElement.querySelectorAll('app-board-date-filter button[aria-haspopup="dialog"]').length).toBe(2);
     expect(fixture.nativeElement.querySelector('app-board-date-filter input[type="date"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-board-editor')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Este panel no contiene widgets.');
+    expect(fixture.nativeElement.textContent).toContain('Este tablero no contiene visualizaciones.');
 
     fixture.componentInstance.dateRange.set({ from: '2026-11-20', to: '2026-11-10' });
     fixture.detectChanges();
