@@ -1,0 +1,80 @@
+import type { CanDeactivateFn, Routes } from '@angular/router';
+import type { TableroPage } from './tableros/tablero.page';
+
+/** Al salir del editor se guarda lo pendiente; solo se pregunta si el servidor rechazó el guardado. */
+const saveBoardBeforeLeaving: CanDeactivateFn<TableroPage> = page => page.canLeave();
+
+/** `ownHeading`: la página dibuja su propio h1 y el shell no añade el título del menú. */
+export const adminRoutes: Routes = [
+  {
+    path: 'inicio',
+    title: 'NaviPort | Inicio de Administración',
+    data: { ownHeading: true },
+    loadComponent: () => import('./inicio/admin-inicio.page').then(m => m.AdminInicioPage),
+  },
+  {
+    path: 'tableros',
+    title: 'NaviPort | Tableros',
+    data: { ownHeading: true },
+    loadComponent: () => import('./tableros/tableros-lista.page').then(m => m.TablerosListaPage),
+  },
+  {
+    path: 'tableros/:id',
+    title: 'NaviPort | Tablero',
+    data: { ownHeading: true },
+    loadComponent: () => import('./tableros/tablero.page').then(m => m.TableroPage),
+  },
+  {
+    path: 'tableros/:id/editar',
+    title: 'NaviPort | Editar tablero',
+    data: { ownHeading: true, editing: true },
+    canDeactivate: [saveBoardBeforeLeaving],
+    loadComponent: () => import('./tableros/tablero.page').then(m => m.TableroPage),
+  },
+  { path: 'constructor-paneles', redirectTo: 'tableros', pathMatch: 'full' },
+  {
+    path: 'reportes',
+    title: 'NaviPort | Reportes',
+    data: { ownHeading: true },
+    loadComponent: () => import('./reportes/admin-reportes.page').then(m => m.AdminReportsPage),
+  },
+  { path: 'overview', redirectTo: 'inicio', pathMatch: 'full' },
+  {
+    path: 'viajes',
+    title: 'NaviPort | Viajes',
+    loadComponent: () => import('./viajes/admin-viajes.page').then(m => m.AdminViajesPage),
+  },
+  {
+    path: 'buques',
+    title: 'NaviPort | Buques',
+    loadComponent: () => import('./buques/admin-buques.page').then(m => m.AdminBuquesPage),
+  },
+  {
+    path: 'puertos',
+    title: 'NaviPort | Puertos',
+    loadComponent: () => import('./puertos/admin-puertos.page').then(m => m.AdminPuertosPage),
+  },
+  {
+    path: 'usuarios',
+    title: 'NaviPort | Usuarios y roles',
+    loadComponent: () => import('./usuarios/admin-usuarios.page').then(m => m.AdminUsuariosPage),
+  },
+  {
+    path: 'cotizaciones',
+    title: 'NaviPort | Cotizaciones',
+    data: { quoteRole: 'admin' },
+    loadComponent: () => import('../shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
+  },
+  {
+    path: 'auditoria',
+    title: 'NaviPort | Auditoría',
+    loadComponent: () => import('./auditoria/admin-auditoria.page').then(m => m.AdminAuditoriaPage),
+  },
+  {
+    path: 'perfil',
+    title: 'NaviPort | Mi perfil',
+    data: { ownHeading: true },
+    loadComponent: () => import('../shared/perfil/profile.page').then(m => m.ProfilePage),
+  },
+  { path: '', redirectTo: 'inicio', pathMatch: 'full' },
+];

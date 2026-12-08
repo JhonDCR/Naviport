@@ -8,6 +8,8 @@ export interface OperationSource {
   endpoint: string;
   columns: readonly string[];
   cells: (row: Row) => readonly Cell[];
+  /** Índice de la columna que representa un estado y recibe color; sin él ninguna celda se colorea. */
+  statusColumn?: number;
   filters?: readonly { key: string; label: string; type?: 'date'; match: (row: Row, value: string) => boolean }[];
 }
 
@@ -44,6 +46,7 @@ export const fleetSource: OperationSource = {
   name: 'Buques',
   endpoint: 'buques',
   columns: ['Buque', 'IMO', 'Tipo', 'Capacidad', 'Estado operativo', 'Capitán'],
+  statusColumn: 4,
   cells: (row) => [
     text(row['nombre']), text(row['imo']), label(row['tipo']),
     typeof row['capacidadToneladas'] === 'number' ? `${number.format(row['capacidadToneladas'])} t` : '—',
@@ -62,6 +65,7 @@ export const tripSource: OperationSource = {
   name: 'Viajes',
   endpoint: 'viajes',
   columns: ['Viaje', 'Buque', 'Origen', 'Destino', 'Estado', 'Llegada estimada'],
+  statusColumn: 4,
   cells: (row) => [
     text(row['codigo']), text(nested(row, 'buqueId', 'nombre')), text(nested(row, 'origenId', 'ciudad')),
     text(nested(row, 'destinoId', 'ciudad')), label(row['estado']), arrival(nested(row, 'fechas', 'llegadaEstimada')),
@@ -72,6 +76,7 @@ export const accountSource: OperationSource = {
   name: 'Usuarios',
   endpoint: 'auth/usuarios',
   columns: ['Nombre', 'Correo', 'Rol', 'Estado'],
+  statusColumn: 3,
   cells: (row) => [
     text(row['nombre']), text(row['correo']), label(row['rol']),
     typeof row['activo'] === 'boolean' ? (row['activo'] ? 'Activo' : 'Suspendido') : '—',

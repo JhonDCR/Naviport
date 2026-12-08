@@ -1,5 +1,41 @@
 # Tareas de la web
 
+## Reestructuración de Administración y tableros · 08-12-2026
+
+- [x] `/admin` abre **Inicio** (`/admin/inicio`): viajes en ruta, programados y retrasados, cotizaciones pendientes, viajes que requieren atención, resumen de tableros y accesos rápidos. Cada fuente muestra su propia carga y error.
+- [x] Rutas de Admin en `admin/admin.routes.ts` con título en todas; menú en `admin-navigation.ts`; el shell rotula por prefijo y ya no cae en «Directorio de buques». `/admin/constructor-paneles` redirige a `/admin/tableros`.
+- [x] Tableros en dos pantallas: lista (`/admin/tableros`, buscador, estado, Editar y ⋯ Duplicar/Renombrar/Eliminar) y tablero (`:id` lectura, `:id/editar` edición). El botón Atrás del navegador funciona y Esc solo sale de pantalla completa.
+- [x] Editor con una barra (volver, nombre editable, estado de guardado, deshacer/rehacer, vista previa, estado de publicación, Publicar), fila de filtros y «+ Visualización», lienzo e inspector acoplado (Datos · Estilo · Posición). Reordenar por arrastre o Alt + flechas.
+- [x] `TablerosStore`: un solo indicador de guardado (Guardando / Guardado / Error · Reintentar), autoguardado serializado y acciones estructurales que solo se aplican si el servidor las acepta. Ningún flujo permite eliminar el último tablero (el DTO exige uno).
+- [x] Publicar con selector de gerentes activos (`GET /auth/usuarios`) o «Todos». `GET /paneles/borradores` devuelve además las publicaciones, así la web distingue Borrador, Publicado y Cambios sin publicar.
+- [x] Se retiró la capa solo-navegador del editor (texto libre, posiciones libres, fondos e instantáneas en `localStorage`) y la migración desde `localStorage`: no se compartía con Gerencia y contradecía la regla de persistencia en servidor.
+- [x] Visor de Gerencia sobre el mismo `BoardGridComponent` y `BoardFiltersComponent`: mismo título por visualización y altura respetada.
+- [x] Avisos breves compartidos (`shared/ui/web-toast.component.ts`), también en las listas operativas. El color de estado se aplica solo a la columna declarada en la fuente. Listas vacías con acción «Agregar …».
+- [x] La guardia de rol recuerda la confirmación de `auth/perfil` 60 s por sesión.
+- [x] Limpieza: `home/` (plantilla Ionic sin ruta), `constructor-paneles/` y documentos superados (`PLAN_MEJORAS_WEB`, `INFORME-FUNCIONAL-WEB`, `STACK-Y-LIBRERIAS`, `GUIA-DISENO-POWERBI`, integrados en `ARQUITECTURA-WEB.md`).
+- [x] Build, lint y 37 pruebas en verde; backend `tsc` y pruebas de `panels` en verde.
+- [ ] Verificar en navegador con la API levantada: crear, editar, publicar, eliminar; claro/oscuro; 390 px; teclado; movimiento reducido.
+- [ ] Visualizaciones de texto libre: requieren un campo nuevo en `PanelWidgetDto` acordado con backend.
+
+- [x] Unificar Texto en un componente para edición, lectura y Gerencia. El fondo sigue el contenido con ancho, altura mínima y alineación opcionales. En Edge a 390 px, «Llegada prevista» midió 149 × 32 px en las tres vistas. El visor se comprobó con una instantánea local de prueba. Se verificó el restablecimiento de filtros en Gerencia.
+
+- [x] Texto usa el inspector Datos / Estilo / Posición, permite fondo transparente y tamaño de letra, y comparte el asa de tamaño. Filtros agrupa fecha, ruta y estados con limpieza conjunta. Comprobado en Edge a 390 px.
+- [x] Publicar conserva una instantánea local de Texto para el visor del gerente asignado en el mismo origen y perfil del navegador. Para compartir Texto entre equipos queda pendiente que el contrato de publicación lo persista.
+
+- [x] Corregir la restauración de Texto local y concentrar los ajustes en un menú. En Edge a 390 px se recuperó una nota previa y se verificó que contenido, subtítulo y color sobreviven a la recarga y reapertura del tablero.
+
+## Editor de Administración · 07-12-2026
+
+- [x] Integrar navegación y acciones en una cabecera compacta, añadir transiciones con movimiento reducido y abrir los filtros globales desde el catálogo. Edge verificó el foco en filtros y ausencia de desbordamiento horizontal a 390 px.
+- [x] Mantener filas de tamaño estable, habilitar color principal en KPI y añadir reordenación por puntero táctil desde el asa. Pendiente comprobar el gesto en dispositivo físico.
+- [ ] Acordar el contrato para visualizaciones de texto libre y filtros persistentes, colores independientes de fondo, diámetro y posición libre. El DTO actual conserva ancho, altura, orden y un color principal.
+
+## Diagnóstico de «Nuevo tablero» · 07-12-2026
+
+- [x] Reproducido en la API local con los nueve borradores de Admin y un tablero vacío nuevo. El PUT del conjunto devuelve 400 al validar `imageUrl: null` en visualizaciones existentes de tipo KPI. El gestor pierde el detalle del error y abre el editor únicamente tras guardar. El botón también se deshabilita mientras carga el espacio o hay otra acción en curso.
+- [x] Omitir las URL nulas al enviar borradores e instantáneas desde Angular. En Edge a 390 px, el clic en «Nuevo tablero» guardó con HTTP 200, abrió el editor y dejó diez tableros.
+- [ ] Verificar el ciclo completo con teclado, incluido publicar y eliminar.
+
 ## Fase 1 · Paneles en el servidor (28-11-2026)
 
 - [x] Guardar el avance local e integrar `origin/develop` en `feature/front/paneles-servidor`. El remoto incorporó el PR #7 sin cambios adicionales de archivos.
@@ -207,3 +243,7 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 - [x] Quitar el acceso duplicado a Reportes en el encabezado del resumen de Gerencia; permanece en la navegación lateral.
 - [x] Reemplazar nombres de icono de texto en la Vista general de Administración por referencias de Ionicons, eliminando iconos faltantes y avisos en consola.
 - [x] Evitar el título duplicado de Mi perfil en Administración: la página conserva su encabezado descriptivo y el shell no añade otro igual.
+
+## Constructor de paneles · 05-12-2026
+
+- [x] Integrar catálogo de visualizaciones, inspector con vista previa y posición editable, confirmación de eliminación y retorno tras guardar el borrador.

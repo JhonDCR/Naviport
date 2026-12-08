@@ -268,13 +268,6 @@
   min-height: 100%;
 }
 
-@media (min-width: 821px) {
-  .nav-web-workspace:has(.board-editor.rail-collapsed) { grid-template-columns: 66px minmax(0, 1fr); }
-  .nav-web-workspace:has(.board-editor.rail-collapsed) app-web-sidebar .rail { padding-inline: 8px; }
-  .nav-web-workspace:has(.board-editor.rail-collapsed) app-web-sidebar :is(.brand span, .nav-label, .utilities) { display: none; }
-  .nav-web-workspace:has(.board-editor.rail-collapsed) app-web-sidebar :is(.brand, nav a) { justify-content: center; }
-}
-
 .nav-web-content {
   width: min(100%, var(--web-workspace));
   min-width: 0;
@@ -283,15 +276,32 @@
   padding: clamp(22px, 3vw, 36px) var(--web-gutter) 48px;
 }
 
-.nav-web-content:has(> :is(app-constructor-paneles, app-gerente-paneles)) {
+.nav-web-content:has(> :is(app-tablero-page, app-gerente-paneles)) {
   width: 100%;
   padding: 0;
 }
 
-.dashboard-presentation { min-width: 0; }
-.nav-web [data-widget-background='muted'] { background: var(--g-bg); }
-.nav-web [data-widget-background='accent'] { background: var(--board-selected); }
-.dashboard-presentation:fullscreen { overflow: auto; padding: 18px; background: var(--board-canvas); }
+// Diálogos modales de la web: formulario en columna, error junto al campo y entrada discreta.
+.nav-web .web-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 22px;
+  border: 1px solid var(--g-line);
+  border-radius: var(--web-card-radius);
+  background: var(--g-white);
+  color: var(--g-ink);
+  box-shadow: var(--web-overlay-shadow);
+
+  &::backdrop { background: rgb(12 20 32 / 40%); }
+  &[open] { animation: nav-web-dialog var(--web-motion) ease-out; }
+  form { display: grid; gap: 14px; }
+  h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  p { margin: 0; font-size: .88rem; line-height: 1.5; }
+  footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+}
+.nav-web .field-error { margin: 0; min-height: 1.2em; color: var(--web-status-danger); font-size: .8rem; }
+.nav-web .field-error:empty { min-height: 0; }
+
 
 .nav-web .board-data-drawer {
   box-sizing: border-box;
@@ -358,6 +368,10 @@
   progress { width: min(100%, 190px); height: 6px; accent-color: var(--navi-color-accent); }
 }
 
+@keyframes nav-web-dialog {
+  from { opacity: 0; transform: translateY(6px) scale(.99); }
+}
+
 @keyframes nav-web-enter {
   from { opacity: .55; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
@@ -374,6 +388,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-web :where([data-web-view]) > router-outlet + *,
+  .nav-web .web-dialog[open],
   .nav-web-route-progress::after { animation: none; }
   .nav-web-route-progress::after { width: 100%; }
   .nav-web-startup progress { display: none; }

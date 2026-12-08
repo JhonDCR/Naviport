@@ -1,30 +1,43 @@
-import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { loadAssigned } from '../../shared/paneles/board-api';
-import { assignedBoardText } from '../../shared/paneles/published-text';
-import { BoardTextComponent } from '../../shared/paneles/board-text.component';
-import { webRequest, readWebData } from '../../shared/api/web-api';
-import { metricLabels } from '../../shared/paneles/board-layout';
-import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
-import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../../shared/paneles/board-date-filter.component';
-import { BoardWidgetComponent } from '../../shared/paneles/board-widget.component';
+import { BoardApiError, loadAssigned, loadTrips } from '../../shared/paneles/board-api';
+import type { Trip } from '../../shared/paneles/board-data';
+import { BoardFilters, BoardFiltersComponent } from '../../shared/paneles/board-filters.component';
+import { BoardGridComponent } from '../../shared/paneles/board-grid.component';
 import type { Board } from '../../shared/paneles/board-layout';
-import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
+import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 
+const messages = {
+  boards: 'No se pudieron cargar tus tableros.',
+  trips: 'No se pudieron cargar los datos de viajes.',
+  fullscreen: 'El navegador no permite pantalla completa.',
+} as const;
+
+/** `/gerente/dashboard`: visor de solo lectura de los tableros publicados para el gerente. */
 @Component({
   selector: 'app-gerente-paneles',
   templateUrl: './gerente-paneles.page.html',
   styleUrl: './gerente-paneles.page.scss',
-  imports: [WebSkeletonComponent, BoardDateFilterComponent, BoardWidgetComponent, BoardTextComponent],
+  imports: [BoardFiltersComponent, BoardGridComponent, WebSkeletonComponent],
 })
 export class GerentePanelesPage {
-  readonly metricLabels = metricLabels;
   private readonly sessions = inject(WebSessionService);
-  readonly error = signal('');
-  readonly presentationError = signal('');
-  readonly presenting = signal(false);
   private readonly presentation = viewChild<ElementRef<HTMLElement>>('presentation');
   private readonly refresh = signal(0);
+
+  readonly assignedBoards = signal<readonly Board[] | null>(null);
+  readonly trips = signal<readonly Trip[] | null>(null);
+  readonly error = signal('');
+  readonly tripsError = signal('');
+  readonly presentationError = signal('');
+  readonly presenting = signal(false);
+  readonly selectedBoardId = signal('');
+  readonly filters = new BoardFilters();
+  readonly activeBoard = computed(() => {
+    const boards = this.assignedBoards();
+    return boards?.find(board => board.id === this.selectedBoardId()) ?? boards?.[0] ?? null;
+  });
+
   constructor() {
     effect(onCleanup => {
       this.refresh();
@@ -32,76 +45,61 @@ export class GerentePanelesPage {
       this.assignedBoards.set(null);
       this.trips.set(null);
       this.error.set('');
+      this.tripsError.set('');
       if (session?.usuario.rol !== 'gerente') return;
       const controller = new AbortController();
       void this.load(session.accessToken, controller.signal);
       onCleanup(() => controller.abort());
     });
   }
-  reload(): void { this.refresh.update(value => value + 1); }
-  async fullscreen(): Promise<void> {
-    const canvas = this.presentation()?.nativeElement;
-    if (!canvas) return;
+
+  reload(): void {
+    this.refresh.update(value => value + 1);
+  }
+
+  selectBoard(id: string): void {
+    if (this.assignedBoards()?.some(board => board.id === id)) this.selectedBoardId.set(id);
+  }
+
+  async toggleFullscreen(): Promise<void> {
+    const element = this.presentation()?.nativeElement;
+    if (!element) return;
     this.presentationError.set('');
     try {
-      if (document.fullscreenElement === canvas) await document.exitFullscreen();
-      else await canvas.requestFullscreen();
-    } catch { this.presentationError.set('El navegador no permite pantalla completa.'); }
+      if (document.fullscreenElement === element) await document.exitFullscreen();
+      else await element.requestFullscreen();
+    } catch {
+      this.presentationError.set(messages.fullscreen);
+    }
   }
+
+  @HostListener('document:fullscreenchange')
   syncPresentation(): void {
     this.presenting.set(!!document.fullscreenElement && document.fullscreenElement === this.presentation()?.nativeElement);
   }
+
   private async load(token: string, signal: AbortSignal): Promise<void> {
     try {
       const boards = await loadAssigned(token, signal);
       if (signal.aborted) return;
       this.assignedBoards.set(boards);
       if (!boards.length) return;
-      const response = await webRequest('viajes', { token, signal });
-      if (response.status === 401) this.sessions.expire(token);
-      if (!response.ok) throw new Error('Request failed');
-      const data = await readWebData(response);
-      if (!Array.isArray(data) || !data.every(item => item && typeof item.codigo === 'string' && typeof item.estado === 'string')) throw new Error('Invalid trips');
-      if (!signal.aborted) this.trips.set(data);
-    } catch {
-      if (!signal.aborted) this.error.set('No se pudieron cargar los datos del panel.');
+    } catch (error) {
+      if (!signal.aborted) this.fail(error, token, () => this.error.set(messages.boards));
+      return;
+    }
+    try {
+      const trips = await loadTrips(token, signal);
+      if (!signal.aborted) this.trips.set(trips);
+    } catch (error) {
+      if (signal.aborted) return;
+      this.fail(error, token, () => this.tripsError.set(messages.trips));
+      this.trips.set([]);
     }
   }
-  readonly assignedBoards = signal<readonly Board[] | null>(null);
-  readonly trips = signal<readonly Trip[] | null>(null);
-  readonly selectedBoardId = signal('');
-  readonly dateRange = signal<BoardDateRange>({ from: '', to: '' });
-  readonly routeFilter = signal('');
-  readonly statusFilter = signal('');
-  readonly statusChoices = Object.entries(tripStatusLabels);
-  readonly routes = computed(() => [...new Set((this.trips() ?? []).map(tripRoute))].sort((a, b) => a.localeCompare(b, 'es')));
-  readonly filteredTrips = computed(() => {
-    const route = this.routeFilter();
-    const status = this.statusFilter();
-    return (this.trips() ?? []).filter(trip => (!route || tripRoute(trip) === route) && (!status || trip.estado === status));
-  });
 
-  readonly activeBoard = computed(() => {
-    const boards = this.assignedBoards();
-    return boards?.find((board) => board.id === this.selectedBoardId()) ?? boards?.[0] ?? null;
-  });
-  readonly publishedText = computed(() => {
-    const board = this.activeBoard();
-    const user = this.sessions.session()?.usuario;
-    return board && user?.rol === 'gerente' ? assignedBoardText(board.id, user.correo) : [];
-  });
-  readonly invalidDateRange = computed(() => invalidBoardRange(this.dateRange()));
-
-  readonly hasFilters = computed(() => Boolean(this.routeFilter() || this.statusFilter() || this.dateRange().from || this.dateRange().to));
-
-  resetFilters(): void {
-    this.routeFilter.set('');
-    this.statusFilter.set('');
-    this.dateRange.set({ from: '', to: '' });
+  private fail(error: unknown, token: string, show: () => void): void {
+    if (error instanceof BoardApiError && error.status === 401) this.sessions.expire(token);
+    show();
   }
-
-  selectBoard(id: string): void {
-    if (this.assignedBoards()?.some((board) => board.id === id)) this.selectedBoardId.set(id);
-  }
-
 }

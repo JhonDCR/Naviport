@@ -1,19 +1,17 @@
 # API y datos de la web
 
-## Paneles web en MongoDB (28-11-2026)
+## Tableros web en MongoDB
 
-La colección `paneles_web` guarda un espacio por administrador, identificado por el ID de su sesión. Guarda la disposición y configuración de widgets, y una instantánea por panel publicado. El ejemplo «Resumen de operación» se crea una sola vez y usa datos de `GET /viajes`. Las rutas y respuestas existentes se conservan; el guardado acepta además `kpiVariant`, `target` y hasta tres `groupMetrics` para los KPI, y anchos de widget desde 2 columnas. `color` se acepta opcionalmente solo para leer y volver a guardar diseños antiguos; el tema compartido determina los colores visibles.
+La colección `paneles_web` guarda un documento por administrador (ID de su sesión) con sus borradores y una instantánea por tablero publicado. Estructura y flujo en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#tableros).
 
 | Ruta | Rol | Entrada y respuesta `data` |
 |---|---|---|
-| `GET /paneles/borradores` | Admin | Devuelve `{ boards, active }` de la cuenta autenticada, vacío en su primer uso. |
-| `PUT /paneles/borradores` | Admin | Guarda y devuelve `{ boards, active }`. Admite 30 paneles y 40 widgets por panel, IDs UUID, configuración validada y panel activo existente. Si se guarda la eliminación de un panel también se retira su publicación. |
-| `PUT /paneles/:id/publicacion` | Admin | Recibe `{ recipient }`, correo de un gerente activo o `*` para todos. Devuelve `{ id }`. Admite `snapshot` del mismo ID para preservar la versión publicada al migrar. Solo publica paneles del propietario autenticado. |
-| `GET /paneles/asignados` | Gerente | Devuelve un arreglo de paneles publicados para su ID o para todos, sin metadatos de otras cuentas. |
+| `GET /paneles/borradores` | Admin | `{ boards, active, publications }`. `publications` es `[{ board, recipient }]`, con la última instantánea publicada de cada tablero y el ID del gerente o `*`. Vacío en el primer uso. |
+| `PUT /paneles/borradores` | Admin | Recibe solo `{ boards, active }` (el `ValidationPipe` rechaza campos extra). Entre 1 y 30 tableros, hasta 40 visualizaciones por tablero, IDs UUID y `active` existente. Retira la publicación de los tableros eliminados. |
+| `PUT /paneles/:id/publicacion` | Admin | Recibe `{ recipient }`: correo de un gerente activo o `*`. Devuelve `{ id }`. Solo publica tableros del propietario autenticado. |
+| `GET /paneles/asignados` | Gerente | Arreglo de tableros publicados para su ID o para todos. |
 
-Todos requieren la sesión JWT activa. Un correo individual se resuelve a ID en el servidor. Errores: 400 para datos inválidos y destinatario inexistente o inactivo, 401 para sesión inválida, 403 para rol sin permiso y 404 para publicación de panel inexistente o ajeno.
-
-La primera carga de un espacio vacío importa borradores e instantáneas válidas del navegador de esa cuenta. Conserva el respaldo local y deja un aviso si hay destinatarios que necesitan reasignación. La edición se guarda con **Guardar**, y **Publicar** guarda primero y luego actualiza la instantánea. Entre pestañas simultáneas de la misma cuenta, prevalece el último guardado. El visor obtiene sus publicaciones de MongoDB.
+Errores: 400 para datos inválidos o destinatario inexistente o inactivo, 401 sin sesión válida, 403 para rol sin permiso y 404 si el tablero no existe en la cuenta. La web guarda automáticamente 850 ms después del último cambio; entre pestañas simultáneas de la misma cuenta prevalece el último guardado.
 
 ## Convenciones verificadas
 
@@ -54,10 +52,10 @@ El enlace del aviso abre la solicitud en `/portal-cliente/cotizaciones?solicitud
 | `GET /kpis/reportes/exportar-csv?periodo=mes` | Descarga de reportes. También admite `trimestre` y `anio`. | `filename`, `mimeType`, `totalRegistros` y `csvContent`. |
 | `GET /kpis/reportes/rango?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Reportes de Admin y Gerencia para un rango personalizado | Misma estructura de indicadores y rutas. Devuelve `periodo: "rango"`, `desde`, `hasta` y la serie de los meses con viajes en el intervalo. |
 | `GET /kpis/reportes/rango/exportar-csv?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | CSV del rango aplicado | Misma estructura de exportación, con nombre que incluye ambas fechas. |
-| `GET /viajes` | Viajes de Admin, Resumen de Gerencia y widgets del constructor | Lista con estado, fechas, carga, buque, origen/destino y posición. |
+| `GET /viajes` | Viajes e Inicio de Admin, Resumen de Gerencia y visualizaciones de tableros | Lista con estado, fechas, carga, buque, origen/destino y posición. |
 | `GET /buques` | Directorio de Admin y Flota de Gerencia | Lista con IMO, capacidad, estado operativo y capitán. Ambos roles verificados. |
 | `GET /puertos` | Terminales de Admin | Lista con nombre, ciudad y país. |
-| `GET /auth/usuarios` | Usuarios de Admin | Lista con nombre, correo, rol y estado activo. La API devuelve 403 para Gerencia. |
+| `GET /auth/usuarios` | Usuarios de Admin y selector de gerentes al publicar un tablero | Lista con nombre, correo, rol y estado activo. La API devuelve 403 para Gerencia. |
 | `GET /kpis/alertas-activas` | Alertas de Gerencia | Lista de alertas con ID, tipo y referencia. |
 
 `GET /cargas/:id/timeline` y `PATCH /cargas/notificaciones/leer-todas` existen en el contrato/backend, pero no se encontró llamada desde `app/web`.
@@ -105,9 +103,9 @@ Los periodos predefinidos conservan su serie histórica de seis meses. La tenden
 No se inventan rutas futuras: backend debe definir métodos, autorización, DTOs y respuestas antes de integrarlas.
 
 
-## Widget -> fuente de datos
+## Visualización -> fuente de datos
 
-| Widget | Dato | Fuente existente | Estado |
+| Visualización | Dato | Fuente existente | Estado |
 |---|---|---|---|
 | KPI | Viajes, contenedores, toneladas, ocupación, puntualidad | `GET /viajes`; el prototipo agrega filas localmente. `/kpis/resumen` ofrece KPIs agregados. | Campos completos de respuesta de viajes **(por confirmar)**. |
 | Línea / Área | Toneladas por mes | `GET /kpis/resumen` (`toneladasPorMes`) o agrupación local de `GET /viajes`. | El prototipo filtra/agrupa viajes por fecha de salida; definir fuente única. |

@@ -1,15 +1,14 @@
 import { Component, computed, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
-import { boatOutline, compassOutline, documentTextOutline, gridOutline, listOutline, locationOutline, peopleOutline, personCircleOutline, statsChartOutline } from 'ionicons/icons';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
-import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
+import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
-import { adminReportsPath } from './admin-navigation';
+import { adminNavItems } from './admin-navigation';
 
-const builder = '/admin/constructor-paneles';
-const profile = '/admin/perfil';
-const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/admin/buques' };
+function deepest(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
+  return route.firstChild ? deepest(route.firstChild) : route;
+}
 
 @Component({
   selector: 'app-admin-shell',
@@ -20,23 +19,16 @@ const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/ad
 })
 export class AdminShellComponent {
   private readonly router = inject(Router);
-  readonly navItems: readonly WebNavItem[] = [
-    { label: 'Reportes', icon: statsChartOutline, path: adminReportsPath },
-    fleetItem,
-    { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
-    { label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
-    { label: 'Usuarios y roles', icon: peopleOutline, path: '/admin/usuarios' },
-    { label: 'Cotizaciones', icon: documentTextOutline, path: '/admin/cotizaciones' },
-    { label: 'Auditoría', icon: listOutline, path: '/admin/auditoria' },
-    { label: 'Tableros', icon: gridOutline, path: builder },
-    { label: 'Mi perfil', icon: personCircleOutline, path: '/admin/perfil' },
-  ];
-  readonly activeItem = computed(() => {
-    const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;
-    return this.navItems.find((item) => item.path === url.split(/[?#]/u, 1)[0]) ?? fleetItem;
+  readonly navItems = adminNavItems;
+  /** Ruta activa tras cada navegación; las rutas hijas (p. ej. /admin/tableros/:id) caen en su sección. */
+  private readonly current = computed(() => {
+    this.router.lastSuccessfulNavigation();
+    return deepest(this.router.routerState.snapshot.root);
   });
-  readonly hasPageHeading = computed(() => {
-    const path = this.activeItem().path;
-    return path === builder || path === profile || path === adminReportsPath;
+  readonly title = computed(() => {
+    const route = this.current();
+    if (route.data['ownHeading'] === true) return '';
+    const path = this.router.url.split(/[?#]/u, 1)[0];
+    return this.navItems.find(item => path === item.path || path.startsWith(item.path + '/'))?.label ?? '';
   });
 }

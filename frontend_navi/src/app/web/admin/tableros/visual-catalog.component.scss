@@ -105,8 +105,6 @@ button:focus-visible { outline: 2px solid var(--board-series-1); outline-offset:
 .widget-catalog footer { margin-top: 16px; color: var(--board-muted); font-size: 12px; }
 
 .widget-catalog::backdrop { background: rgb(12 20 32 / 45%); }
-.catalog-fields { margin-top: 12px; font-size: 13px; }
-.catalog-fields summary { cursor: pointer; }
 @media (max-width: 700px) {
   .catalog-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-card { min-height: 112px; }

@@ -8,8 +8,8 @@ NaviPort es una aplicación para seguir contenedores de importación y gestionar
 | --- | --- |
 | Cliente | Consulta envíos y notificaciones, solicita cotizaciones y recibe la decisión en su portal. |
 | Operador | Consulta su jornada y el historial de inspecciones. La API permite registrar turnos e incidentes con evidencia fotográfica. |
-| Gerente | Consulta paneles asignados, atiende alertas y exporta reportes por periodo o rango. |
-| Administrador | Gestiona buques, puertos, viajes y usuarios. Publica paneles, responde cotizaciones y consulta auditoría. |
+| Gerente | Consulta los tableros publicados para él, atiende alertas y exporta reportes por periodo o rango. |
+| Administrador | Gestiona buques, puertos, viajes y usuarios. Construye y publica tableros, responde cotizaciones y consulta auditoría. |
 
 La web usa cuentas y datos del servidor. Una instalación local nueva carga una operación de ejemplo con los tres roles web. La app híbrida conserva su propio acceso.
 
@@ -92,7 +92,7 @@ La contraseña semilla de las tres cuentas locales es `naviport123`. Prepara un 
 | 0:00–0:50 | Como Cliente, abre **Cotizaciones** y solicita dos contenedores refrigerados de Shanghái a Guayaquil. Muestra la solicitud pendiente. |
 | 0:50–1:45 | Como Admin, abre **Cotizaciones**, aprueba la solicitud con monto y mensaje. Abre **Auditoría** y filtra por `DECIDIR_COTIZACION`. |
 | 1:45–2:20 | Vuelve a Cliente. En **Notificaciones**, sigue **Ver cotización**, lee el monto y copia el resumen. |
-| 2:20–3:25 | Como Admin, abre **Constructor de paneles**, elige Operación, ajusta un widget y publica para Gerencia. Cambia al navegador de Gerente y selecciona el panel. |
+| 2:20–3:25 | Como Admin, abre **Tableros**, crea uno con la plantilla Operación, ajusta una visualización y publícalo para Gerencia. Cambia al navegador de Gerente y abre **Mis tableros**. |
 | 3:25–4:10 | En Gerencia, muestra **Alertas**, atiende una alerta activa y abre su historial. Si ya se atendió durante un ensayo, muestra su historial guardado. |
 | 4:10–5:00 | En **Reportes**, aplica un rango que incluya la salida de un viaje visible, selecciona las secciones y abre la vista previa del PDF. |
 
@@ -113,4 +113,5 @@ El historial local de `develop` registra estos autores de Git. Los commits firma
 
 - [Arquitectura y datos](ARCHITECTURE.md) · [Flujo de los cuatro roles](docs/FLUJO_ROLES_DIAGRAMA.md) · [Cambios en MongoDB y Redis](docs/MONGODB_REDIS_CHANGELOG.md)
 - [Contrato de la API](docs/API_CONTRACT.md) · [Sistema de diseño](docs/DESIGN_SYSTEM.md) · [Diseño en Figma](https://www.figma.com/design/vu7SLGvtwRZf1CMBkQt0sA/NaviPort?node-id=33-1073)
+- Web: [Arquitectura web](docs/web/ARQUITECTURA-WEB.md) · [Especificación](docs/web/SPEC-WEB.md) · [API y datos](docs/web/API-Y-DATOS.md) · [Tareas](docs/web/TAREAS.md)
 - [Guía para contribuir](CONTRIBUTING.md)

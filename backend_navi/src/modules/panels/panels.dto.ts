@@ -5,6 +5,8 @@ import {
   ArrayUnique,
   IsArray,
   IsIn,
+  IsUrl,
+  ValidateIf,
   IsInt,
   IsNumber,
   IsObject,
@@ -25,7 +27,7 @@ const basicMetrics = metrics.slice(0, 3);
 const kpiVariants = ['card', 'trend', 'target', 'status', 'group'];
 const maxGroupMetrics = 3;
 const specificMetrics: Record<string, string[]> = {
-  map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
+  image: ['trips'], map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
   pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
   kpi: [...tripMetrics.slice(0, 5), ...sourceMetrics],
   line: [...tripMetrics, 'revenue'], area: [...tripMetrics, 'revenue'],
@@ -37,10 +39,14 @@ const specificMetrics: Record<string, string[]> = {
 export class PanelWidgetDto {
   @Matches(uuid) id: string;
   @IsIn(['kpi', 'line', 'area', 'bar', 'stacked', 'pie', 'donut', 'funnel', 'heatmap', 'gauge', 'table', 'map',
-    'stackedHorizontal', 'stackedArea', 'dual', 'rose', 'radar', 'scatter', 'gantt']) kind: string;
+    'stackedHorizontal', 'stackedArea', 'dual', 'rose', 'radar', 'scatter', 'gantt', 'image']) kind: string;
+  @ValidateIf((widget: PanelWidgetDto) => widget.kind === 'image' || widget.imageUrl !== undefined)
+  @IsUrl({ protocols: ['https'], require_protocol: true, disallow_auth: true, require_tld: false })
+  @MaxLength(2048) imageUrl?: string;
   @IsIn(metrics) metric: string;
   @IsIn(['all', '30', '90']) period: string;
   @IsOptional() @Matches(/^#[0-9a-f]{6}$/i) color?: string;
+  @IsOptional() @IsIn(['muted', 'accent']) background?: string;
   @IsInt() @IsIn([2, 3, 4, 6, 8, 12]) width: number;
   @IsIn(['compact', 'normal', 'tall']) height: string;
   @IsOptional() @IsIn(kpiVariants) kpiVariant?: string;

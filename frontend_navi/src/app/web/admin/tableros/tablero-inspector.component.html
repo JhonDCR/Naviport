@@ -1,0 +1,128 @@
+@let current = widget();
+<header class="inspector-head">
+  <div>
+    <h2 id="inspector-title">{{ isNew() ? 'Nueva visualización' : title() }}</h2>
+    <small>{{ isNew() ? 'Completa los datos para agregarla' : 'Los cambios se guardan solos' }}</small>
+  </div>
+  <button type="button" class="icon-button" aria-label="Cerrar propiedades" (click)="closed.emit()">×</button>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Propiedades de la visualización">
+  @for (item of tabs; track item.key) {
+    <button type="button" role="tab" [attr.aria-selected]="tab() === item.key" [disabled]="isNew() && item.key !== 'data'"
+      (click)="tab.set(item.key)">{{ item.label }}</button>
+  }
+</div>
+
+<div class="fields" role="tabpanel" aria-labelledby="inspector-title">
+  @switch (tab()) {
+    @case ('data') {
+      <label class="g-control">Tipo
+        <select #kind (change)="setKind(kind.value)">
+          @for (item of kinds; track item.key) { <option [value]="item.key" [selected]="item.key === kindChoice()">{{ item.label }}</option> }
+        </select>
+      </label>
+
+      @if (kindChoice() === 'image') {
+        <label class="g-control">URL de la imagen (HTTPS)
+          <input #url type="url" maxlength="2048" placeholder="https://…" [value]="imageUrl()" (input)="setImage(url.value)"
+            [attr.aria-invalid]="!!imageUrl() && !imageValid()" aria-describedby="image-hint">
+        </label>
+        <p id="image-hint" class="hint" [class.is-error]="!!imageUrl() && !imageValid()">
+          {{ imageUrl() && !imageValid() ? 'Introduce una URL que empiece por https://' : 'La imagen se carga desde su dirección pública.' }}</p>
+        @if (imagePending()) {
+          <button type="button" class="g-button" [disabled]="!imageValid()" (click)="applyImage()">
+            {{ isNew() ? 'Agregar imagen' : 'Convertir en imagen' }}</button>
+        }
+      } @else {
+        @if (current.kind === 'kpi') {
+          <label class="g-control">Presentación
+            <select #variant (change)="setVariant(variant.value)">
+              @for (item of kpiVariants; track item.key) {
+                <option [value]="item.key" [selected]="item.key === (current.kpiVariant ?? 'trend')">{{ item.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (isGroup()) {
+          <fieldset class="group">
+            <legend>Indicadores ({{ groupMetrics().length }}/{{ maxGroupMetrics }})</legend>
+            @for (metric of groupMetrics(); track $index; let index = $index) {
+              <div class="group-row">
+                <select #groupMetric [attr.aria-label]="'Indicador ' + (index + 1)" (change)="setGroupMetric(index, groupMetric.value)">
+                  @for (option of groupOptions; track option) {
+                    <option [value]="option" [selected]="option === metric">{{ metricLabels[option] }}</option>
+                  }
+                </select>
+                <button type="button" class="g-button g-button-secondary" [disabled]="groupMetrics().length <= 1"
+                  [attr.aria-label]="'Quitar ' + metricLabels[metric]" (click)="removeGroupMetric(metric)">Quitar</button>
+              </div>
+            }
+            <button type="button" class="g-button g-button-secondary" [disabled]="groupMetrics().length >= maxGroupMetrics"
+              (click)="addGroupMetric()">+ Indicador</button>
+          </fieldset>
+        } @else {
+          <label class="g-control">Dato
+            <select #metric (change)="setMetric(metric.value)" [disabled]="metrics().length < 2">
+              @for (option of metrics(); track option) { <option [value]="option" [selected]="option === current.metric">{{ metricLabels[option] }}</option> }
+            </select>
+          </label>
+        }
+        <label class="g-control">Periodo
+          <select #period (change)="setPeriod(period.value)">
+            @for (item of periods; track item.key) { <option [value]="item.key" [selected]="item.key === current.period">{{ item.label }}</option> }
+          </select>
+        </label>
+        @if (showTarget()) {
+          <label class="g-control">Meta
+            <input #targetInput type="number" min="0" step="any" [value]="target() ?? ''" (change)="setTarget(targetInput.value)">
+          </label>
+        }
+      }
+    }
+    @case ('style') {
+      @if (hasColor()) {
+        <div class="color-row">
+          <label class="g-control">Color principal
+            <input #color type="color" [value]="current.color ?? defaultColor" (change)="setColor(color.value)">
+          </label>
+          <button type="button" class="g-button g-button-secondary" [disabled]="!current.color" (click)="setColor(undefined)">Color del tema</button>
+        </div>
+      }
+      <label class="g-control">Fondo
+        <select #background (change)="setBackground(background.value)">
+          <option value="" [selected]="!current.background">Del tema</option>
+          <option value="muted" [selected]="current.background === 'muted'">Suave</option>
+          <option value="accent" [selected]="current.background === 'accent'">Azul suave</option>
+        </select>
+      </label>
+    }
+    @case ('position') {
+      <label class="g-control">Orden en el tablero
+        <select #order (change)="moved.emit(+order.value)">
+          @for (position of positions(); track position) { <option [value]="position" [selected]="position === index()">{{ position + 1 }} de {{ count() }}</option> }
+        </select>
+      </label>
+      <fieldset class="segmented">
+        <legend>Ancho (columnas de 12)</legend>
+        @for (width of widths; track width) {
+          <button type="button" [attr.aria-pressed]="current.width === width" (click)="setWidth(width)">{{ width }}</button>
+        }
+      </fieldset>
+      <label class="g-control">Alto
+        <select #height (change)="setHeight(height.value)">
+          @for (item of heights; track item.key) { <option [value]="item.key" [selected]="item.key === current.height">{{ item.label }}</option> }
+        </select>
+      </label>
+      <p class="hint">También puedes arrastrar la tarjeta o usar Alt + flechas sobre ella.</p>
+    }
+  }
+</div>
+
+<footer class="inspector-foot">
+  @if (isNew()) {
+    <button type="button" class="g-button g-button-secondary" (click)="closed.emit()">Cancelar</button>
+  } @else {
+    <button type="button" class="danger" (click)="removed.emit()">Quitar visualización</button>
+  }
+</footer>

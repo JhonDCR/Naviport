@@ -18,7 +18,7 @@ import { GerenteAlertNotificationComponent, INCIDENT_SUMMARY_ROUTE } from './ale
 export class GerenteShellComponent {
   private readonly router = inject(Router);
   readonly navItems = [
-    { label: 'Mis paneles', icon: gridOutline, path: '/gerente/dashboard' },
+    { label: 'Mis tableros', icon: gridOutline, path: '/gerente/dashboard' },
     { label: 'Resumen operativo', icon: homeOutline, path: INCIDENT_SUMMARY_ROUTE },
     { label: 'Flota', icon: boatOutline, path: '/gerente/flota' },
     { label: 'Alertas', icon: notificationsOutline, path: '/gerente/alertas' },

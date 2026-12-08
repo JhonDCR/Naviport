@@ -109,8 +109,23 @@ export function validImageUrl(value?: string): boolean {
   } catch { return false; }
 }
 
+/** Título visible de una visualización: el mismo en editor, vista previa y visor de Gerencia. */
 export function widgetLabel(widget: BoardWidget): string {
-  return widget.kind === 'image' ? kindLabels.image : metricLabels[widget.metric];
+  if (widget.kind === 'image') return kindLabels.image;
+  if (widget.kind === 'kpi' && widget.kpiVariant === 'group') return kpiVariantLabels.group;
+  return metricLabels[widget.metric];
+}
+
+export const maxBoardNameLength = 64;
+
+/** Valida el nombre de un tablero; `exceptId` excluye al propio tablero al renombrar. */
+export function boardNameError(name: string, boards: readonly Board[], exceptId?: string): string {
+  const value = name.trim();
+  if (!value) return 'Escribe un nombre para el tablero.';
+  if (value.length > maxBoardNameLength) return `El nombre no puede superar ${maxBoardNameLength} caracteres.`;
+  const key = value.toLocaleLowerCase('es');
+  return boards.some(board => board.id !== exceptId && board.name.toLocaleLowerCase('es') === key)
+    ? 'Ya existe un tablero con ese nombre.' : '';
 }
 
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
@@ -186,7 +201,6 @@ export function createBoard(template: BoardTemplate, name: string): Board {
   return { id: crypto.randomUUID(), name, template, widgets };
 }
 
-const storageKey = (user: string) => 'naviport.boards.v1:' + user.trim().toLowerCase();
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const keyOf = <T extends object>(map: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(map, key);
 
@@ -215,33 +229,4 @@ export function isBoard(value: unknown): value is Board {
   return typeof id === 'string' && id.length > 0 && typeof name === 'string' && !!name.trim()
     && keyOf(templateLabels, template) && Array.isArray(widgets) && widgets.every(isWidget)
     && new Set(widgets.map((widget) => widget.id)).size === widgets.length;
-}
-
-export function readLayout(user: string, legacyUser = '', fallback = true): BoardLayout {
-  try {
-    const current = localStorage.getItem(storageKey(user));
-    const source = current ?? (legacyUser ? localStorage.getItem(storageKey(legacyUser)) : null);
-    const data: unknown = source && JSON.parse(source);
-    if (isRecord(data)) {
-      const { boards, active } = data;
-      if (Array.isArray(boards) && boards.length && boards.every(isBoard)
-        && new Set(boards.map((board) => board.id)).size === boards.length) {
-        const layout = { boards, active: boards.find((board) => board.id === active)?.id ?? boards[0].id };
-        if (!current && legacyUser && writeLayout(user, layout)) localStorage.removeItem(storageKey(legacyUser));
-        return layout;
-      }
-    }
-  } catch { /* A fresh board also works when browser storage is unavailable. */ }
-  if (!fallback) return { boards: [], active: '' };
-  const board = createBoard('operation', 'Operación');
-  return { boards: [board], active: board.id };
-}
-
-export function writeLayout(user: string, layout: BoardLayout): boolean {
-  try {
-    localStorage.setItem(storageKey(user), JSON.stringify(layout));
-    return true;
-  } catch {
-    return false;
-  }
 }

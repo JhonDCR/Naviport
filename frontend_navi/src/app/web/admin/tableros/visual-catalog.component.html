@@ -1,18 +1,18 @@
 <dialog #catalog class="widget-catalog" (keydown)="catalogKeydown($event)" aria-labelledby="catalog-title">
   <header class="catalog-header">
-    <h2 id="catalog-title">Agregar visual</h2>
+    <h2 id="catalog-title">Agregar visualización</h2>
     <button type="button" class="catalog-close" aria-label="Cerrar selector" (click)="closeCatalog()">×</button>
-    <input #query class="catalog-search" type="search" aria-label="Buscar visual"
-      [value]="catalogSearch()" placeholder="Buscar visual" (input)="searchCatalog(query.value)">
+    <input #query class="catalog-search" type="search" aria-label="Buscar visualización"
+      [value]="catalogSearch()" placeholder="Buscar visualización" (input)="searchCatalog(query.value)">
   </header>
-  <div class="catalog-tabs" role="tablist" aria-label="Categorías de visuales">
+  <div class="catalog-tabs" role="tablist" aria-label="Categorías de visualizaciones">
     @for (category of categoryTabs; track category.key) {
       <button type="button" role="tab" [attr.aria-selected]="catalogCategory() === category.key"
         [attr.tabindex]="catalogCategory() === category.key ? 0 : -1"
         (click)="setCategory(category.key)">{{ category.label }}</button>
     }
   </div>
-  <div class="catalog-items" role="listbox" aria-label="Visuales disponibles">
+  <div class="catalog-items" role="listbox" aria-label="Visualizaciones disponibles">
     @for (kind of filteredKinds(); track kind) {
       <button type="button" class="catalog-card" role="option"
         [attr.aria-selected]="selectedKind() === kind"
@@ -26,11 +26,8 @@
         <span>{{ kindDescriptions[kind] }}</span>
       </button>
     } @empty {
-      <p class="catalog-empty">No se encontraron visuales.</p>
+      <p class="catalog-empty">No se encontraron visualizaciones.</p>
     }
   </div>
-  <details class="catalog-fields"><summary>Datos disponibles</summary>
-    <ul>@for (field of dataFields; track field.label) { <li>{{ field.label }} · {{ field.type }}</li> }</ul>
-  </details>
   <footer>Flechas para moverte · Enter para agregar · Esc para cerrar</footer>
 </dialog>

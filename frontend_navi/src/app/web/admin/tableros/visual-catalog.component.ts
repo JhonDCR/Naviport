@@ -1,31 +1,24 @@
 import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { kindDescriptions, kindLabels, kindsByCategory, visualCategories, type VisualCategory, type WidgetKind } from '../../shared/paneles/board-layout';
-import { boardDataFields } from './board-data-catalog';
-
-export type LocalKind = 'text' | 'filter';
-type CatalogKind = WidgetKind | LocalKind;
 
 const normalizeText = (value: string) =>
   value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es').trim();
 
+/** Selector de tipo de visualización: búsqueda, categorías y navegación con teclado. */
 @Component({
-  selector: 'app-board-visual-catalog',
-  templateUrl: './board-visual-catalog.component.html',
-  styleUrl: './board-visual-catalog.component.scss',
+  selector: 'app-visual-catalog',
+  templateUrl: './visual-catalog.component.html',
+  styleUrl: './visual-catalog.component.scss',
 })
-export class BoardVisualCatalogComponent {
+export class VisualCatalogComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('catalog');
   readonly choose = output<WidgetKind>();
-  readonly chooseLocal = output<LocalKind>();
-  readonly dataFields = boardDataFields;
-  readonly kindLabels = { ...kindLabels, text: 'Texto', filter: 'Filtro' };
-  readonly kindDescriptions = { ...kindDescriptions, text: 'Escribe un título, subtítulo o nota.', filter: 'Filtra el tablero por fecha, ruta y estado.' };
+  readonly kindLabels = kindLabels;
+  readonly kindDescriptions = kindDescriptions;
   readonly categoryTabs = (Object.keys(visualCategories) as VisualCategory[]).map(key => ({ key, label: visualCategories[key] }));
   readonly catalogKinds = Object.keys(kindLabels) as WidgetKind[];
-  readonly miniatures: Record<CatalogKind, string> = {
-    text: 'M6 4h24m-12 0v19m-7 0h14m4-10h12m-12 5h12m-12 5h8',
-    filter: 'M5 4h38L28 17v9l-8-4v-5z',
+  readonly miniatures: Record<WidgetKind, string> = {
     kpi: 'M3 3h42v25H3z M9 10h12m-12 10h19m6 0l3-4 3 4',
     line: 'M3 4v21h42M6 21l9-8 9 4 9-10 10 3',
     area: 'M4 26V20l10-7 8 3 11-10 10 4v16z',
@@ -49,18 +42,15 @@ export class BoardVisualCatalogComponent {
   };
   readonly catalogSearch = signal('');
   readonly catalogCategory = signal<VisualCategory>('all');
-  readonly selectedKind = signal<CatalogKind | null>(null);
+  readonly selectedKind = signal<WidgetKind | null>(null);
   readonly filteredKinds = computed(() => {
     const query = normalizeText(this.catalogSearch());
-    const kinds: CatalogKind[] = [...kindsByCategory[this.catalogCategory()]];
-    if (this.catalogCategory() === 'all') kinds.push('filter', 'text');
-    return kinds.filter(kind => normalizeText(this.kindLabels[kind] + ' ' + this.kindDescriptions[kind]).includes(query));
+    return kindsByCategory[this.catalogCategory()].filter(kind => normalizeText(this.kindLabels[kind] + ' ' + this.kindDescriptions[kind]).includes(query));
   });
 
-  addWidget(kind: CatalogKind): void {
+  addWidget(kind: WidgetKind): void {
     this.closeCatalog();
-    if (kind === 'text' || kind === 'filter') this.chooseLocal.emit(kind);
-    else this.choose.emit(kind);
+    this.choose.emit(kind);
   }
 
   setCategory(category: VisualCategory): void {
@@ -88,7 +78,6 @@ export class BoardVisualCatalogComponent {
   }
 
   catalogKeydown(event: KeyboardEvent): void {
-
     if (event.key === 'Escape') {
       event.preventDefault();
       this.closeCatalog();

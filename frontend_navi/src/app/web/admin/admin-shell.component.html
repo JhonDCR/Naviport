@@ -1,12 +1,10 @@
 <app-web-activity />
 <ion-content class="workspace-scroll" [fullscreen]="true">
   <div class="nav-web-workspace">
-    <app-web-sidebar menuId="admin-menu" area="Administración" home="/admin" [items]="navItems" />
+    <app-web-sidebar menuId="admin-menu" area="Administración" home="/admin/inicio" [items]="navItems" />
     <main class="nav-web-content" data-web-view>
-      @if (!hasPageHeading()) {
-        <header class="nav-web-title">
-          <h1>{{ activeItem().label }}</h1>
-        </header>
+      @if (title()) {
+        <header class="nav-web-title"><h1>{{ title() }}</h1></header>
       }
       <router-outlet />
     </main>

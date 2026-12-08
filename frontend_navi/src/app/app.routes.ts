@@ -1,9 +1,9 @@
-import type { ConstructorPanelesPage } from './web/admin/constructor-paneles/constructor-paneles.page';
 import { Routes } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { movilRoutes } from './movil/movil.routes';
 import { requireManager } from './web/gerente/gerente.guard';
 import { requireAdmin } from './web/admin/admin.guard';
+import { adminRoutes } from './web/admin/admin.routes';
 
 export const isNative = Capacitor.isNativePlatform();
 const redirectToStart = isNative ? '/introduccion' : '/servicios';
@@ -66,7 +66,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        title: 'NaviPort | Paneles de gerencia',
+        title: 'NaviPort | Tableros de gerencia',
         loadComponent: () =>
           import('./web/gerente/paneles/gerente-paneles.page').then(
             (m) => m.GerentePanelesPage,
@@ -117,65 +117,7 @@ export const routes: Routes = [
     canActivateChild: [requireAdmin],
     loadComponent: () =>
       withNaviIcons(import('./web/admin/admin-shell.component').then((m) => m.AdminShellComponent)),
-    children: [
-      {
-        path: 'auditoria',
-        title: 'NaviPort | Auditoría',
-        loadComponent: () => import('./web/admin/auditoria/admin-auditoria.page').then(m => m.AdminAuditoriaPage),
-      },
-      {
-        path: 'cotizaciones',
-        title: 'NaviPort | Cotizaciones',
-        data: { quoteRole: 'admin' },
-        loadComponent: () => import('./web/shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
-      },
-      {
-        path: 'constructor-paneles',
-        canDeactivate: [(page: ConstructorPanelesPage) => page.flushEditor()],
-        title: 'NaviPort | Constructor de paneles',
-        loadComponent: () =>
-          import('./web/admin/constructor-paneles/constructor-paneles.page').then(
-            (m) => m.ConstructorPanelesPage,
-          ),
-      },
-      {
-        path: 'reportes',
-        title: 'NaviPort | Reportes',
-        loadComponent: () =>
-          import('./web/admin/reportes/admin-reportes.page').then((m) => m.AdminReportsPage),
-      },
-      { path: 'overview', redirectTo: 'reportes', pathMatch: 'full' },
-      {
-        path: 'buques',
-        loadComponent: () =>
-          import('./web/admin/buques/admin-buques.page').then((m) => m.AdminBuquesPage),
-      },
-      {
-        path: 'puertos',
-        loadComponent: () =>
-          import('./web/admin/puertos/admin-puertos.page').then((m) => m.AdminPuertosPage),
-      },
-      {
-        path: 'viajes',
-        loadComponent: () =>
-          import('./web/admin/viajes/admin-viajes.page').then((m) => m.AdminViajesPage),
-      },
-      {
-        path: 'usuarios',
-        loadComponent: () =>
-          import('./web/admin/usuarios/admin-usuarios.page').then((m) => m.AdminUsuariosPage),
-      },
-      {
-        path: 'perfil',
-        title: 'NaviPort | Mi perfil',
-        loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
-      },
-      {
-        path: '',
-        redirectTo: 'buques',
-        pathMatch: 'full',
-      },
-    ],
+    children: adminRoutes,
   },
   {
     path: 'home',

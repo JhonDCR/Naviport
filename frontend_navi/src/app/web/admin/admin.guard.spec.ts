@@ -5,7 +5,7 @@ import { WebSessionService } from '../acceso/web-session.service';
 import { requireAdmin } from './admin.guard';
 
 const route = {} as ActivatedRouteSnapshot;
-const state = { url: '/admin/constructor-paneles' } as RouterStateSnapshot;
+const state = { url: '/admin/tableros' } as RouterStateSnapshot;
 
 const evaluateGuard = () =>
   TestBed.runInInjectionContext(() => requireAdmin(route, state));
@@ -51,6 +51,19 @@ describe('requireAdmin', () => {
     const result = await evaluateGuard();
 
     expect(result).toBe(true);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('reuses a recent confirmation instead of calling the API on every navigation', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: { rol: 'admin' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    TestBed.inject(WebSessionService).start({
+      accessToken: 'admin-token',
+      usuario: { nombre: 'Admin', correo: 'admin@example.test', rol: 'admin' },
+    });
+
+    expect(await evaluateGuard()).toBe(true);
+    expect(await evaluateGuard()).toBe(true);
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 

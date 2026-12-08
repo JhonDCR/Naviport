@@ -54,7 +54,8 @@
                   <tr>
                     <th scope="row">{{ row.cells[0] }}</th>
                     @for (cell of row.cells.slice(1); track $index) {
-                      <td><span [class.g-status]="statusTone(cell)" [attr.data-tone]="statusTone(cell)">{{ cell }}</span></td>
+                      @let tone = statusTone(cell, $index + 1);
+                      <td><span [class.g-status]="tone" [attr.data-tone]="tone">{{ cell }}</span></td>
                     }
                     @if (admin(); as edit) {
                       <td class="operation-actions">
@@ -77,12 +78,17 @@
           <button type="button" (click)="search.set(''); filter.set(''); customFilters.set({})">Limpiar filtros</button>
         }
       } @else {
-        <p class="operation-notice" role="status">No hay registros disponibles.</p>
+        <div class="operation-notice" role="status">
+          <p>No hay registros de {{ source().name.toLocaleLowerCase('es') }}.</p>
+          @if (admin(); as edit) {
+            <button type="button" class="operation-primary" (click)="open('create')">Agregar {{ edit.singular }}</button>
+          }
+        </div>
       }
     }
   }
 </section>
-<p class="operation-toast" role="status" [class.operation-toast-visible]="notice()">{{ notice() }}</p>
+<app-web-toast [notice]="notice" />
 @if (admin(); as edit) {
   <dialog #dialog aria-labelledby="operation-editor-title" (close)="closed()" (cancel)="busy() && $event.preventDefault()">
     @if (editor(); as form) {

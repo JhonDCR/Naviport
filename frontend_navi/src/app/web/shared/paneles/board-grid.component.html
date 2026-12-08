@@ -1,0 +1,44 @@
+@if (error()) {
+  <p class="grid-alert" role="alert">{{ error() }}
+    <button type="button" class="g-button g-button-secondary" (click)="retry.emit()">Reintentar</button></p>
+} @else if (filters().invalidRange()) {
+  <p class="grid-alert" role="alert">Corrige el rango de fechas para ver los datos.</p>
+}
+
+<div class="grid" [class.is-editable]="editable()" [attr.aria-label]="editable() ? 'Visualizaciones del tablero (Alt + flechas para reordenar)' : 'Visualizaciones del tablero'">
+  @for (widget of widgets(); track widget.id; let index = $index) {
+    <article class="tile" [attr.data-widget]="widget.id" [attr.data-height]="widget.height" [attr.data-kind]="widget.kind"
+      [attr.data-widget-background]="widget.background" [style.grid-column]="'span ' + widget.width"
+      [class.is-selected]="selected() === widget.id" [class.is-dragging]="dragging() === widget.id"
+      [attr.tabindex]="editable() ? 0 : null" [attr.draggable]="editable() || null"
+      [attr.aria-label]="editable() ? label(widget) + '. Enter para editar, Supr para quitar' : null"
+      (click)="editable() && selectWidget.emit(widget.id)" (keydown)="onKeydown($event, widget, index)"
+      (dragstart)="onDragStart($event, widget.id)" (dragend)="dragging.set(null)"
+      (dragover)="onDragOver($event)" (drop)="onDrop($event, index)">
+      <header class="tile-head">
+        <div>
+          <h3>{{ label(widget) }}</h3>
+          @if (subtitle(widget); as text) { <small>{{ text }}</small> }
+        </div>
+        @if (editable()) {
+          <button type="button" class="tile-remove" [attr.aria-label]="'Quitar ' + label(widget)" title="Quitar visualización"
+            (click)="$event.stopPropagation(); removeWidget.emit(widget.id)">×</button>
+        }
+      </header>
+      <div class="tile-body">
+        @if (widget.kind === 'image') {
+          <app-board-widget [widget]="widget" [trips]="[]" />
+        } @else if (trips() === null) {
+          <app-web-skeleton label="Cargando datos…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
+        } @else if (error() || filters().invalidRange()) {
+          <p class="tile-empty">Datos no disponibles.</p>
+        } @else {
+          <app-board-widget [widget]="widget" [trips]="filteredTrips()" [from]="filters().range().from" [to]="filters().range().to"
+            (filterSelection)="filters().selection.set($event)" />
+        }
+      </div>
+    </article>
+  } @empty {
+    <div class="grid-empty"><ng-content select="[boardEmpty]" /></div>
+  }
+</div>
