@@ -5,8 +5,8 @@ import { boatOutline, compassOutline, constructOutline, cubeOutline, documentTex
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent, type WebNavItem } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
-import { adminReportsPath } from './admin-navigation';
 
+const reports = '/admin/reportes';
 const builder = '/admin/constructor-paneles';
 const profile = '/admin/perfil';
 const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/admin/buques' };
@@ -21,7 +21,7 @@ const fleetItem = { label: 'Directorio de buques', icon: boatOutline, path: '/ad
 export class AdminShellComponent {
   private readonly router = inject(Router);
   readonly navItems: readonly WebNavItem[] = [
-    { label: 'Reportes', icon: statsChartOutline, path: adminReportsPath },
+    { label: 'Reportes', icon: statsChartOutline, path: reports },
     { label: 'Soporte', icon: headsetOutline, path: '/admin/soporte' },
     fleetItem,
     { label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },
@@ -43,7 +43,7 @@ export class AdminShellComponent {
     const path = this.activeItem().path;
     return path === builder
       || path === profile
-      || path === adminReportsPath
+      || path === reports
       || path === '/admin/soporte'
       || path === '/admin/cargas'
       || path === '/admin/mantenimientos'

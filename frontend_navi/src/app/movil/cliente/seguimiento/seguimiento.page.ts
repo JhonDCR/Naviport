@@ -9,7 +9,7 @@ import {
   IonProgressBar,
   IonSearchbar,
 } from '@ionic/angular';
-import { ShipmentMock } from '../../../shared/mock-data';
+import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 
@@ -31,14 +31,14 @@ export class SeguimientoPage {
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
 
-  readonly shipments = signal<ShipmentMock[]>([]);
+  readonly shipments = signal<MobileShipment[]>([]);
   readonly loading = signal(true);
   readonly apiConnected = signal(false);
   readonly apiError = signal<string | null>(null);
   readonly activeTab = signal<'en_curso' | 'completados'>('en_curso');
   readonly searchQuery = signal('');
   readonly filterModalOpen = signal(false);
-  readonly statusFilter = signal<'ALL' | ShipmentMock['status']>('ALL');
+  readonly statusFilter = signal<'ALL' | MobileShipment['status']>('ALL');
   readonly vesselFilter = signal('ALL');
   readonly originFilter = signal('ALL');
   readonly destinationFilter = signal('ALL');
@@ -131,7 +131,7 @@ export class SeguimientoPage {
     this.filterModalOpen.set(true);
   }
 
-  setStatusFilter(status: 'ALL' | ShipmentMock['status']): void {
+  setStatusFilter(status: 'ALL' | MobileShipment['status']): void {
     this.statusFilter.set(status);
   }
 

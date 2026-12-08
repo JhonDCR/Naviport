@@ -1,4 +1,4 @@
-package io.ionic.starter;
+package ec.naviport.app;
 
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;

@@ -15,7 +15,7 @@ import {
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
-import { ScanRecordMock } from '../../../shared/mock-data';
+import { MobileScanRecord } from '../../mobile.models';
 import { WebSessionService } from '../../../web/acceso/web-session.service';
 
 interface OperatorProfile {
@@ -100,7 +100,7 @@ export class PerfilEmpleadoPage {
   operatorName = this.storedUser?.nombre?.trim() || 'Operador';
   operatorEmail = this.storedUser?.correo?.trim() || '';
   shiftHistory: Array<{ date: string; hours: string; status: string }> = [];
-  readonly historyScans = signal<ScanRecordMock[]>([]);
+  readonly historyScans = signal<MobileScanRecord[]>([]);
 
   constructor() {
     this.applyDarkMode(this.darkMode());

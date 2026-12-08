@@ -19,9 +19,9 @@ import {
 } from '@ionic/angular';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
-  NotificationItemMock,
-  ScanRecordMock,
-} from '../../../shared/mock-data';
+  MobileNotificationItem,
+  MobileScanRecord,
+} from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 
@@ -82,16 +82,16 @@ export class InicioEmpleadoPage {
   private readonly api = inject(NaviportApiService);
   private readonly haptics = inject(HapticsNativeService);
 
-  readonly shiftActive = signal(true);
-  readonly operatorName = signal('Operador');
+  readonly shiftActive = signal(false);
+  readonly operatorName = signal(this.api.getStoredUser()?.nombre?.trim() || 'Operador');
   readonly operatorInitial = computed(
     () => this.operatorName().trim().charAt(0).toUpperCase() || 'O',
   );
   readonly activeVoyage = signal<ApiVoyage | null>(null);
   readonly showAllScans = signal(false);
-  readonly scans = signal<ScanRecordMock[]>([]);
-  readonly selectedPhoto = signal<ScanRecordMock | null>(null);
-  readonly notifications = signal<NotificationItemMock[]>([]);
+  readonly scans = signal<MobileScanRecord[]>([]);
+  readonly selectedPhoto = signal<MobileScanRecord | null>(null);
+  readonly notifications = signal<MobileNotificationItem[]>([]);
   readonly notificationsOpen = signal(false);
   readonly notificationsLoading = signal(false);
   readonly notificationsError = signal<string | null>(null);
@@ -104,8 +104,8 @@ export class InicioEmpleadoPage {
   readonly toastMessage = signal<string | null>(null);
   readonly apiConnected = signal(false);
   readonly loading = signal(false);
-  readonly todayGoal = signal(45);
-  readonly shiftStartedAt = signal('08:00');
+  readonly todayGoal = signal(0);
+  readonly shiftStartedAt = signal('');
   readonly scanCountBase = signal(0);
   readonly voyages = signal<ApiVoyage[]>([]);
   readonly loadingVoyages = signal(false);
@@ -145,7 +145,7 @@ export class InicioEmpleadoPage {
     try {
       const notifications = await this.api.get<unknown[]>('/cargas/notificaciones');
       this.notifications.set(
-        notifications.map((value, index): NotificationItemMock => {
+        notifications.map((value, index): MobileNotificationItem => {
           const item = value as Record<string, unknown>;
           const type = String(item['tipo'] ?? '');
           const date = item['fecha'] ? new Date(String(item['fecha'])) : null;
@@ -183,7 +183,7 @@ export class InicioEmpleadoPage {
     void this.loadNotifications();
   }
 
-  async markNotificationRead(notification: NotificationItemMock): Promise<void> {
+  async markNotificationRead(notification: MobileNotificationItem): Promise<void> {
     if (!notification.unread) return;
     this.notifications.update((items) =>
       items.map((item) => item.id === notification.id ? { ...item, unread: false } : item),
@@ -222,6 +222,7 @@ export class InicioEmpleadoPage {
       const [summary, history, shiftData, profile, voyages] = await Promise.all([
         this.api.get<{
           escaneosHoy?: number;
+          metaDiaria?: number;
         }>('/escaner/resumen-operador'),
         this.api.get<{ registros?: unknown[] } | unknown[]>('/escaner/historial?soloMios=true&limit=10'),
         this.api.get<{
@@ -231,9 +232,12 @@ export class InicioEmpleadoPage {
         this.api.get<ApiVoyage[]>('/viajes'),
       ]);
       this.apiConnected.set(true);
-      this.operatorName.set(profile.nombre || 'Operador');
+      this.operatorName.set(profile.nombre || this.api.getStoredUser()?.nombre?.trim() || 'Operador');
       if (typeof summary.escaneosHoy === 'number') {
         this.scanCountBase.set(summary.escaneosHoy);
+      }
+      if (typeof summary.metaDiaria === 'number' && summary.metaDiaria > 0) {
+        this.todayGoal.set(summary.metaDiaria);
       }
       const records = Array.isArray(history) ? history : history.registros ?? [];
       this.scans.set(records.map((value, index) => {
@@ -248,7 +252,7 @@ export class InicioEmpleadoPage {
           timeAgo: String(item['tiempoRelativo'] ?? item['timeAgo'] ?? 'Reciente'),
           info: String(item['observaciones'] ?? item['info'] ?? 'Inspección óptica registrada'),
           status,
-          confidence: Number(item['confianza'] ?? item['confidence'] ?? 98),
+          confidence: Number(item['confianza'] ?? item['confidence'] ?? 0),
           image: this.api.getMediaUrl(
             typeof item['rutaArchivo'] === 'string' ? item['rutaArchivo'] : null,
           ),
@@ -256,9 +260,7 @@ export class InicioEmpleadoPage {
       }));
 
       this.shiftActive.set(Boolean(shiftData.turnoActivo));
-      if (shiftData.turnoActivo?.horarioAsignado) {
-        this.shiftStartedAt.set(shiftData.turnoActivo.horarioAsignado);
-      }
+      this.shiftStartedAt.set(shiftData.turnoActivo?.horarioAsignado?.trim() ?? '');
       const activeVoyages = voyages.filter((voyage) => voyage.estado !== 'finalizado');
       this.activeVoyage.set(
         activeVoyages.find((voyage) => ['en_ruta', 'retrasado'].includes(voyage.estado))
@@ -329,7 +331,7 @@ export class InicioEmpleadoPage {
     this.showAllScans() ? this.scans() : this.scans().slice(0, 2),
   );
 
-  incidentContainer = '#MSK-1567';
+  incidentContainer = '';
   incidentVoyageId = '';
   incidentType: 'averia' | 'retraso' | 'clima' = 'averia';
   incidentSeverity: 'alta' | 'media' | 'baja' = 'media';
@@ -338,20 +340,21 @@ export class InicioEmpleadoPage {
   timelineSelectedContainerId = '';
   timelineManualContainer = '';
   timelineState = 'Inspección en terminal';
-  timelineLocation = 'Puerto Marítimo de Guayaquil (ECU)';
+  timelineLocation = '';
   timelineDescription = '';
   timelineCompleted = true;
 
   async toggleShift(): Promise<void> {
     const next = !this.shiftActive();
+    const currentSchedule = this.shiftStartedAt().trim();
     try {
       const result = await this.api.patch<{ horarioTurno?: string }>('/auth/turno', {
         turnoActivo: next,
         turno: 'Matutino',
-        horarioTurno: this.shiftStartedAt(),
+        ...(currentSchedule ? { horarioTurno: currentSchedule } : {}),
       });
       this.shiftActive.set(next);
-      if (result.horarioTurno) this.shiftStartedAt.set(result.horarioTurno);
+      this.shiftStartedAt.set(next ? (result.horarioTurno?.trim() ?? currentSchedule) : '');
       void this.haptics.impactLight();
       this.toastMessage.set(
         next ? 'Turno operativo iniciado.' : 'Turno operativo finalizado.',
@@ -368,7 +371,7 @@ export class InicioEmpleadoPage {
     this.showAllScans.update((prev) => !prev);
   }
 
-  openPhotoPreview(scan: ScanRecordMock): void {
+  openPhotoPreview(scan: MobileScanRecord): void {
     if (scan.image) this.selectedPhoto.set(scan);
   }
 

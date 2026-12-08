@@ -8,7 +8,7 @@ import {
   IonProgressBar,
   IonToast,
 } from '@ionic/angular';
-import { ShipmentMock } from '../../../shared/mock-data';
+import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
@@ -28,7 +28,7 @@ export class DetallePedidoPage {
   readonly id = input<string>('');
   readonly toastOpen = signal(false);
   readonly toastMessage = signal('');
-  readonly shipment = signal<ShipmentMock | null>(null);
+  readonly shipment = signal<MobileShipment | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly creatingManifest = signal(false);

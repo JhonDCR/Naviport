@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { GoogleAuthService } from './google-auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { getRequiredEnv } from '../../common/config/env.config';
 
 @Global()
 @Module({
@@ -13,10 +14,7 @@ import { RolesGuard } from './guards/roles.guard';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>(
-          'JWT_SECRET',
-          'super_secret_jwt_key_naviport_change_me',
-        ),
+        secret: getRequiredEnv(configService, 'JWT_SECRET'),
         signOptions: {
           expiresIn: '7d',
         },

@@ -5,7 +5,7 @@
 @if (!account()) {
   <section class="g-panel dashboard-message">
     <p>Inicia sesión con tu cuenta de gerencia para consultar el resumen.</p>
-    <a class="g-link dashboard-link" routerLink="/login">Iniciar sesión</a>
+    <a class="g-link dashboard-link" routerLink="/servicios" [queryParams]="{ acceso: 'login', destino: '/gerente/resumen-operativo' }">Iniciar sesión</a>
   </section>
 } @else if (error() && !summary()) {
   <section class="g-panel dashboard-message">

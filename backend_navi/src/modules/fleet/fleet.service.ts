@@ -146,7 +146,7 @@ export class FleetService {
         capacidadToneladas: b.capacidadToneladas,
         bandera: b.bandera,
         estado: b.estado,
-        capitan: v?.capitanAsignado ?? b.capitan ?? 'Luis Andrade',
+        capitan: v?.capitanAsignado ?? b.capitan ?? 'Sin asignar',
         estadoOperativo: estadoOp,
         viajeActivo: v
           ? {
@@ -308,7 +308,7 @@ export class FleetService {
     try {
       buque = await this.buqueModel.create({
         ...dto,
-        capitan: dto.capitan ?? 'Luis Andrade',
+        capitan: dto.capitan?.trim() || 'Sin asignar',
         estadoOperativo,
       });
     } catch (error) {

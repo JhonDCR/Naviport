@@ -15,6 +15,7 @@ import { SupportModule } from './modules/support/support.module';
 import { PanelsModule } from './modules/panels/panels.module';
 import { WebOperationsModule } from './modules/web-operations/web-operations.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
+import { getRequiredEnv } from './common/config/env.config';
 
 @Module({
   imports: [
@@ -25,10 +26,7 @@ import { QuotesModule } from './modules/quotes/quotes.module';
     MongooseModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>(
-          'MONGO_URI',
-          'mongodb://admin:naviport_secret_password@localhost:27017/naviport?authSource=admin',
-        ),
+        uri: getRequiredEnv(configService, 'MONGO_URI'),
         serverSelectionTimeoutMS: 3000,
       }),
     }),

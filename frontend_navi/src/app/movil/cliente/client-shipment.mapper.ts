@@ -1,4 +1,4 @@
-import { ShipmentMock, ShipmentTimelineEvent } from '../../shared/mock-data';
+import { MobileShipment, ShipmentTimelineEvent } from '../mobile.models';
 
 export interface ApiShipment {
   id: string;
@@ -109,7 +109,7 @@ function mapTimeline(
   return timeline;
 }
 
-export function mapApiShipment(shipment: ApiShipment): ShipmentMock {
+export function mapApiShipment(shipment: ApiShipment): MobileShipment {
   const voyage = shipment.viaje;
   const origin = splitPort(voyage?.origen);
   const destination = splitPort(voyage?.destino);
@@ -117,7 +117,7 @@ export function mapApiShipment(shipment: ApiShipment): ShipmentMock {
   const arrival = parseDate(voyage?.llegadaEstimada ?? voyage?.fechas?.llegadaEstimada);
   const lastEvent = shipment.eventos?.[shipment.eventos.length - 1];
   const rawStatus = `${voyage?.estado ?? ''} ${lastEvent?.estado ?? ''}`.toLowerCase();
-  const status: ShipmentMock['status'] =
+  const status: MobileShipment['status'] =
     rawStatus.includes('finaliz') || rawStatus.includes('entreg')
       ? 'ENTREGADO'
       : rawStatus.includes('retras') || rawStatus.includes('demor')
