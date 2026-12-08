@@ -176,7 +176,12 @@ export class GerenteResumenPage {
       ]);
       if (signal.aborted) return;
       if (summary.status === 401 || voyages.status === 401) {
-        if (this.session.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });
+        if (this.session.expire(token)) {
+          void this.router.navigate(['/servicios'], {
+            queryParams: { acceso: 'login', destino: this.router.url },
+            replaceUrl: true,
+          });
+        }
         return;
       }
       if (!summary.ok || !voyages.ok) throw new Error();

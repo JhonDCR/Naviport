@@ -124,19 +124,7 @@ export class ScannerService {
         ? new Types.ObjectId(dto.viajeId)
         : undefined;
 
-    const buqueNombre = viajePop?.buqueId?.nombre ?? 'Maersk Horizon';
-
-    let rutaArchivo: string | null = null;
-    if (fileBuffer && fileBuffer.length > 0) {
-      const safeFileName = nombreArchivo
-        ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-        : `${Date.now()}-scan-cn9823.jpg`;
-      rutaArchivo = `/uploads/scans/${safeFileName}`;
-
-      const dir = join(process.cwd(), 'uploads', 'scans');
-      await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, safeFileName), fileBuffer);
-    }
+    const buqueNombre = viajePop?.buqueId?.nombre ?? 'Sin asignar';
 
     const dañosDetectados =
       dto.dañosDetectados ??
@@ -152,19 +140,31 @@ export class ScannerService {
       estadoSello,
     };
 
-    const nuevaImagen = await this.imagenModel.create({
-      entidadId,
-      tipoEntidad: 'carga',
-      operadorId:
-        user?.sub && isValidObjectId(user.sub)
-          ? new Types.ObjectId(user.sub)
-          : undefined,
-      viajeId: viajeIdObj,
-      buqueNombre,
-      observaciones: dto.observaciones?.trim(),
-      rutaArchivo,
-      resultadoIA,
-    });
+    let nuevaImagen: ImagenDocument | null = null;
+    if (fileBuffer && fileBuffer.length > 0) {
+      const safeFileName = nombreArchivo
+        ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        : `${Date.now()}-scan.jpg`;
+      const rutaArchivo = `/uploads/scans/${safeFileName}`;
+
+      const dir = join(process.cwd(), 'uploads', 'scans');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, safeFileName), fileBuffer);
+
+      nuevaImagen = await this.imagenModel.create({
+        entidadId,
+        tipoEntidad: 'carga',
+        operadorId:
+          user?.sub && isValidObjectId(user.sub)
+            ? new Types.ObjectId(user.sub)
+            : undefined,
+        viajeId: viajeIdObj,
+        buqueNombre,
+        observaciones: dto.observaciones?.trim(),
+        rutaArchivo,
+        resultadoIA,
+      });
+    }
 
     if (resultadoIA.dañosDetectados) {
       await this.redisService.agregarAlerta(
@@ -183,12 +183,12 @@ export class ScannerService {
 
     const origen = viajePop?.origenId
       ? `${viajePop.origenId.ciudad} (${viajePop.origenId.pais})`
-      : 'Shanghai (CHN)';
+      : 'Sin especificar';
     const destino = viajePop?.destinoId
       ? `${viajePop.destinoId.ciudad} (${viajePop.destinoId.pais})`
-      : 'Guayaquil (ECU)';
+      : 'Sin especificar';
 
-    let fechaEstimada = '6 días (18 Octubre)';
+    let fechaEstimada = 'Por confirmar';
     if (viajePop?.fechas?.llegadaEstimada) {
       const llegada = new Date(viajePop.fechas.llegadaEstimada);
       const dias = Math.max(
@@ -208,7 +208,7 @@ export class ScannerService {
         : null;
     const estadoRuta = ultimoEvento
       ? `${ultimoEvento.estado} - ${ultimoEvento.ubicacion}`
-      : 'En Tránsito - Océano Pacífico';
+      : 'Sin eventos registrados';
 
     return {
       codigoLeido: resultadoIA.codigoLeido,
@@ -221,7 +221,7 @@ export class ScannerService {
       destino,
       estadoRuta,
       fechaEstimada,
-      imagenId: String(nuevaImagen._id),
+      imagenId: nuevaImagen ? String(nuevaImagen._id) : null,
     };
   }
 
@@ -294,7 +294,7 @@ export class ScannerService {
         entidadId: String(reg.entidadId),
         tipoEntidad: reg.tipoEntidad,
         operadorId: reg.operadorId ? String(reg.operadorId) : null,
-        buqueNombre: reg.buqueNombre ?? 'Maersk Horizon',
+        buqueNombre: reg.buqueNombre ?? 'Sin asignar',
         observaciones: reg.observaciones ?? null,
         rutaArchivo,
         codigoLeido: reg.resultadoIA.codigoLeido,

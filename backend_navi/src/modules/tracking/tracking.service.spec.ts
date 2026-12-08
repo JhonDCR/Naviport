@@ -262,6 +262,71 @@ describe('TrackingService', () => {
     expect(manifest.contenedor.numeroPrecinto).toBe('#MSK-4409');
   });
 
+  it('should return neutral defaults (no hardcoded demo values) when optional cargo/trip/client fields are missing', async () => {
+    const ownerId = new Types.ObjectId();
+    const cargaId = new Types.ObjectId();
+    const viajeId = new Types.ObjectId();
+
+    mockCargaModel.findOne.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: cargaId,
+        clienteId: ownerId,
+        codigoContenedor: '#CN-1000',
+      }),
+    });
+
+    mockCargaModel.findById.mockReturnValue({
+      populate: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({
+            _id: cargaId,
+            clienteId: ownerId,
+            codigoContenedor: '#CN-1000',
+            tipo: 'Seco',
+            pesoToneladas: 10,
+            viajeId: {
+              _id: viajeId,
+              codigo: 'V-2026-NEUTRAL',
+              fechas: {
+                salida: new Date('2026-11-01T00:00:00.000Z'),
+                llegadaEstimada: new Date('2026-11-15T00:00:00.000Z'),
+              },
+              estado: 'programado',
+            },
+            historialEventos: [],
+          }),
+        }),
+      }),
+    });
+
+    mockUsuarioModel.findById.mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(null),
+        }),
+      }),
+    });
+
+    const manifest = await service.obtenerManifiestoCarga('#CN-1000', {
+      sub: String(ownerId),
+      correo: 'cliente@example.com',
+      rol: RolUsuario.CLIENTE,
+      nombre: 'Cliente Test',
+    });
+
+    expect(manifest.partidaArancelaria).toBe('N/A');
+    expect(manifest.estadoAduana).toBe('pendiente');
+    expect(manifest.consignatario).toEqual({
+      nombre: 'N/A',
+      empresa: 'N/A',
+      ruc: 'N/A',
+      direccionLegal: 'N/A',
+    });
+    expect(manifest.contenedor.numeroPrecinto).toBe('N/A');
+    expect(manifest.embarque?.capitan).toBe('Sin asignar');
+    expect(manifest.embarque?.velocidadNudos).toBe(0);
+  });
+
   it('should persist cotizacionId when creating cargo and update voyage resumenCarga', async () => {
     const viajeId = new Types.ObjectId();
     const clienteId = new Types.ObjectId();

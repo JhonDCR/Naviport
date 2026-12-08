@@ -12,9 +12,9 @@ import {
 } from '@ionic/angular';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
-  NotificationItemMock,
-  ShipmentMock,
-} from '../../../shared/mock-data';
+  MobileNotificationItem,
+  MobileShipment,
+} from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 
@@ -48,8 +48,8 @@ export class InicioClientePage {
   readonly clientAvatarLetter = computed(
     () => this.clientName().trim().charAt(0).toUpperCase() || 'C',
   );
-  readonly primaryShipment = signal<ShipmentMock | null>(null);
-  readonly notifications = signal<NotificationItemMock[]>([]);
+  readonly primaryShipment = signal<MobileShipment | null>(null);
+  readonly notifications = signal<MobileNotificationItem[]>([]);
   readonly notificationsOpen = signal(false);
   readonly loading = signal(true);
   readonly apiConnected = signal(false);
@@ -58,7 +58,7 @@ export class InicioClientePage {
   readonly hasShipmentData = computed(() => this.primaryShipment() !== null);
   readonly totalContainers = signal(0);
   readonly nextArrivalDays = signal(0);
-  readonly activeShipments = signal<ShipmentMock[]>([]);
+  readonly activeShipments = signal<MobileShipment[]>([]);
   readonly quickActions = [
     { icon: 'pricetag-outline', label: 'Cotizar flete', route: '/cliente/cotizaciones', tone: 'amber' },
     { icon: 'headset-outline', label: 'Soporte', route: '/cliente/perfil?soporte=1', tone: 'navy' },
@@ -96,7 +96,7 @@ export class InicioClientePage {
       this.primaryShipment.set(featured);
       if (Array.isArray(notifications)) {
         this.notifications.set(
-          notifications.map((value, index): NotificationItemMock => {
+          notifications.map((value, index): MobileNotificationItem => {
             const item = value as Record<string, unknown>;
             const type = String(item['tipo'] ?? '');
             const tone =
@@ -150,7 +150,7 @@ export class InicioClientePage {
     this.notificationsOpen.set(false);
   }
 
-  async markNotificationRead(notification: NotificationItemMock): Promise<void> {
+  async markNotificationRead(notification: MobileNotificationItem): Promise<void> {
     if (!notification.unread) return;
     const previous = this.notifications();
     this.notifications.update((items) =>

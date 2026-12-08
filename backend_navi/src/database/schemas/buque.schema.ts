@@ -28,7 +28,7 @@ export class Buque {
   @Prop({ required: true, trim: true })
   bandera: string;
 
-  @Prop({ default: 'Luis Andrade', trim: true })
+  @Prop({ default: 'Sin asignar', trim: true })
   capitan: string;
 
   @Prop({

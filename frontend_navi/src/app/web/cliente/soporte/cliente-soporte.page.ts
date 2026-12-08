@@ -269,7 +269,7 @@ export class ClienteSoportePage {
         signal: this.lifetime.signal,
       });
       if (response.status === 401) {
-        if (this.sessions.expire(account.accessToken)) void this.router.navigateByUrl('/login', { replaceUrl: true });
+        this.expireSession(account.accessToken);
         return;
       }
       if (!response.ok) {
@@ -295,7 +295,7 @@ export class ClienteSoportePage {
       const response = await webRequest('soporte/mis-tickets', { token, signal });
       if (signal.aborted) return;
       if (response.status === 401) {
-        if (this.sessions.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });
+        this.expireSession(token);
         return;
       }
       if (!response.ok) throw new Error();
@@ -306,6 +306,15 @@ export class ClienteSoportePage {
       if (!signal.aborted) this.error.set('No pudimos cargar tus tickets de soporte.');
     } finally {
       if (!signal.aborted) this.loading.set(false);
+    }
+  }
+
+  private expireSession(token: string): void {
+    if (this.sessions.expire(token)) {
+      void this.router.navigate(['/servicios'], {
+        queryParams: { acceso: 'login', destino: this.router.url },
+        replaceUrl: true,
+      });
     }
   }
 }

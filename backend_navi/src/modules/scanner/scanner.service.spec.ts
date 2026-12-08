@@ -81,8 +81,13 @@ describe('ScannerService', () => {
     expect(mockImagenModel.create).not.toHaveBeenCalled();
   });
 
-  it('should process optical scan, persist operadorId and register alert in Redis when damage is detected', async () => {
+  it('should process optical scan with photo, persist image and operadorId, and register alert in Redis when damage is detected', async () => {
     const operadorId = new Types.ObjectId();
+    const imagenId = new Types.ObjectId();
+    const mkdirSpy = jest.spyOn(fsPromises, 'mkdir').mockResolvedValue(undefined);
+    const writeFileSpy = jest
+      .spyOn(fsPromises, 'writeFile')
+      .mockResolvedValue(undefined);
 
     mockCargaModel.findOne.mockReturnValue({
       populate: jest.fn().mockReturnValue({
@@ -107,7 +112,7 @@ describe('ScannerService', () => {
     });
 
     mockImagenModel.create.mockResolvedValue({
-      _id: new Types.ObjectId(),
+      _id: imagenId,
     });
 
     const res = await service.procesarInspeccionOptica(
@@ -117,14 +122,15 @@ describe('ScannerService', () => {
         estadoSello: 'sello_roto',
         confianza: 91,
       },
-      undefined,
-      undefined,
+      'sello-roto.jpg',
+      Buffer.from('fake-jpeg-bytes'),
       {
         sub: String(operadorId),
         correo: 'operador@naviport.com',
         rol: RolUsuario.OPERADOR,
         nombre: 'Javier Mendoza',
       },
+      'image/jpeg',
     );
 
     expect(res.codigoLeido).toBe('#CN-9823');
@@ -132,19 +138,24 @@ describe('ScannerService', () => {
     expect(res.dañosDetectados).toBe(true);
     expect(res.estadoSello).toBe('sello_roto');
     expect(res.buqueNombre).toBe('Maersk Horizon');
+    expect(res.imagenId).toBe(String(imagenId));
+    expect(mkdirSpy).toHaveBeenCalled();
+    expect(writeFileSpy).toHaveBeenCalled();
     expect(mockImagenModel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         operadorId,
         buqueNombre: 'Maersk Horizon',
-        rutaArchivo: null,
+        rutaArchivo: expect.stringMatching(/^\/uploads\/scans\/\d+-sello-roto\.jpg$/) as unknown,
       }),
     );
     expect(mockRedisService.agregarAlerta).toHaveBeenCalledWith(
       'averia_detectada:#CN-9823',
     );
+    mkdirSpy.mockRestore();
+    writeFileSpy.mockRestore();
   });
 
-  it('should persist rutaArchivo as null when file buffer is empty', async () => {
+  it('should NOT create an Imagen document or write files when file buffer is missing or empty', async () => {
     const mkdirSpy = jest.spyOn(fsPromises, 'mkdir').mockResolvedValue(undefined);
     const writeFileSpy = jest
       .spyOn(fsPromises, 'writeFile')
@@ -165,19 +176,28 @@ describe('ScannerService', () => {
         }),
       }),
     });
-    mockImagenModel.create.mockResolvedValue({ _id: new Types.ObjectId() });
 
-    await service.procesarInspeccionOptica(
+    const resWithoutFile = await service.procesarInspeccionOptica(
+      { codigoContenedor: '#CN-9823', estadoSello: 'averia', confianza: 92 },
+      undefined,
+      undefined,
+    );
+
+    expect(resWithoutFile.imagenId).toBeNull();
+    expect(mockRedisService.agregarAlerta).toHaveBeenCalledWith(
+      'averia_detectada:#CN-9823',
+    );
+
+    const resWithEmptyBuffer = await service.procesarInspeccionOptica(
       { codigoContenedor: '#CN-9823', estadoSello: 'ok', confianza: 95 },
       'empty.jpg',
       Buffer.alloc(0),
     );
 
+    expect(resWithEmptyBuffer.imagenId).toBeNull();
     expect(mkdirSpy).not.toHaveBeenCalled();
     expect(writeFileSpy).not.toHaveBeenCalled();
-    expect(mockImagenModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({ rutaArchivo: null }),
-    );
+    expect(mockImagenModel.create).not.toHaveBeenCalled();
     mkdirSpy.mockRestore();
     writeFileSpy.mockRestore();
   });

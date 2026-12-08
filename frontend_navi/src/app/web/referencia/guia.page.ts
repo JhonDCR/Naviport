@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import {
   arrowForward, boatOutline, chevronDown, clipboardOutline, cubeOutline, locateOutline,
@@ -7,7 +7,27 @@ import {
 } from 'ionicons/icons';
 import { WebFrameComponent } from './web-frame.component';
 
-const guides = {
+interface GuideAction {
+  label: string;
+  path: string;
+  query?: Params;
+}
+
+interface GuideEntry {
+  title: string;
+  intro: string;
+  highlight: { icon: string; title: string; text: string };
+  section: string;
+  cards: { title: string; label: string; text: string; icon: string }[];
+  example: { title: string; items: { title: string; text: string }[] };
+  questions: { title: string; text: string }[];
+  action: GuideAction;
+  next: { label: string; path: string };
+}
+
+type GuideSection = 'rutas-maritimas' | 'seguimiento-maritimo' | 'preparar-embarque' | 'operacion-de-flota';
+
+const guides: Record<GuideSection, GuideEntry> = {
   'rutas-maritimas': {
     title: 'Rutas marítimas',
     intro: 'Conoce los trayectos de ejemplo de NaviPort hacia Guayaquil y dónde consultar el avance de tu propio embarque.',
@@ -104,7 +124,7 @@ const guides = {
       { title: '¿Dónde veo mis contenedores como cliente?', text: 'En el portal web, abre Mis envíos. Allí verás los embarques asociados a tu cuenta.' },
       { title: '¿Qué datos ayudan a identificar una incidencia?', text: 'Incluye el código del contenedor cuando lo tengas, el lugar y una descripción breve de lo ocurrido.' },
     ],
-    action: { label: 'Acceder a NaviPort', path: '/login' },
+    action: { label: 'Acceder a NaviPort', path: '/servicios', query: { acceso: 'login' } },
     next: { label: 'Conoce el seguimiento para clientes', path: '/seguimiento-maritimo' },
   },
 };

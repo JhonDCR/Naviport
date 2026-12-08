@@ -83,13 +83,15 @@ describe('ReportWorkspaceComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ReportWorkspaceComponent],
       providers: [
-        { provide: WebSessionService, useValue: { session, expire: vi.fn() } },
+        { provide: WebSessionService, useValue: { session, expire: vi.fn(() => true) } },
         { provide: ReportExportService, useValue: reportExport },
         { provide: ActivatedRoute, useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value } } },
         { provide: Router, useValue: {
-          navigateByUrl: vi.fn(),
-          navigate: vi.fn((_commands, options) => {
-            query.next(convertToParamMap(options.queryParams));
+          url: '/gerente/reportes',
+          navigate: vi.fn((commands: unknown[], options) => {
+            if (commands.length === 0 && options?.queryParams) {
+              query.next(convertToParamMap(options.queryParams));
+            }
             return Promise.resolve(true);
           }),
         } },
@@ -221,5 +223,21 @@ describe('ReportWorkspaceComponent', () => {
 
     expect(fixture.componentInstance.punctualitySummary()).toBe('Sin viajes para calcular puntualidad');
     expect(fixture.nativeElement.textContent).not.toContain('100 %');
+  });
+
+  it('expires session and redirects to /servicios preserving destino on 401', async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.report()?.periodo).toBe('mes'));
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({}),
+    } as Response);
+
+    fixture.componentInstance.setPeriod('trimestre');
+    const router = TestBed.inject(Router);
+    await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledWith(['/servicios'], {
+      queryParams: { acceso: 'login', destino: '/gerente/reportes' },
+      replaceUrl: true,
+    }));
   });
 });

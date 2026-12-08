@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package ec.naviport.app;
 
 import static org.junit.Assert.*;
 

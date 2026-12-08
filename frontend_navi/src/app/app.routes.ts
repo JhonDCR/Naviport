@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { environment } from '../environments/environment';
 import { movilRoutes } from './movil/movil.routes';
@@ -19,7 +20,14 @@ const accessRoutes: Routes = isNative
   : [
       {
         path: 'login',
-        redirectTo: '/servicios?acceso=login',
+        redirectTo: ({ queryParams }) => {
+          const destino = typeof queryParams['destino'] === 'string' && queryParams['destino']
+            ? queryParams['destino']
+            : undefined;
+          return inject(Router).createUrlTree(['/servicios'], {
+            queryParams: destino ? { acceso: 'login', destino } : { acceso: 'login' },
+          });
+        },
         pathMatch: 'full',
       },
     ];

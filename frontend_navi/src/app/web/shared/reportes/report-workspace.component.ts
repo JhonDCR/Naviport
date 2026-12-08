@@ -314,7 +314,10 @@ export class ReportWorkspaceComponent {
 
   private expireSession(token: string): void {
     if (this.session.expire(token)) {
-      void this.router.navigateByUrl('/login', { replaceUrl: true });
+      void this.router.navigate(['/servicios'], {
+        queryParams: { acceso: 'login', destino: this.router.url },
+        replaceUrl: true,
+      });
     }
   }
 }

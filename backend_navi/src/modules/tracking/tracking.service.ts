@@ -470,8 +470,8 @@ export class TrackingService {
             capitan:
               viajePop.capitanAsignado ??
               viajePop.buqueId?.capitan ??
-              'Luis Andrade',
-            velocidadNudos: viajePop.velocidadNudos ?? 21.4,
+              'Sin asignar',
+            velocidadNudos: viajePop.velocidadNudos ?? 0,
             origen: viajePop.origenId
               ? `${viajePop.origenId.ciudad} (${viajePop.origenId.nombre} - ${viajePop.origenId.pais})`
               : 'N/A',
@@ -522,27 +522,26 @@ export class TrackingService {
 
     const numeroDocumento =
       detalle.manifiestoAduanero?.numeroDocumento ??
-      `BL-${detalle.codigoContenedor.replace('#', '')}-2026`;
+      `BL-${detalle.codigoContenedor.replace('#', '')}-${new Date().getFullYear()}`;
 
     return {
       numeroDocumento,
       fechaEmision:
         detalle.manifiestoAduanero?.fechaEmision ?? new Date().toISOString(),
       partidaArancelaria:
-        detalle.manifiestoAduanero?.partidaArancelaria ?? '8471.30.00.00',
-      estadoAduana: detalle.manifiestoAduanero?.estadoAduana ?? 'declarado',
+        detalle.manifiestoAduanero?.partidaArancelaria ?? 'N/A',
+      estadoAduana: detalle.manifiestoAduanero?.estadoAduana ?? 'pendiente',
       consignatario: {
-        nombre: cliente?.nombre ?? 'Importador',
+        nombre: cliente?.nombre ?? 'N/A',
         empresa: cliente?.detallesPerfil?.empresa ?? cliente?.nombre ?? 'N/A',
         ruc: cliente?.detallesPerfil?.ruc ?? 'N/A',
-        direccionLegal:
-          cliente?.detallesPerfil?.direccionLegal ?? 'Guayaquil, Ecuador',
+        direccionLegal: cliente?.detallesPerfil?.direccionLegal ?? 'N/A',
       },
       contenedor: {
         codigo: detalle.codigoContenedor,
         tipo: detalle.tipo,
         pesoToneladas: detalle.pesoToneladas,
-        numeroPrecinto: detalle.numeroPrecinto ?? '#MSK-4409',
+        numeroPrecinto: detalle.numeroPrecinto ?? 'N/A',
         valorFleteUSD: detalle.valorFleteUSD,
       },
       embarque: detalle.viaje,
@@ -639,7 +638,7 @@ export class TrackingService {
         codigoContenedor: codigoNormalizado,
         tipo: dto.tipo,
         pesoToneladas: dto.pesoToneladas,
-        numeroPrecinto: dto.numeroPrecinto?.trim() ?? '#MSK-0001',
+        numeroPrecinto: dto.numeroPrecinto?.trim() || undefined,
         valorFleteUSD: dto.valorFleteUSD ?? 0,
         ...(dto.cotizacionId?.trim()
           ? { cotizacionId: dto.cotizacionId.trim() }
@@ -647,7 +646,7 @@ export class TrackingService {
         manifiestoAduanero: {
           numeroDocumento: numeroDoc,
           fechaEmision: new Date(),
-          partidaArancelaria: dto.partidaArancelaria ?? '8471.30.00.00',
+          partidaArancelaria: dto.partidaArancelaria?.trim() || 'N/A',
           estadoAduana: 'declarado',
         },
         historialEventos: [
@@ -787,7 +786,7 @@ export class TrackingService {
         partidaArancelaria:
           dto.partidaArancelaria !== undefined
             ? dto.partidaArancelaria.trim()
-            : (carga.manifiestoAduanero?.partidaArancelaria ?? '8471.30.00.00'),
+            : (carga.manifiestoAduanero?.partidaArancelaria ?? 'N/A'),
         estadoAduana:
           dto.estadoAduana ??
           carga.manifiestoAduanero?.estadoAduana ??
@@ -1023,8 +1022,7 @@ export class TrackingService {
     }
 
     const coordenadasIniciales: [number, number] =
-      dto.coordenadas ??
-      puertoOrigen.ubicacion?.coordinates ?? [122.065, 30.626];
+      dto.coordenadas ?? puertoOrigen.ubicacion?.coordinates ?? [0, 0];
 
     const estadoInicial = dto.estado ?? 'programado';
 
@@ -1040,8 +1038,8 @@ export class TrackingService {
           llegadaEstimada: fechaLlegadaEstimada,
         },
         estado: estadoInicial,
-        velocidadNudos: dto.velocidadNudos ?? 21.4,
-        capitanAsignado: dto.capitanAsignado ?? buque.capitan ?? 'Luis Andrade',
+        velocidadNudos: dto.velocidadNudos ?? 0,
+        capitanAsignado: dto.capitanAsignado?.trim() || buque.capitan || undefined,
         ultimaPosicion: {
           type: 'Point',
           coordinates: coordenadasIniciales,

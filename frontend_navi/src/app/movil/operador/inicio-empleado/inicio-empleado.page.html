@@ -12,7 +12,7 @@
     <span class="operator-live-dot"></span>
     <div>
       <strong>{{ apiConnected() ? 'Operación sincronizada' : 'Sin conexión' }}</strong>
-      <span>{{ loading() ? 'Actualizando terminal...' : 'Muelle Sur 3 · ' + shiftStartedAt() }}</span>
+      <span>{{ loading() ? 'Actualizando operación...' : (shiftActive() && shiftStartedAt() ? 'Turno activo · ' + shiftStartedAt() : 'Sin turno activo') }}</span>
     </div>
     <button type="button" aria-label="Actualizar" (click)="loadOperatorData()">
       <ion-icon name="refresh-outline"></ion-icon>
@@ -39,8 +39,13 @@
         </div>
         <p class="banner-route">{{ activeVoyageRoute() }}</p>
         <div class="banner-progress-row">
-          <ion-progress-bar [value]="dailyGoalProgress()" class="banner-progress"></ion-progress-bar>
-          <span>Meta hoy: {{ scanCount() }} / {{ todayGoal() }}</span>
+          <ion-progress-bar
+            [value]="todayGoal() > 0 ? dailyGoalProgress() : activeVoyageProgress()"
+            class="banner-progress"
+          ></ion-progress-bar>
+          <span>
+            {{ todayGoal() > 0 ? 'Meta hoy: ' + scanCount() + ' / ' + todayGoal() : 'Escaneos hoy: ' + scanCount() }}
+          </span>
         </div>
       </ion-card-content>
     </ion-card>
@@ -232,7 +237,7 @@
         <ion-input
           id="inc-code"
           [(ngModel)]="incidentContainer"
-          placeholder="#MSK-1567"
+          placeholder="Código de contenedor (opcional)"
           class="modal-field"
         ></ion-input>
 
@@ -324,7 +329,7 @@
           id="tl-manual"
           [ngModel]="timelineManualContainer"
           (ngModelChange)="onTimelineManualContainerChange($event)"
-          placeholder="Ej. #CN-9823 o ID de carga"
+          placeholder="Código de contenedor o ID de carga"
           class="modal-field"
         ></ion-input>
 

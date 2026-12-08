@@ -1,14 +1,10 @@
 import {
   BadRequestException,
   Body,
-  CallHandler,
   Controller,
-  ExecutionContext,
   Get,
   HttpCode,
   HttpStatus,
-  Injectable,
-  NestInterceptor,
   Post,
   Query,
   UploadedFile,
@@ -16,7 +12,6 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Observable } from 'rxjs';
 import {
   ApiBearerAuth,
   ApiConsumes,
@@ -53,20 +48,6 @@ const IMAGE_MULTER_OPTIONS = {
   },
 };
 
-@Injectable()
-class NormalizeMultipartBodyInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const req = context.switchToHttp().getRequest<{
-      body?: Record<string, unknown>;
-    }>();
-    if (req.body && Object.prototype.hasOwnProperty.call(req.body, 'daÃ±osDetectados')) {
-      req.body['dañosDetectados'] = req.body['daÃ±osDetectados'];
-      delete req.body['daÃ±osDetectados'];
-    }
-    return next.handle();
-  }
-}
-
 @ApiTags('Inspecciones de contenedores (/escaner)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -77,10 +58,7 @@ export class ScannerController {
   @Post('inspeccion-optica')
   @HttpCode(HttpStatus.CREATED)
   @Roles(RolUsuario.OPERADOR, RolUsuario.ADMIN)
-  @UseInterceptors(
-    FileInterceptor('foto', IMAGE_MULTER_OPTIONS),
-    NormalizeMultipartBodyInterceptor,
-  )
+  @UseInterceptors(FileInterceptor('foto', IMAGE_MULTER_OPTIONS))
   @ApiConsumes('multipart/form-data', 'application/json')
   @ApiOperation({
     summary:

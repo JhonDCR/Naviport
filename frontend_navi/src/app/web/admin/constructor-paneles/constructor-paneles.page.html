@@ -66,7 +66,6 @@
         }
       </ng-template>
 
-      @if (migrationNotice()) { <p class="builder-message" role="status">{{ migrationNotice() }}</p> }
       @if (account(); as admin) {
         @if (drafts(); as workspace) {
           <app-board-editor [token]="admin.accessToken" [initialLayout]="workspace"

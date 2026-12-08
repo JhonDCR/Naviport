@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { RedisService } from '../../../redis/redis.service';
 import { JwtPayload } from '../../../common/interfaces/api-response.interface';
+import { getRequiredEnv } from '../../../common/config/env.config';
 
 interface AuthenticatedRequest extends Request {
   user?: JwtPayload;
@@ -30,12 +31,9 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token de autenticación no proporcionado');
     }
 
+    const secret = getRequiredEnv(this.configService, 'JWT_SECRET');
     let payload: JwtPayload;
     try {
-      const secret = this.configService.get<string>(
-        'JWT_SECRET',
-        'super_secret_jwt_key_naviport_change_me',
-      );
       payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
         secret,
       });
