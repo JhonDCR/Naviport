@@ -32,3 +32,8 @@ export class QuoteDecisionDto {
   @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(10_000_000)
   montoUSD?: number;
 }
+
+export class SimulatedPaymentDto {
+  @IsIn(['aprobado', 'rechazado'])
+  resultado: 'aprobado' | 'rechazado';
+}

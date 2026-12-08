@@ -1,0 +1,261 @@
+<header class="g-page-head">
+  <div>
+    <h1>Incidentes y operaciones en campo</h1>
+    <p>Seguimiento de incidentes portuarios, inspecciones ópticas del escáner y turnos de operadores.</p>
+  </div>
+  <button type="button" class="g-button" [disabled]="loading()" (click)="reload()">Actualizar</button>
+</header>
+
+<nav class="ops-tabs" role="tablist" aria-label="Vistas de operaciones">
+  <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'incidentes'"
+    (click)="selectTab('incidentes')">Incidentes</button>
+  <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'escaner'"
+    (click)="selectTab('escaner')">Inspecciones escáner</button>
+  <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'turnos'"
+    (click)="selectTab('turnos')">Turnos operadores</button>
+</nav>
+
+@if (notice()) { <p class="ops-notice" role="status">{{ notice() }}</p> }
+@if (error()) { <p class="ops-error" role="alert">{{ error() }}</p> }
+
+@switch (activeTab()) {
+  @case ('incidentes') {
+    <section class="g-panel ops-toolbar">
+      <label class="g-control">
+        Estado del incidente
+        <select [value]="incidentFilter()" (change)="incidentFilter.set($any($event.target).value)">
+          <option value="">Todos</option>
+          @for (st of incidentStates; track st) {
+            <option [value]="st">{{ incidentLabels[st] }}</option>
+          }
+        </select>
+      </label>
+    </section>
+
+    @if (loading()) {
+      <app-web-skeleton label="Consultando incidentes…" />
+    } @else if (!incidentes().length) {
+      <section class="g-panel"><p class="g-muted">No hay incidentes registrados para este filtro.</p></section>
+    } @else {
+      <section class="g-panel ops-table-wrap">
+        <div class="ops-scroll" tabindex="0" role="region" aria-label="Tabla de incidentes">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Tipo y gravedad</th>
+                <th scope="col">Viaje / Buque</th>
+                <th scope="col">Contenedor</th>
+                <th scope="col">Operador</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inc of incidentes(); track inc._id) {
+                <tr>
+                  <th scope="row">
+                    <span class="cap">{{ inc.tipo }}</span>
+                    <small class="severity-badge" [attr.data-severity]="inc.gravedad">{{ inc.gravedad }}</small>
+                  </th>
+                  <td>
+                    <strong>{{ refLabel(inc.viajeId) }}</strong>
+                    <small class="cell-sub">{{ refLabel(inc.buqueId) }}</small>
+                  </td>
+                  <td>{{ inc.codigoContenedor || '—' }}</td>
+                  <td>{{ operatorLabel(inc.operadorId) }}</td>
+                  <td class="desc-cell">{{ inc.descripcion }}</td>
+                  <td>{{ inc.fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}</td>
+                  <td>
+                    <span class="g-status" [attr.data-tone]="inc.estado === 'resuelto' ? 'success' : inc.estado === 'en_revision' ? 'info' : 'danger'">
+                      {{ incidentLabels[inc.estado] }}
+                    </span>
+                  </td>
+                  <td class="row-actions">
+                    <button type="button" (click)="openDetail(inc)">Detalle</button>
+                    <select aria-label="Cambiar estado" [disabled]="pendingId() === inc._id"
+                      [value]="inc.estado" (change)="changeStatus(inc, $any($event.target).value)">
+                      @for (st of incidentStates; track st) {
+                        <option [value]="st" [selected]="inc.estado === st">{{ incidentLabels[st] }}</option>
+                      }
+                    </select>
+                    @if (isAdmin()) {
+                      <button type="button" class="danger-btn" [disabled]="pendingId() === inc._id" (click)="openDelete(inc)">Eliminar</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+
+  @case ('escaner') {
+    <section class="g-panel ops-toolbar">
+      <label class="g-control">
+        Estado del sello
+        <select [value]="sealFilter()" (change)="sealFilter.set($any($event.target).value)">
+          <option value="">Todos</option>
+          @for (st of sealStates; track st) {
+            <option [value]="st">{{ sealLabels[st] }}</option>
+          }
+        </select>
+      </label>
+    </section>
+
+    @if (loading()) {
+      <app-web-skeleton label="Consultando inspecciones del escáner…" />
+    } @else if (!scans().length) {
+      <section class="g-panel"><p class="g-muted">No hay inspecciones ópticas registradas para este filtro.</p></section>
+    } @else {
+      <section class="g-panel ops-table-wrap">
+        <div class="ops-scroll" tabindex="0" role="region" aria-label="Historial de inspecciones">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Contenedor</th>
+                <th scope="col">Buque</th>
+                <th scope="col">Estado sello</th>
+                <th scope="col">Confianza</th>
+                <th scope="col">Observaciones</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Evidencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (scan of scans(); track scan.id) {
+                <tr>
+                  <th scope="row">{{ scan.codigoLeido }}</th>
+                  <td>{{ scan.buqueNombre }}</td>
+                  <td>
+                    <span class="g-status" [attr.data-tone]="scan.estadoSello === 'ok' ? 'success' : scan.estadoSello === 'sello_roto' ? 'pending' : 'danger'">
+                      {{ sealLabels[scan.estadoSello] }}
+                    </span>
+                  </td>
+                  <td>{{ scan.confianza }}%</td>
+                  <td class="desc-cell">{{ scan.observaciones || 'Sin observaciones' }}</td>
+                  <td>
+                    {{ scan.fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}
+                    @if (scan.tiempoRelativo) { <small class="cell-sub">{{ scan.tiempoRelativo }}</small> }
+                  </td>
+                  <td>
+                    @if (assetUrl(scan.rutaArchivo); as url) {
+                      <a class="g-link" [href]="url" target="_blank" rel="noopener noreferrer">Ver imagen</a>
+                    } @else { <span class="g-muted">Sin foto</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+
+  @case ('turnos') {
+    @if (loading()) {
+      <app-web-skeleton label="Consultando turnos de operadores…" />
+    } @else if (!turnos().length) {
+      <section class="g-panel"><p class="g-muted">No hay turnos registrados.</p></section>
+    } @else {
+      <section class="g-panel ops-table-wrap">
+        <div class="ops-scroll" tabindex="0" role="region" aria-label="Turnos de operadores">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Operador</th>
+                <th scope="col">Turno / Horario</th>
+                <th scope="col">Inicio</th>
+                <th scope="col">Fin</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Actividad</th>
+                <th scope="col">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (turno of turnos(); track turno._id) {
+                <tr>
+                  <th scope="row">{{ operatorLabel(turno.operadorId) }}</th>
+                  <td>
+                    <strong>{{ turno.tipoTurno || 'Estándar' }}</strong>
+                    @if (turno.horarioAsignado) { <small class="cell-sub">{{ turno.horarioAsignado }}</small> }
+                  </td>
+                  <td>{{ turno.fechaInicio | date:'dd/MM/yyyy HH:mm':'-0500' }}</td>
+                  <td>{{ turno.fechaFin ? (turno.fechaFin | date:'dd/MM/yyyy HH:mm':'-0500') : 'En curso' }}</td>
+                  <td>
+                    <span class="g-status" [attr.data-tone]="turno.estado === 'activo' ? 'info' : 'success'">
+                      {{ turno.estado === 'activo' ? 'Activo' : 'Finalizado' }}
+                    </span>
+                  </td>
+                  <td>
+                    {{ turno.escaneosRealizados ?? 0 }} escaneos · {{ turno.incidentesReportados ?? 0 }} incidentes
+                  </td>
+                  <td class="desc-cell">{{ turno.observacionesCierre || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+}
+
+<dialog #detailDialog class="web-dialog" aria-labelledby="inc-detail-title">
+  <div class="dialog-body">
+    <header class="dialog-head">
+      <h2 id="inc-detail-title">Detalle del incidente</h2>
+      <button type="button" class="dialog-close" (click)="closeDetail()" aria-label="Cerrar">×</button>
+    </header>
+    @if (detailLoading()) {
+      <app-web-skeleton label="Cargando detalle completo…" />
+    }
+    @if (detailError()) { <p class="ops-error" role="alert">{{ detailError() }}</p> }
+    @if (selectedIncident(); as inc) {
+      <dl class="detail-grid">
+        <div><dt>Tipo</dt><dd class="cap">{{ inc.tipo }}</dd></div>
+        <div><dt>Gravedad</dt><dd class="cap">{{ inc.gravedad }}</dd></div>
+        <div><dt>Estado</dt><dd>{{ incidentLabels[inc.estado] }}</dd></div>
+        <div><dt>Fecha reporte</dt><dd>{{ inc.fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
+        <div><dt>Viaje</dt><dd>{{ refLabel(inc.viajeId) }}</dd></div>
+        <div><dt>Buque</dt><dd>{{ refLabel(inc.buqueId) }}</dd></div>
+        <div><dt>Operador</dt><dd>{{ operatorLabel(inc.operadorId) }}</dd></div>
+        <div><dt>Contenedor</dt><dd>{{ inc.codigoContenedor || 'No especificado' }}</dd></div>
+        <div class="full-span"><dt>Descripción</dt><dd>{{ inc.descripcion }}</dd></div>
+        @if (inc.fechaResolucion) {
+          <div><dt>Fecha resolución</dt><dd>{{ inc.fechaResolucion | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
+        }
+        @if (assetUrl(inc.evidenciaImagen?.rutaArchivo); as foto) {
+          <div class="full-span"><dt>Evidencia fotográfica</dt><dd><a class="g-link" [href]="foto" target="_blank" rel="noopener noreferrer">Abrir imagen adjunta</a></dd></div>
+        }
+      </dl>
+    }
+    <footer class="dialog-foot">
+      <button type="button" class="g-button g-button-secondary" (click)="closeDetail()">Cerrar</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog #deleteDialog class="web-dialog" aria-labelledby="inc-delete-title" (cancel)="!!pendingId() && $event.preventDefault()">
+  <div class="dialog-body">
+    <header class="dialog-head">
+      <h2 id="inc-delete-title">Eliminar incidente</h2>
+      <button type="button" class="dialog-close" [disabled]="!!pendingId()" (click)="closeDelete()" aria-label="Cerrar">×</button>
+    </header>
+    @if (deletingIncident(); as target) {
+      <p>
+        ¿Confirmas eliminar el incidente <strong>{{ target.tipo }}</strong> del viaje
+        <strong>{{ refLabel(target.viajeId) }}</strong>? Esta acción también actualizará las alertas activas.
+      </p>
+    }
+    <footer class="dialog-foot">
+      <button type="button" class="g-button g-button-secondary" [disabled]="!!pendingId()" (click)="closeDelete()">Cancelar</button>
+      <button type="button" class="g-button danger-submit" [disabled]="!!pendingId()" (click)="confirmDelete()">
+        {{ pendingId() ? 'Eliminando…' : 'Confirmar eliminación' }}
+      </button>
+    </footer>
+  </div>
+</dialog>

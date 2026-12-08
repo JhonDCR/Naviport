@@ -19,6 +19,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import type { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { reportRange } from './kpis-report-range';
 
 @ApiTags('KPIs y Analítica (/kpis)')
@@ -85,16 +87,34 @@ export class KpisController {
 
   @Get('reportes/rango')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiQuery({ name: 'desde', example: '2026-10-01' })
-  @ApiQuery({ name: 'hasta', example: '2026-11-30' })
+  @ApiQuery({ name: 'desde', example: '2026-10-01', description: 'Fecha inicial inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiQuery({ name: 'hasta', example: '2026-11-30', description: 'Fecha final inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiOperation({
+    summary:
+      'Obtener reporte gerencial operativo y financiero para un rango personalizado de fechas de salida',
+  })
+  @ApiResponse({ status: 200, description: 'Reporte por rango obtenido' })
+  @ApiResponse({
+    status: 400,
+    description: 'Parámetros desde/hasta faltantes, con formato inválido o rango invertido',
+  })
   async rango(@Query('desde') desde: string, @Query('hasta') hasta: string) {
     return { message: 'Reporte por rango obtenido', data: await this.kpisService.obtenerReportes(undefined, reportRange(desde, hasta)) };
   }
 
   @Get('reportes/rango/exportar-csv')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiQuery({ name: 'desde', example: '2026-10-01' })
-  @ApiQuery({ name: 'hasta', example: '2026-11-30' })
+  @ApiQuery({ name: 'desde', example: '2026-10-01', description: 'Fecha inicial inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiQuery({ name: 'hasta', example: '2026-11-30', description: 'Fecha final inclusive (AAAA-MM-DD, UTC-5)' })
+  @ApiOperation({
+    summary:
+      'Exportar reporte financiero y de viajes en formato CSV para un rango personalizado de fechas',
+  })
+  @ApiResponse({ status: 200, description: 'CSV por rango generado correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Parámetros desde/hasta faltantes, con formato inválido o rango invertido',
+  })
   async rangoCsv(@Query('desde') desde: string, @Query('hasta') hasta: string) {
     return { message: 'CSV por rango generado', data: await this.kpisService.exportarReportesCsv(undefined, reportRange(desde, hasta)) };
   }
@@ -126,8 +146,11 @@ export class KpisController {
     description: 'Identificador completo de la alerta en Redis',
   })
   @ApiResponse({ status: 200, description: 'Alerta resuelta y eliminada' })
-  async resolverAlerta(@Param('id') id: string) {
-    const data = await this.kpisService.resolverAlertaActiva(id);
+  async resolverAlerta(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const data = await this.kpisService.resolverAlertaActiva(id, user);
     return {
       message: 'Alerta crítica resuelta y eliminada de Redis',
       data,

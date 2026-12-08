@@ -286,6 +286,72 @@ export class CreateCargaDto {
   @IsOptional()
   @IsString()
   ubicacionInicial?: string;
+
+  @ApiPropertyOptional({
+    example: '672f0b9f91a24d0012ab34ff',
+    description: 'ID de la cotización web que originó esta carga (trazabilidad)',
+  })
+  @IsOptional()
+  @IsString()
+  cotizacionId?: string;
+}
+
+export class UpdateCargaDto {
+  @ApiPropertyOptional({ example: '672f0b9f91a24d0012ab34cd' })
+  @IsOptional()
+  @IsMongoId()
+  viajeId?: string;
+
+  @ApiPropertyOptional({ example: '672f0b9f91a24d0012ab34ca' })
+  @IsOptional()
+  @IsMongoId()
+  clienteId?: string;
+
+  @ApiPropertyOptional({ example: '#CN-5510' })
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  codigoContenedor?: string;
+
+  @ApiPropertyOptional({ enum: ['Seco', 'Refrigerado'], example: 'Seco' })
+  @IsOptional()
+  @IsIn(['Seco', 'Refrigerado'])
+  tipo?: TipoCarga;
+
+  @ApiPropertyOptional({ example: 22.4 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  pesoToneladas?: number;
+
+  @ApiPropertyOptional({ example: '#MSK-4409' })
+  @IsOptional()
+  @IsString()
+  numeroPrecinto?: string;
+
+  @ApiPropertyOptional({ example: 4800 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  valorFleteUSD?: number;
+
+  @ApiPropertyOptional({ example: '8471.30.00.00' })
+  @IsOptional()
+  @IsString()
+  partidaArancelaria?: string;
+
+  @ApiPropertyOptional({
+    enum: ['pendiente', 'declarado', 'liberado'],
+    example: 'declarado',
+  })
+  @IsOptional()
+  @IsIn(['pendiente', 'declarado', 'liberado'])
+  estadoAduana?: 'pendiente' | 'declarado' | 'liberado';
+
+  @ApiPropertyOptional({ example: '672f0b9f91a24d0012ab34ff' })
+  @IsOptional()
+  @IsString()
+  cotizacionId?: string;
 }
 
 export class AddEventoTimelineDto {
@@ -325,6 +391,35 @@ export class AddEventoTimelineDto {
     example: true,
     default: true,
   })
+  @IsOptional()
+  @IsBoolean()
+  completado?: boolean;
+}
+
+export class UpdateEventoTimelineDto {
+  @ApiPropertyOptional({ example: 'En aduana de destino' })
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  estado?: string;
+
+  @ApiPropertyOptional({ example: 'Puerto Marítimo de Guayaquil (ECU)' })
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  ubicacion?: string;
+
+  @ApiPropertyOptional({ example: 'Inspección completada en muelle 3.' })
+  @IsOptional()
+  @IsString()
+  descripcion?: string;
+
+  @ApiPropertyOptional({ example: '2026-11-12T14:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  fecha?: string;
+
+  @ApiPropertyOptional({ example: true })
   @IsOptional()
   @IsBoolean()
   completado?: boolean;

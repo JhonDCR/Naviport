@@ -14,7 +14,6 @@ export const boardStatusLabels: Record<BoardStatus, string> = {
 };
 
 const autosaveMs = 850;
-const loginUrl = '/servicios?acceso=login';
 const messages = {
   load: 'No se pudieron cargar los tableros.',
   save: 'No se pudieron guardar los cambios.',
@@ -214,7 +213,9 @@ export class TablerosStore {
   /** Normaliza el error y, si la sesión expiró, la cierra y vuelve al acceso. */
   private handle(error: unknown, fallback: string): Error {
     if (error instanceof BoardApiError && error.status === 401) {
-      if (this.sessions.expire(this.token)) void this.router.navigateByUrl(loginUrl);
+      if (this.sessions.expire(this.token)) {
+        void this.router.navigate(['/servicios'], { queryParams: { acceso: 'login', destino: this.router.url }, replaceUrl: true });
+      }
       return new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
     }
     return new Error(error instanceof BoardApiError && error.status !== 0 ? error.message : fallback);

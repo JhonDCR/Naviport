@@ -32,6 +32,33 @@
     @if (notice()) { <p class="profile-success" role="status">{{ notice() }}</p> }
     <footer><button class="g-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></footer>
   </form>
+
+  <form class="g-panel profile-form password-form" #passwordForm (submit)="$event.preventDefault(); changePassword(passwordForm)">
+    <header class="g-panel-head">
+      <div>
+        <h2>Cambiar contraseña</h2>
+        <p class="g-muted">Actualiza tu clave de acceso verificando tu contraseña actual.</p>
+      </div>
+    </header>
+    <div class="profile-fields">
+      <label>Contraseña actual
+        <input name="passwordActual" type="password" autocomplete="current-password" required minlength="6" [disabled]="passwordSaving()">
+      </label>
+      <label>Nueva contraseña
+        <input name="passwordNueva" type="password" autocomplete="new-password" required minlength="6" [disabled]="passwordSaving()">
+      </label>
+      <label>Confirmar nueva contraseña
+        <input name="confirmarPassword" type="password" autocomplete="new-password" required minlength="6" [disabled]="passwordSaving()">
+      </label>
+    </div>
+    @if (passwordError()) { <p class="profile-error" role="alert">{{ passwordError() }}</p> }
+    @if (passwordNotice()) { <p class="profile-success" role="status">{{ passwordNotice() }}</p> }
+    <footer>
+      <button class="g-button" type="submit" [disabled]="passwordSaving()">
+        {{ passwordSaving() ? 'Actualizando…' : 'Actualizar contraseña' }}
+      </button>
+    </footer>
+  </form>
 } @else {
   <section class="g-panel profile-empty"><p role="alert">{{ error() }}</p><button class="g-button" type="button" (click)="retry()">Reintentar</button></section>
 }

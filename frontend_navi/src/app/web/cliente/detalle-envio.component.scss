@@ -79,8 +79,60 @@
 .detail-facts dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 3px 10px; padding-block: 10px; border-bottom: 1px solid var(--web-line); }
 .detail-facts dd { margin: 0; overflow-wrap: anywhere; font-size: var(--web-small); font-weight: 600; }
 .detail-facts a { font-size: var(--web-small); }
+.detail-fact-actions { display: grid; gap: 10px; justify-items: start; }
+.manifest-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--web-control-height);
+  padding: 7px 12px;
+  border: 1px solid var(--web-action);
+  border-radius: var(--web-control-radius);
+  background: var(--web-action);
+  color: var(--web-ink-on-navy);
+  font: inherit;
+  font-size: var(--web-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+.manifest-button:hover:not(:disabled) { background: var(--web-action-hover); }
+.manifest-dialog {
+  width: min(720px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-card-radius);
+  background: var(--g-white);
+  color: var(--g-ink);
+  box-shadow: var(--web-overlay-shadow);
+}
+.manifest-dialog::backdrop { background: rgb(7 14 24 / 62%); }
+.manifest-body { padding: var(--web-card-padding); display: grid; gap: 14px; }
+.manifest-body header, .manifest-body footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.manifest-body header p { margin: 4px 0 0; color: var(--g-muted); font-size: var(--web-small); }
+.manifest-body footer { justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--web-line); }
+.dialog-close { width: var(--web-control-height); height: var(--web-control-height); border: 0; background: transparent; color: inherit; font-size: 1.5rem; cursor: pointer; }
+.manifest-error { color: var(--web-status-danger); font-size: var(--web-small); margin: 0; }
+.manifest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0; }
+.manifest-grid div { padding: 10px 12px; border: 1px solid var(--web-line); border-radius: var(--web-control-radius); background: var(--g-bg); }
+.manifest-grid dt { color: var(--g-muted); font-size: var(--web-label); font-weight: 600; }
+.manifest-grid dd { margin: 4px 0 0; font-size: var(--web-small); font-weight: 600; overflow-wrap: anywhere; }
+.manifest-download {
+  min-height: var(--web-control-height);
+  padding: 7px 14px;
+  border: 1px solid var(--web-action);
+  border-radius: var(--web-control-radius);
+  background: var(--web-action);
+  color: var(--web-ink-on-navy);
+  font: inherit;
+  font-size: var(--web-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+.manifest-download:hover { background: var(--web-action-hover); }
 
 @media (max-width: 700px) {
+  .manifest-grid { grid-template-columns: minmax(0, 1fr); }
   .calendar-button {
   min-height: var(--web-control-height);
   padding: 6px 10px;

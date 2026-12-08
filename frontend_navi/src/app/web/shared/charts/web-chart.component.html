@@ -10,9 +10,7 @@
     }
   </div>
 }
-@if (kind() !== 'kpi' && values().length) {
-  <div #plot echarts class="plot" [options]="chartOptions()" (chartInit)="connectChart($event)" aria-hidden="true"></div>
-}
+<div #plot class="plot" [hidden]="kind() === 'kpi' || !values().length" aria-hidden="true"></div>
 @if (values().length && kind() !== 'kpi') {
   <div class="chart-tools" role="group" aria-label="Herramientas del gráfico">
     <button type="button" class="open-chart-data" (click)="dataPanel.showModal()">Explorar datos</button>

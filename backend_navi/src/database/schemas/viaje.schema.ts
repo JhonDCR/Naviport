@@ -64,7 +64,7 @@ export class Viaje {
   @Prop({ type: GeoPoint, required: true })
   ultimaPosicion: GeoPoint;
 
-  @Prop({ default: 21.4, min: 0 })
+  @Prop({ default: 0, min: 0 })
   velocidadNudos: number;
 
   @Prop({ trim: true })

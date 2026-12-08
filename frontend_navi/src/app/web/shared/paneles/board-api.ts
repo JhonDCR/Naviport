@@ -6,6 +6,7 @@ import { isBoard, type Board, type BoardLayout } from './board-layout';
 export class BoardApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
+    this.name = 'BoardApiError';
   }
 }
 

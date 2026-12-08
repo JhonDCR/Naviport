@@ -49,8 +49,8 @@ export class Imagen {
   @Prop({ trim: true })
   observaciones?: string;
 
-  @Prop({ required: true })
-  rutaArchivo: string;
+  @Prop({ type: String, required: false, default: null })
+  rutaArchivo?: string | null;
 
   @Prop({ type: ResultadoIA, required: true })
   resultadoIA: ResultadoIA;

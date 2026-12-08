@@ -30,12 +30,14 @@ import {
   UpdateBuqueDto,
   UpdateEstadoBuqueDto,
   UpdateEstadoMantenimientoDto,
+  UpdateMantenimientoDto,
   UpdatePuertoDto,
 } from './dto/fleet.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 @ApiTags('Gestión de Flota, Puertos y Mantenimientos (/buques, /puertos, /mantenimientos)')
 @ApiBearerAuth()
@@ -119,6 +121,8 @@ export class FleetController {
   @Roles(RolUsuario.ADMIN)
   @ApiOperation({ summary: 'Registrar un nuevo buque en la flota (Admin)' })
   @ApiResponse({ status: 201, description: 'Buque creado' })
+  @ApiResponse({ status: 400, description: 'Datos de buque inválidos' })
+  @ApiResponse({ status: 409, description: 'Ya existe un buque con el mismo código IMO' })
   async crearBuque(@Body() dto: CreateBuqueDto) {
     const data = await this.fleetService.crearBuque(dto);
     return {
@@ -133,7 +137,13 @@ export class FleetController {
     summary: 'Editar datos generales de un buque (nombre, IMO, capacidad, capitán, estado)',
   })
   @ApiResponse({ status: 200, description: 'Buque actualizado' })
-  async actualizarBuque(@Param('id') id: string, @Body() dto: UpdateBuqueDto) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido o datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Buque no encontrado' })
+  @ApiResponse({ status: 409, description: 'Ya existe un buque con el mismo código IMO' })
+  async actualizarBuque(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateBuqueDto,
+  ) {
     const data = await this.fleetService.actualizarBuque(id, dto);
     return {
       message: 'Buque actualizado correctamente',
@@ -148,8 +158,10 @@ export class FleetController {
       'Cambiar el estado operativo de un buque (activo, mantenimiento, inactivo)',
   })
   @ApiResponse({ status: 200, description: 'Estado del buque actualizado' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Buque no encontrado' })
   async actualizarEstadoBuque(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateEstadoBuqueDto,
   ) {
     const data = await this.fleetService.actualizarEstadoBuque(id, dto);
@@ -163,7 +175,10 @@ export class FleetController {
   @Roles(RolUsuario.ADMIN)
   @ApiOperation({ summary: 'Eliminar un buque sin viajes asociados (Admin)' })
   @ApiResponse({ status: 200, description: 'Buque eliminado' })
-  async eliminarBuque(@Param('id') id: string) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Buque no encontrado' })
+  @ApiResponse({ status: 409, description: 'El buque tiene viajes marítimos asociados' })
+  async eliminarBuque(@Param('id', ParseObjectIdPipe) id: string) {
     const data = await this.fleetService.eliminarBuque(id);
     return {
       message: 'Buque eliminado correctamente',
@@ -207,8 +222,10 @@ export class FleetController {
   @Roles(RolUsuario.ADMIN)
   @ApiOperation({ summary: 'Editar información o coordenadas de un puerto (Admin)' })
   @ApiResponse({ status: 200, description: 'Puerto actualizado' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido o datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Puerto no encontrado' })
   async actualizarPuerto(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdatePuertoDto,
   ) {
     const data = await this.fleetService.actualizarPuerto(id, dto);
@@ -222,7 +239,10 @@ export class FleetController {
   @Roles(RolUsuario.ADMIN)
   @ApiOperation({ summary: 'Eliminar un puerto sin viajes vinculados (Admin)' })
   @ApiResponse({ status: 200, description: 'Puerto eliminado' })
-  async eliminarPuerto(@Param('id') id: string) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Puerto no encontrado' })
+  @ApiResponse({ status: 409, description: 'El puerto está vinculado a viajes registrados' })
+  async eliminarPuerto(@Param('id', ParseObjectIdPipe) id: string) {
     const data = await this.fleetService.eliminarPuerto(id);
     return {
       message: 'Puerto eliminado correctamente',
@@ -247,10 +267,35 @@ export class FleetController {
   @Roles(RolUsuario.ADMIN)
   @ApiOperation({ summary: 'Programar mantenimiento de un buque (Admin)' })
   @ApiResponse({ status: 201, description: 'Mantenimiento programado' })
+  @ApiResponse({ status: 400, description: 'Datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Buque no encontrado' })
   async programarMantenimiento(@Body() dto: CreateMantenimientoDto) {
     const data = await this.fleetService.programarMantenimiento(dto);
     return {
       message: 'Mantenimiento programado correctamente',
+      data,
+    };
+  }
+
+  @Patch('mantenimientos/:id')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Editar registro de mantenimiento (tipo, descripción, costo, responsable, fechas, estado) y sincronizar alerta Redis',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Mantenimiento actualizado correctamente',
+  })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Registro de mantenimiento no encontrado' })
+  async actualizarMantenimiento(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateMantenimientoDto,
+  ) {
+    const data = await this.fleetService.actualizarMantenimiento(id, dto);
+    return {
+      message: 'Mantenimiento actualizado correctamente',
       data,
     };
   }
@@ -265,8 +310,10 @@ export class FleetController {
     status: 200,
     description: 'Mantenimiento actualizado correctamente',
   })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Registro de mantenimiento no encontrado' })
   async actualizarEstadoMantenimiento(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateEstadoMantenimientoDto,
   ) {
     const data = await this.fleetService.actualizarEstadoMantenimiento(id, dto);
@@ -280,7 +327,9 @@ export class FleetController {
   @Roles(RolUsuario.ADMIN)
   @ApiOperation({ summary: 'Eliminar un registro de mantenimiento (Admin)' })
   @ApiResponse({ status: 200, description: 'Mantenimiento eliminado' })
-  async eliminarMantenimiento(@Param('id') id: string) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Registro de mantenimiento no encontrado' })
+  async eliminarMantenimiento(@Param('id', ParseObjectIdPipe) id: string) {
     const data = await this.fleetService.eliminarMantenimiento(id);
     return {
       message: 'Registro de mantenimiento eliminado correctamente',

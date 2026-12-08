@@ -8,7 +8,7 @@ Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte d
 |---|---|
 | Angular 22 standalone + signals | Todas las vistas web. El estado de vista se guarda en signals; RxJS solo aparece en puntos de integración con el router. |
 | Ionic Angular 9 | `ion-content` en los shells, `ion-icon` e `ionicons`. Los controles de formulario son HTML nativo con las clases `g-*`. |
-| ECharts 6 + `ngx-echarts` | Única fachada de gráficas: `shared/charts/web-chart.component.ts`. |
+| ECharts 6 (API modular) | Única fachada de gráficas: `shared/charts/web-chart.component.ts`; inicializa al tener tamaño visible. |
 | Leaflet | Mapa de viajes (`shared/paneles/board-map.component.ts`). |
 | pdfmake, ExcelJS | Exportación de reportes; se cargan bajo demanda. |
 | `fetch` | Todas las llamadas pasan por `shared/api/web-api.ts` (`webRequest`, `readWebData`). Tiempo límite: 10 s. |
@@ -58,7 +58,7 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 | `/admin/tableros/:id` | Tablero en lectura con filtros y pantalla completa. |
 | `/admin/tableros/:id/editar` | Editor. Al salir guarda lo pendiente (`canDeactivate`). |
 | `/admin/constructor-paneles`, `/admin/overview` | Redirecciones de rutas antiguas. |
-| `/admin/viajes`, `buques`, `puertos`, `usuarios`, `cotizaciones`, `auditoria`, `reportes`, `perfil` | Operación y cuenta. |
+| `/admin/viajes`, `buques`, `puertos`, `cargas`, `mantenimientos`, `incidentes`, `usuarios`, `cotizaciones`, `soporte`, `auditoria`, `reportes`, `perfil` | Operación y cuenta. Cargas, mantenimientos, incidentes y soporte son páginas de `shared/` que también usa Gerencia. |
 
 Las rutas con `data.ownHeading` dibujan su propio `h1`; el resto recibe el título del ítem de menú cuyo prefijo coincide.
 

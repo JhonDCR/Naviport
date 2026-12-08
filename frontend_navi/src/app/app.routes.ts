@@ -1,5 +1,7 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
+import { environment } from '../environments/environment';
 import { movilRoutes } from './movil/movil.routes';
 import { requireManager } from './web/gerente/gerente.guard';
 import { requireAdmin } from './web/admin/admin.guard';
@@ -19,10 +21,27 @@ const accessRoutes: Routes = isNative
   : [
       {
         path: 'login',
-        redirectTo: '/servicios?acceso=login',
+        redirectTo: ({ queryParams }) => {
+          const destino = typeof queryParams['destino'] === 'string' && queryParams['destino']
+            ? queryParams['destino']
+            : undefined;
+          return inject(Router).createUrlTree(['/servicios'], {
+            queryParams: destino ? { acceso: 'login', destino } : { acceso: 'login' },
+          });
+        },
         pathMatch: 'full',
       },
     ];
+
+const mobilePreviewRoutes: Routes = !isNative && !environment.production
+  ? [
+      ...movilRoutes.filter((route) => route.path !== 'login'),
+      {
+        path: 'login-movil',
+        loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
+      },
+    ]
+  : [];
 
 export const routes: Routes = [
   {
@@ -31,6 +50,7 @@ export const routes: Routes = [
     loadComponent: () => import('./web/servicios/servicios.page').then((m) => m.ServiciosPage),
   },
   ...accessRoutes,
+  ...mobilePreviewRoutes,
   ...(!isNative ? [
     ...[
       ['rutas-maritimas', 'Rutas marítimas'],
@@ -60,7 +80,7 @@ export const routes: Routes = [
   ] : []),
   {
     path: 'gerente',
-    canActivateChild: isNative ? [] : [requireManager],
+    canActivateChild: [requireManager],
     loadComponent: () =>
       withNaviIcons(import('./web/gerente/gerente-shell.component').then((m) => m.GerenteShellComponent)),
     children: [
@@ -87,6 +107,28 @@ export const routes: Routes = [
           import('./web/gerente/flota/gerente-flota.page').then((m) => m.GerenteFlotaPage),
       },
       {
+        path: 'cargas',
+        title: 'NaviPort | Cargas y contenedores',
+        loadComponent: () =>
+          import('./web/shared/cargas/web-cargas.page').then((m) => m.WebCargasPage),
+      },
+      {
+        path: 'mantenimientos',
+        title: 'NaviPort | Mantenimientos',
+        loadComponent: () =>
+          import('./web/shared/mantenimientos/web-mantenimientos.page').then(
+            (m) => m.WebMantenimientosPage,
+          ),
+      },
+      {
+        path: 'incidentes',
+        title: 'NaviPort | Incidentes y operaciones',
+        loadComponent: () =>
+          import('./web/shared/incidentes/web-incidentes.page').then(
+            (m) => m.WebIncidentesPage,
+          ),
+      },
+      {
         path: 'alertas',
         title: 'NaviPort | Alertas',
         loadComponent: () =>
@@ -99,6 +141,12 @@ export const routes: Routes = [
           import('./web/gerente/reportes/gerente-reportes.page').then(
             (m) => m.GerenteReportesPage,
           ),
+      },
+      {
+        path: 'soporte',
+        title: 'NaviPort | Solicitudes de soporte',
+        loadComponent: () =>
+          import('./web/shared/soporte/support-inbox.page').then((m) => m.SupportInboxPage),
       },
       {
         path: 'perfil',

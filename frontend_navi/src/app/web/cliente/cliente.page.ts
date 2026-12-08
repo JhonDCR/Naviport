@@ -50,9 +50,11 @@ export class ClientePage {
   readonly id = input('');
   readonly vista = signal<Vista | null>(null);
   readonly error = signal('');
+  readonly partialWarning = signal('');
   readonly ready = computed(() => this.vista() !== null || !!this.error());
   readonly avisoError = signal('');
   readonly pendingAviso = signal<string | null>(null);
+  readonly markingAll = signal(false);
   readonly onlyUnread = signal(false);
   readonly shipmentDate = shipmentDate;
   readonly shipmentRoute = shipmentRoute;
@@ -100,6 +102,7 @@ export class ClientePage {
       this.retry();
       this.vista.set(null);
       this.error.set('');
+      this.partialWarning.set('');
       this.avisoError.set('');
       if (!active) return;
 
@@ -139,16 +142,51 @@ export class ClientePage {
     }
   }
 
+  async leerTodas(): Promise<void> {
+    const active = this.session.session();
+    if (!active || !this.unread().length || this.markingAll() || this.pendingAviso()) return;
+
+    this.markingAll.set(true);
+    this.avisoError.set('');
+    try {
+      await this.api('notificaciones/leer-todas', active.accessToken, undefined, 'PATCH');
+      if (this.session.session()?.accessToken !== active.accessToken) return;
+      this.vista.update((current) => current?.tipo === 'notificaciones'
+        ? { tipo: 'notificaciones', data: current.data.map((item) => ({ ...item, leida: true })) }
+        : current);
+    } catch (error) {
+      if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
+        this.avisoError.set(this.message(error));
+      }
+    } finally {
+      this.markingAll.set(false);
+    }
+  }
+
   private async load(section: Vista['tipo'], id: string, token: string, signal: AbortSignal): Promise<Vista> {
     switch (section) {
       case 'resumen': {
-        const [summary, cargas, avisos, cotizaciones] = await Promise.all([
+        const [summaryResult, cargasResult, avisosResult, cotizacionesResult] = await Promise.allSettled([
           this.api<Resumen>('resumen-cliente', token, signal),
           this.api<EnvioWeb[]>('mis-cargas', token, signal),
           this.api<Aviso[]>('notificaciones', token, signal),
           this.data<QuoteSummary[]>('cotizaciones/mias', token, signal),
         ]);
-        return { tipo: section, data: { ...summary, cargas, avisos, cotizaciones } };
+        if (summaryResult.status === 'rejected') {
+          throw summaryResult.reason;
+        }
+        const failedSections: string[] = [];
+        const cargas = cargasResult.status === 'fulfilled' ? cargasResult.value : (failedSections.push('envíos'), []);
+        const avisos = avisosResult.status === 'fulfilled' ? avisosResult.value : (failedSections.push('notificaciones'), []);
+        const cotizaciones = cotizacionesResult.status === 'fulfilled'
+          ? cotizacionesResult.value
+          : (failedSections.push('cotizaciones'), []);
+        if (failedSections.length && !signal.aborted) {
+          this.partialWarning.set(
+            `No se pudieron cargar algunas secciones (${failedSections.join(', ')}). Mostrando la información disponible.`,
+          );
+        }
+        return { tipo: section, data: { ...summaryResult.value, cargas, avisos, cotizaciones } };
       }
       case 'envios': return { tipo: section, data: await this.api<EnvioWeb[]>('mis-cargas', token, signal) };
       case 'detalle': return { tipo: section, data: await this.api<DetalleEnvio>(encodeURIComponent(id), token, signal) };
@@ -164,7 +202,12 @@ export class ClientePage {
     const response = await webRequest(path, { method, token, signal });
 
     if (response.status === 401) {
-      if (this.session.expire(token)) void this.router.navigateByUrl('/login', { replaceUrl: true });
+      if (this.session.expire(token)) {
+        void this.router.navigate(['/servicios'], {
+          queryParams: { acceso: 'login', destino: this.router.url },
+          replaceUrl: true,
+        });
+      }
       throw new Error('La sesión venció. Vuelve a ingresar.');
     }
     if (response.status === 403 || response.status === 404) {

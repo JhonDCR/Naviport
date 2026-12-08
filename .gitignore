@@ -46,8 +46,14 @@ $RECYCLE.BIN/
 .docker-data/
 mongo_data/
 redis_data/
-uploads/
-*/uploads/
+/uploads/
+backend_navi/uploads/*
+!backend_navi/uploads/scans/
+!backend_navi/uploads/incidents/
+backend_navi/uploads/scans/*
+!backend_navi/uploads/scans/.gitkeep
+backend_navi/uploads/incidents/*
+!backend_navi/uploads/incidents/.gitkeep
 
 # Mobile platforms compiled assets (Capacitor handles these)
 android/.gradle/

@@ -15,7 +15,7 @@ Errores: 400 para datos inválidos o destinatario inexistente o inactivo, 401 si
 
 ## Convenciones verificadas
 
-El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, statusCode, message, data, timestamp }` y autenticación `Authorization: Bearer <token>`. Los métodos/rutas se contrastaron con el contrato y los decoradores de ruta; no se inspeccionó la implementación del backend.
+El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, statusCode, message, data, timestamp }` y autenticación `Authorization: Bearer <token>`. Las rutas de esta sección se contrastan con los controladores y DTOs del backend.
 
 ## Cotizaciones web
 
@@ -25,10 +25,15 @@ El contrato documenta `http://localhost:3000/api/v1`, respuestas `{ success, sta
 | `GET /cotizaciones/mias` | Cliente | Devuelve hasta 100 solicitudes de la cuenta autenticada con estado, mensaje y monto cuando corresponda. |
 | `GET /cotizaciones` | Admin | Devuelve hasta 100 pendientes y 100 decididas, con el cliente y los datos de la solicitud. |
 | `PATCH /cotizaciones/:id/decision` | Admin | Recibe `estado` (`aprobada` o `rechazada`) y `mensaje`. La aprobación requiere `montoUSD` con hasta dos decimales. Devuelve la decisión y registra la acción en auditoría. |
+| `PATCH /cotizaciones/:id/aceptar` | Cliente | Acepta una cotización aprobada antes de iniciar el pago de demostración. |
+| `POST /cotizaciones/:id/pago-simulado` | Cliente | Recibe `{ resultado: "aprobado" | "rechazado" }`. Registra el intento y referencia de demostración; no recibe ni guarda datos de tarjeta. Un pago aprobado es idempotente. |
+| `GET /cotizaciones/:id/comprobante-simulado` | Cliente | Devuelve el comprobante académico únicamente si el pago simulado fue aprobado. El documento indica que no tiene validez fiscal ni acredita un cobro real. |
 
 `cotizaciones_web` conserva el estado y el seguimiento de entrega. Las transiciones son atómicas desde pendiente. Repetir la misma decisión permite volver a emitir el aviso sin duplicarlo. Una decisión diferente devuelve 409. Los datos inválidos devuelven 400 y los roles no admitidos reciben 403.
 
 El aviso usa `notificaciones` con un destinatario individual y se consulta mediante `GET /cargas/notificaciones`. Si la escritura falla, el servidor guarda la decisión y reintenta el aviso cada 20 segundos. Las solicitudes de cotización no crean cargas ni reservan espacio en buques.
+
+Administración establece el precio manualmente en USD; no se calculan tarifas por ruta o embarcación. La aceptación y el pago simulado tampoco asignan viaje, reservan capacidad ni crean contenedores en seguimiento. Después del comprobante, la programación del viaje y la creación de cargas reales siguen siendo operaciones separadas de Administración.
 
 El enlace del aviso abre la solicitud en `/portal-cliente/cotizaciones?solicitud=<id>`. El portal la selecciona de la respuesta de `GET /cotizaciones/mias`, que aplica propiedad en el servidor. El CSV de Admin se genera a partir de las filas ya cargadas y filtradas en la pantalla.
 

@@ -248,7 +248,9 @@ export class TableroPage {
     } catch (error) {
       if (signal.aborted) return;
       if (error instanceof BoardApiError && error.status === 401) {
-        if (this.sessions.expire(token)) void this.router.navigateByUrl('/servicios?acceso=login');
+        if (this.sessions.expire(token)) {
+          void this.router.navigate(['/servicios'], { queryParams: { acceso: 'login', destino: this.router.url }, replaceUrl: true });
+        }
         return;
       }
       this.tripsError.set(error instanceof BoardApiError && error.status === 403 ? tripErrors.forbidden : tripErrors.failed);

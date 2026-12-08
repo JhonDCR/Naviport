@@ -4,7 +4,9 @@
   min-height: 100%;
   margin: 0 auto;
   padding: 24px 20px 32px;
-  background: var(--navi-bg-app);
+  background:
+    radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--navi-color-primary) 12%, transparent), transparent 38%),
+    linear-gradient(155deg, color-mix(in srgb, var(--navi-blue-soft-bg) 58%, var(--navi-surface-card)) 0%, var(--navi-bg-app) 52%, color-mix(in srgb, var(--navi-color-primary) 5%, var(--navi-bg-app)) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -21,7 +23,8 @@
 .login-top {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .back-pill {
@@ -29,7 +32,7 @@
   height: 42px;
   border-radius: 50%;
   border: none;
-  background: #ffffff;
+  background: var(--navi-surface-card);
   color: var(--navi-text-principal);
   box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06);
   display: flex;
@@ -39,42 +42,73 @@
   cursor: pointer;
 }
 
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.logo-badge {
-  width: 54px;
-  height: 54px;
-  border-radius: 18px;
-  background: var(--navi-color-primary);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
-  box-shadow: 0 10px 22px rgba(0, 92, 255, 0.28);
-}
-
 .brand-over {
+  display: inline-block;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--navi-color-accent);
+  font-weight: 700;
+  color: var(--navi-color-primary);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
-.brand-title {
-  margin: 2px 0 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--navi-text-principal);
+.login-intro {
+  max-width: 360px;
+
+  h1 {
+    margin: 5px 0 7px;
+    font-size: clamp(24px, 7vw, 30px);
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--navi-text-secundario);
+  }
+}
+
+.login-card {
+  border: 1px solid color-mix(in srgb, var(--navi-color-primary) 9%, transparent);
+  border-radius: var(--navi-radius-card);
+  background: var(--navi-surface-card);
+  box-shadow: var(--navi-shadow-card);
 }
 
 .login-card ion-card-content {
-  padding: 22px;
+  padding: 20px;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border-radius: var(--navi-radius-pill);
+  background: var(--navi-bg-app);
+
+  button {
+    min-height: 39px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--navi-radius-pill);
+    background: transparent;
+    color: var(--navi-text-secundario);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+  }
+
+  button.is-active {
+    background: var(--navi-surface-card);
+    color: var(--navi-color-primary);
+    box-shadow: var(--navi-shadow-card);
+  }
 }
 
 .card-heading {
@@ -91,59 +125,9 @@
   color: var(--navi-text-secundario);
 }
 
-.role-grid {
+.access-form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.role-chip {
-  min-width: 0;
-  width: 100%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
-  border-radius: 16px;
-  border: 1.5px solid #e5e7eb;
-  background: #f9fafb;
-  color: var(--navi-text-principal);
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  ion-icon {
-    font-size: 20px;
-    color: var(--navi-color-primary);
-    flex-shrink: 0;
-  }
-
-  .role-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-
-    strong {
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    span {
-      font-size: 10px;
-      color: var(--navi-text-secundario);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-
-  &.is-selected {
-    border-color: var(--navi-color-primary);
-    background: #eff5ff;
-    box-shadow: 0 4px 12px rgba(0, 92, 255, 0.12);
-  }
+  gap: 2px;
 }
 
 .form-group {
@@ -159,7 +143,7 @@
 }
 
 ion-input.navi-input {
-  --background: #f3f6f8;
+  --background: var(--navi-bg-app);
   --color: var(--navi-text-principal);
   --padding-start: 16px;
   --padding-end: 16px;
@@ -174,43 +158,24 @@ ion-button.login-cta {
   --border-radius: 99px;
   --box-shadow: 0 10px 20px rgba(0, 92, 255, 0.24);
   height: 52px;
-  margin-top: 8px;
+  margin-top: 10px;
   font-weight: 600;
   text-transform: none;
 }
 
-.quick-links {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #f1f5f9;
+.login-error {
+  margin: 12px 0 0;
+  color: var(--navi-danger, #b42318);
+  font-size: 13px;
+  text-align: center;
 }
 
-.quick-caption {
-  display: block;
-  font-size: 11px;
-  color: var(--navi-text-secundario);
-  margin-bottom: 8px;
-}
-
-.quick-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.mini-pill {
-  border: 1px solid #dbe4f0;
-  background: #ffffff;
-  color: var(--navi-color-primary);
-  border-radius: var(--navi-radius-pill);
-  padding: 5px 12px;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: #eff5ff;
-  }
+.login-success {
+  margin: 12px 0 0;
+  color: var(--navi-good-text);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
 }
 
 .footer-note {

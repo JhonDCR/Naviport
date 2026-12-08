@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { requireMobileClient, requireMobileOperator } from '../core/mobile-auth.guard';
 
 export const movilRoutes: Routes = [
   {
@@ -12,6 +13,8 @@ export const movilRoutes: Routes = [
   },
   {
     path: 'cliente',
+    canActivate: [requireMobileClient],
+    canActivateChild: [requireMobileClient],
     loadComponent: () =>
       import('./cliente/cliente-shell.component').then((m) => m.ClienteShellComponent),
     children: [
@@ -24,6 +27,14 @@ export const movilRoutes: Routes = [
         path: 'seguimiento',
         loadComponent: () =>
           import('./cliente/seguimiento/seguimiento.page').then((m) => m.SeguimientoPage),
+      },
+      {
+        path: 'cotizaciones',
+        title: 'NaviPort | Cotizaciones de flete',
+        loadComponent: () =>
+          import('./cliente/cotizaciones/cotizaciones-cliente.page').then(
+            (m) => m.CotizacionesClientePage,
+          ),
       },
       {
         path: 'detalle/:id',
@@ -46,6 +57,8 @@ export const movilRoutes: Routes = [
   },
   {
     path: 'operador',
+    canActivate: [requireMobileOperator],
+    canActivateChild: [requireMobileOperator],
     loadComponent: () =>
       import('./operador/operador-shell.component').then((m) => m.OperadorShellComponent),
     children: [
@@ -60,6 +73,13 @@ export const movilRoutes: Routes = [
         path: 'escaner',
         loadComponent: () =>
           import('./operador/scan-camara/scan-camara.page').then((m) => m.ScanCamaraPage),
+      },
+      {
+        path: 'estadisticas',
+        loadComponent: () =>
+          import('../pages/operador/estadisticas/estadisticas-operador.page').then(
+            (m) => m.EstadisticasOperadorPage,
+          ),
       },
       {
         path: 'perfil',

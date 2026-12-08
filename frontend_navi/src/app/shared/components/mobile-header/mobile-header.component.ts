@@ -8,10 +8,10 @@ import { IonIcon } from '@ionic/angular';
   imports: [IonIcon],
 })
 export class MobileHeaderComponent {
-  readonly avatarLetter = input<string>('G');
+  readonly avatarLetter = input<string>('N');
   readonly avatarImage = input<string | null>(null);
   readonly subtitle = input<string>('Bienvenido de nuevo');
-  readonly title = input<string>('Hola, Gary Industries');
+  readonly title = input<string>('Hola, NaviPort');
   readonly showUnreadDot = input<boolean>(true);
   readonly shiftMode = input<boolean>(false);
   readonly shiftActive = input<boolean>(true);

@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -8,6 +8,7 @@ import {
   IsString,
   Max,
   Min,
+  MinLength,
 } from 'class-validator';
 import { EstadoSelloIA } from '../../../database/schemas/imagen.schema';
 
@@ -31,13 +32,14 @@ export class InspeccionOpticaDto {
   @IsString()
   viajeId?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: '#CN-9823',
-    description: 'Código opcional del contenedor si se envía manual o simulado',
+    description:
+      'Código detectado en el dispositivo mediante OCR o ingresado manualmente; debe corresponder a un contenedor existente.',
   })
-  @IsOptional()
   @IsString()
-  codigoContenedor?: string;
+  @MinLength(1)
+  codigoContenedor: string;
 
   @ApiPropertyOptional({
     example: false,
@@ -59,7 +61,7 @@ export class InspeccionOpticaDto {
 
   @ApiPropertyOptional({
     example: 85,
-    description: 'Porcentaje de confianza del modelo OCR/IA (0 - 100)',
+    description: 'Porcentaje de confianza asociado a la lectura registrada (0 - 100)',
   })
   @IsOptional()
   @Type(() => Number)

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { randomBytes } from 'node:crypto';
 import { isValidObjectId, Model, Types } from 'mongoose';
 import {
   AuditoriaLog,
@@ -28,26 +29,60 @@ export class SupportService {
     private readonly redisService: RedisService,
   ) {}
 
-  async crearTicket(user: JwtPayload, dto: CreateTicketSoporteDto) {
-    const totalPrevios = await this.ticketModel.countDocuments().exec();
+  private generarCodigoTicket(): string {
     const anio = new Date().getFullYear();
-    const codigo = `TKT-${anio}-${String(totalPrevios + 1).padStart(3, '0')}`;
+    const timestampPart = Date.now().toString(36).slice(-4).toUpperCase();
+    const randomPart = randomBytes(3).toString('hex').toUpperCase();
+    return `TKT-${anio}-${timestampPart}${randomPart}`;
+  }
 
+  private esErrorClaveDuplicada(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) {
+      return false;
+    }
+    const err = error as { code?: unknown; message?: unknown };
+    return (
+      err.code === 11000 ||
+      (typeof err.message === 'string' && err.message.includes('E11000'))
+    );
+  }
+
+  async crearTicket(user: JwtPayload, dto: CreateTicketSoporteDto) {
     const usuarioObjId = isValidObjectId(user.sub)
       ? new Types.ObjectId(user.sub)
       : new Types.ObjectId();
 
-    const nuevoTicket = await this.ticketModel.create({
-      codigo,
-      usuarioId: usuarioObjId,
-      rolUsuario: user.rol,
-      tipo: dto.tipo,
-      asunto: dto.asunto.trim(),
-      mensaje: dto.mensaje.trim(),
-      codigoContenedor: dto.codigoContenedor?.trim(),
-      prioridad: dto.prioridad ?? 'media',
-      estado: 'abierto',
-    });
+    const maxIntentos = 5;
+    let nuevoTicket: TicketSoporteDocument | null = null;
+    let codigoGenerado = '';
+
+    for (let intento = 0; intento < maxIntentos; intento += 1) {
+      codigoGenerado = this.generarCodigoTicket();
+      try {
+        nuevoTicket = await this.ticketModel.create({
+          codigo: codigoGenerado,
+          usuarioId: usuarioObjId,
+          rolUsuario: user.rol,
+          tipo: dto.tipo,
+          asunto: dto.asunto.trim(),
+          mensaje: dto.mensaje.trim(),
+          codigoContenedor: dto.codigoContenedor?.trim(),
+          prioridad: dto.prioridad ?? 'media',
+          estado: 'abierto',
+        });
+        break;
+      } catch (err: unknown) {
+        if (!this.esErrorClaveDuplicada(err) || intento === maxIntentos - 1) {
+          throw err;
+        }
+      }
+    }
+
+    if (!nuevoTicket) {
+      throw new Error('No se pudo generar un código único para el ticket');
+    }
+
+    const codigo = nuevoTicket.codigo ?? codigoGenerado;
 
     const rolDestino =
       dto.tipo === 'supervisor' || dto.tipo === 'agente_aduanas'
@@ -95,7 +130,12 @@ export class SupportService {
       .exec();
   }
 
-  async listarTickets(filtros?: { estado?: string; tipo?: string }) {
+  async listarTickets(filtros?: {
+    estado?: string;
+    tipo?: string;
+    page?: number;
+    limit?: number;
+  }) {
     const query: Record<string, unknown> = {};
     if (
       filtros?.estado &&
@@ -112,13 +152,55 @@ export class SupportService {
       query.tipo = filtros.tipo;
     }
 
-    return this.ticketModel
-      .find(query)
-      .populate('usuarioId', '-password_hash')
-      .populate('atendidoPor', '-password_hash')
-      .sort({ createdAt: -1 })
-      .lean()
-      .exec();
+    const usarPaginacion =
+      filtros?.page !== undefined || filtros?.limit !== undefined;
+
+    if (!usarPaginacion) {
+      return this.ticketModel
+        .find(query)
+        .populate('usuarioId', '-password_hash')
+        .populate('atendidoPor', '-password_hash')
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec();
+    }
+
+    const page =
+      typeof filtros?.page === 'number' &&
+      Number.isFinite(filtros.page) &&
+      filtros.page >= 1
+        ? Math.floor(filtros.page)
+        : 1;
+    const limit =
+      typeof filtros?.limit === 'number' &&
+      Number.isFinite(filtros.limit) &&
+      filtros.limit >= 1
+        ? Math.min(100, Math.floor(filtros.limit))
+        : 20;
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      this.ticketModel
+        .find(query)
+        .populate('usuarioId', '-password_hash')
+        .populate('atendidoPor', '-password_hash')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.ticketModel.countDocuments(query).exec(),
+    ]);
+
+    return {
+      items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async responderTicket(

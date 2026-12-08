@@ -23,7 +23,9 @@ import {
   AddEventoTimelineDto,
   CreateCargaDto,
   CreateViajeDto,
+  UpdateCargaDto,
   UpdateEstadoViajeDto,
+  UpdateEventoTimelineDto,
   UpdateViajeDto,
 } from './dto/tracking.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -32,6 +34,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 @ApiTags('Cargas y Seguimiento (/cargas y /viajes)')
 @ApiBearerAuth()
@@ -164,13 +167,13 @@ export class TrackingController {
   }
 
   @Get('cargas')
-  @Roles(RolUsuario.ADMIN, RolUsuario.GERENTE)
+  @Roles(RolUsuario.ADMIN, RolUsuario.GERENTE, RolUsuario.OPERADOR)
   @ApiQuery({ name: 'viajeId', required: false })
   @ApiQuery({ name: 'clienteId', required: false })
   @ApiQuery({ name: 'q', required: false })
   @ApiOperation({
     summary:
-      'Listar todos los contenedores registrados con filtro por viaje, cliente o texto (Admin/Gerente)',
+      'Listar todos los contenedores registrados con filtro por viaje, cliente o texto (Admin/Gerente/Operador)',
   })
   @ApiResponse({ status: 200, description: 'Lista de cargas obtenida' })
   async listarTodasCargas(
@@ -272,10 +275,51 @@ export class TrackingController {
       'Registrar un nuevo contenedor/carga asociado a un viaje y a un cliente',
   })
   @ApiResponse({ status: 201, description: 'Carga registrada correctamente' })
+  @ApiResponse({ status: 400, description: 'Datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Cliente o viaje no encontrado' })
+  @ApiResponse({ status: 409, description: 'Código de contenedor duplicado' })
   async crearCarga(@Body() dto: CreateCargaDto) {
     const data = await this.trackingService.crearCarga(dto);
     return {
       message: 'Carga registrada correctamente',
+      data,
+    };
+  }
+
+  @Patch('cargas/:id')
+  @Roles(RolUsuario.ADMIN, RolUsuario.GERENTE)
+  @ApiOperation({
+    summary:
+      'Actualizar datos de una carga/contenedor y ajustar el resumen de carga del viaje (Admin/Gerente)',
+  })
+  @ApiResponse({ status: 200, description: 'Carga actualizada correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido o datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Contenedor, cliente o viaje no encontrado' })
+  @ApiResponse({ status: 409, description: 'Código de contenedor duplicado' })
+  async actualizarCarga(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateCargaDto,
+  ) {
+    const data = await this.trackingService.actualizarCarga(id, dto);
+    return {
+      message: 'Carga actualizada correctamente',
+      data,
+    };
+  }
+
+  @Delete('cargas/:id')
+  @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Eliminar un contenedor/carga y descontar del resumen del viaje (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Carga eliminada correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Contenedor no encontrado' })
+  async eliminarCarga(@Param('id', ParseObjectIdPipe) id: string) {
+    const data = await this.trackingService.eliminarCarga(id);
+    return {
+      message: 'Carga eliminada correctamente',
       data,
     };
   }
@@ -303,6 +347,37 @@ export class TrackingController {
     );
     return {
       message: 'Evento agregado al timeline del contenedor',
+      data,
+    };
+  }
+
+  @Patch('cargas/:id/eventos/:idx')
+  @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Actualizar un hito/evento existente del timeline de un contenedor por índice',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Evento del timeline actualizado correctamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Identificador inválido o índice de evento fuera de rango',
+  })
+  @ApiResponse({ status: 404, description: 'Contenedor no encontrado' })
+  async actualizarEventoTimeline(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Param('idx') idx: string,
+    @Body() dto: UpdateEventoTimelineDto,
+  ) {
+    const data = await this.trackingService.actualizarEventoTimeline(
+      id,
+      idx,
+      dto,
+    );
+    return {
+      message: 'Evento del timeline actualizado correctamente',
       data,
     };
   }
@@ -352,6 +427,15 @@ export class TrackingController {
     summary: 'Programar un nuevo viaje marítimo en una ruta (Admin/Gerente)',
   })
   @ApiResponse({ status: 201, description: 'Viaje programado correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Puertos origen/destino iguales o fechas inválidas',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Buque, puerto de origen o puerto de destino no encontrado',
+  })
+  @ApiResponse({ status: 409, description: 'Ya existe un viaje con el mismo código' })
   async crearViaje(@Body() dto: CreateViajeDto) {
     const data = await this.trackingService.crearViaje(dto);
     return {
@@ -367,8 +451,16 @@ export class TrackingController {
       'Editar programación completa de un viaje marítimo (buque, rutas, fechas, finanzas)',
   })
   @ApiResponse({ status: 200, description: 'Viaje actualizado correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Identificador inválido, puertos iguales o fechas inválidas',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Viaje, buque o puerto no encontrado',
+  })
   async actualizarViaje(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateViajeDto,
   ) {
     const data = await this.trackingService.actualizarViaje(id, dto);
@@ -402,7 +494,13 @@ export class TrackingController {
     summary: 'Eliminar un viaje programado sin cargas asignadas (Admin)',
   })
   @ApiResponse({ status: 200, description: 'Viaje eliminado correctamente' })
-  async eliminarViaje(@Param('id') id: string) {
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Viaje marítimo no encontrado' })
+  @ApiResponse({
+    status: 409,
+    description: 'El viaje tiene contenedores asignados',
+  })
+  async eliminarViaje(@Param('id', ParseObjectIdPipe) id: string) {
     const data = await this.trackingService.eliminarViaje(id);
     return {
       message: 'Viaje eliminado correctamente',

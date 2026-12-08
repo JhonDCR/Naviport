@@ -38,11 +38,35 @@ export const adminRoutes: Routes = [
     data: { ownHeading: true },
     loadComponent: () => import('./reportes/admin-reportes.page').then(m => m.AdminReportsPage),
   },
+  {
+    path: 'soporte',
+    title: 'NaviPort | Solicitudes de soporte',
+    data: { ownHeading: true },
+    loadComponent: () => import('../shared/soporte/support-inbox.page').then(m => m.SupportInboxPage),
+  },
   { path: 'overview', redirectTo: 'inicio', pathMatch: 'full' },
   {
     path: 'viajes',
     title: 'NaviPort | Viajes',
     loadComponent: () => import('./viajes/admin-viajes.page').then(m => m.AdminViajesPage),
+  },
+  {
+    path: 'cargas',
+    title: 'NaviPort | Cargas y contenedores',
+    data: { ownHeading: true },
+    loadComponent: () => import('../shared/cargas/web-cargas.page').then(m => m.WebCargasPage),
+  },
+  {
+    path: 'mantenimientos',
+    title: 'NaviPort | Mantenimientos',
+    data: { ownHeading: true },
+    loadComponent: () => import('../shared/mantenimientos/web-mantenimientos.page').then(m => m.WebMantenimientosPage),
+  },
+  {
+    path: 'incidentes',
+    title: 'NaviPort | Incidentes y operaciones',
+    data: { ownHeading: true },
+    loadComponent: () => import('../shared/incidentes/web-incidentes.page').then(m => m.WebIncidentesPage),
   },
   {
     path: 'buques',

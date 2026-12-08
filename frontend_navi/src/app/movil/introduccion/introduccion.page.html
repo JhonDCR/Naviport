@@ -1,14 +1,22 @@
 <ion-content class="navi-mobile-backdrop" [fullscreen]="true">
-  <div class="intro-shell">
+  <div
+    class="intro-shell"
+    (touchstart)="onTouchStart($event)"
+    (touchend)="onTouchEnd($event)"
+    (touchcancel)="onGestureCancel()"
+    (mousedown)="onMouseStart($event)"
+    (mouseup)="onMouseEnd($event)"
+  >
     <div class="hero-ocean">
       <div class="brand-chip">
         <ion-icon name="boat"></ion-icon>
         <span>NaviPort · OceanTrack</span>
       </div>
       <img
-        src="assets/figma/ship-intro.png"
-        alt="Buque portacontenedores NaviPort OceanTrack"
+        [src]="currentSlide().image"
+        [alt]="currentSlide().imageAlt"
         class="hero-ship-img"
+        draggable="false"
       />
     </div>
 
@@ -17,36 +25,62 @@
         @for (slide of slides; track slide.highlight; let i = $index) {
           <button
             type="button"
+            role="tab"
             class="dot-pill"
             [class.is-active]="activeSlideIndex() === i"
+            [attr.aria-selected]="activeSlideIndex() === i"
             [attr.aria-label]="'Ir a diapositiva ' + (i + 1)"
             (click)="selectSlide(i)"
           ></button>
         }
       </div>
 
-      <h1 class="intro-title">
-        <span>{{ currentSlide().prefix }}</span>
-        <span class="highlight">{{ currentSlide().highlight }}</span>
-      </h1>
+      <div
+        class="slide-viewport"
+      >
+        <div
+          class="slides-track"
+          [style.transform]="'translateX(-' + activeSlideIndex() * 100 + '%)'"
+        >
+          @for (slide of slides; track slide.highlight) {
+            <article class="intro-slide">
+              <h1 class="intro-title">
+                <span>{{ slide.prefix }}</span>
+                <span class="highlight">{{ slide.highlight }}</span>
+              </h1>
+              <p class="intro-subtitle">{{ slide.description }}</p>
+            </article>
+          }
+        </div>
+      </div>
 
-      <p class="intro-subtitle">
-        {{ currentSlide().description }}
-      </p>
-
-      <ion-button class="start-pill-btn" expand="block" (click)="startApp()">
-        <span class="btn-inner">
-          <span class="leading-circle">
+      <button
+        type="button"
+        class="start-slider"
+        [class.is-dragging]="dragging()"
+        [style.--drag-progress]="dragProgress() * 100 + '%'"
+        [style.--drag-offset]="dragOffset() + 'px'"
+        aria-label="Desliza para comenzar"
+        (pointerdown)="onSliderPointerDown($event)"
+        (pointermove)="onSliderPointerMove($event)"
+        (pointerup)="onSliderPointerUp($event)"
+        (pointercancel)="onSliderPointerCancel()"
+        (lostpointercapture)="onSliderPointerCancel()"
+        (click)="onSliderClick($event)"
+      >
+        <span class="slider-fill" [style.width]="dragProgress() * 100 + '%'"></span>
+        <span class="slider-thumb">
             <ion-icon name="boat"></ion-icon>
-          </span>
-          <span class="btn-label">Empezar</span>
-          <span class="chevrons" aria-hidden="true">
-            <ion-icon name="chevron-forward"></ion-icon>
-            <ion-icon name="chevron-forward"></ion-icon>
-            <ion-icon name="chevron-forward"></ion-icon>
-          </span>
         </span>
-      </ion-button>
+        <span class="slider-label">
+          Desliza para comenzar
+        </span>
+        <span class="chevrons" aria-hidden="true">
+            <ion-icon name="chevron-forward"></ion-icon>
+            <ion-icon name="chevron-forward"></ion-icon>
+            <ion-icon name="chevron-forward"></ion-icon>
+        </span>
+      </button>
     </div>
   </div>
 </ion-content>

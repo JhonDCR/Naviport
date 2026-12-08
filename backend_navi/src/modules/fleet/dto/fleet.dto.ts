@@ -228,3 +228,49 @@ export class UpdateEstadoMantenimientoDto {
   fechaReal?: string;
 }
 
+export class UpdateMantenimientoDto {
+  @ApiPropertyOptional({
+    enum: ['preventivo', 'correctivo'],
+    example: 'correctivo',
+  })
+  @IsOptional()
+  @IsIn(['preventivo', 'correctivo'])
+  tipo?: TipoMantenimiento;
+
+  @ApiPropertyOptional({
+    example: 'Mantenimiento reprogramado de sistema de propulsión',
+  })
+  @IsOptional()
+  @IsString()
+  descripcion?: string;
+
+  @ApiPropertyOptional({ example: 21500 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  costoUSD?: number;
+
+  @ApiPropertyOptional({ example: 'Astilleros Navales del Pacífico' })
+  @IsOptional()
+  @IsString()
+  responsable?: string;
+
+  @ApiPropertyOptional({ example: '2027-01-15T08:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  fechaProgramada?: string;
+
+  @ApiPropertyOptional({
+    enum: ['pendiente', 'completado'],
+    example: 'completado',
+  })
+  @IsOptional()
+  @IsIn(['pendiente', 'completado'])
+  estado?: EstadoMantenimiento;
+
+  @ApiPropertyOptional({ example: '2026-12-10T15:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  fechaReal?: string;
+}
+

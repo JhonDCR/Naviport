@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardApiError, loadAssigned, loadTrips } from '../../shared/paneles/board-api';
 import type { Trip } from '../../shared/paneles/board-data';
@@ -22,6 +23,7 @@ const messages = {
 })
 export class GerentePanelesPage {
   private readonly sessions = inject(WebSessionService);
+  private readonly router = inject(Router);
   private readonly presentation = viewChild<ElementRef<HTMLElement>>('presentation');
   private readonly refresh = signal(0);
 
@@ -93,13 +95,21 @@ export class GerentePanelesPage {
       if (!signal.aborted) this.trips.set(trips);
     } catch (error) {
       if (signal.aborted) return;
-      this.fail(error, token, () => this.tripsError.set(messages.trips));
-      this.trips.set([]);
+      this.fail(error, token, () => {
+        this.tripsError.set(messages.trips);
+        this.trips.set([]);
+      });
     }
   }
 
+  /** 401: cierra la sesión y vuelve al acceso con este visor como destino. Otros errores se muestran. */
   private fail(error: unknown, token: string, show: () => void): void {
-    if (error instanceof BoardApiError && error.status === 401) this.sessions.expire(token);
-    show();
+    if (!(error instanceof BoardApiError && error.status === 401)) { show(); return; }
+    if (this.sessions.expire(token)) {
+      void this.router.navigate(['/servicios'], {
+        queryParams: { acceso: 'login', destino: '/gerente/dashboard' },
+        replaceUrl: true,
+      });
+    }
   }
 }

@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { isValidObjectId, Model, Types } from 'mongoose';
 import {
   Buque,
   BuqueDocument,
@@ -9,7 +9,9 @@ import {
   Viaje,
   ViajeDocument,
 } from '../../database/schemas';
+import type { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { RedisService } from '../../redis/redis.service';
+import { WebAlertsService } from '../web-operations/web-operations.module';
 import { ecuadorOffsetMs, type ReportRange } from './kpis-report-range';
 
 export type PeriodoReporte = 'mes' | 'trimestre' | 'anio';
@@ -82,6 +84,19 @@ interface ViajeAggResult {
   viajesRetrasados: number;
 }
 
+interface ViajeSerieMensualAgg {
+  _id: {
+    anio: number;
+    mes: number;
+  };
+  toneladas: number;
+}
+
+interface ViajeFacetResult {
+  resumen: ViajeAggResult[];
+  serieMensual: ViajeSerieMensualAgg[];
+}
+
 interface PopulatedViajeReporte {
   _id: unknown;
   codigo: string;
@@ -119,7 +134,37 @@ export class KpisService {
     @InjectModel(Incidente.name)
     private readonly incidenteModel: Model<IncidenteDocument>,
     private readonly redisService: RedisService,
+    @Optional() private readonly webAlertsService?: WebAlertsService,
   ) {}
+
+  /**
+   * Puntualidad consistente: retorna 0 cuando no existen viajes (evita NaN o 100% engañoso en BD vacía).
+   */
+  private calcularPorcentajePuntualidad(
+    puntuales: number,
+    total: number,
+  ): number {
+    if (!Number.isFinite(total) || total <= 0) {
+      return 0;
+    }
+    const safePuntuales = Number.isFinite(puntuales) ? Math.max(0, puntuales) : 0;
+    return Math.min(100, Math.round((safePuntuales / total) * 100));
+  }
+
+  /**
+   * Cálculo unificado de margen operativo (sin recortar pérdidas) para reportes, rangos y exportación CSV.
+   */
+  private calcularMargenOperativo(
+    ingresosUSD: number,
+    costoOperativoUSD: number,
+  ): { margenOperativoUSD: number; margenPorcentaje: number } {
+    const ingresos = Number.isFinite(ingresosUSD) ? ingresosUSD : 0;
+    const costos = Number.isFinite(costoOperativoUSD) ? costoOperativoUSD : 0;
+    const margenOperativoUSD = Number((ingresos - costos).toFixed(2));
+    const margenPorcentaje =
+      ingresos > 0 ? Math.round((margenOperativoUSD / ingresos) * 100) : 0;
+    return { margenOperativoUSD, margenPorcentaje };
+  }
 
   private normalizarPeriodo(periodo?: string): PeriodoReporte {
     if (periodo === 'trimestre' || periodo === 'anio') {
@@ -188,6 +233,20 @@ export class KpisService {
     return [...eventosIncidentes, ...eventosViajes].slice(0, 8);
   }
 
+  private esViajePuntual(v: PopulatedViajeReporte): boolean {
+    if (v.estado === 'retrasado') {
+      return false;
+    }
+    if (v.fechas?.llegadaReal && v.fechas?.llegadaEstimada) {
+      const actual = new Date(v.fechas.llegadaReal).getTime();
+      const estimada = new Date(v.fechas.llegadaEstimada).getTime();
+      if (Number.isFinite(actual) && Number.isFinite(estimada)) {
+        return actual <= estimada;
+      }
+    }
+    return true;
+  }
+
   private construirSerieMensual(
     viajes: PopulatedViajeReporte[],
     cantidadMeses = 6,
@@ -238,7 +297,7 @@ export class KpisService {
         bucket.ingresosUSD += v.finanzas?.ingresosEstimadosUSD ?? 0;
         bucket.costoOperativoUSD += v.finanzas?.costoOperativoUSD ?? 0;
         bucket.total += 1;
-        if (v.estado !== 'retrasado') {
+        if (this.esViajePuntual(v)) {
           bucket.puntuales += 1;
         }
       }
@@ -260,46 +319,133 @@ export class KpisService {
       };
     }
 
+    const ahora = new Date();
+    const inicioMesActual = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
+    const inicioMesSiguiente = new Date(
+      ahora.getFullYear(),
+      ahora.getMonth() + 1,
+      1,
+    );
+    const inicioSerie6Meses = new Date(
+      ahora.getFullYear(),
+      ahora.getMonth() - 5,
+      1,
+    );
+
     const [
-      viajesStats,
+      viajesFacet,
       buquesActivos,
       totalBuques,
       incidentesPendientes,
-      viajesTodos,
       enviosYAlertasRecientes,
     ] = await Promise.all([
       this.viajeModel
-        .aggregate<ViajeAggResult>([
+        .aggregate<ViajeFacetResult>([
           {
-            $group: {
-              _id: null,
-              totalViajes: { $sum: 1 },
-              viajesPuntuales: {
-                $sum: {
-                  $cond: [{ $ne: ['$estado', 'retrasado'] }, 1, 0],
+            $facet: {
+              resumen: [
+                {
+                  $group: {
+                    _id: null,
+                    totalViajes: { $sum: 1 },
+                    viajesPuntuales: {
+                      $sum: {
+                        $cond: [
+                          {
+                            $and: [
+                              { $ne: ['$estado', 'retrasado'] },
+                              {
+                                $or: [
+                                  {
+                                    $eq: [
+                                      { $ifNull: ['$fechas.llegadaReal', null] },
+                                      null,
+                                    ],
+                                  },
+                                  {
+                                    $eq: [
+                                      {
+                                        $ifNull: [
+                                          '$fechas.llegadaEstimada',
+                                          null,
+                                        ],
+                                      },
+                                      null,
+                                    ],
+                                  },
+                                  {
+                                    $lte: [
+                                      '$fechas.llegadaReal',
+                                      '$fechas.llegadaEstimada',
+                                    ],
+                                  },
+                                ],
+                              },
+                            ],
+                          },
+                          1,
+                          0,
+                        ],
+                      },
+                    },
+                    toneladasMes: {
+                      $sum: {
+                        $cond: [
+                          {
+                            $and: [
+                              { $gte: ['$fechas.salida', inicioMesActual] },
+                              { $lt: ['$fechas.salida', inicioMesSiguiente] },
+                            ],
+                          },
+                          { $ifNull: ['$resumenCarga.toneladas', 0] },
+                          0,
+                        ],
+                      },
+                    },
+                    viajesEnRuta: {
+                      $sum: {
+                        $cond: [{ $eq: ['$estado', 'en_ruta'] }, 1, 0],
+                      },
+                    },
+                    viajesProgramados: {
+                      $sum: {
+                        $cond: [{ $eq: ['$estado', 'programado'] }, 1, 0],
+                      },
+                    },
+                    viajesFinalizados: {
+                      $sum: {
+                        $cond: [{ $eq: ['$estado', 'finalizado'] }, 1, 0],
+                      },
+                    },
+                    viajesRetrasados: {
+                      $sum: {
+                        $cond: [{ $eq: ['$estado', 'retrasado'] }, 1, 0],
+                      },
+                    },
+                  },
                 },
-              },
-              toneladasMes: { $sum: '$resumenCarga.toneladas' },
-              viajesEnRuta: {
-                $sum: {
-                  $cond: [{ $eq: ['$estado', 'en_ruta'] }, 1, 0],
+              ],
+              serieMensual: [
+                {
+                  $match: {
+                    'fechas.salida': {
+                      $gte: inicioSerie6Meses,
+                      $lt: inicioMesSiguiente,
+                    },
+                  },
                 },
-              },
-              viajesProgramados: {
-                $sum: {
-                  $cond: [{ $eq: ['$estado', 'programado'] }, 1, 0],
+                {
+                  $group: {
+                    _id: {
+                      anio: { $year: '$fechas.salida' },
+                      mes: { $month: '$fechas.salida' },
+                    },
+                    toneladas: {
+                      $sum: { $ifNull: ['$resumenCarga.toneladas', 0] },
+                    },
+                  },
                 },
-              },
-              viajesFinalizados: {
-                $sum: {
-                  $cond: [{ $eq: ['$estado', 'finalizado'] }, 1, 0],
-                },
-              },
-              viajesRetrasados: {
-                $sum: {
-                  $cond: [{ $eq: ['$estado', 'retrasado'] }, 1, 0],
-                },
-              },
+              ],
             },
           },
         ])
@@ -309,21 +455,36 @@ export class KpisService {
       this.incidenteModel
         .countDocuments({ estado: { $ne: 'resuelto' } })
         .exec(),
-      this.viajeModel.find().lean().exec(),
       this.obtenerEnviosYAlertasRecientes(),
     ]);
 
-    const stats = viajesStats[0];
+    const facetRow = viajesFacet[0];
+    const stats = facetRow?.resumen?.[0];
     const totalViajes = stats?.totalViajes ?? 0;
-    const puntualidad =
-      totalViajes > 0
-        ? Math.round(((stats?.viajesPuntuales ?? 0) / totalViajes) * 100)
-        : 94;
-
-    const serieMensual = this.construirSerieMensual(
-      viajesTodos as unknown as PopulatedViajeReporte[],
-      6,
+    const puntualidad = this.calcularPorcentajePuntualidad(
+      stats?.viajesPuntuales ?? 0,
+      totalViajes,
     );
+
+    const serieMap = new Map<string, number>();
+    for (const item of facetRow?.serieMensual ?? []) {
+      const anio = item?._id?.anio;
+      const mes = item?._id?.mes;
+      if (typeof anio === 'number' && typeof mes === 'number') {
+        serieMap.set(`${anio}-${mes - 1}`, item.toneladas ?? 0);
+      }
+    }
+
+    const toneladasPorMes: ToneladasMesItem[] = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      toneladasPorMes.push({
+        mes: MESES_CORTOS[d.getMonth()],
+        anio: d.getFullYear(),
+        toneladas: serieMap.get(key) ?? 0,
+      });
+    }
 
     const payloadSinOrigen: Omit<KpiResumenData, 'origenCache'> = {
       puntualidad,
@@ -334,11 +495,7 @@ export class KpisService {
         totalBuques > 0 ? Math.round((buquesActivos / totalBuques) * 100) : 0,
       viajesEnRuta: stats?.viajesEnRuta ?? 0,
       incidentesPendientes,
-      toneladasPorMes: serieMensual.map((item) => ({
-        mes: item.mes,
-        anio: item.anio,
-        toneladas: item.toneladas,
-      })),
+      toneladasPorMes,
       distribucionEstadoViajes: {
         en_ruta: stats?.viajesEnRuta ?? 0,
         programado: stats?.viajesProgramados ?? 0,
@@ -369,27 +526,41 @@ export class KpisService {
       };
     }
 
-    const salidas = range ? { $gte: range.start, $lt: range.endExclusive } : { $gte: this.obtenerFechaCorte(periodo) };
-    const [viajesFiltrados, viajesTodos, enviosYAlertasRecientes] =
-      await Promise.all([
-        this.viajeModel
-          .find({ 'fechas.salida': salidas })
-          .populate('buqueId')
-          .populate('origenId')
-          .populate('destinoId')
-          .lean()
-          .exec(),
-        range ? [] : this.viajeModel
-          .find()
-          .populate('origenId')
-          .populate('destinoId')
-          .lean()
-          .exec(),
-        range ? [] : this.obtenerEnviosYAlertasRecientes(),
-      ]);
+    const ahora = new Date();
+    const fechaCorte = range ? range.start : this.obtenerFechaCorte(periodo);
+    const inicioSerie6Meses = new Date(
+      ahora.getFullYear(),
+      ahora.getMonth() - 5,
+      1,
+    );
+    const salidas = range
+      ? { $gte: range.start, $lt: range.endExclusive }
+      : {
+          $gte:
+            fechaCorte.getTime() < inicioSerie6Meses.getTime()
+              ? fechaCorte
+              : inicioSerie6Meses,
+        };
 
-    const viajesPop =
-      viajesFiltrados as unknown as PopulatedViajeReporte[];
+    const [viajesConsultados, enviosYAlertasRecientes] = await Promise.all([
+      this.viajeModel
+        .find({ 'fechas.salida': salidas })
+        .populate('buqueId')
+        .populate('origenId')
+        .populate('destinoId')
+        .lean()
+        .exec(),
+      range ? [] : this.obtenerEnviosYAlertasRecientes(),
+    ]);
+
+    const viajesTodosPop =
+      viajesConsultados as unknown as PopulatedViajeReporte[];
+    const viajesPop = range
+      ? viajesTodosPop
+      : viajesTodosPop.filter((v) => {
+          if (!v.fechas?.salida) return false;
+          return new Date(v.fechas.salida).getTime() >= fechaCorte.getTime();
+        });
 
     let ingresosUSD = 0;
     let costoOperativoUSD = 0;
@@ -406,7 +577,7 @@ export class KpisService {
       if (v.estado === 'finalizado') {
         viajesCompletados += 1;
       }
-      if (v.estado !== 'retrasado') {
+      if (this.esViajePuntual(v)) {
         viajesPuntuales += 1;
       }
 
@@ -421,18 +592,15 @@ export class KpisService {
       rutasMap.set(rutaNombre, current);
     }
 
-    const margenOperativoUSD = Math.max(0, ingresosUSD - costoOperativoUSD);
-    const margenPorcentaje =
-      ingresosUSD > 0
-        ? Math.round((margenOperativoUSD / ingresosUSD) * 100)
-        : 0;
-    const puntualidad =
-      viajesPop.length > 0
-        ? Math.round((viajesPuntuales / viajesPop.length) * 100)
-        : 100;
+    const { margenOperativoUSD, margenPorcentaje } =
+      this.calcularMargenOperativo(ingresosUSD, costoOperativoUSD);
+    const puntualidad = this.calcularPorcentajePuntualidad(
+      viajesPuntuales,
+      viajesPop.length,
+    );
 
     const serieMensual = this.construirSerieMensual(
-      range ? viajesPop : viajesTodos as unknown as PopulatedViajeReporte[],
+      range ? viajesPop : viajesTodosPop,
       6,
       !!range,
     );
@@ -450,8 +618,10 @@ export class KpisService {
         anio: item.anio,
         ingresosUSD: item.ingresosUSD,
         costoOperativoUSD: item.costoOperativoUSD,
-        puntualidad:
-          item.total > 0 ? Math.round((item.puntuales / item.total) * 100) : 100,
+        puntualidad: this.calcularPorcentajePuntualidad(
+          item.puntuales,
+          item.total,
+        ),
       })),
       cargaPorRuta: Array.from(rutasMap.values()).sort(
         (a, b) => b.toneladas - a.toneladas,
@@ -503,6 +673,10 @@ export class KpisService {
     const rows = viajes.map((v) => {
       const ingresos = v.finanzas?.ingresosEstimadosUSD ?? 0;
       const costos = v.finanzas?.costoOperativoUSD ?? 0;
+      const { margenOperativoUSD } = this.calcularMargenOperativo(
+        ingresos,
+        costos,
+      );
       return [
         escapeCsv(v.codigo),
         escapeCsv(v.buqueId?.nombre ?? 'N/A'),
@@ -521,7 +695,7 @@ export class KpisService {
         escapeCsv(v.resumenCarga?.toneladas ?? 0),
         escapeCsv(ingresos),
         escapeCsv(costos),
-        escapeCsv(ingresos - costos),
+        escapeCsv(margenOperativoUSD),
       ].join(',');
     });
 
@@ -537,26 +711,126 @@ export class KpisService {
     };
   }
 
-  async obtenerAlertasActivas(): Promise<AlertaActivaItem[]> {
-    const miembros = await this.redisService.obtenerAlertasActivas();
-    return miembros.map((raw) => {
-      const [tipo, ...resto] = raw.split(':');
-      return {
-        id: raw,
-        tipo: tipo || 'alerta',
-        referencia: resto.join(':') || raw,
-      };
-    });
+  private parsearAlertaId(rawId: string): AlertaActivaItem {
+    const clean = rawId.trim();
+    const sep = clean.indexOf(':');
+    const tipo = sep > 0 ? clean.slice(0, sep) : 'alerta';
+    const referencia =
+      sep >= 0 && sep + 1 < clean.length ? clean.slice(sep + 1) : clean;
+    return {
+      id: clean,
+      tipo,
+      referencia,
+    };
   }
 
-  async resolverAlertaActiva(alertaId: string): Promise<{
+  async obtenerAlertasActivas(): Promise<AlertaActivaItem[]> {
+    const miembros = await this.redisService.obtenerAlertasActivas();
+    const vistos = new Set<string>();
+    const alertas: AlertaActivaItem[] = [];
+    for (const miembro of miembros) {
+      const clean = miembro?.trim();
+      if (!clean || vistos.has(clean)) {
+        continue;
+      }
+      vistos.add(clean);
+      alertas.push(this.parsearAlertaId(clean));
+    }
+    return alertas;
+  }
+
+  private async buscarViajePorReferencia(referencia: string) {
+    const byCodigo = await this.viajeModel
+      .findOne({ codigo: referencia })
+      .lean()
+      .exec();
+    if (byCodigo) {
+      return byCodigo;
+    }
+    if (isValidObjectId(referencia)) {
+      return this.viajeModel.findById(referencia).lean().exec();
+    }
+    return null;
+  }
+
+  async resolverAlertaActiva(
+    alertaId: string,
+    usuario?: JwtPayload,
+  ): Promise<{
     id: string;
     resuelta: boolean;
   }> {
-    await this.redisService.eliminarAlerta(alertaId);
+    const parsed = this.parsearAlertaId(alertaId);
+    await this.redisService.eliminarAlerta(parsed.id);
+
+    const resolucionSet: Record<string, unknown> = {
+      estado: 'resuelto',
+      fechaResolucion: new Date(),
+    };
+    if (usuario?.sub && isValidObjectId(usuario.sub)) {
+      resolucionSet.resueltoPor = new Types.ObjectId(usuario.sub);
+    }
+
+    if (parsed.tipo === 'viaje_retrasado') {
+      const viaje = await this.buscarViajePorReferencia(parsed.referencia);
+      if (viaje) {
+        await this.incidenteModel
+          .updateMany(
+            {
+              viajeId: viaje._id,
+              estado: { $ne: 'resuelto' },
+              $or: [{ tipo: 'retraso' }, { gravedad: 'alta' }],
+            },
+            { $set: resolucionSet },
+          )
+          .exec();
+        if (viaje.estado === 'retrasado') {
+          await this.viajeModel
+            .updateOne(
+              { _id: viaje._id, estado: 'retrasado' },
+              { $set: { estado: 'en_ruta' } },
+            )
+            .exec();
+        }
+      }
+    } else if (parsed.tipo.startsWith('incidente_')) {
+      const tipoIncidente = parsed.tipo.slice('incidente_'.length);
+      const viaje = await this.buscarViajePorReferencia(parsed.referencia);
+      if (viaje && tipoIncidente) {
+        await this.incidenteModel
+          .updateMany(
+            {
+              viajeId: viaje._id,
+              tipo: tipoIncidente,
+              estado: { $ne: 'resuelto' },
+            },
+            { $set: resolucionSet },
+          )
+          .exec();
+      }
+    } else if (parsed.tipo === 'averia_detectada') {
+      await this.incidenteModel
+        .updateMany(
+          {
+            codigoContenedor: parsed.referencia,
+            tipo: 'averia',
+            estado: { $ne: 'resuelto' },
+          },
+          { $set: resolucionSet },
+        )
+        .exec();
+    }
+
+    if (this.webAlertsService) {
+      await this.webAlertsService.marcarResueltaPorReferencia(
+        parsed.id,
+        usuario?.nombre ?? 'Sistema',
+      );
+    }
+
     await this.redisService.invalidarKpiResumen();
     return {
-      id: alertaId,
+      id: parsed.id,
       resuelta: true,
     };
   }

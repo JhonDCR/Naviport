@@ -64,19 +64,17 @@ export class IncidentsService {
     });
 
     let evidenciaImagen: { id: string; rutaArchivo: string } | null = null;
-    if (archivo || dto.codigoContenedor) {
-      const safeName = (archivo?.originalname ?? 'evidencia-incidente.jpg').replace(
+    if (archivo?.buffer && archivo.buffer.length > 0) {
+      const safeName = (archivo.originalname ?? 'evidencia-incidente.jpg').replace(
         /[^a-zA-Z0-9._-]/g,
         '_',
       );
       const fileName = `${Date.now()}-${safeName}`;
       const rutaArchivo = `/uploads/incidents/${fileName}`;
 
-      if (archivo?.buffer) {
-        const dir = join(process.cwd(), 'uploads', 'incidents');
-        await mkdir(dir, { recursive: true });
-        await writeFile(join(dir, fileName), archivo.buffer);
-      }
+      const dir = join(process.cwd(), 'uploads', 'incidents');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, fileName), archivo.buffer);
 
       const imgDoc = await this.imagenModel.create({
         entidadId: new Types.ObjectId(String(nuevoIncidente._id)),
@@ -96,12 +94,13 @@ export class IncidentsService {
 
       evidenciaImagen = {
         id: String(imgDoc._id),
-        rutaArchivo: imgDoc.rutaArchivo,
+        rutaArchivo: imgDoc.rutaArchivo ?? rutaArchivo,
       };
     }
 
     const viaje = await this.viajeModel.findById(dto.viajeId).exec();
     const refViaje = viaje?.codigo ?? dto.viajeId;
+    const codigoContenedor = dto.codigoContenedor?.trim();
 
     if (dto.tipo === 'retraso' || dto.gravedad === 'alta') {
       if (viaje && viaje.estado !== 'finalizado') {
@@ -112,6 +111,12 @@ export class IncidentsService {
     } else {
       await this.redisService.agregarAlerta(
         `incidente_${dto.tipo}:${refViaje}`,
+      );
+    }
+
+    if (dto.tipo === 'averia' && codigoContenedor) {
+      await this.redisService.agregarAlerta(
+        `averia_detectada:${codigoContenedor}`,
       );
     }
 
@@ -183,6 +188,75 @@ export class IncidentsService {
       .exec();
   }
 
+  private async sincronizarAlertasYViajeTrasCierre(incidente: {
+    _id: unknown;
+    viajeId: unknown;
+    tipo: string;
+    gravedad?: string;
+    codigoContenedor?: string;
+  }): Promise<void> {
+    const viaje = await this.viajeModel.findById(incidente.viajeId).exec();
+    const refViaje = viaje?.codigo ?? String(incidente.viajeId);
+    const filtroOtrosViaje: Record<string, unknown> = {
+      _id: { $ne: incidente._id },
+      viajeId: incidente.viajeId,
+      estado: { $ne: 'resuelto' },
+    };
+
+    const afectaRetraso =
+      incidente.tipo === 'retraso' || incidente.gravedad === 'alta';
+
+    if (afectaRetraso) {
+      const otrosRetrasoOAlta = await this.incidenteModel
+        .countDocuments({
+          ...filtroOtrosViaje,
+          $or: [{ tipo: 'retraso' }, { gravedad: 'alta' }],
+        })
+        .exec();
+
+      if (otrosRetrasoOAlta === 0) {
+        await this.redisService.eliminarAlerta(`viaje_retrasado:${refViaje}`);
+        if (viaje && viaje.estado === 'retrasado') {
+          viaje.estado = 'en_ruta';
+          if (typeof viaje.save === 'function') {
+            await viaje.save();
+          }
+        }
+      }
+    }
+
+    const otrosMismoTipo = await this.incidenteModel
+      .countDocuments({
+        ...filtroOtrosViaje,
+        tipo: incidente.tipo,
+      })
+      .exec();
+
+    if (otrosMismoTipo === 0) {
+      await this.redisService.eliminarAlerta(
+        `incidente_${incidente.tipo}:${refViaje}`,
+      );
+    }
+
+    const codigoContenedor = incidente.codigoContenedor?.trim();
+    if (codigoContenedor && incidente.tipo === 'averia') {
+      const otrasAveriasContenedor = await this.incidenteModel
+        .countDocuments({
+          _id: { $ne: incidente._id },
+          codigoContenedor,
+          tipo: 'averia',
+          estado: { $ne: 'resuelto' },
+        })
+        .exec();
+
+      if (otrasAveriasContenedor === 0) {
+        await this.redisService.eliminarAlerta(
+          `averia_detectada:${codigoContenedor}`,
+        );
+      }
+    }
+  }
+
   async actualizarEstadoIncidente(
     id: string,
     dto: UpdateEstadoIncidenteDto,
@@ -193,22 +267,46 @@ export class IncidentsService {
       throw new NotFoundException('Incidente no encontrado');
     }
 
+    const estadoPrevio = incidente.estado;
     incidente.estado = dto.estado;
     if (dto.estado === 'resuelto') {
       if (isValidObjectId(usuarioId)) {
         incidente.resueltoPor = new Types.ObjectId(usuarioId);
       }
       incidente.fechaResolucion = new Date();
-
-      const viaje = await this.viajeModel.findById(incidente.viajeId).lean().exec();
-      const refViaje = viaje?.codigo ?? String(incidente.viajeId);
-      await this.redisService.eliminarAlerta(`viaje_retrasado:${refViaje}`);
-      await this.redisService.eliminarAlerta(
-        `incidente_${incidente.tipo}:${refViaje}`,
-      );
+    } else if (estadoPrevio === 'resuelto') {
+      incidente.resueltoPor = undefined;
+      incidente.fechaResolucion = undefined;
     }
 
     await incidente.save();
+
+    if (dto.estado === 'resuelto') {
+      await this.sincronizarAlertasYViajeTrasCierre(incidente);
+    } else if (estadoPrevio === 'resuelto') {
+      const viaje = await this.viajeModel.findById(incidente.viajeId).exec();
+      const refViaje = viaje?.codigo ?? String(incidente.viajeId);
+      if (incidente.tipo === 'retraso' || incidente.gravedad === 'alta') {
+        if (viaje && viaje.estado !== 'finalizado') {
+          viaje.estado = 'retrasado';
+          if (typeof viaje.save === 'function') {
+            await viaje.save();
+          }
+        }
+        await this.redisService.agregarAlerta(`viaje_retrasado:${refViaje}`);
+      } else {
+        await this.redisService.agregarAlerta(
+          `incidente_${incidente.tipo}:${refViaje}`,
+        );
+      }
+      const codigoContenedor = incidente.codigoContenedor?.trim();
+      if (incidente.tipo === 'averia' && codigoContenedor) {
+        await this.redisService.agregarAlerta(
+          `averia_detectada:${codigoContenedor}`,
+        );
+      }
+    }
+
     await this.redisService.invalidarKpiResumen();
     await Promise.all([
       this.redisService.registrarAuditoria({
@@ -234,5 +332,63 @@ export class IncidentsService {
       .populate('operadorId', '-password_hash')
       .lean()
       .exec();
+  }
+
+  async obtenerIncidentePorId(id: string) {
+    if (!isValidObjectId(id)) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    const incidente = await this.incidenteModel
+      .findById(id)
+      .populate('viajeId')
+      .populate('buqueId')
+      .populate('operadorId', '-password_hash')
+      .lean()
+      .exec();
+
+    if (!incidente) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    return incidente;
+  }
+
+  async eliminarIncidente(id: string, usuarioId: string) {
+    if (!isValidObjectId(id)) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    const incidente = await this.incidenteModel.findById(id).lean().exec();
+    if (!incidente) {
+      throw new NotFoundException('Incidente no encontrado');
+    }
+
+    await this.incidenteModel.findByIdAndDelete(id).exec();
+
+    await this.sincronizarAlertasYViajeTrasCierre(incidente);
+
+    await this.redisService.invalidarKpiResumen();
+    await Promise.all([
+      this.redisService.registrarAuditoria({
+        usuarioId,
+        accion: 'ELIMINAR_INCIDENTE',
+        entidad: 'incidentes',
+        detalle: `Incidente ${id} eliminado`,
+      }),
+      this.auditoriaLogModel.create({
+        usuarioId,
+        accion: 'ELIMINAR_INCIDENTE',
+        entidad: 'incidentes',
+        entidadId: id,
+        detalle: `Incidente ${id} eliminado`,
+        fecha: new Date(),
+      }),
+    ]);
+
+    return {
+      eliminado: true,
+      id,
+    };
   }
 }
