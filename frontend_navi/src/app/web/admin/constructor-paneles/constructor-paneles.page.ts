@@ -9,15 +9,13 @@ import { BoardWidgetComponent } from '../../shared/paneles/board-widget.componen
 import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { BoardEditorComponent } from './board-editor.component';
-import { loadDrafts, publishDraft, saveDrafts } from '../../shared/paneles/board-api';
-import { legacyPublications } from '../../shared/paneles/board-publication';
-import { createBoard, kindLabels, readLayout, type Board, type BoardLayout, type WidgetKind } from '../../shared/paneles/board-layout';
+import { loadDrafts, saveDrafts } from '../../shared/paneles/board-api';
+import { createBoard, kindLabels, type Board, type BoardLayout, type WidgetKind } from '../../shared/paneles/board-layout';
 
 const PANEL_MESSAGES = {
   loadFailed: 'No se pudieron cargar los viajes. Intenta actualizar de nuevo.',
   forbidden: 'Tu cuenta no tiene permiso para consultar los viajes.',
   invalidResponse: 'La respuesta de viajes no tiene el formato esperado.',
-  expiredSession: '/servicios?acceso=login',
 } as const;
 
 const tripStates: Trip['estado'][] = ['en_ruta', 'programado', 'finalizado', 'retrasado'];
@@ -78,7 +76,6 @@ export class ConstructorPanelesPage {
   readonly error = signal('');
   readonly drafts = signal<BoardLayout | null>(null);
   readonly draftError = signal('');
-  readonly migrationNotice = signal('');
   readonly draftRetry = signal(0);
   readonly selectedBoard = signal<string | null>(null);
   readonly fullscreenBoard = signal(false);
@@ -194,11 +191,9 @@ export class ConstructorPanelesPage {
       const account = this.account();
       this.drafts.set(null);
       this.draftError.set('');
-      this.migrationNotice.set('');
       if (!account) return;
       const controller = new AbortController();
-      const key = account.usuario.id ? 'id:' + account.usuario.id : account.usuario.correo;
-      void this.loadWorkspace(account.accessToken, key, account.usuario.correo, controller.signal);
+      void this.loadWorkspace(account.accessToken, controller.signal);
       onCleanup(() => controller.abort());
     });
     effect((onCleanup) => {
@@ -256,23 +251,12 @@ export class ConstructorPanelesPage {
     this.crossFilter.set(selection);
   }
 
-  private async loadWorkspace(token: string, key: string, email: string, signal: AbortSignal): Promise<void> {
+  private async loadWorkspace(token: string, signal: AbortSignal): Promise<void> {
     try {
       let layout = await loadDrafts(token, signal);
       if (!layout.boards.length) {
-        const legacy = readLayout(key, email, false);
-        const publications = legacyPublications(key);
-        const boards = new Map(legacy.boards.map(board => [board.id, board]));
-        for (const item of publications) if (!boards.has(item.board.id)) boards.set(item.board.id, item.board);
-        if (boards.size) {
-          layout = { boards: Array.from(boards.values()), active: legacy.active || boards.keys().next().value! };
-          await saveDrafts(token, layout, signal);
-          const results = await Promise.allSettled(publications.map(item =>
-            publishDraft(token, item.board.id, item.recipient, signal, item.board)));
-          if (results.some(result => result.status === 'rejected') && !signal.aborted) {
-            this.migrationNotice.set('Se importaron los borradores. Revisa los destinatarios y vuelve a publicar los paneles que falten.');
-          }
-        }
+        const board = createBoard('operation', 'Operación');
+        layout = { boards: [board], active: board.id };
       }
       if (!signal.aborted) this.drafts.set(layout);
     } catch {
@@ -285,7 +269,12 @@ export class ConstructorPanelesPage {
       const response = await webRequest('viajes', { token, signal });
       if (signal.aborted) return;
       if (response.status === 401) {
-        if (this.sessions.expire(token)) void this.router.navigateByUrl(PANEL_MESSAGES.expiredSession);
+        if (this.sessions.expire(token)) {
+          void this.router.navigate(['/servicios'], {
+            queryParams: { acceso: 'login', destino: this.router.url },
+            replaceUrl: true,
+          });
+        }
         return;
       }
       if (response.status === 403) {

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -30,12 +31,17 @@ import {
   UpdatePreferenciasDto,
   UpdateUsuarioAdminDto,
 } from './dto/auth.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import {
+  AuthenticatedJwtPayload,
+  JwtAuthGuard,
+} from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { resolveSessionChannel } from './session-registry.util';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 @ApiTags('Autenticación y Usuarios (/auth)')
 @Controller('auth')
@@ -48,6 +54,11 @@ export class AuthController {
   @Post('google/challenge')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Preparar una comprobación de acceso con Google' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Retorna el desafío (clientId y nonce) si el acceso con Google está habilitado, o null si no está configurado',
+  })
   async prepararGoogle() {
     return { enabled: await this.googleAuth.challenge() };
   }
@@ -55,10 +66,34 @@ export class AuthController {
   @Post('google')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Validar la credencial firmada por Google' })
-  async iniciarConGoogle(@Body() dto: GoogleLoginDto) {
+  @ApiResponse({
+    status: 200,
+    description: 'Autenticación con Google satisfactoria',
+  })
+  @ApiResponse({ status: 400, description: 'Credencial de Google inválida' })
+  @ApiResponse({
+    status: 401,
+    description: 'Token de Google inválido, vencido o correo no verificado',
+  })
+  @ApiResponse({ status: 403, description: 'Cuenta de usuario suspendida' })
+  @ApiResponse({
+    status: 409,
+    description: 'El correo ya está registrado con contraseña local',
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'El acceso con Google no está configurado en el servidor',
+  })
+  async iniciarConGoogle(
+    @Body() dto: GoogleLoginDto,
+    @Headers('x-client-platform') platform?: string,
+    @Headers('origin') origin?: string,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    const canal = resolveSessionChannel({ platform, origin, userAgent });
     return {
       message: 'Autenticación satisfactoria',
-      data: await this.googleAuth.login(dto.credential),
+      data: await this.googleAuth.login(dto.credential, canal),
     };
   }
 
@@ -69,8 +104,14 @@ export class AuthController {
   })
   @ApiResponse({ status: 200, description: 'Autenticación satisfactoria' })
   @ApiResponse({ status: 401, description: 'Credenciales inválidas' })
-  async login(@Body() dto: LoginDto) {
-    const data = await this.authService.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Headers('x-client-platform') platform?: string,
+    @Headers('origin') origin?: string,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    const canal = resolveSessionChannel({ platform, origin, userAgent });
+    const data = await this.authService.login(dto, canal);
     return {
       message: 'Autenticación satisfactoria',
       data,
@@ -101,8 +142,8 @@ export class AuthController {
     summary: 'Cerrar sesión e invalidar sesion:{idUsuario} en Redis',
   })
   @ApiResponse({ status: 200, description: 'Sesión cerrada exitosamente' })
-  async logout(@CurrentUser() user: JwtPayload) {
-    const data = await this.authService.logout(user.sub);
+  async logout(@CurrentUser() user: AuthenticatedJwtPayload) {
+    const data = await this.authService.logout(user.sub, user.jti);
     return {
       message: 'Sesión cerrada y revocada en Redis',
       data,
@@ -281,9 +322,11 @@ export class AuthController {
       'Editar nombre, rol, estado o detalles de perfil de un usuario (Admin)',
   })
   @ApiResponse({ status: 200, description: 'Usuario actualizado correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido o datos inválidos' })
+  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
   async actualizarUsuarioAdmin(
     @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateUsuarioAdminDto,
   ) {
     const data = await this.authService.actualizarUsuarioAdmin(
@@ -306,9 +349,11 @@ export class AuthController {
       'Activar o suspender un usuario (revoca sesión en Redis en tiempo real)',
   })
   @ApiResponse({ status: 200, description: 'Estado de usuario actualizado' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
   async cambiarEstadoUsuario(
     @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateEstadoUsuarioDto,
   ) {
     const data = await this.authService.cambiarEstadoUsuario(

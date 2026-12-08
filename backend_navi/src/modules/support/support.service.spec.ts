@@ -58,18 +58,18 @@ describe('SupportService', () => {
     service = module.get<SupportService>(SupportService);
   });
 
-  it('should create support ticket, notify target role and record audit log', async () => {
+  it('should create support ticket with collision-resistant code, retry on E11000, notify target role and record audit log', async () => {
     const userId = new Types.ObjectId();
     const ticketId = new Types.ObjectId();
 
-    mockTicketModel.create.mockResolvedValue({
-      _id: ticketId,
-      codigo: 'TKT-2026-003',
-      usuarioId: userId,
-      tipo: 'agente_aduanas',
-      asunto: 'Consulta de aduana',
-      estado: 'abierto',
-    });
+    mockTicketModel.create
+      .mockRejectedValueOnce({ code: 11000, message: 'E11000 duplicate key' })
+      .mockImplementationOnce((doc: Record<string, unknown>) =>
+        Promise.resolve({
+          _id: ticketId,
+          ...doc,
+        }),
+      );
 
     const ticket = await service.crearTicket(
       {
@@ -87,7 +87,9 @@ describe('SupportService', () => {
       },
     );
 
-    expect(ticket.codigo).toBe('TKT-2026-003');
+    expect(mockTicketModel.countDocuments).not.toHaveBeenCalled();
+    expect(mockTicketModel.create).toHaveBeenCalledTimes(2);
+    expect(ticket.codigo).toMatch(/^TKT-\d{4}-[0-9A-Z]{10}$/);
     expect(mockNotificacionModel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         rolDestino: 'gerente',
@@ -95,6 +97,47 @@ describe('SupportService', () => {
       }),
     );
     expect(mockAuditoriaLogModel.create).toHaveBeenCalled();
+  });
+
+  it('should list tickets as array by default and return paginated object when page/limit are provided', async () => {
+    const sampleTickets = [{ _id: new Types.ObjectId(), codigo: 'TKT-2026-ABCD123456' }];
+    const mockSkip = jest.fn().mockReturnThis();
+    const mockLimit = jest.fn().mockReturnThis();
+    const mockFindChain = {
+      populate: jest.fn().mockReturnThis(),
+      sort: jest.fn().mockReturnThis(),
+      skip: mockSkip,
+      limit: mockLimit,
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(sampleTickets),
+      }),
+    };
+    mockTicketModel.find.mockReturnValue(mockFindChain);
+    mockTicketModel.countDocuments.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(25),
+    });
+
+    const plainList = await service.listarTickets({ estado: 'abierto' });
+    expect(Array.isArray(plainList)).toBe(true);
+    expect(plainList).toEqual(sampleTickets);
+    expect(mockSkip).not.toHaveBeenCalled();
+
+    const paginated = await service.listarTickets({
+      estado: 'abierto',
+      page: 2,
+      limit: 10,
+    });
+    expect(mockSkip).toHaveBeenCalledWith(10);
+    expect(mockLimit).toHaveBeenCalledWith(10);
+    expect(paginated).toEqual({
+      items: sampleTickets,
+      pagination: {
+        page: 2,
+        limit: 10,
+        total: 25,
+        totalPages: 3,
+      },
+    });
   });
 
   it('should respond to ticket and notify requesting user', async () => {

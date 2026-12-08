@@ -12,7 +12,8 @@ flowchart TD
         MobileClient["App Móvil Cliente (Ionic/Angular)
         • Seguimiento en vivo
         • Timeline de contenedor
-        • Notificaciones"]
+        • Notificaciones
+        • Cotización y pago simulado"]
         
         MobileOperator["App Móvil Operador (Ionic/Angular)
         • Escáner IA con Cámara
@@ -33,6 +34,9 @@ flowchart TD
         FleetModule["Módulo Buques & Puertos"]
         KPIModule["Módulo Analítica & KPIs"]
         SupportModule["Módulo Soporte & Tickets"]
+        QuotesModule["Módulo Cotizaciones y pago simulado"]
+        PanelsModule["Módulo Paneles Web"]
+        WebOpsModule["Módulo Operaciones & Alertas Web"]
     end
 
     subgraph FastStorage ["Capa de Caché y Sesiones (Redis)"]
@@ -40,11 +44,11 @@ flowchart TD
         (Tokens activos y revocación en tiempo real)"]
         RedisKPI["kpi:resumen / kpi:reportes:*
         (Caché de agregaciones con TTL: 300s)"]
-        RedisAlerts["alertas:activas / turno:activo:*
-        (Alertas críticas y turno en curso)"]
+        RedisAlerts["alertas:activas / alertas:web:* / turno:activo:*
+        (Alertas críticas, stream web y turno en curso)"]
     end
 
-    subgraph Persistencia ["Capa de Datos Persistente (MongoDB - 12 Colecciones)"]
+    subgraph Persistencia ["Capa de Datos Persistente (MongoDB - 15 Colecciones)"]
         MongoUsers[("usuarios")]
         MongoShips[("buques")]
         MongoPorts[("puertos")]
@@ -57,20 +61,26 @@ flowchart TD
         MongoSupport[("tickets_soporte")]
         MongoShifts[("turnos")]
         MongoAudit[("auditoria_logs")]
+        MongoPanels[("paneles_web")]
+        MongoQuotes[("cotizaciones_web")]
+        MongoWebAlerts[("alertas_web")]
     end
 
     MobileClient & MobileOperator & WebManager -->|HTTPS / JSON| Gateway
-    Gateway --> AuthModule & TrackingModule & ScannerModule & FleetModule & KPIModule & SupportModule
+    Gateway --> AuthModule & TrackingModule & ScannerModule & FleetModule & KPIModule & SupportModule & QuotesModule & PanelsModule & WebOpsModule
     
     AuthModule <--> RedisSession
     KPIModule <--> RedisKPI
-    TrackingModule & FleetModule <--> RedisAlerts
+    TrackingModule & FleetModule & WebOpsModule & KPIModule <--> RedisAlerts
 
     TrackingModule --> MongoTrips & MongoCargo & MongoNotifs
     FleetModule --> MongoShips & MongoPorts & MongoMaintenance
     ScannerModule --> MongoImages & MongoIncidents & MongoShifts
     AuthModule --> MongoUsers & MongoShifts & MongoAudit
     SupportModule --> MongoSupport & MongoNotifs & MongoAudit
+    QuotesModule --> MongoQuotes & MongoNotifs
+    PanelsModule --> MongoPanels
+    WebOpsModule --> MongoWebAlerts & MongoAudit
 ```
 
 ---
@@ -79,12 +89,14 @@ flowchart TD
 
 | Rol | Entorno Principal | Capacidades Clave |
 | :--- | :--- | :--- |
-| **`cliente`** | App Móvil (Ionic) | Visualiza sus cargas activas, búsqueda de contenedores por código, timeline interactivo de eventos, consulta de fechas estimadas y notificaciones push. |
+| **`cliente`** | App Móvil (Ionic) | Visualiza sus cargas activas, búsqueda de contenedores por código, timeline interactivo de eventos, consulta de fechas estimadas, notificaciones y cotizaciones con pago simulado. |
 | **`operador`** | App Móvil (Ionic) | Escáner de contenedores con cámara (IA), lectura óptica de dígitos, detección de precintos dañados, registro de incidentes en puerto con fotografía de evidencia. |
 | **`gerente`** | Web Dashboard / Móvil | Visualización de KPIs operacionales (puntualidad, toneladas transportadas), monitor de alertas urgentes, reportes agregados. |
 | **`admin`** | Web Dashboard | Control maestro de usuarios (activación/suspensión inmediata vía Redis), registro de buques, puertos y programación de rutas y viajes. |
 
 > Ver el diagrama completo de flujo end-to-end por rol en [FLUJO_ROLES_DIAGRAMA.md](docs/FLUJO_ROLES_DIAGRAMA.md).
+
+El precio de flete lo fija Administración manualmente. El pago simulado solo acredita el recorrido académico: no procesa dinero, no reserva capacidad ni crea una carga o asignación de buque. La programación y el alta operativa de contenedores permanecen separadas.
 
 ---
 
@@ -329,10 +341,97 @@ flowchart TD
   _id: ObjectId,
   usuarioId: string,
   accion: string,           // Ej: "LOGIN", "SUSPENDER_USUARIO", "INICIAR_TURNO"
-  entidad: string,          // Ej: "usuarios", "turnos", "incidentes", "tickets_soporte"
+  entidad: string,          // Ej: "usuarios", "turnos", "incidentes", "tickets_soporte", "cargas", "mantenimientos"
   entidadId?: string,
   detalle?: string,
   fecha: Date
+}
+```
+
+### 3.13 Colección: `paneles_web`
+> Índice único: `{ owner: 1 }` • Índice secundario: `{ 'publications.recipientId': 1 }`
+```typescript
+{
+  _id: ObjectId,
+  owner: string,            // ID del usuario administrador o 'naviport:example'
+  layout?: {                // Borrador del workspace de paneles personalizables
+    boards: Array<Record<string, unknown>>,
+    activeBoardId?: string
+  },
+  publications: [
+    {
+      board: Record<string, unknown>, // Snapshot publicado del tablero
+      recipientId: string             // ID de destinatario o '*' (global)
+    }
+  ],
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+### 3.14 Colección: `cotizaciones_web`
+> Índices compuestos: `{ clienteId: 1, createdAt: -1 }`, `{ estado: 1, createdAt: -1 }`, `{ avisada: 1, decididoEn: 1 }`
+```typescript
+{
+  _id: ObjectId,
+  clienteId: string,        // Ref -> usuarios
+  clienteNombre: string,
+  origen: string,
+  destino: string,
+  tipo: 'seco' | 'refrigerado' | 'especial',
+  cantidad: number,
+  detalle?: string,
+  estado: 'pendiente' | 'aprobada' | 'rechazada',
+  mensaje?: string,
+  montoUSD?: number,
+  decididoPor?: string,     // Oculto por defecto (select: false)
+  decididoEn?: Date,
+  avisada?: boolean,        // Oculto por defecto (select: false)
+  aceptadaEn?: Date,
+  pagoSimulado?: {
+    estado: 'aprobado' | 'rechazado',
+    referencia: string,
+    fecha: Date,
+    montoUSD: number,
+    simulado: true
+  },
+  intentosPagoSimulados: [
+    {
+      referencia: string,
+      resultado: 'aprobado' | 'rechazado',
+      fecha: Date,
+      montoUSD: number,
+      simulado: true
+    }
+  ],
+  comprobanteSimulado?: {
+    numero: string,
+    fechaEmision: Date,
+    referenciaPago: string,
+    montoUSD: number,
+    aviso: string
+  },
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+### 3.15 Colección: `alertas_web`
+> Índice único: `{ reference: 1 }` • Índice secundario: `{ updated: 1 }`
+```typescript
+{
+  _id: ObjectId,
+  reference: string,        // Ej: "viaje_retrasado:V-2026-014", "mantenimiento_vencido:IMO-9876543"
+  state: 'nueva' | 'en_atencion' | 'resuelta',
+  updated: string,          // ISO-8601 timestamp de última transición
+  history: [
+    {
+      state: 'nueva' | 'en_atencion' | 'resuelta',
+      at: string,
+      by: string,           // Nombre del gerente/admin o "Sistema"
+      event?: string        // ID del evento en Redis Stream alertas:web:eventos
+    }
+  ]
 }
 ```
 
@@ -361,15 +460,18 @@ flowchart TD
 - **TTL**: `300` segundos (5 minutos)
 - **Invalidación**: Se eliminan en bloque junto con `kpi:resumen` cada vez que cambia un viaje, carga, buque, incidente o mantenimiento.
 
-### 4.3 Gestión de Alertas Críticas
-- **Clave**: `alertas:activas`
-- **Tipo de Dato**: `Set` (`SADD`, `SMEMBERS`, `SREM`)
+### 4.3 Gestión de Alertas Críticas y Stream Web
+- **Claves**:
+  - `alertas:activas` (`Set`: `SADD`, `SMEMBERS`, `SREM`)
+  - `alertas:web:eventos` (`Stream`: `XADD`, `XRANGE`, `XREVRANGE`)
+  - `alertas:web:cursor` (`String`: último ID de stream proyectado hacia `alertas_web`)
 - **Valores**: Strings únicos con identificador de entidad:
   - `"viaje_retrasado:V-2026-014"`
   - `"mantenimiento_vencido:IMO-9876543"`
   - `"averia_detectada:#CN-9823"`
+  - `"incidente_clima:V-2026-014"`
 - **Flujo de Alerta**:
-  Cuando un operador reporta un incidente grave o un viaje cambia a `retrasado`, el backend guarda en MongoDB e inserta el evento en el Set de Redis (`SADD alertas:activas ...`). Al resolverse el incidente o el viaje, se remueve con `SREM`.
+  Cuando un operador reporta un incidente grave, el escáner detecta una avería o un viaje cambia a `retrasado`, el backend guarda en MongoDB e inserta el evento en `alertas:activas` y en el stream `alertas:web:eventos`. Al resolverse desde incidentes, `/alertas-web` o `/kpis/alertas-activas`, se sincroniza la limpieza en Redis (`SREM`), la colección `alertas_web`, el estado del viaje/incidentes relacionados y la invalidación de `kpi:resumen`.
 
 ### 4.4 Control de Accesos y Revocación en Tiempo Real
 - **Clave**: `sesion:{idUsuario}` (Ej: `sesion:652b4c89f1a2`)

@@ -1,6 +1,11 @@
 import { Body, Controller, Get, Injectable, Module, NotFoundException, OnModuleInit, Param, ParseUUIDPipe, Put, UseGuards, BadRequestException } from '@nestjs/common';
 import { InjectModel, MongooseModule } from '@nestjs/mongoose';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import { Model, Schema } from 'mongoose';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -29,7 +34,7 @@ const workspaceSchema = new Schema<Workspace>({
 workspaceSchema.index({ 'publications.recipientId': 1 });
 
 @Injectable()
-class PanelsService implements OnModuleInit {
+export class PanelsService implements OnModuleInit {
   constructor(
     @InjectModel(modelName) private readonly workspaces: Model<Workspace>,
     @InjectModel(Usuario.name) private readonly users: Model<Usuario>,
@@ -96,33 +101,63 @@ class PanelsService implements OnModuleInit {
   }
 }
 
-@ApiTags('Paneles web')
+@ApiTags('Paneles web (/paneles)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('paneles')
-class PanelsController {
+export class PanelsController {
   constructor(private readonly panels: PanelsService) {}
 
   @Get('borradores')
   @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary: 'Obtener borradores de paneles analíticos del administrador autenticado',
+  })
+  @ApiResponse({ status: 200, description: 'Borradores consultados correctamente' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol admin' })
   async drafts(@CurrentUser() user: JwtPayload) {
     return { message: 'Borradores consultados', data: (await this.panels.drafts(user.sub)) ?? { boards: [], active: '' } };
   }
 
   @Put('borradores')
   @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary: 'Guardar la disposición y widgets de los paneles borrador (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Borradores guardados correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'Diseño de paneles o métricas de widgets inválidas',
+  })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol admin' })
   async save(@CurrentUser() user: JwtPayload, @Body() layout: LayoutDto) {
     return { message: 'Borradores guardados', data: await this.panels.save(user.sub, layout) };
   }
 
   @Put(':id/publicacion')
   @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Publicar un panel analítico (identificado por UUID) para un gerente activo o para todos (*)',
+  })
+  @ApiResponse({ status: 200, description: 'Panel publicado correctamente' })
+  @ApiResponse({
+    status: 400,
+    description: 'UUID inválido, snapshot inválido o gerente destinatario inactivo/inexistente',
+  })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol admin' })
+  @ApiResponse({ status: 404, description: 'El panel no existe en la cuenta del administrador' })
   async publish(@CurrentUser() user: JwtPayload, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: PublicationDto) {
     return { message: 'Panel publicado', data: await this.panels.publish(user.sub, id, body) };
   }
 
   @Get('asignados')
   @Roles(RolUsuario.GERENTE)
+  @ApiOperation({
+    summary: 'Obtener los paneles analíticos publicados asignados al gerente autenticado',
+  })
+  @ApiResponse({ status: 200, description: 'Paneles asignados obtenidos correctamente' })
+  @ApiResponse({ status: 403, description: 'Acceso restringido a rol gerente' })
   async assigned(@CurrentUser() user: JwtPayload) {
     return { message: 'Paneles asignados', data: await this.panels.assigned(user.sub) };
   }

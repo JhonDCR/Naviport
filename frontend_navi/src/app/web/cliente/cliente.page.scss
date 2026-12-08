@@ -25,6 +25,7 @@
 
 .client-link { display: inline-flex; gap: 8px; align-items: center; margin-top: 14px; font-weight: 600; }
 .summary-dashboard { display: grid; gap: var(--web-gap); }
+.summary-warning { margin: 0; padding: 10px 14px; border-inline-start: 3px solid var(--web-status-pending); border-radius: var(--web-control-radius); background: var(--web-status-pending-bg); color: var(--web-status-pending); font-size: var(--web-small); }
 .summary-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: var(--web-card-padding); border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--navi-surface-card); }
 .summary-metrics div + div { padding-inline-start: clamp(12px, 2vw, 24px); border-inline-start: 1px solid var(--web-line); }
 .summary-metrics dt, .summary-metrics small { color: var(--navi-text-secundario); font-size: var(--web-label); }
@@ -41,7 +42,7 @@
 .summary-highlight dd { margin: 4px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .summary-highlight a { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--web-ink-on-navy); font-size: var(--web-small); font-weight: 600; }
 .summary-highlight-empty { align-content: center; }
-.summary-chart { --widget-height: 180px; padding: var(--web-card-padding); border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--navi-surface-card); }
+.summary-chart { --widget-height: 220px; padding: var(--web-card-padding); border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--navi-surface-card); }
 .summary-secondary header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .summary-secondary a { color: var(--web-link); font-size: var(--web-label); font-weight: 600; }
 .summary-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--web-gap); }
@@ -60,8 +61,19 @@
 
 .notification-filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   padding-inline: var(--web-card-padding);
   border-bottom: 1px solid var(--web-line);
+}
+.notification-filters .mark-all-button {
+  margin-inline-start: auto;
+  color: var(--web-link);
+}
+.notification-filters .mark-all-button:disabled {
+  color: var(--navi-text-secundario);
+  cursor: wait;
 }
 .notification-filters button, .notification-meta button {
   min-height: var(--web-control-height);

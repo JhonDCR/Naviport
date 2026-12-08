@@ -32,15 +32,23 @@ button:disabled { opacity: .55; cursor: default; }
 .state[data-status='rechazada'] { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
 .failure { color: var(--web-status-danger); }
 .notice { padding: 10px 14px; border-inline-start: 3px solid var(--web-status-success); background: var(--web-status-success-bg); color: var(--web-status-success); }
+.quote-process-state { margin-top: 10px; padding: 9px 11px; border-radius: var(--web-control-radius); background: var(--web-status-info-bg); color: var(--web-status-info); font-size: var(--web-small); }
 .decision { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--web-line); }
 :user-invalid { border-color: var(--web-status-danger); }
 :is(a, button, input, select, textarea):focus-visible { outline: var(--web-focus); outline-offset: 2px; }
 .quote-dialog { width: min(620px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: 0; border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--g-white); color: var(--g-ink); box-shadow: var(--web-overlay-shadow); }
 .quote-dialog::backdrop { background: rgb(7 14 24 / 62%); }
-.quote-dialog form { padding: var(--web-card-padding); }
+.quote-dialog form, .receipt-body { padding: var(--web-card-padding); }
+.receipt-body { display: grid; gap: 14px; }
+.receipt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0; }
+.receipt-grid div { padding: 10px 12px; border: 1px solid var(--web-line); border-radius: var(--web-control-radius); background: var(--g-bg); }
+.receipt-grid dt { color: var(--g-muted); font-size: var(--web-label); font-weight: 600; }
+.receipt-grid dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.action-link { display: inline-flex; align-items: center; min-height: var(--web-control-height); padding: 7px 14px; border: 1px solid var(--web-action); border-radius: var(--web-control-radius); background: var(--web-action); color: var(--web-ink-on-navy); font-weight: 600; text-decoration: none; }
+.action-link:hover { background: var(--web-action-hover); }
 .quote-dialog header, .quote-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .quote-dialog header p { margin-top: 4px; color: var(--g-muted); font-size: var(--web-small); }
 .quote-dialog footer { justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--web-line); }
 .dialog-close { align-self: flex-start; width: var(--web-control-height); padding: 0; border: 0; background: transparent; font-size: 1.5rem; }
 @media (prefers-reduced-motion: no-preference) { .quote-dialog[open] { animation: quote-enter 160ms ease-out both; } @keyframes quote-enter { from { opacity: .6; transform: translateY(8px); } } }
-@media (max-width: 560px) { fieldset { grid-template-columns: minmax(0, 1fr); } .full { grid-column: auto; } .quote-page-head .primary { width: 100%; } .quote-dialog footer button { flex: 1; } }
+@media (max-width: 560px) { fieldset, .receipt-grid { grid-template-columns: minmax(0, 1fr); } .full { grid-column: auto; } .quote-page-head .primary { width: 100%; } .quote-dialog footer button { flex: 1; } }

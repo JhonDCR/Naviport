@@ -69,10 +69,58 @@ test('NaviPort web, flujos conectados a MongoDB y Redis', async context => {
     const decision = { estado: 'aprobada', mensaje: 'Cotización de prueba local', montoUSD: 1250 };
     await data(path, as(admin, 'PATCH', decision));
     await data(path, as(admin, 'PATCH', decision));
+
+    assert.equal(
+      (await request(`cotizaciones/${quote._id}/pago-simulado`, as(cliente, 'POST', { resultado: 'aprobado' }))).status,
+      409,
+    );
+    assert.equal(
+      (await request(`cotizaciones/${quote._id}/comprobante-simulado`, as(cliente))).status,
+      404,
+    );
+    assert.equal(
+      (await request(`cotizaciones/${quote._id}/aceptar`, as(admin, 'PATCH', {}))).status,
+      403,
+    );
+    const accepted = await data(`cotizaciones/${quote._id}/aceptar`, as(cliente, 'PATCH', {}));
+    assert.ok(accepted.aceptadaEn);
+
+    const declined = await data(
+      `cotizaciones/${quote._id}/pago-simulado`,
+      as(cliente, 'POST', { resultado: 'rechazado' }),
+    );
+    assert.equal(declined.pagoSimulado.estado, 'rechazado');
+    assert.equal(
+      (await request(`cotizaciones/${quote._id}/comprobante-simulado`, as(cliente))).status,
+      404,
+    );
+    const paid = await data(
+      `cotizaciones/${quote._id}/pago-simulado`,
+      as(cliente, 'POST', { resultado: 'aprobado' }),
+    );
+    assert.equal(paid.pagoSimulado.estado, 'aprobado');
+    assert.equal(paid.pagoSimulado.simulado, true);
+    assert.equal(paid.intentosPagoSimulados.length, 2);
+
+    const repeatedPayment = await data(
+      `cotizaciones/${quote._id}/pago-simulado`,
+      as(cliente, 'POST', { resultado: 'aprobado' }),
+    );
+    assert.equal(repeatedPayment.pagoSimulado.referencia, paid.pagoSimulado.referencia);
+    const receipt = await data(
+      `cotizaciones/${quote._id}/comprobante-simulado`,
+      as(cliente),
+    );
+    assert.equal(receipt.simulado, true);
+    assert.equal(receipt.numero, paid.comprobanteSimulado.numero);
+    assert.match(receipt.aviso, /No es una factura fiscal/);
+
     const [mine, notices] = await Promise.all([
       data('cotizaciones/mias', as(cliente)), data('cargas/notificaciones', as(cliente)),
     ]);
     assert.equal(mine.find(item => item._id === quote._id)?.montoUSD, 1250);
+    const inbox = await data('cotizaciones', as(admin));
+    assert.equal(inbox.find(item => item._id === quote._id)?.pagoSimulado.estado, 'aprobado');
     assert.equal(notices.filter(item => item.id === quote._id && item.titulo === 'Cotización aprobada').length, 1);
   });
 });

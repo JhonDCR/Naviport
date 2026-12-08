@@ -24,10 +24,10 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
       <div class="fields">
         <button type="button" aria-haspopup="dialog" (click)="open('from', calendar)">Desde <span>{{ label(range().from) }}</span></button>
         <button type="button" aria-haspopup="dialog" (click)="open('to', calendar)">Hasta <span>{{ label(range().to) }}</span></button>
+        @if (range().from || range().to) {
+          <button type="button" (click)="range.set({ from: '', to: '' })">Quitar filtro</button>
+        }
       </div>
-      @if (range().from || range().to) {
-        <button type="button" (click)="range.set({ from: '', to: '' })">Quitar filtro</button>
-      }
       @if (invalid()) {
         <p role="alert">La fecha final debe ser igual o posterior a la inicial.</p>
       }
@@ -56,22 +56,32 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
   styles: `
     :host { display: block; }
     fieldset {
-      display: grid; gap: 10px;
-      min-inline-size: 0; margin: 0; padding: 12px;
-      border: 1px solid var(--board-line); border-radius: 0;
-      background: var(--board-surface);
+      display: grid; gap: 6px;
+      min-inline-size: 0; margin: 0; padding: 0;
+      border: 0;
+      background: transparent;
     }
-    legend { font: 13px "Segoe UI", system-ui, sans-serif; font-weight: 600; }
-    legend { padding-inline: 4px; color: var(--board-ink); }
-    .fields { display: flex; flex-wrap: wrap; gap: 6px; }
+    legend {
+      padding: 0;
+      font-size: var(--web-small, 13px);
+      font-weight: 600;
+      color: var(--g-ink, var(--board-ink));
+    }
+    .fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     button {
       box-sizing: border-box; width: 100%; max-width: 100%; min-height: 36px; padding: 6px 8px;
       color: var(--board-ink); background: var(--board-surface); font: inherit;
       border: 1px solid var(--board-line); border-radius: 2px;
+      cursor: pointer;
     }
-    button { color: var(--board-ink); cursor: pointer; }
-    .fields button { flex: 1 1 66px; width: auto; text-align: start; font-size: 12px; }
-    .fields span { display: block; font-weight: 600; }
+    .fields button {
+      display: inline-flex; align-items: center; gap: 6px; width: auto;
+      min-height: 40px; padding: 7px 10px;
+      border: 1px solid var(--g-line, var(--board-line)); border-radius: 8px;
+      background: var(--g-white, var(--board-surface)); color: var(--g-ink, var(--board-ink));
+      font-size: var(--web-small, 13px);
+    }
+    .fields span { display: inline; font-weight: 600; }
     .range-calendar { width: min(330px, calc(100% - 24px)); border: 1px solid var(--board-line); border-radius: 0;
       padding: 16px; background: var(--board-surface); color: var(--board-ink); }
     .range-calendar::backdrop { background: rgb(12 20 32 / 36%); }

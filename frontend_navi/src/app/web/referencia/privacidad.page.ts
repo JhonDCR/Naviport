@@ -8,9 +8,9 @@ import { WebFrameComponent } from './web-frame.component';
   template: `
     <app-web-frame>
       <header class="policy-intro">
-        <span class="reference-tag">Prototipo académico</span>
+        <span class="reference-tag">Plataforma logística NaviPort</span>
         <h1>Aviso de privacidad</h1>
-        <p>Qué datos usa NaviPort para darte acceso a tu cuenta, mostrar tus embarques y ayudarte durante las pruebas.</p>
+        <p>Qué datos usa NaviPort para darte acceso a tu cuenta, mostrar tus embarques y gestionar tus operaciones marítimas.</p>
       </header>
       <div class="policy-sections">
         <section aria-labelledby="policy-account">
@@ -32,15 +32,15 @@ import { WebFrameComponent } from './web-frame.component';
             <ul>
               <li>Tu cuenta identifica los embarques y notificaciones que puedes consultar.</li>
               <li>Se registran eventos de acceso. El navegador conserva la sesión web en memoria mientras usas el sitio.</li>
-              <li>Las cuentas y los datos de operación se guardan en el servidor del proyecto.</li>
+              <li>Las cuentas y los datos de operación se almacenan de forma segura en la plataforma NaviPort.</li>
             </ul>
           </div>
         </section>
         <section aria-labelledby="policy-contact">
           <h2 id="policy-contact">Consultas sobre tus datos</h2>
           <div class="reference-card">
-            <p>Durante las pruebas, contacta al equipo por el canal que te facilitó el acceso. Puedes solicitar información, acceso, corrección o eliminación de los datos de tu cuenta.</p>
-            <p class="reference-note">El responsable, su canal de contacto y los plazos de conservación deben definirse antes de usar NaviPort como servicio público.</p>
+            <p>Contacta al equipo de soporte de NaviPort mediante los canales oficiales de atención. Puedes solicitar información, acceso, corrección o eliminación de los datos de tu cuenta.</p>
+            <p class="reference-note">El tratamiento y conservación de datos se rige por las políticas operativas de NaviPort y la normativa ecuatoriana vigente.</p>
             <a href="https://www.spdp.gob.ec/docs/proteccion-de-datos-personales/general/normativa/">Normativa ecuatoriana de protección de datos</a>
           </div>
         </section>

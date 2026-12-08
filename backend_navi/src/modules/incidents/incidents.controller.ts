@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -33,6 +34,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 const INCIDENT_MULTER_OPTIONS = {
   limits: { fileSize: 5 * 1024 * 1024 },
@@ -103,6 +105,26 @@ export class IncidentsController {
     };
   }
 
+  @Get(':id')
+  @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Obtener detalle poblado de un incidente por ID (viaje, buque, operador)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Detalle del incidente obtenido correctamente',
+  })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Incidente no encontrado' })
+  async obtenerPorId(@Param('id', ParseObjectIdPipe) id: string) {
+    const data = await this.incidentsService.obtenerIncidentePorId(id);
+    return {
+      message: 'Detalle del incidente obtenido correctamente',
+      data,
+    };
+  }
+
   @Patch(':id/estado')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
   @ApiOperation({
@@ -110,8 +132,10 @@ export class IncidentsController {
       'Actualizar el estado de un incidente (abierto, en_revision, resuelto) y limpiar alertas en Redis si se resuelve',
   })
   @ApiResponse({ status: 200, description: 'Estado del incidente actualizado' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Incidente no encontrado' })
   async actualizarEstado(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateEstadoIncidenteDto,
     @CurrentUser() user: JwtPayload,
   ) {
@@ -122,6 +146,26 @@ export class IncidentsController {
     );
     return {
       message: 'Estado del incidente actualizado correctamente',
+      data,
+    };
+  }
+
+  @Delete(':id')
+  @Roles(RolUsuario.ADMIN)
+  @ApiOperation({
+    summary:
+      'Eliminar un incidente, limpiar alerta Redis si no quedan abiertos en el viaje y registrar auditoría (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Incidente eliminado correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador inválido' })
+  @ApiResponse({ status: 404, description: 'Incidente no encontrado' })
+  async eliminar(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const data = await this.incidentsService.eliminarIncidente(id, user.sub);
+    return {
+      message: 'Incidente eliminado correctamente',
       data,
     };
   }

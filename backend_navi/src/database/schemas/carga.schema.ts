@@ -34,7 +34,7 @@ export class ManifiestoAduanero {
   @Prop({ default: () => new Date() })
   fechaEmision: Date;
 
-  @Prop({ default: '8471.30.00.00' })
+  @Prop({ default: 'N/A' })
   partidaArancelaria: string;
 
   @Prop({
@@ -72,6 +72,9 @@ export class Carga {
 
   @Prop({ default: 0, min: 0 })
   valorFleteUSD: number;
+
+  @Prop({ type: String, trim: true, index: true })
+  cotizacionId?: string;
 
   @Prop({ type: ManifiestoAduanero })
   manifiestoAduanero?: ManifiestoAduanero;

@@ -111,6 +111,14 @@ sequenceDiagram
     API->>Mongo: UPDATE notificaciones.leida = true
     Cliente->>API: POST /soporte (agente_aduanas)
     API->>Mongo: Crea ticket en tickets_soporte + notificacion
+    Cliente->>API: POST /cotizaciones
+    API->>Mongo: Crea solicitud pendiente en cotizaciones_web
+    Admin->>API: PATCH /cotizaciones/:id/decision (montoUSD manual)
+    API->>Mongo: Guarda la oferta y crea notificacion para Cliente
+    Cliente->>API: PATCH /cotizaciones/:id/aceptar
+    Cliente->>API: POST /cotizaciones/:id/pago-simulado
+    API->>Mongo: Registra intento y, si es aprobado, comprobante académico
+    Cliente->>API: GET /cotizaciones/:id/comprobante-simulado
 
     Gerente->>API: GET /kpis/resumen (1ra vez)
     API->>Mongo: Pipeline $group + series
@@ -157,12 +165,16 @@ sequenceDiagram
 | **3** | 21 | Cliente | `GET /cargas/notificaciones`, `PATCH .../leer`, `PATCH .../leer-todas` | Persistencia de lectura en MongoDB + Redis |
 | **3** | 22 | Cliente | `PATCH /auth/perfil`, `PATCH /auth/preferencias` | Actualiza empresa, dirección legal, idioma y modo oscuro |
 | **3** | 23 | Cliente | `POST /soporte` (`agente_aduanas`), `GET /soporte/mis-tickets` | Ticket creado y visible para el cliente |
-| **4** | 24 | Gerente | `POST /auth/login` | Sesión gerente activa |
-| **4** | 25 | Gerente | `GET /kpis/resumen` (x2) | 1ra llamada `origenCache: false`; 2da llamada `origenCache: true` |
-| **4** | 26 | Gerente | `GET /kpis/reportes?periodo=mes` (x2), `GET /kpis/reportes/exportar-csv` | Caché `kpi:reportes:mes` y exportación CSV |
-| **4** | 27 | Gerente | `GET /kpis/alertas-activas`, `DELETE /kpis/alertas-activas/:id` | Lectura y limpieza manual en Redis `alertas:activas` |
-| **4** | 28 | Gerente | `PATCH /incidentes/:id/estado` (`resuelto`) | Cierra incidente y limpia alertas en Redis |
-| **4** | 29 | Gerente | `PATCH /mantenimientos/:id/estado` (`completado`) | Completa mantenimiento y reactiva buque |
-| **4** | 30 | Gerente | `GET /soporte`, `PATCH /soporte/:id/responder`, `GET /auth/turnos` | Responde ticket (notifica cliente) y supervisa turnos |
-| **5** | 31 | Admin | `GET /auth/auditoria` | Auditoría completa de todo el flujo en `auditoria_logs` |
-| **5** | 32 | Admin | `DELETE` recursos de prueba + `POST /auth/logout` | Limpieza referencial e invalidación inmediata del token (`401`) |
+| **3** | 24 | Cliente | `POST /cotizaciones`, `GET /cotizaciones/mias` | Solicitud de precio manual visible para su propietario |
+| **3** | 25 | Admin | `GET /cotizaciones`, `PATCH /cotizaciones/:id/decision` | Precio manual y mensaje de respuesta |
+| **3** | 26 | Cliente | `PATCH /cotizaciones/:id/aceptar`, `POST /cotizaciones/:id/pago-simulado` | Resultado académico aprobado o rechazado; sin cobro real |
+| **3** | 27 | Cliente | `GET /cotizaciones/:id/comprobante-simulado` | Comprobante no fiscal tras resultado aprobado |
+| **4** | 28 | Gerente | `POST /auth/login` | Sesión gerente activa |
+| **4** | 29 | Gerente | `GET /kpis/resumen` (x2) | 1ra llamada `origenCache: false`; 2da llamada `origenCache: true` |
+| **4** | 30 | Gerente | `GET /kpis/reportes?periodo=mes` (x2), `GET /kpis/reportes/exportar-csv` | Caché `kpi:reportes:mes` y exportación CSV |
+| **4** | 31 | Gerente | `GET /kpis/alertas-activas`, `DELETE /kpis/alertas-activas/:id` | Lectura y limpieza manual en Redis `alertas:activas` |
+| **4** | 32 | Gerente | `PATCH /incidentes/:id/estado` (`resuelto`) | Cierra incidente y limpia alertas en Redis |
+| **4** | 33 | Gerente | `PATCH /mantenimientos/:id/estado` (`completado`) | Completa mantenimiento y reactiva buque |
+| **4** | 34 | Gerente | `GET /soporte`, `PATCH /soporte/:id/responder`, `GET /auth/turnos` | Responde ticket (notifica cliente) y supervisa turnos |
+| **5** | 35 | Admin | `GET /auth/auditoria` | Auditoría completa de todo el flujo en `auditoria_logs` |
+| **5** | 36 | Admin | `DELETE` recursos de prueba + `POST /auth/logout` | Limpieza referencial e invalidación inmediata del token (`401`) |

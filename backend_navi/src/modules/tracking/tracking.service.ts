@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -27,7 +28,9 @@ import {
   AddEventoTimelineDto,
   CreateCargaDto,
   CreateViajeDto,
+  UpdateCargaDto,
   UpdateEstadoViajeDto,
+  UpdateEventoTimelineDto,
   UpdateViajeDto,
 } from './dto/tracking.dto';
 
@@ -455,6 +458,7 @@ export class TrackingService {
       pesoToneladas: cargaPop.pesoToneladas,
       numeroPrecinto: cargaPop.numeroPrecinto ?? null,
       valorFleteUSD: cargaPop.valorFleteUSD ?? 0,
+      cotizacionId: cargaPop.cotizacionId ?? null,
       manifiestoAduanero: cargaPop.manifiestoAduanero ?? null,
       clienteId: String(cargaPop.clienteId),
       viaje: viajePop
@@ -466,8 +470,8 @@ export class TrackingService {
             capitan:
               viajePop.capitanAsignado ??
               viajePop.buqueId?.capitan ??
-              'Luis Andrade',
-            velocidadNudos: viajePop.velocidadNudos ?? 21.4,
+              'Sin asignar',
+            velocidadNudos: viajePop.velocidadNudos ?? 0,
             origen: viajePop.origenId
               ? `${viajePop.origenId.ciudad} (${viajePop.origenId.nombre} - ${viajePop.origenId.pais})`
               : 'N/A',
@@ -518,27 +522,26 @@ export class TrackingService {
 
     const numeroDocumento =
       detalle.manifiestoAduanero?.numeroDocumento ??
-      `BL-${detalle.codigoContenedor.replace('#', '')}-2026`;
+      `BL-${detalle.codigoContenedor.replace('#', '')}-${new Date().getFullYear()}`;
 
     return {
       numeroDocumento,
       fechaEmision:
         detalle.manifiestoAduanero?.fechaEmision ?? new Date().toISOString(),
       partidaArancelaria:
-        detalle.manifiestoAduanero?.partidaArancelaria ?? '8471.30.00.00',
-      estadoAduana: detalle.manifiestoAduanero?.estadoAduana ?? 'declarado',
+        detalle.manifiestoAduanero?.partidaArancelaria ?? 'N/A',
+      estadoAduana: detalle.manifiestoAduanero?.estadoAduana ?? 'pendiente',
       consignatario: {
-        nombre: cliente?.nombre ?? 'Importador',
+        nombre: cliente?.nombre ?? 'N/A',
         empresa: cliente?.detallesPerfil?.empresa ?? cliente?.nombre ?? 'N/A',
         ruc: cliente?.detallesPerfil?.ruc ?? 'N/A',
-        direccionLegal:
-          cliente?.detallesPerfil?.direccionLegal ?? 'Guayaquil, Ecuador',
+        direccionLegal: cliente?.detallesPerfil?.direccionLegal ?? 'N/A',
       },
       contenedor: {
         codigo: detalle.codigoContenedor,
         tipo: detalle.tipo,
         pesoToneladas: detalle.pesoToneladas,
-        numeroPrecinto: detalle.numeroPrecinto ?? '#MSK-4409',
+        numeroPrecinto: detalle.numeroPrecinto ?? 'N/A',
         valorFleteUSD: detalle.valorFleteUSD,
       },
       embarque: detalle.viaje,
@@ -589,6 +592,15 @@ export class TrackingService {
     return cargas;
   }
 
+  private esErrorClaveDuplicada(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: unknown }).code === 11000
+    );
+  }
+
   async crearCarga(dto: CreateCargaDto) {
     const codigoNormalizado = dto.codigoContenedor.startsWith('#')
       ? dto.codigoContenedor.trim()
@@ -604,36 +616,57 @@ export class TrackingService {
       );
     }
 
+    const cliente = await this.usuarioModel
+      .findById(dto.clienteId)
+      .lean()
+      .exec();
+    if (!cliente) {
+      throw new NotFoundException('El cliente especificado no existe');
+    }
+
     const viaje = await this.viajeModel.findById(dto.viajeId).exec();
     if (!viaje) {
       throw new NotFoundException('El viaje marítimo especificado no existe');
     }
 
     const numeroDoc = `BL-${codigoNormalizado.replace('#', '')}-${new Date().getFullYear()}`;
-    const nuevaCarga = await this.cargaModel.create({
-      viajeId: new Types.ObjectId(dto.viajeId),
-      clienteId: new Types.ObjectId(dto.clienteId),
-      codigoContenedor: codigoNormalizado,
-      tipo: dto.tipo,
-      pesoToneladas: dto.pesoToneladas,
-      numeroPrecinto: dto.numeroPrecinto?.trim() ?? '#MSK-0001',
-      valorFleteUSD: dto.valorFleteUSD ?? 0,
-      manifiestoAduanero: {
-        numeroDocumento: numeroDoc,
-        fechaEmision: new Date(),
-        partidaArancelaria: dto.partidaArancelaria ?? '8471.30.00.00',
-        estadoAduana: 'declarado',
-      },
-      historialEventos: [
-        {
-          estado: 'Registrado en terminal de origen',
-          fecha: new Date(),
-          ubicacion: dto.ubicacionInicial ?? 'Puerto de Origen',
-          descripcion: `Contenedor ${codigoNormalizado} ingresado y manifestado en terminal.`,
-          completado: true,
+    let nuevaCarga: CargaDocument;
+    try {
+      nuevaCarga = await this.cargaModel.create({
+        viajeId: new Types.ObjectId(dto.viajeId),
+        clienteId: new Types.ObjectId(dto.clienteId),
+        codigoContenedor: codigoNormalizado,
+        tipo: dto.tipo,
+        pesoToneladas: dto.pesoToneladas,
+        numeroPrecinto: dto.numeroPrecinto?.trim() || undefined,
+        valorFleteUSD: dto.valorFleteUSD ?? 0,
+        ...(dto.cotizacionId?.trim()
+          ? { cotizacionId: dto.cotizacionId.trim() }
+          : {}),
+        manifiestoAduanero: {
+          numeroDocumento: numeroDoc,
+          fechaEmision: new Date(),
+          partidaArancelaria: dto.partidaArancelaria?.trim() || 'N/A',
+          estadoAduana: 'declarado',
         },
-      ],
-    });
+        historialEventos: [
+          {
+            estado: 'Registrado en terminal de origen',
+            fecha: new Date(),
+            ubicacion: dto.ubicacionInicial ?? 'Puerto de Origen',
+            descripcion: `Contenedor ${codigoNormalizado} ingresado y manifestado en terminal.`,
+            completado: true,
+          },
+        ],
+      });
+    } catch (error) {
+      if (this.esErrorClaveDuplicada(error)) {
+        throw new ConflictException(
+          `Ya existe un contenedor registrado con el código ${codigoNormalizado}`,
+        );
+      }
+      throw error;
+    }
 
     viaje.resumenCarga = {
       contenedores: (viaje.resumenCarga?.contenedores ?? 0) + 1,
@@ -645,6 +678,202 @@ export class TrackingService {
     await this.redisService.invalidarKpiResumen();
 
     return nuevaCarga;
+  }
+
+  private ajustarResumenCarga(
+    viaje: ViajeDocument,
+    deltaContenedores: number,
+    deltaToneladas: number,
+  ): void {
+    const contenedores = Math.max(
+      0,
+      (viaje.resumenCarga?.contenedores ?? 0) + deltaContenedores,
+    );
+    const toneladas = Math.max(
+      0,
+      Number(((viaje.resumenCarga?.toneladas ?? 0) + deltaToneladas).toFixed(2)),
+    );
+    viaje.resumenCarga = { contenedores, toneladas };
+  }
+
+  async actualizarCarga(idOrCodigo: string, dto: UpdateCargaDto) {
+    const carga = await this.buscarCargaDocumento(idOrCodigo);
+
+    if (dto.codigoContenedor !== undefined) {
+      const codigoNormalizado = dto.codigoContenedor.trim().startsWith('#')
+        ? dto.codigoContenedor.trim()
+        : `#${dto.codigoContenedor.trim()}`;
+
+      if (codigoNormalizado !== carga.codigoContenedor) {
+        const duplicada = await this.cargaModel
+          .findOne({
+            codigoContenedor: codigoNormalizado,
+            _id: { $ne: carga._id },
+          })
+          .lean()
+          .exec();
+        if (duplicada) {
+          throw new ConflictException(
+            `Ya existe un contenedor registrado con el código ${codigoNormalizado}`,
+          );
+        }
+        carga.codigoContenedor = codigoNormalizado;
+      }
+    }
+
+    const oldViajeId = String(carga.viajeId);
+    const oldPeso = carga.pesoToneladas;
+    const newViajeId = dto.viajeId ?? oldViajeId;
+    const newPeso = dto.pesoToneladas ?? oldPeso;
+
+    if (newViajeId !== oldViajeId) {
+      const nuevoViaje = await this.viajeModel.findById(newViajeId).exec();
+      if (!nuevoViaje) {
+        throw new NotFoundException('El viaje marítimo especificado no existe');
+      }
+
+      const viejoViaje = await this.viajeModel.findById(oldViajeId).exec();
+      if (viejoViaje) {
+        this.ajustarResumenCarga(viejoViaje, -1, -oldPeso);
+        await viejoViaje.save();
+      }
+
+      this.ajustarResumenCarga(nuevoViaje, 1, newPeso);
+      await nuevoViaje.save();
+      carga.viajeId = new Types.ObjectId(newViajeId);
+    } else if (newPeso !== oldPeso) {
+      const viajeActual = await this.viajeModel.findById(oldViajeId).exec();
+      if (viajeActual) {
+        this.ajustarResumenCarga(viajeActual, 0, newPeso - oldPeso);
+        await viajeActual.save();
+      }
+    }
+
+    if (dto.clienteId !== undefined) {
+      if (dto.clienteId !== String(carga.clienteId)) {
+        const cliente = await this.usuarioModel
+          .findById(dto.clienteId)
+          .lean()
+          .exec();
+        if (!cliente) {
+          throw new NotFoundException('El cliente especificado no existe');
+        }
+      }
+      carga.clienteId = new Types.ObjectId(dto.clienteId);
+    }
+    if (dto.tipo !== undefined) {
+      carga.tipo = dto.tipo;
+    }
+    if (dto.pesoToneladas !== undefined) {
+      carga.pesoToneladas = dto.pesoToneladas;
+    }
+    if (dto.numeroPrecinto !== undefined) {
+      carga.numeroPrecinto = dto.numeroPrecinto.trim();
+    }
+    if (dto.valorFleteUSD !== undefined) {
+      carga.valorFleteUSD = dto.valorFleteUSD;
+    }
+    if (dto.cotizacionId !== undefined) {
+      carga.cotizacionId = dto.cotizacionId.trim();
+    }
+    if (dto.partidaArancelaria !== undefined || dto.estadoAduana !== undefined) {
+      const numeroDoc =
+        carga.manifiestoAduanero?.numeroDocumento ??
+        `BL-${carga.codigoContenedor.replace('#', '')}-${new Date().getFullYear()}`;
+      carga.manifiestoAduanero = {
+        numeroDocumento: numeroDoc,
+        fechaEmision: carga.manifiestoAduanero?.fechaEmision ?? new Date(),
+        partidaArancelaria:
+          dto.partidaArancelaria !== undefined
+            ? dto.partidaArancelaria.trim()
+            : (carga.manifiestoAduanero?.partidaArancelaria ?? 'N/A'),
+        estadoAduana:
+          dto.estadoAduana ??
+          carga.manifiestoAduanero?.estadoAduana ??
+          'declarado',
+      };
+    }
+
+    try {
+      await carga.save();
+    } catch (error) {
+      if (this.esErrorClaveDuplicada(error)) {
+        throw new ConflictException(
+          `Ya existe un contenedor registrado con el código ${carga.codigoContenedor}`,
+        );
+      }
+      throw error;
+    }
+    await this.redisService.invalidarKpiResumen();
+
+    return carga;
+  }
+
+  async eliminarCarga(idOrCodigo: string) {
+    const carga = await this.buscarCargaDocumento(idOrCodigo);
+
+    const viaje = await this.viajeModel.findById(carga.viajeId).exec();
+    if (viaje) {
+      this.ajustarResumenCarga(viaje, -1, -carga.pesoToneladas);
+      await viaje.save();
+    }
+
+    await this.cargaModel.findByIdAndDelete(carga._id).exec();
+    await this.redisService.invalidarKpiResumen();
+
+    return {
+      eliminado: true,
+      id: String(carga._id),
+      codigoContenedor: carga.codigoContenedor,
+    };
+  }
+
+  async actualizarEventoTimeline(
+    idOrCodigo: string,
+    idxParam: number | string,
+    dto: UpdateEventoTimelineDto,
+  ) {
+    const carga = await this.buscarCargaDocumento(idOrCodigo);
+    const idx =
+      typeof idxParam === 'number'
+        ? idxParam
+        : /^\d+$/.test(idxParam.trim())
+          ? Number(idxParam.trim())
+          : -1;
+
+    if (
+      !Number.isInteger(idx) ||
+      idx < 0 ||
+      idx >= carga.historialEventos.length
+    ) {
+      throw new BadRequestException(
+        'Índice de evento del timeline inválido o fuera de rango',
+      );
+    }
+
+    const evento = carga.historialEventos[idx];
+    if (dto.estado !== undefined) {
+      evento.estado = dto.estado.trim();
+    }
+    if (dto.ubicacion !== undefined) {
+      evento.ubicacion = dto.ubicacion.trim();
+    }
+    if (dto.descripcion !== undefined) {
+      evento.descripcion = dto.descripcion.trim();
+    }
+    if (dto.fecha !== undefined) {
+      evento.fecha = new Date(dto.fecha);
+    }
+    if (dto.completado !== undefined) {
+      evento.completado = dto.completado;
+    }
+
+    if (typeof carga.markModified === 'function') {
+      carga.markModified('historialEventos');
+    }
+    await carga.save();
+
+    return carga;
   }
 
   async agregarEventoTimeline(
@@ -748,6 +977,24 @@ export class TrackingService {
   }
 
   async crearViaje(dto: CreateViajeDto) {
+    if (dto.origenId === dto.destinoId) {
+      throw new BadRequestException(
+        'El puerto de origen y el puerto de destino deben ser distintos',
+      );
+    }
+
+    const fechaSalida = new Date(dto.fechaSalida);
+    const fechaLlegadaEstimada = new Date(dto.fechaLlegadaEstimada);
+    if (
+      Number.isNaN(fechaSalida.getTime()) ||
+      Number.isNaN(fechaLlegadaEstimada.getTime()) ||
+      fechaLlegadaEstimada.getTime() <= fechaSalida.getTime()
+    ) {
+      throw new BadRequestException(
+        'La fecha de llegada estimada debe ser posterior a la fecha de salida',
+      );
+    }
+
     const existente = await this.viajeModel
       .findOne({ codigo: dto.codigo.trim() })
       .lean()
@@ -758,43 +1005,62 @@ export class TrackingService {
       );
     }
 
-    const puertoOrigen = await this.puertoModel
-      .findById(dto.origenId)
-      .lean()
-      .exec();
+    const [buque, puertoOrigen, puertoDestino] = await Promise.all([
+      this.buqueModel.findById(dto.buqueId).lean().exec(),
+      this.puertoModel.findById(dto.origenId).lean().exec(),
+      this.puertoModel.findById(dto.destinoId).lean().exec(),
+    ]);
+
+    if (!buque) {
+      throw new NotFoundException('El buque especificado no existe');
+    }
+    if (!puertoOrigen) {
+      throw new NotFoundException('El puerto de origen especificado no existe');
+    }
+    if (!puertoDestino) {
+      throw new NotFoundException('El puerto de destino especificado no existe');
+    }
+
     const coordenadasIniciales: [number, number] =
-      dto.coordenadas ??
-      puertoOrigen?.ubicacion?.coordinates ?? [122.065, 30.626];
+      dto.coordenadas ?? puertoOrigen.ubicacion?.coordinates ?? [0, 0];
 
     const estadoInicial = dto.estado ?? 'programado';
 
-    const buque = await this.buqueModel.findById(dto.buqueId).lean().exec();
-
-    const nuevoViaje = await this.viajeModel.create({
-      codigo: dto.codigo.trim(),
-      buqueId: new Types.ObjectId(dto.buqueId),
-      origenId: new Types.ObjectId(dto.origenId),
-      destinoId: new Types.ObjectId(dto.destinoId),
-      fechas: {
-        salida: new Date(dto.fechaSalida),
-        llegadaEstimada: new Date(dto.fechaLlegadaEstimada),
-      },
-      estado: estadoInicial,
-      velocidadNudos: dto.velocidadNudos ?? 21.4,
-      capitanAsignado: dto.capitanAsignado ?? buque?.capitan ?? 'Luis Andrade',
-      ultimaPosicion: {
-        type: 'Point',
-        coordinates: coordenadasIniciales,
-      },
-      resumenCarga: {
-        contenedores: dto.contenedores ?? 0,
-        toneladas: dto.toneladas ?? 0,
-      },
-      finanzas: {
-        ingresosEstimadosUSD: dto.ingresosEstimadosUSD ?? 0,
-        costoOperativoUSD: dto.costoOperativoUSD ?? 0,
-      },
-    });
+    let nuevoViaje: ViajeDocument;
+    try {
+      nuevoViaje = await this.viajeModel.create({
+        codigo: dto.codigo.trim(),
+        buqueId: new Types.ObjectId(dto.buqueId),
+        origenId: new Types.ObjectId(dto.origenId),
+        destinoId: new Types.ObjectId(dto.destinoId),
+        fechas: {
+          salida: fechaSalida,
+          llegadaEstimada: fechaLlegadaEstimada,
+        },
+        estado: estadoInicial,
+        velocidadNudos: dto.velocidadNudos ?? 0,
+        capitanAsignado: dto.capitanAsignado?.trim() || buque.capitan || undefined,
+        ultimaPosicion: {
+          type: 'Point',
+          coordinates: coordenadasIniciales,
+        },
+        resumenCarga: {
+          contenedores: dto.contenedores ?? 0,
+          toneladas: dto.toneladas ?? 0,
+        },
+        finanzas: {
+          ingresosEstimadosUSD: dto.ingresosEstimadosUSD ?? 0,
+          costoOperativoUSD: dto.costoOperativoUSD ?? 0,
+        },
+      });
+    } catch (error) {
+      if (this.esErrorClaveDuplicada(error)) {
+        throw new ConflictException(
+          `Ya existe un viaje con el código ${dto.codigo.trim()}`,
+        );
+      }
+      throw error;
+    }
 
     if (estadoInicial === 'retrasado') {
       await this.redisService.agregarAlerta(
@@ -871,9 +1137,62 @@ export class TrackingService {
       throw new NotFoundException('Viaje marítimo no encontrado');
     }
 
-    if (dto.buqueId) viaje.buqueId = new Types.ObjectId(dto.buqueId);
-    if (dto.origenId) viaje.origenId = new Types.ObjectId(dto.origenId);
-    if (dto.destinoId) viaje.destinoId = new Types.ObjectId(dto.destinoId);
+    const effectiveOrigenId = dto.origenId ?? String(viaje.origenId);
+    const effectiveDestinoId = dto.destinoId ?? String(viaje.destinoId);
+    if (effectiveOrigenId === effectiveDestinoId) {
+      throw new BadRequestException(
+        'El puerto de origen y el puerto de destino deben ser distintos',
+      );
+    }
+
+    const effectiveSalida = dto.fechaSalida
+      ? new Date(dto.fechaSalida)
+      : new Date(viaje.fechas.salida);
+    const effectiveLlegada = dto.fechaLlegadaEstimada
+      ? new Date(dto.fechaLlegadaEstimada)
+      : new Date(viaje.fechas.llegadaEstimada);
+    if (
+      (dto.fechaSalida || dto.fechaLlegadaEstimada) &&
+      (Number.isNaN(effectiveSalida.getTime()) ||
+        Number.isNaN(effectiveLlegada.getTime()) ||
+        effectiveLlegada.getTime() <= effectiveSalida.getTime())
+    ) {
+      throw new BadRequestException(
+        'La fecha de llegada estimada debe ser posterior a la fecha de salida',
+      );
+    }
+
+    if (dto.buqueId) {
+      const buque = await this.buqueModel.findById(dto.buqueId).lean().exec();
+      if (!buque) {
+        throw new NotFoundException('El buque especificado no existe');
+      }
+      viaje.buqueId = new Types.ObjectId(dto.buqueId);
+    }
+    if (dto.origenId) {
+      const puertoOrigen = await this.puertoModel
+        .findById(dto.origenId)
+        .lean()
+        .exec();
+      if (!puertoOrigen) {
+        throw new NotFoundException(
+          'El puerto de origen especificado no existe',
+        );
+      }
+      viaje.origenId = new Types.ObjectId(dto.origenId);
+    }
+    if (dto.destinoId) {
+      const puertoDestino = await this.puertoModel
+        .findById(dto.destinoId)
+        .lean()
+        .exec();
+      if (!puertoDestino) {
+        throw new NotFoundException(
+          'El puerto de destino especificado no existe',
+        );
+      }
+      viaje.destinoId = new Types.ObjectId(dto.destinoId);
+    }
     if (dto.velocidadNudos !== undefined)
       viaje.velocidadNudos = dto.velocidadNudos;
     if (dto.capitanAsignado !== undefined)

@@ -38,7 +38,7 @@ jobs:
         run: npm run lint --if-present
 
       - name: Run Tests
-        run: npm test -- --run --reporter=verbose || true
+        run: npm test -- --watch=false --reporters=verbose
 
       - name: Build Frontend Application
         run: npm run build
@@ -57,7 +57,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install Backend Dependencies
         run: |
@@ -71,7 +71,7 @@ jobs:
         run: npm run lint --if-present
 
       - name: Run Tests
-        run: npm test --if-present || true
+        run: npm test --if-present -- --runInBand
 
       - name: Build Backend
         run: npm run build --if-present

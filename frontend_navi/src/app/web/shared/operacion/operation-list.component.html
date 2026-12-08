@@ -33,7 +33,9 @@
           }
           <p role="status">{{ filtered().length }} de {{ current.rows.length }} registros</p>
           @if (admin(); as edit) {
-            <button type="button" class="operation-primary" (click)="open('create')">Agregar {{ edit.singular }}</button>
+            @if (edit.allowCreate !== false) {
+              <button type="button" class="operation-primary" (click)="open('create')">Agregar {{ edit.singular }}</button>
+            }
           }
         </div>
       }
@@ -58,9 +60,9 @@
                     }
                     @if (admin(); as edit) {
                       <td class="operation-actions">
-                        <button type="button" [attr.aria-label]="'Editar ' + row.cells[0]" (click)="open('edit', row)">Editar</button>
+                        <button type="button" [attr.aria-label]="(edit.editLabel ?? 'Editar') + ' ' + (row.cells[0] !== '—' ? row.cells[0] : row.id)" (click)="open('edit', row)">{{ edit.editLabel ?? 'Editar' }}</button>
                         @if (edit.remove?.(row.data)) {
-                          <button type="button" [attr.aria-label]="'Eliminar ' + row.cells[0]" (click)="open('delete', row)">Eliminar</button>
+                          <button type="button" [attr.aria-label]="'Eliminar ' + (row.cells[0] !== '—' ? row.cells[0] : row.id)" (click)="open('delete', row)">Eliminar</button>
                         }
                         @if (edit.accounts && !isOwnAccount(row)) {
                           <button type="button" (click)="open('status', row)">{{ row.data['activo'] ? 'Suspender' : 'Activar' }}</button>

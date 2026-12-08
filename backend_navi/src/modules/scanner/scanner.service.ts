@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
+import { existsSync } from 'fs';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import {
@@ -79,7 +84,12 @@ export class ScannerService {
       );
     }
 
-    const rawCodigo = dto.codigoContenedor?.trim() || '#CN-9823';
+    const rawCodigo = dto.codigoContenedor?.trim();
+    if (!rawCodigo) {
+      throw new BadRequestException(
+        'El código del contenedor es obligatorio.',
+      );
+    }
     const codigoObjetivo = rawCodigo.startsWith('#')
       ? rawCodigo
       : `#${rawCodigo}`;
@@ -98,13 +108,15 @@ export class ScannerService {
       .lean()
       .exec();
 
-    const viajePop = carga?.viajeId as unknown as PopulatedViaje | undefined;
+    if (!carga) {
+      throw new NotFoundException(
+        `No existe el contenedor ${codigoObjetivo}. Verifica el código o registra la carga antes de inspeccionarla.`,
+      );
+    }
 
-    const entidadId = carga?._id
-      ? new Types.ObjectId(String(carga._id))
-      : dto.viajeId && isValidObjectId(dto.viajeId)
-        ? new Types.ObjectId(dto.viajeId)
-        : new Types.ObjectId();
+    const viajePop = carga.viajeId as unknown as PopulatedViaje | undefined;
+
+    const entidadId = new Types.ObjectId(String(carga._id));
 
     const viajeIdObj = viajePop?._id
       ? new Types.ObjectId(String(viajePop._id))
@@ -112,18 +124,7 @@ export class ScannerService {
         ? new Types.ObjectId(dto.viajeId)
         : undefined;
 
-    const buqueNombre = viajePop?.buqueId?.nombre ?? 'Maersk Horizon';
-
-    const safeFileName = nombreArchivo
-      ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-      : `${Date.now()}-scan-cn9823.jpg`;
-    const rutaArchivo = `/uploads/scans/${safeFileName}`;
-
-    if (fileBuffer) {
-      const dir = join(process.cwd(), 'uploads', 'scans');
-      await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, safeFileName), fileBuffer);
-    }
+    const buqueNombre = viajePop?.buqueId?.nombre ?? 'Sin asignar';
 
     const dañosDetectados =
       dto.dañosDetectados ??
@@ -133,25 +134,37 @@ export class ScannerService {
       dto.estadoSello ?? (dañosDetectados ? 'sello_roto' : 'ok');
 
     const resultadoIA = {
-      codigoLeido: carga?.codigoContenedor ?? codigoObjetivo,
+      codigoLeido: carga.codigoContenedor ?? codigoObjetivo,
       dañosDetectados,
       confianza: dto.confianza ?? 85,
       estadoSello,
     };
 
-    const nuevaImagen = await this.imagenModel.create({
-      entidadId,
-      tipoEntidad: 'carga',
-      operadorId:
-        user?.sub && isValidObjectId(user.sub)
-          ? new Types.ObjectId(user.sub)
-          : undefined,
-      viajeId: viajeIdObj,
-      buqueNombre,
-      observaciones: dto.observaciones?.trim(),
-      rutaArchivo,
-      resultadoIA,
-    });
+    let nuevaImagen: ImagenDocument | null = null;
+    if (fileBuffer && fileBuffer.length > 0) {
+      const safeFileName = nombreArchivo
+        ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        : `${Date.now()}-scan.jpg`;
+      const rutaArchivo = `/uploads/scans/${safeFileName}`;
+
+      const dir = join(process.cwd(), 'uploads', 'scans');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, safeFileName), fileBuffer);
+
+      nuevaImagen = await this.imagenModel.create({
+        entidadId,
+        tipoEntidad: 'carga',
+        operadorId:
+          user?.sub && isValidObjectId(user.sub)
+            ? new Types.ObjectId(user.sub)
+            : undefined,
+        viajeId: viajeIdObj,
+        buqueNombre,
+        observaciones: dto.observaciones?.trim(),
+        rutaArchivo,
+        resultadoIA,
+      });
+    }
 
     if (resultadoIA.dañosDetectados) {
       await this.redisService.agregarAlerta(
@@ -170,12 +183,12 @@ export class ScannerService {
 
     const origen = viajePop?.origenId
       ? `${viajePop.origenId.ciudad} (${viajePop.origenId.pais})`
-      : 'Shanghai (CHN)';
+      : 'Sin especificar';
     const destino = viajePop?.destinoId
       ? `${viajePop.destinoId.ciudad} (${viajePop.destinoId.pais})`
-      : 'Guayaquil (ECU)';
+      : 'Sin especificar';
 
-    let fechaEstimada = '6 días (18 Octubre)';
+    let fechaEstimada = 'Por confirmar';
     if (viajePop?.fechas?.llegadaEstimada) {
       const llegada = new Date(viajePop.fechas.llegadaEstimada);
       const dias = Math.max(
@@ -190,12 +203,12 @@ export class ScannerService {
     }
 
     const ultimoEvento =
-      carga?.historialEventos && carga.historialEventos.length > 0
+      carga.historialEventos && carga.historialEventos.length > 0
         ? carga.historialEventos[carga.historialEventos.length - 1]
         : null;
     const estadoRuta = ultimoEvento
       ? `${ultimoEvento.estado} - ${ultimoEvento.ubicacion}`
-      : 'En Tránsito - Océano Pacífico';
+      : 'Sin eventos registrados';
 
     return {
       codigoLeido: resultadoIA.codigoLeido,
@@ -208,7 +221,7 @@ export class ScannerService {
       destino,
       estadoRuta,
       fechaEstimada,
-      imagenId: String(nuevaImagen._id),
+      imagenId: nuevaImagen ? String(nuevaImagen._id) : null,
     };
   }
 
@@ -269,14 +282,21 @@ export class ScannerService {
             ? 'Sello'
             : 'Avería';
 
+      const rutaArchivo =
+        reg.rutaArchivo &&
+        (!reg.rutaArchivo.startsWith('/uploads/') ||
+          existsSync(join(process.cwd(), reg.rutaArchivo.replace(/^\/+/, ''))))
+          ? reg.rutaArchivo
+          : null;
+
       return {
         id: String(reg._id),
         entidadId: String(reg.entidadId),
         tipoEntidad: reg.tipoEntidad,
         operadorId: reg.operadorId ? String(reg.operadorId) : null,
-        buqueNombre: reg.buqueNombre ?? 'Maersk Horizon',
+        buqueNombre: reg.buqueNombre ?? 'Sin asignar',
         observaciones: reg.observaciones ?? null,
-        rutaArchivo: reg.rutaArchivo,
+        rutaArchivo,
         codigoLeido: reg.resultadoIA.codigoLeido,
         dañosDetectados: reg.resultadoIA.dañosDetectados,
         confianza: reg.resultadoIA.confianza,
@@ -301,20 +321,34 @@ export class ScannerService {
       filtroBase.operadorId = new Types.ObjectId(user.sub);
     }
 
-    const [escaneosHoyDb, totalEscaneos, ultimosRegistros] = await Promise.all([
+    const hoy = { ...filtroBase, createdAt: { $gte: inicioHoy } };
+    const [escaneosHoyDb, totalEscaneos, exitososHoy, sellosHoy, averiasHoy, ultimosRegistros] =
+      await Promise.all([
       this.imagenModel
-        .countDocuments({ ...filtroBase, createdAt: { $gte: inicioHoy } })
+        .countDocuments(hoy)
         .exec(),
       this.imagenModel.countDocuments(filtroBase).exec(),
+      this.imagenModel
+        .countDocuments({ ...hoy, 'resultadoIA.estadoSello': 'ok' })
+        .exec(),
+      this.imagenModel
+        .countDocuments({ ...hoy, 'resultadoIA.estadoSello': 'sello_roto' })
+        .exec(),
+      this.imagenModel
+        .countDocuments({ ...hoy, 'resultadoIA.estadoSello': 'averia' })
+        .exec(),
       this.obtenerHistorialEscaneos(
         { soloMios: user?.rol === RolUsuario.OPERADOR, limit: 5 },
         user,
       ),
-    ]);
+      ]);
 
     return {
       escaneosHoy: escaneosHoyDb,
       totalEscaneos,
+      exitososHoy,
+      sellosHoy,
+      averiasHoy,
       ultimosRegistros,
     };
   }

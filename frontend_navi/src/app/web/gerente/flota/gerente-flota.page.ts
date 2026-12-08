@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { FleetSummaryComponent } from '../../shared/operacion/fleet-summary.component';
+import { gerenteShipEdit } from '../../shared/operacion/operation-edit';
 import { OperationListComponent } from '../../shared/operacion/operation-list.component';
 import { fleetSource } from '../../shared/operacion/operation-sources';
 
@@ -6,10 +8,17 @@ import { fleetSource } from '../../shared/operacion/operation-sources';
   selector: 'app-gerente-flota',
   template: `
     <header class="g-page-head"><h1>Flota</h1></header>
-    <app-operation-list [source]="source" role="gerente" />
+    <app-fleet-summary [refreshKey]="summaryRefresh()" />
+    <app-operation-list [source]="source" [management]="management" role="gerente" (mutated)="refreshSummary()" />
   `,
-  imports: [OperationListComponent],
+  imports: [FleetSummaryComponent, OperationListComponent],
 })
 export class GerenteFlotaPage {
   readonly source = fleetSource;
+  readonly management = gerenteShipEdit;
+  readonly summaryRefresh = signal(0);
+
+  refreshSummary(): void {
+    this.summaryRefresh.update((value) => value + 1);
+  }
 }

@@ -23,6 +23,10 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 
+RUN mkdir -p /app/uploads/scans /app/uploads/incidents
+
+VOLUME ["/app/uploads"]
+
 EXPOSE 3000
 
 CMD ["node", "dist/main.js"]

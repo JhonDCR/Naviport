@@ -71,7 +71,12 @@ export class GerenteAlertNotificationComponent {
           const response = await webRequest(endpoint, { token: account.accessToken, signal: controller.signal });
           if (controller.signal.aborted) return;
           if (response.status === 401) {
-            if (this.session.expire(account.accessToken)) void this.router.navigateByUrl('/login', { replaceUrl: true });
+            if (this.session.expire(account.accessToken)) {
+              void this.router.navigate(['/servicios'], {
+                queryParams: { acceso: 'login', destino: this.router.url },
+                replaceUrl: true,
+              });
+            }
             return;
           }
           if (!response.ok) throw new Error('Alert request failed');

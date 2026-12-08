@@ -1,25 +1,34 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { createBoard, readLayout, writeLayout } from './board-layout';
+import { describe, expect, it } from 'vitest';
+import { createBoard, isSourceMetric, makeWidget, metricsFor, targetFor } from './board-layout';
 
-const legacyUser = 'admin@example.test';
-const account = 'id:acc-001';
-const otherAccount = 'id:acc-002';
+describe('Plantillas y widgets de paneles', () => {
+  it('crea tableros con widgets válidos para las plantillas predefinidas y vacío para empty', () => {
+    const operation = createBoard('operation', 'Operación');
+    expect(operation.name).toBe('Operación');
+    expect(operation.template).toBe('operation');
+    expect(operation.widgets.length).toBeGreaterThan(0);
+    expect(new Set(operation.widgets.map((widget) => widget.id)).size).toBe(operation.widgets.length);
 
-describe('Borradores de paneles', () => {
-  afterEach(() => localStorage.clear());
-
-  it('migra el borrador anterior al ID de la cuenta y lo conserva si cambia el correo', () => {
-    const board = createBoard('empty', 'Plan de arribos');
-    const layout = { boards: [board], active: board.id };
-    expect(writeLayout(legacyUser, layout)).toBe(true);
-
-    expect(readLayout(account, legacyUser)).toEqual(layout);
-    expect(readLayout(account, 'otro-correo@example.test')).toEqual(layout);
+    const empty = createBoard('empty', 'En blanco');
+    expect(empty.widgets).toEqual([]);
   });
 
-  it('mantiene separados los borradores de dos cuentas', () => {
-    const board = createBoard('empty', 'Seguimiento interno');
-    writeLayout(account, { boards: [board], active: board.id });
-    expect(readLayout(otherAccount).boards.map(({ name }) => name)).toEqual(['Operación']);
+  it('inicializa KPI con variante de tendencia y meta por defecto cuando aplica', () => {
+    const ontimeKpi = makeWidget('kpi', 'ontime', 3);
+    expect(ontimeKpi.height).toBe('compact');
+    expect(ontimeKpi.kpiVariant).toBe('trend');
+    expect(ontimeKpi.target).toBe(95);
+    expect(ontimeKpi.groupMetrics).toEqual(['ontime']);
+    expect(targetFor(ontimeKpi)).toBe(95);
+
+    const tripsKpi = makeWidget('kpi', 'trips', 3);
+    expect(targetFor(tripsKpi)).toBeNull();
+  });
+
+  it('expone las métricas compatibles según el tipo de visualización', () => {
+    expect(metricsFor('map')).toEqual(['trips']);
+    expect(metricsFor('gauge')).toEqual(['occupancy', 'ontime']);
+    expect(isSourceMetric('fleet')).toBe(true);
+    expect(isSourceMetric('trips')).toBe(false);
   });
 });
