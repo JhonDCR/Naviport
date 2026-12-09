@@ -1,6 +1,6 @@
 # Arquitectura de la web NaviPort
 
-Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte del backend que usa. Para reglas y criterios, ver [SPEC-WEB.md](SPEC-WEB.md); para endpoints, [API-Y-DATOS.md](API-Y-DATOS.md).
+Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte del backend que usa. Para el Cliente, ver [CLIENTE-WEB.md](CLIENTE-WEB.md); para endpoints, [API_CONTRACT.md](../API_CONTRACT.md).
 
 ## Stack
 
@@ -36,7 +36,7 @@ app/web/
     charts/     WebChartComponent + tema
     operacion/  listas CRUD de Admin (fuentes, formularios, lista)
     paneles/    modelo de tablero, API, filtros, lienzo (BoardGrid), visualización (BoardWidget), mapa
-    reportes/ cotizaciones/ perfil/
+    reportes/ cotizaciones/ perfil/ documentos/
     ui/         sidebar, tema, aviso (toast), esqueleto, actividad de navegación, estilos web-chrome.scss
 ```
 
@@ -105,7 +105,6 @@ TablerosStore (root)  ── GET/PUT /paneles/borradores ──▶  MongoDB pane
 - **Bordes.** «Bordes redondeados / rectos» (editor, vista y Gerencia) es una preferencia de este navegador (`BoardAppearance`, `localStorage`), no del tablero: el DTO no guarda estilo de borde y el backend no se modificó.
 - **Escala.** El alto es `heightRows[height]` × `--row-unit`, una fila que crece con el ancho del lienzo (`clamp(104px, 8cqi, 176px)`), así una tarjeta conserva su proporción en una portátil y en un monitor grande. `--row-unit` y `--widget-height` están registradas con `@property` para llegar en píxeles a gráficas, mapa e imagen. El número del KPI escala con el ancho y el alto de la tarjeta (`--kpi-value-size`); las gráficas ocupan el alto sobrante de su fila. Por debajo de 720 px de lienzo las tarjetas de 2 a 4 columnas pasan a media fila (solo queda el asa de alto) y por debajo de 520 px todas ocupan la fila completa. Todo depende del ancho del lienzo, no de la ventana: igual en editor, vista y visor de Gerencia.
 - **Imagen.** Una imagen nueva no se agrega hasta tener una URL HTTPS válida, porque el backend la valida.
-- **Texto.** Título o etiqueta compacta (`kind: 'text'`, hasta 160 caracteres) con tamaño, mayúsculas, tipografía, color y opción «Sin fondo». Su alto depende del contenido; no consulta datos (conserva `metric: 'trips'` por compatibilidad).
 - **Datos.** Las visualizaciones de viajes usan `GET /viajes` y agregan en el navegador (`board-data.ts`); los KPI de flota, puertos, cargas, alertas, incidentes, cotizaciones e ingresos consultan su endpoint (`sourceValue`).
 - **Publicación.** Copia la versión actual como instantánea para un gerente (por correo) o para todos (`*`). Volver a publicar reemplaza la instantánea. Estado en la lista y el editor: *Borrador*, *Publicado* o *Cambios sin publicar* (la versión de trabajo difiere de la instantánea).
 - **Visor de Gerencia** (`/gerente/dashboard`): `GET /paneles/asignados`, selector de tablero en la cabecera, la misma fila compacta de filtros y el mismo `BoardGridComponent` en modo lectura.
@@ -130,5 +129,8 @@ Al guardar borradores se retiran las publicaciones de tableros eliminados. `GET 
 - **Ancho de trabajo.** `--web-workspace: clamp(1400px, 86vw, 1920px)`: 1400 px en portátiles y más ancho en monitores grandes; los formularios conservan su propio ancho de lectura. El menú lateral mide 224 px (72 px contraído; la preferencia se recuerda en el navegador) y se compacta en pantallas de poca altura.
 - **Clases comunes.** `g-button`, `g-button-secondary`, `g-control`, `g-panel`, `g-table`, `g-status[data-tone]`, `web-dialog`, `field-error`.
 - **Estados.** Cada vista cubre carga (`app-web-skeleton`), vacío con acción, error con «Reintentar» y aviso breve (`TimedNotice` + `app-web-toast`).
+- **Texto.** Título o etiqueta compacta (`kind: 'text'`, hasta 160 caracteres) con tamaño, mayúsculas, tipografía, color y opción «Sin fondo». Su alto depende del contenido; no consulta datos (conserva `metric: 'trips'` por compatibilidad).
+- **Ventanas.** Cada `<dialog>` lleva `app-dialog-close` como primer hijo (o `inline` en su cabecera). En `(cancel)` no se usa `busy() && …`: devolver `false` impide cerrar.
+- **Documentos.** Los PDF toman nombre, logo y colores de `shared/ui/brand.ts`; para cambiar el logo basta con reemplazar su SVG.
 - **Movimiento.** Transiciones de 120–180 ms con `ease-out` en opacidad y desplazamiento corto (entrada de vista, diálogos, menús, panel de propiedades, reordenación FLIP). El menú lateral cambia de ancho sin transición y las gráficas se reajustan una por cuadro tras 90 ms de calma, para que contraer o expandir no se trabe. Todas se desactivan con `prefers-reduced-motion: reduce` (además, `web-chrome.scss` anula cualquier transición o animación dentro de `.nav-web` con esa preferencia).
 - **Teclado.** Foco visible; en el editor, Enter abre el panel de una visualización, Supr la quita, Alt + flechas la mueve, Alt + Mayús + flechas cambia su tamaño, Ctrl+Z / Ctrl+Y deshacen y rehacen.

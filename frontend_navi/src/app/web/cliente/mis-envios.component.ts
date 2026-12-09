@@ -1,34 +1,32 @@
-import { DatePipe } from '@angular/common';
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
-import { Component, Injectable, computed, inject, input, linkedSignal, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
+import { Component, ElementRef, Injectable, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { arrowForward, calendarOutline, searchOutline } from 'ionicons/icons';
+import { cubeOutline, downloadOutline, searchOutline } from 'ionicons/icons';
 import { WebSessionService } from '../acceso/web-session.service';
+import { downloadFile } from '../shared/ui/download-file';
+import { PaginasComponent } from './paginas.component';
+import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentProgress, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb } from './envio';
+import { VacioComponent } from './vacio.component';
 
-export interface Viaje {
-  id?: string | null;
-  codigo: string;
-  buque: string;
-  origen: string;
-  destino: string;
-  estado: string;
-}
-
-export interface EnvioWeb {
-  id: string;
-  codigoContenedor: string;
-  tipo: string;
-  viaje: Viaje & { llegadaEstimada: string | null };
-}
-
+const pageSize = 10;
 const options = [
   { value: 'todos', label: 'Todos' },
   { value: 'curso', label: 'En curso' },
-  { value: 'completados', label: 'Completados' },
+  { value: 'retraso', label: 'Con retraso' },
+  { value: 'entregados', label: 'Entregados' },
 ] as const;
 type StatusFilter = (typeof options)[number]['value'];
-const initialFilters: { search: string; status: StatusFilter } = { search: '', status: 'todos' };
+const orders = [
+  { value: 'llegada', label: 'Próxima llegada' },
+  { value: 'reciente', label: 'Llegada más reciente' },
+  { value: 'codigo', label: 'Contenedor' },
+] as const;
+type Order = (typeof orders)[number]['value'];
+interface Filtros { search: string; status: StatusFilter; destination: string; order: Order }
+const initialFilters: Filtros = { search: '', status: 'todos', destination: '', order: 'llegada' };
 
 @Injectable({ providedIn: 'root' })
 class ConsultaEnvios {
@@ -38,42 +36,22 @@ class ConsultaEnvios {
   });
 }
 
-const states: Record<string, string> = {
-  programado: 'Programado',
-  en_ruta: 'En ruta',
-  retrasado: 'Retrasado',
-  finalizado: 'Completado',
-};
+function matches(row: { completed: boolean; delayed: boolean }, status: StatusFilter): boolean {
+  switch (status) {
+    case 'todos': return true;
+    case 'curso': return !row.completed;
+    case 'retraso': return row.delayed;
+    case 'entregados': return row.completed;
+  }
+}
 
 function normalize(text: string): string {
   return text.toLocaleLowerCase('es-EC').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
 
-function portCity(port: string): string | null {
-  const name = port.split(' (', 1)[0].trim();
-  return name && name !== 'N/A' ? name : null;
-}
-
-export function shipmentRoute(viaje: Viaje): string {
-  const origin = portCity(viaje.origen);
-  const destination = portCity(viaje.destino);
-  return origin || destination
-    ? `${origin ?? 'Origen por confirmar'} → ${destination ?? 'Destino por confirmar'}`
-    : 'Ruta por confirmar';
-}
-
-export function shipmentState(viaje: Viaje | null): string {
-  return !viaje || viaje.id === null ? 'Sin viaje asignado' : states[viaje.estado] ?? 'Estado por confirmar';
-}
-
-export function shipmentDate(value?: string | null): number | null {
-  const date = Date.parse(value ?? '');
-  return Number.isFinite(date) ? date : null;
-}
-
 @Component({
   selector: 'app-mis-envios',
-  imports: [WebSkeletonComponent, DatePipe, IonIcon, RouterLink],
+  imports: [DecimalPipe, WebSkeletonComponent, IonIcon, PaginasComponent, RouterLink, VacioComponent],
   templateUrl: './mis-envios.component.html',
   styleUrl: './mis-envios.component.scss',
 })
@@ -82,39 +60,105 @@ export class MisEnviosComponent {
   readonly error = input('');
   readonly retry = output<void>();
   readonly filters = inject(ConsultaEnvios).filters;
-  readonly options = options;
-  readonly icons = { arrowForward, calendarOutline, searchOutline };
-  readonly filtered = computed(() => this.filters().search !== '' || this.filters().status !== 'todos');
+  readonly icons = { cubeOutline, downloadOutline, searchOutline };
+  readonly orders = orders;
+  readonly day = dayLabel;
+  /** Página actual; vuelve a la primera al cambiar la búsqueda o el filtro. */
+  readonly page = linkedSignal({ source: this.filters, computation: () => 1 });
+  readonly pageSize = pageSize;
+  readonly exporting = signal(false);
+  readonly exportError = signal('');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly session = inject(WebSessionService).session;
 
   private readonly rows = computed(() => (this.loads() ?? []).map(({ viaje, ...load }) => ({
     ...load,
     route: shipmentRoute(viaje),
+    origin: portCity(viaje.origen),
+    departure: shipmentDate(viaje.salida),
     vessel: viaje.buque === 'N/A' ? null : viaje.buque,
     arrival: shipmentDate(viaje.llegadaEstimada),
+    note: arrivalNote(shipmentDate(viaje.llegadaEstimada), viaje.estado),
+    destination: portCity(viaje.destino),
+    progress: shipmentProgress(viaje, shipmentDate(viaje.salida), shipmentDate(viaje.llegadaEstimada)),
     state: shipmentState(viaje),
+    tone: shipmentTone(viaje),
     completed: viaje.estado === 'finalizado',
     delayed: viaje.estado === 'retrasado',
-    sailing: viaje.id !== null && viaje.estado === 'en_ruta',
     searchable: normalize([load.codigoContenedor, viaje.buque, viaje.origen, viaje.destino]
       .filter((value) => value !== 'N/A').join(' ')),
-  })).sort((a, b) => Number(a.completed) - Number(b.completed) || (a.completed ? 0
+  })).sort((a, b) => Number(a.completed) - Number(b.completed) || (a.completed ? (b.arrival ?? 0) - (a.arrival ?? 0)
     : (a.arrival ?? Number.MAX_SAFE_INTEGER) - (b.arrival ?? Number.MAX_SAFE_INTEGER))));
 
-  readonly nextArrival = computed(() => {
-    const now = Date.now();
-    return this.rows().find((row) => !row.completed && row.arrival !== null && row.arrival >= now);
-  });
+  readonly options = computed(() => options.map(option => ({
+    ...option, count: this.rows().filter(row => matches(row, option.value)).length,
+  })));
 
   readonly visible = computed(() => {
-    const { search, status } = this.filters();
+    const { search, status, destination, order } = this.filters();
     const term = normalize(search.trim());
-    return this.rows().filter((row) =>
-      (status === 'todos' || row.completed === (status === 'completados')) && row.searchable.includes(term),
-    );
+    const found = this.rows().filter((row) => matches(row, status) && row.searchable.includes(term) && (!destination || row.destination === destination));
+    if (order === 'codigo') return found.sort((a, b) => a.codigoContenedor.localeCompare(b.codigoContenedor, 'es', { numeric: true }));
+    return order === 'reciente' ? found.sort((a, b) => (b.arrival ?? 0) - (a.arrival ?? 0)) : found;
   });
+  readonly pageRows = computed(() => this.visible().slice((this.page() - 1) * pageSize, this.page() * pageSize));
+  readonly destinations = computed(() => [...new Set(this.rows().flatMap(row => row.destination ?? []))].sort((a, b) => a.localeCompare(b, 'es')));
+  readonly filtered = computed(() => Object.keys(initialFilters).some(key => key !== 'order'
+    && this.filters()[key as keyof Filtros] !== initialFilters[key as keyof Filtros]));
+
+  constructor() {
+    const router = inject(Router);
+    const route = inject(ActivatedRoute);
+    // `?estado=` y `?buscar=` llegan desde Inicio o el buscador: se aplican una vez y se limpia la dirección.
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const status = options.find(({ value }) => value === params.get('estado'))?.value;
+      const search = params.get('buscar');
+      if (!status && search === null) return;
+      this.filters.set({ ...initialFilters, status: status ?? 'todos', search: search ?? '' });
+      void router.navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
+    });
+  }
+
+  async exportExcel(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.exportError.set('');
+    try {
+      const { enviosExcel } = await import('./envios-excel');
+      downloadFile(await enviosExcel(this.visible(), {
+        client: this.session()?.usuario.nombre ?? '',
+        filter: this.filterLabel(),
+      }));
+    } catch {
+      this.exportError.set('No pudimos preparar el Excel. Inténtalo de nuevo.');
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  goTo(page: number): void {
+    this.page.set(page);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.host.nativeElement.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
+  }
+
+  private filterLabel(): string {
+    const { search, status, destination } = this.filters();
+    return [options.find(option => option.value === status)?.label, destination && `Destino ${destination}`, search && `«${search}»`]
+      .filter(Boolean).join(' · ');
+  }
 
   search(search: string): void {
     this.filters.update((current) => ({ ...current, search }));
+  }
+
+  setDestination(destination: string): void {
+    this.filters.update((current) => ({ ...current, destination }));
+  }
+
+  setOrder(value: string): void {
+    const order = orders.find((item) => item.value === value)?.value ?? 'llegada';
+    this.filters.update((current) => ({ ...current, order }));
   }
 
   choose(status: StatusFilter): void {

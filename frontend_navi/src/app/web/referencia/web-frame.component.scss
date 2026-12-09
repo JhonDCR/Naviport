@@ -27,20 +27,6 @@ app-web-frame {
 
   .reference-main { padding-block: var(--web-section, clamp(22px, 5vw, 62px)); }
   .web-public .reference-main { padding-block: 0 clamp(40px, 6vw, 88px); }
-  .client-portal .reference-main { width: min(100%, var(--web-workspace)); padding: clamp(22px, 3vw, 36px) var(--web-gutter); }
-  .client-portal h1 { font-size: var(--web-page-title); }
-  .client-portal::part(scroll) { overflow-anchor: none; scrollbar-gutter: stable; }
-
-  @media (min-height: 540px) {
-    .client-portal.list-viewport::part(scroll) { display: flex; flex-direction: column; overflow-y: hidden; }
-    .list-viewport :is(.reference-main, .workspace-view, app-portal-cliente) {
-      display: flex;
-      flex: 1 1 auto;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .client-portal.list-viewport .reference-main { padding-block: clamp(14px, 2vw, 28px) 12px; }
-  }
 
   :where(.reference-main) :is(h1, h2, h3, p) { margin: 0; }
   h1 { margin-bottom: 10px; font-size: clamp(1.85rem, 5vw, 3.6rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.045em; }

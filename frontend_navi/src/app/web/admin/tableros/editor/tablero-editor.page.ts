@@ -25,7 +25,7 @@ interface PanelPlacement { side: 'left' | 'right'; x: number; y: number }
 
 /**
  * `/admin/tableros/:id/editar`: barra del tablero, fila de herramientas (Agregar, filtros, apariencia, contador) y
- * lienzo a todo el ancho. Clic en una tarjeta solo la selecciona; ⋮, doble clic o Enter abren las propiedades en un
+ * lienzo a todo el ancho. Clic en una tarjeta solo la selecciona; el lápiz, doble clic o Enter abren las propiedades en un
  * panel flotante que no reduce el lienzo: aparece del lado contrario a la tarjeta y se puede arrastrar. En pantallas
  * estrechas es una hoja inferior.
  */
@@ -173,7 +173,7 @@ export class TableroEditorPage {
     if (this.editingId() && this.editingId() !== id && !this.newWidget()) this.editingId.set(id);
   }
 
-  /** ⋮, doble clic o Enter: abre el panel flotante del lado contrario a la tarjeta para no taparla. */
+  /** el lápiz, doble clic o Enter: abre el panel flotante del lado contrario a la tarjeta para no taparla. */
   edit(id: string): void {
     this.newWidget.set(null);
     this.selectedId.set(id);

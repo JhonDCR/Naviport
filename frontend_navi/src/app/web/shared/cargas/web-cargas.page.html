@@ -69,11 +69,11 @@
               </td>
               <td>{{ carga.historialEventos?.length ?? 0 }} hitos</td>
               <td class="row-actions">
-                <button type="button" (click)="openEdit(carga)">Editar</button>
+                <button type="button" appAction="edit" [label]="'Editar ' + carga.codigoContenedor" (click)="openEdit(carga)"></button>
                 <button type="button" (click)="openTimeline(carga)">Timeline</button>
                 <button type="button" (click)="openManifest(carga)">BL</button>
                 @if (isAdmin()) {
-                  <button type="button" class="danger-btn" (click)="openDelete(carga)">Eliminar</button>
+                  <button type="button" appAction="delete" [label]="'Eliminar ' + carga.codigoContenedor" (click)="openDelete(carga)"></button>
                 }
               </td>
             </tr>
@@ -84,7 +84,8 @@
   </section>
 }
 
-<dialog #cargoDialog class="web-dialog" aria-labelledby="cargo-dialog-title" (close)="onCargoDialogClosed()" (cancel)="busy() && $event.preventDefault()">
+<dialog #cargoDialog class="web-dialog" aria-labelledby="cargo-dialog-title" (close)="onCargoDialogClosed()" (cancel)="busy() ? $event.preventDefault() : undefined">
+  <app-dialog-close />
   <form novalidate (submit)="$event.preventDefault(); submitCargo()">
     <header class="dialog-head">
       <h2 id="cargo-dialog-title">
@@ -92,7 +93,6 @@
         @else if (editingCargo()) { Editar carga }
         @else { Nueva carga }
       </h2>
-      <button type="button" class="dialog-close" (click)="closeCargoDialog()" [disabled]="busy()" aria-label="Cerrar">×</button>
     </header>
 
     @if (deletingCargo(); as target) {
@@ -215,7 +215,8 @@
   </form>
 </dialog>
 
-<dialog #eventsDialog class="web-dialog web-dialog-wide" aria-labelledby="events-dialog-title" (cancel)="busy() && $event.preventDefault()">
+<dialog #eventsDialog class="web-dialog web-dialog-wide" aria-labelledby="events-dialog-title" (cancel)="busy() ? $event.preventDefault() : undefined">
+  <app-dialog-close />
   @if (timelineCargo(); as carga) {
     <div class="dialog-body">
       <header class="dialog-head">
@@ -223,7 +224,6 @@
           <h2 id="events-dialog-title">Timeline · {{ carga.codigoContenedor }}</h2>
           <p class="g-muted">{{ viajeLabel(carga) }}</p>
         </div>
-        <button type="button" class="dialog-close" (click)="closeTimeline()" [disabled]="busy()" aria-label="Cerrar">×</button>
       </header>
 
       <ol class="timeline-list">
@@ -237,7 +237,7 @@
               <p>{{ ev.ubicacion }} · {{ ev.fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}</p>
               @if (ev.descripcion) { <p class="g-muted">{{ ev.descripcion }}</p> }
             </div>
-            <button type="button" class="small-btn" [disabled]="busy()" (click)="startEditEvent($index, ev)">Editar hito</button>
+            <button type="button" appAction="edit" [label]="'Editar hito ' + ev.estado" [disabled]="busy()" (click)="startEditEvent($index, ev)"></button>
           </li>
         } @empty {
           <li class="g-muted">No hay hitos registrados para este contenedor.</li>
@@ -289,10 +289,10 @@
 </dialog>
 
 <dialog #manifestDialog class="web-dialog web-dialog-wide" aria-labelledby="manifest-dialog-title">
+  <app-dialog-close outside />
   <div class="dialog-body">
     <header class="dialog-head">
       <h2 id="manifest-dialog-title">Manifiesto aduanero (BL)</h2>
-      <button type="button" class="dialog-close" (click)="closeManifest()" aria-label="Cerrar">×</button>
     </header>
     @if (manifestLoading()) {
       <app-web-skeleton label="Generando manifiesto aduanero…" />
@@ -315,7 +315,8 @@
       </dl>
       <footer class="dialog-foot">
         <button type="button" class="g-button g-button-secondary" (click)="closeManifest()">Cerrar</button>
-        <button type="button" class="g-button" (click)="downloadManifest()">Descargar BL</button>
+        <button type="button" class="g-button g-button-secondary" (click)="downloadManifest()">Descargar en texto</button>
+        <button type="button" class="g-button" [disabled]="pdfBusy()" (click)="downloadManifestPdf()">{{ pdfBusy() ? 'Preparando…' : 'Descargar PDF' }}</button>
       </footer>
     }
   </div>

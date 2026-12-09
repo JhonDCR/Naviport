@@ -103,7 +103,7 @@ tbody tr:hover {
 .desc-cell {
   max-width: 300px;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .severity-badge {
@@ -133,7 +133,7 @@ tbody tr:hover {
   gap: 6px;
 }
 
-.row-actions button, .row-actions select {
+.row-actions button:not([data-action]), .row-actions select {
   min-height: 34px;
   padding: 4px 10px;
   border: 1px solid var(--g-line);
@@ -146,12 +146,8 @@ tbody tr:hover {
   cursor: pointer;
 }
 
-.row-actions button {
+.row-actions button:not([data-action]) {
   color: var(--web-link);
-}
-
-.row-actions .danger-btn {
-  color: var(--web-status-danger);
 }
 
 .danger-submit {
@@ -160,23 +156,11 @@ tbody tr:hover {
   color: var(--web-ink-on-navy);
 }
 
-.web-dialog {
+dialog.web-dialog {
   width: min(640px, calc(100% - 28px));
-  max-height: calc(100dvh - 28px);
-  padding: 0;
-  border: 1px solid var(--g-line);
-  border-radius: var(--web-card-radius);
-  background: var(--g-white);
-  color: var(--g-ink);
-  box-shadow: var(--web-overlay-shadow);
-}
-
-.web-dialog::backdrop {
-  background: rgb(7 14 24 / 62%);
 }
 
 .dialog-body {
-  padding: var(--web-card-padding);
   display: grid;
   gap: 16px;
 }
@@ -191,16 +175,6 @@ tbody tr:hover {
 .dialog-head h2 {
   margin: 0;
   font-size: 1.2rem;
-}
-
-.dialog-close {
-  width: var(--web-control-height);
-  height: var(--web-control-height);
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 1.5rem;
-  cursor: pointer;
 }
 
 .detail-grid {
@@ -226,7 +200,7 @@ tbody tr:hover {
 .detail-grid dd {
   margin: 4px 0 0;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .full-span {
@@ -246,4 +220,13 @@ tbody tr:hover {
   .detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+// En escritorio el texto parte línea y las acciones quedan fijas a la derecha: no hay que desplazar la tabla para editar.
+@media (min-width: 821px) {
+  table { min-width: 1080px; }
+  th, td { overflow-wrap: normal; word-break: normal; }
+  tbody th strong { white-space: nowrap; }
+  td.row-actions { display: table-cell; white-space: nowrap; position: sticky; right: 0; background: var(--g-white); }
+  td.row-actions > * + * { margin-inline-start: 6px; }
 }

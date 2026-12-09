@@ -1,0 +1,50 @@
+:host { display: block; }
+.shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 24px); margin-bottom: clamp(16px, 1.6vw, 24px); }
+.shortcuts a { display: grid; grid-template-columns: clamp(84px, 32%, 150px) minmax(0, 1fr) auto; align-items: center; gap: 16px; height: 100%; min-height: 104px; padding: 0 16px 0 0; overflow: hidden; color: var(--g-ink); text-decoration: none; transition: border-color 140ms; }
+.shortcuts a:hover { border-color: var(--web-link); }
+.shortcuts img { width: 100%; height: 100%; min-height: 104px; max-height: 150px; object-fit: cover; }
+.shortcuts span { display: grid; gap: 3px; }
+.shortcuts strong { font-size: .98rem; font-weight: 600; }
+.shortcuts small { color: var(--g-muted); font-size: .84rem; line-height: 1.4; }
+.shortcuts ion-icon { color: var(--g-muted); transition: translate 140ms; }
+.shortcuts a:hover ion-icon { color: var(--web-link); translate: 3px; }
+
+.states-card { margin-top: clamp(16px, 1.6vw, 24px); }
+.states { display: grid; padding-top: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2vw, 32px); }
+.states > div { display: grid; align-content: start; justify-items: start; gap: 8px; font-size: .88rem; }
+.states dd { color: var(--g-muted); line-height: 1.45; }
+
+.layout { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.4fr); align-items: start; gap: clamp(16px, 1.6vw, 24px); }
+.column { display: grid; gap: inherit; min-width: 0; }
+form { display: grid; gap: 16px; margin-top: 12px; }
+.topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.topics button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 6px 14px 6px 11px; border: 1px solid var(--web-line); border-radius: 99px; background: transparent; color: var(--g-muted); font: inherit; font-size: .84rem; font-weight: 500; cursor: pointer; transition: background-color 140ms, border-color 140ms, color 140ms; }
+.topics button:hover { border-color: var(--web-link); color: var(--g-ink); }
+.topics button[aria-pressed='true'] { border-color: transparent; background: var(--web-status-info-bg); color: var(--web-link); font-weight: 600; }
+.topics ion-icon { font-size: 1.1rem; }
+.pair { display: grid; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.retry { margin-top: 12px; }
+
+.tickets > li { display: grid; gap: 10px; padding-block: 16px; }
+.tickets > li + li { border-top: 1px solid var(--web-line); }
+.tickets header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+h3 { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.meta { margin-top: 2px; color: var(--g-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.message, .reply { font-size: .88rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.reply { display: grid; gap: 2px; padding: 12px 14px; border-radius: 8px; background: var(--web-status-info-bg); }
+.reply strong { color: var(--web-status-info); font-size: .78rem; font-weight: 600; }
+.tickets > .none { display: flex; align-items: center; gap: 12px; color: var(--g-muted); font-size: .9rem; }
+.none ion-icon { font-size: 1.3rem; }
+
+details + details { border-top: 1px solid var(--web-line); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 14px; font-size: .92rem; font-weight: 500; cursor: pointer; list-style: none; transition: color 140ms; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { color: var(--web-link); }
+summary ion-icon { flex: none; color: var(--g-muted); transition: rotate 160ms ease-out; }
+details[open] summary { font-weight: 600; }
+details[open] summary ion-icon { rotate: 180deg; }
+details p { max-width: 68ch; padding-bottom: 16px; color: var(--g-muted); font-size: .88rem; line-height: 1.6; }
+details a { font-weight: 600; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { summary, summary ion-icon { transition: none; } }
+
+@media (max-width: 900px) { .layout, .shortcuts { grid-template-columns: minmax(0, 1fr); } .states { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shortcuts :is(a, img) { min-height: 84px; } }

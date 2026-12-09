@@ -2,17 +2,17 @@
   <button type="button" [attr.popovertarget]="menuId()">
     <ion-icon [icon]="menu" aria-hidden="true" /> Menú
   </button>
-  <span>NaviPort <small>{{ area() }}</small></span>
+  <span>NaviPort</span>
   <app-web-theme-button />
 </header>
 
 <aside #sidebar class="rail nav-web-theme-rail" [id]="menuId()" [attr.popover]="compact() ? 'auto' : null">
-  <a class="brand" [routerLink]="home()" [attr.aria-label]="'Inicio de ' + area()" [attr.title]="'Inicio de ' + area()" (click)="close()">
+  <a class="brand" [routerLink]="home()" aria-label="NaviPort, ir al inicio" title="Inicio" (click)="close()">
     <ion-icon [icon]="boat" aria-hidden="true" />
-    <span>NaviPort <small>{{ area() }}</small></span>
+    <span>NaviPort</span>
   </a>
 
-  <nav [attr.aria-label]="area()">
+  <nav aria-label="Navegación principal">
     @for (item of items(); track item.label) {
       <a [routerLink]="item.path" [queryParams]="item.query" [attr.title]="item.label" routerLinkActive="current" ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="item.queryMatch === 'exact' ? queryExact : item.queryMatch === 'subset' ? querySubset : item.exact === false ? sectionMatch : pageMatch" (click)="close()">
@@ -22,16 +22,19 @@
   </nav>
 
   <div class="utilities">
-    @if (!compact()) {
-      <button type="button" class="collapse-toggle" [attr.aria-expanded]="!collapsed()" [attr.aria-controls]="menuId()"
-        [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'" (click)="toggleCollapsed()">
-        <ion-icon [icon]="collapsed() ? expand : shrink" aria-hidden="true" /> <span class="nav-label">Contraer menú</span>
+    @if (name()) { <p class="account" [title]="name()">{{ name() }}</p> }
+    <div class="tools">
+      <app-web-theme-button />
+      <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="close(); exitDialog.open()">
+        <ion-icon [icon]="exit" aria-hidden="true" />
       </button>
-    }
-    @if (name()) { <p class="account">{{ name() }}</p> }
-    <app-web-theme-button [showLabel]="compact() || !collapsed()" />
-    <button type="button" title="Cerrar sesión" (click)="signOut()">
-      <ion-icon [icon]="exit" aria-hidden="true" /> <span class="nav-label">Cerrar sesión</span>
-    </button>
+      @if (!compact()) {
+        <button type="button" class="collapse-toggle" [attr.aria-expanded]="!collapsed()" [attr.aria-controls]="menuId()"
+          [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'" (click)="toggleCollapsed()">
+          <ion-icon [icon]="collapsed() ? expand : shrink" aria-hidden="true" />
+        </button>
+      }
+    </div>
   </div>
 </aside>
+<app-sign-out-dialog #exitDialog (confirmed)="signOut()" />

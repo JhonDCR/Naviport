@@ -3,6 +3,7 @@ import { WebSessionService } from '../../../acceso/web-session.service';
 import { allManagers, loadManagers, type Manager } from '../../../shared/paneles/board-api';
 import type { Board } from '../../../shared/paneles/board-layout';
 import { TablerosStore } from '../tableros.store';
+import { DialogCloseComponent } from '../../../shared/ui/dialog-close.component';
 
 const everyone: Manager = { id: allManagers, email: allManagers, name: 'Todos los gerentes' };
 
@@ -12,8 +13,10 @@ const everyone: Manager = { id: allManagers, email: allManagers, name: 'Todos lo
  */
 @Component({
   selector: 'app-tablero-publicar-dialog',
+  imports: [DialogCloseComponent],
   template: `
-    <dialog #dialog class="web-dialog" aria-labelledby="publish-title" (cancel)="busy() && $event.preventDefault()">
+    <dialog #dialog class="web-dialog" aria-labelledby="publish-title" (cancel)="busy() ? $event.preventDefault() : undefined">
+      <app-dialog-close />
       <form method="dialog" (submit)="$event.preventDefault(); publish()">
         <h2 id="publish-title">Publicar «{{ board().name }}»</h2>
         <p class="g-muted">Gerencia verá la versión actual en modo lectura. Volver a publicar reemplaza la anterior.</p>

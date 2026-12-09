@@ -44,7 +44,7 @@
   <dialog #detail class="board-data-drawer widget-detail" aria-label="Viajes del punto seleccionado" (close)="closeDetail()">
     <div class="detail-heading">
       <strong>{{ group }}</strong>
-      <button #back type="button" (click)="closeDetail()">Volver al gráfico</button>
+      <app-dialog-close inline outside />
     </div>
     <ng-container [ngTemplateOutlet]="tripTable" />
   </dialog>

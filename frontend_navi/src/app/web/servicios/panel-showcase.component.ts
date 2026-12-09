@@ -90,8 +90,8 @@ export class PanelShowcaseComponent {
 
   readonly panels: readonly Panel[] = [
     { id: 'cliente', role: 'Cliente', icon: boatOutline, address: '/portal-cliente', image: 'assets/web/panel-cliente.webp',
-      alt: 'Resumen del portal del cliente: contenedores asociados, envío destacado en ruta de Shanghái a Guayaquil y estado de los contenedores',
-      points: ['Envíos activos, completados y cotizaciones en un vistazo', 'Envío destacado con estado y llegada estimada', 'Historial de cada contenedor y avisos de cambios'] },
+      alt: 'Inicio de Cliente: envío destacado en ruta de Shanghái a Guayaquil, otros envíos en curso, pendientes y novedades',
+      points: ['Envíos en curso, retrasos y cotizaciones por responder', 'Envío destacado con estado y llegada estimada', 'Historial de cada contenedor y avisos de cambios'] },
     { id: 'gerencia', role: 'Gerencia', icon: barChartOutline, address: '/gerente/resumen-operativo', image: 'assets/web/panel-gerencia.webp',
       alt: 'Resumen operativo de Gerencia con contenedores en tránsito, buques activos, ocupación, puntualidad y carga mensual',
       points: ['Contenedores en tránsito, buques activos y puntualidad', 'Carga mensual y estado de todos los viajes', 'Arribos en riesgo y alertas operativas'] },

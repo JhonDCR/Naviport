@@ -10,7 +10,7 @@
     <div class="bar-actions">
       <app-board-corners-button />
       <button type="button" class="g-button g-button-secondary" [disabled]="!current.widgets.length" (click)="toggleFullscreen()">Pantalla completa</button>
-      <a class="g-button" [routerLink]="['/admin/tableros', current.id, 'editar']">Editar</a>
+      <a appAction="edit" label="Editar tablero" [routerLink]="['/admin/tableros', current.id, 'editar']"></a>
     </div>
   </header>
 

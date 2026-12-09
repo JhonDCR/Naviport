@@ -23,7 +23,7 @@
 label { display: grid; width: min(100%, 340px); gap: 4px; font-size: var(--web-small); }
 input { min-width: 0; }
 .operation-tools p { margin: 0; font-size: .85rem; color: var(--navi-text-secundario); }
-input, select, button {
+input, select, button:not([data-action]) {
   min-height: var(--web-control-height);
   padding: 6px 12px;
   border: 1px solid var(--g-line, var(--ion-color-light-shade));
@@ -32,7 +32,7 @@ input, select, button {
   color: inherit;
   font: inherit;
 }
-button { margin: 0 16px 16px; cursor: pointer; color: var(--web-link); font-weight: 600; }
+button:not([data-action]) { margin: 0 16px 16px; cursor: pointer; color: var(--web-link); font-weight: 600; }
 .operation-scroll { overflow-x: auto; }
 table { width: 100%; min-width: max-content; border-collapse: collapse; font-size: .875rem; }
 th, td { padding: 12px 16px; border-block-start: 1px solid var(--g-line, var(--ion-color-light-shade)); text-align: start; vertical-align: middle; }
@@ -44,12 +44,13 @@ thead { background: var(--navi-bg-app); }
 .operation-tools button, .operation-actions button, dialog button { margin: 0; }
 .operation-actions button + button { margin-inline-start: 8px; }
 .operation-primary { background: var(--web-action); border-color: var(--web-action); color: var(--web-ink-on-navy); font-weight: 600; }
-button:hover:not(:disabled) { filter: brightness(.92); }
+button:not([data-action]):hover:not(:disabled) { filter: brightness(.92); }
 button:disabled { opacity: .55; cursor: default; }
 dialog {
   width: min(620px, calc(100% - 28px));
   max-height: calc(100% - 28px);
-  padding: 24px;
+  --dialog-pad: 24px;
+  padding: var(--dialog-pad);
   border: 1px solid var(--g-line);
   border-radius: var(--navi-radius-container, 12px);
   background: var(--navi-surface-card, white);

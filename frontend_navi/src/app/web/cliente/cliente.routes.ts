@@ -11,16 +11,16 @@ export const clienteRoutes: Routes = [
     canActivateChild: [requireClient],
     loadComponent: () => import('./portal-cliente-shell.component').then((m) => m.PortalClienteShellComponent),
     children: [
-      { path: '', pathMatch: 'full', title: 'NaviPort | Mi resumen', data: { seccion: 'resumen' }, loadComponent },
-      { path: 'envios', title: 'NaviPort | Mis envíos', data: { seccion: 'envios' }, loadComponent },
+      { path: '', pathMatch: 'full', title: 'NaviPort | Inicio', data: { seccion: 'resumen' }, loadComponent },
+      { path: 'envios', title: 'NaviPort | Envíos', data: { seccion: 'envios' }, loadComponent },
       { path: 'envios/:id', title: 'NaviPort | Detalle del envío', data: { seccion: 'detalle' }, loadComponent },
-      { path: 'notificaciones', title: 'NaviPort | Notificaciones', data: { seccion: 'notificaciones' }, loadComponent },
+      { path: 'notificaciones', title: 'NaviPort | Avisos', data: { seccion: 'notificaciones' }, loadComponent },
       {
-        path: 'cotizaciones', title: 'NaviPort | Mis cotizaciones', data: { quoteRole: 'cliente' },
-        loadComponent: () => import('../shared/cotizaciones/quotes.page').then(m => m.QuotesPage),
+        path: 'cotizaciones', title: 'NaviPort | Cotizaciones', data: { quoteRole: 'cliente' },
+        loadComponent: () => import('./cotizaciones/cliente-cotizaciones.page').then(m => m.ClienteCotizacionesPage),
       },
       {
-        path: 'soporte', title: 'NaviPort | Soporte',
+        path: 'soporte', title: 'NaviPort | Ayuda',
         loadComponent: () => import('./soporte/cliente-soporte.page').then(m => m.ClienteSoportePage),
       },
       {

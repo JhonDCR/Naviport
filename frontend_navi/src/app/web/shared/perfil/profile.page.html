@@ -1,64 +1,77 @@
-<header class="g-page-head">
-  <div><h1>Mi perfil</h1><p>Datos de identificación y contacto de tu cuenta.</p></div>
-  @if (profile()) { <span class="profile-role">{{ role() }}</span> }
-</header>
-
 @if (loading()) {
   <app-web-skeleton label="Cargando tu perfil…" />
 } @else if (profile(); as current) {
-  <form class="g-panel profile-form" #profileForm (submit)="$event.preventDefault(); save(profileForm)">
-    <div class="profile-fields">
-      <label>Nombre o razón social
-        <input name="nombre" required minlength="2" maxlength="120" [value]="current.nombre" [disabled]="saving()">
-      </label>
-      <label>Correo electrónico
-        <input type="email" [value]="current.correo" disabled>
-        <small>El correo de acceso no se modifica desde esta pantalla.</small>
-      </label>
-      <label>Empresa
-        <input name="empresa" maxlength="140" [value]="current.detallesPerfil?.empresa ?? ''" [disabled]="saving()">
-      </label>
-      <label>Teléfono
-        <input name="telefono" type="tel" maxlength="40" [value]="current.detallesPerfil?.telefono ?? ''" [disabled]="saving()">
-      </label>
-      <label>RUC
-        <input name="ruc" maxlength="20" [value]="current.detallesPerfil?.ruc ?? ''" [disabled]="saving()">
-      </label>
-      <label>Dirección
-        <input name="direccionLegal" maxlength="180" [value]="current.detallesPerfil?.direccionLegal ?? ''" [disabled]="saving()">
-      </label>
+  <header class="panel identity">
+    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="who">
+      <h1>{{ current.nombre }}</h1>
+      <ul>
+        @for (item of contact(); track item.text) {
+          <li><ion-icon [icon]="item.icon" aria-hidden="true" />{{ item.text }}</li>
+        }
+      </ul>
     </div>
-    @if (error()) { <p class="profile-error" role="alert">{{ error() }}</p> }
-    @if (notice()) { <p class="profile-success" role="status">{{ notice() }}</p> }
-    <footer><button class="g-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></footer>
+    <div class="completion" role="img" [attr.aria-label]="'Perfil completo en ' + completed() + ' de ' + fieldCount + ' datos'">
+      <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
+        <circle cx="32" cy="32" r="27" pathLength="100" />
+        <circle class="value" cx="32" cy="32" r="27" pathLength="100" [style.stroke-dasharray]="completed() / fieldCount * 100 + ' 100'" [class.none]="!completed()" />
+      </svg>
+      <strong aria-hidden="true">{{ completed() }}<small>/{{ fieldCount }}</small></strong>
+      <p aria-hidden="true">{{ missing() || 'Perfil completo' }}</p>
+    </div>
+  </header>
+
+  <form class="panel" #profileForm (submit)="$event.preventDefault(); save(profileForm)">
+    @for (section of sections; track section.title; let last = $last) {
+      <section class="block" [attr.aria-labelledby]="'block-' + $index">
+        <header><h2 [id]="'block-' + $index"><ion-icon [icon]="section.icon" aria-hidden="true" />{{ section.title }}</h2></header>
+        <div class="fields">
+          @for (field of section.fields; track field.key) {
+            <label [class.wide]="field.wide">{{ field.label }}
+              <input #control [name]="field.key" [type]="field.type ?? 'text'" [value]="draft()[field.key]" [required]="!!field.required"
+                [attr.minlength]="field.required ? 2 : null" [attr.maxlength]="field.max" [attr.autocomplete]="field.autocomplete"
+                [disabled]="saving()" (input)="change(field.key, control.value)">
+            </label>
+          }
+          @if ($first) {
+            <label>Correo de acceso
+              <span class="locked"><input type="email" [value]="current.correo" readonly><ion-icon [icon]="icons.lock" aria-hidden="true" /></span>
+            </label>
+          }
+        </div>
+      </section>
+    }
+    <footer class="actions">
+      <p role="status" [class.is-error]="!!error()">{{ error() || notice() || (dirty() ? 'Tienes cambios sin guardar.' : '') }}</p>
+      <button class="g-button g-button-secondary" type="button" [disabled]="!dirty() || saving()" (click)="discard()">Descartar</button>
+      <button class="g-button" type="submit" [disabled]="!dirty() || saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button>
+    </footer>
   </form>
 
-  <form class="g-panel profile-form password-form" #passwordForm (submit)="$event.preventDefault(); changePassword(passwordForm)">
-    <header class="g-panel-head">
-      <div>
-        <h2>Cambiar contraseña</h2>
-        <p class="g-muted">Actualiza tu clave de acceso verificando tu contraseña actual.</p>
+  <form class="panel" #passwordForm (submit)="$event.preventDefault(); changePassword(passwordForm)">
+    <section class="block" aria-labelledby="block-password">
+      <header><h2 id="block-password"><ion-icon [icon]="icons.key" aria-hidden="true" />Contraseña</h2></header>
+      <div class="fields">
+        <label class="wide">Contraseña actual
+          <input name="passwordActual" [type]="passwordType()" autocomplete="current-password" required minlength="6" [disabled]="passwordSaving()">
+        </label>
+        <label>Nueva contraseña
+          <input #next name="passwordNueva" [type]="passwordType()" autocomplete="new-password" required minlength="6" [disabled]="passwordSaving()" (input)="newPassword.set(next.value)">
+          <span class="strength" [attr.data-level]="strength().level"><i></i><i></i><i></i><small role="status">{{ strength().label }}</small></span>
+        </label>
+        <label>Confirmar nueva contraseña
+          <input name="confirmarPassword" [type]="passwordType()" autocomplete="new-password" required minlength="6" [disabled]="passwordSaving()">
+        </label>
       </div>
-    </header>
-    <div class="profile-fields">
-      <label>Contraseña actual
-        <input name="passwordActual" type="password" autocomplete="current-password" required minlength="6" [disabled]="passwordSaving()">
-      </label>
-      <label>Nueva contraseña
-        <input name="passwordNueva" type="password" autocomplete="new-password" required minlength="6" [disabled]="passwordSaving()">
-      </label>
-      <label>Confirmar nueva contraseña
-        <input name="confirmarPassword" type="password" autocomplete="new-password" required minlength="6" [disabled]="passwordSaving()">
-      </label>
-    </div>
-    @if (passwordError()) { <p class="profile-error" role="alert">{{ passwordError() }}</p> }
-    @if (passwordNotice()) { <p class="profile-success" role="status">{{ passwordNotice() }}</p> }
-    <footer>
-      <button class="g-button" type="submit" [disabled]="passwordSaving()">
-        {{ passwordSaving() ? 'Actualizando…' : 'Actualizar contraseña' }}
+    </section>
+    <footer class="actions">
+      <p role="status" [class.is-error]="!!passwordError()">{{ passwordError() || passwordNotice() }}</p>
+      <button class="g-button g-button-secondary" type="button" [attr.aria-pressed]="passwordVisible()" (click)="passwordVisible.set(!passwordVisible())">
+        <ion-icon [icon]="passwordVisible() ? icons.hide : icons.show" aria-hidden="true" />{{ passwordVisible() ? 'Ocultar' : 'Mostrar' }}
       </button>
+      <button class="g-button" type="submit" [disabled]="passwordSaving()">{{ passwordSaving() ? 'Actualizando…' : 'Cambiar contraseña' }}</button>
     </footer>
   </form>
 } @else {
-  <section class="g-panel profile-empty"><p role="alert">{{ error() }}</p><button class="g-button" type="button" (click)="retry()">Reintentar</button></section>
+  <section class="panel failed"><h1>Mi perfil</h1><p role="alert">{{ error() }}</p><button class="g-button" type="button" (click)="retry()">Reintentar</button></section>
 }

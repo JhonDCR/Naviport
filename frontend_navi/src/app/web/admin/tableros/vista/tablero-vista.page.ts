@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActionButtonComponent } from '../../../shared/ui/action-button.component';
 import { map } from 'rxjs';
 import { WebSessionService } from '../../../acceso/web-session.service';
 import { BoardCornersButtonComponent } from '../../../shared/paneles/board-appearance';
@@ -14,7 +15,7 @@ import { tripsResource } from '../trips-resource';
 /** `/admin/tableros/:id`: tablero en lectura, con filtros y pantalla completa. */
 @Component({
   selector: 'app-tablero-vista-page',
-  imports: [RouterLink, BoardCornersButtonComponent, BoardFiltersComponent, BoardGridComponent, TableroEstadoComponent, WebToastComponent],
+  imports: [ActionButtonComponent, RouterLink, BoardCornersButtonComponent, BoardFiltersComponent, BoardGridComponent, TableroEstadoComponent, WebToastComponent],
   templateUrl: './tablero-vista.page.html',
   styleUrl: './tablero-vista.page.scss',
 })

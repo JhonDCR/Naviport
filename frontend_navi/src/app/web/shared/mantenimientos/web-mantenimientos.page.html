@@ -77,12 +77,12 @@
                 </span>
               </td>
               <td class="row-actions">
-                <button type="button" (click)="openEdit(item)">Editar</button>
+                <button type="button" appAction="edit" label="Editar mantenimiento" (click)="openEdit(item)"></button>
                 <button type="button" [disabled]="pendingId() === item._id" (click)="toggleEstado(item)">
                   {{ pendingId() === item._id ? 'Actualizando…' : item.estado === 'completado' ? 'Marcar pendiente' : 'Completar' }}
                 </button>
                 @if (isAdmin()) {
-                  <button type="button" class="danger-btn" (click)="openDelete(item)">Eliminar</button>
+                  <button type="button" appAction="delete" label="Eliminar mantenimiento" (click)="openDelete(item)"></button>
                 }
               </td>
             </tr>
@@ -93,7 +93,8 @@
   </section>
 }
 
-<dialog #maintDialog class="web-dialog" aria-labelledby="maint-dialog-title" (close)="onDialogClosed()" (cancel)="busy() && $event.preventDefault()">
+<dialog #maintDialog class="web-dialog" aria-labelledby="maint-dialog-title" (close)="onDialogClosed()" (cancel)="busy() ? $event.preventDefault() : undefined">
+  <app-dialog-close />
   <form novalidate (submit)="$event.preventDefault(); submit()">
     <header class="dialog-head">
       <h2 id="maint-dialog-title">
@@ -101,7 +102,6 @@
         @else if (editing()) { Editar mantenimiento }
         @else { Programar mantenimiento }
       </h2>
-      <button type="button" class="dialog-close" (click)="closeDialog()" [disabled]="busy()" aria-label="Cerrar">×</button>
     </header>
 
     @if (deleting(); as target) {

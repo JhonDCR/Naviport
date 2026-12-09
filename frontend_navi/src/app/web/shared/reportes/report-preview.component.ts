@@ -1,16 +1,18 @@
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { downloadFile, type DownloadableFile } from '../ui/download-file';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 @Component({
   selector: 'app-report-preview',
+  imports: [DialogCloseComponent],
   template: `
     <dialog #dialog class="report-preview" aria-labelledby="report-preview-title" (close)="onClose()">
       <header>
         <h2 id="report-preview-title">Vista previa del PDF</h2>
         <div>
           <button type="button" (click)="download()">Descargar PDF</button>
-          <button type="button" (click)="close()" autofocus>Cerrar</button>
+          <app-dialog-close inline outside />
         </div>
       </header>
       @if (preview(); as document) {

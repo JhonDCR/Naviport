@@ -1,33 +1,16 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonIcon } from '@ionic/angular';
-import { arrowForward, notificationsOutline } from 'ionicons/icons';
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { webRequest } from '../shared/api/web-api';
-import { WebChartComponent, type ChartPoint } from '../shared/charts/web-chart.component';
+import { AvisosPendientes } from './avisos-pendientes.service';
+import { ClienteAvisosComponent, type Aviso } from './avisos/cliente-avisos.component';
+import type { EnvioWeb } from './envio';
+import { ClienteInicioComponent, type ResumenVista } from './inicio/cliente-inicio.component';
 import { WebSessionService } from '../acceso/web-session.service';
 import { DetalleEnvioComponent, type DetalleEnvio } from './detalle-envio.component';
-import { MisEnviosComponent, shipmentDate, shipmentRoute, shipmentState, type EnvioWeb } from './mis-envios.component';
+import { MisEnviosComponent } from './mis-envios.component';
 
-interface Resumen {
-  totalContenedores: number;
-  enCurso: number;
-  completados: number;
-  cargaDestacada: EnvioWeb | null;
-}
-
-interface Aviso {
-  id: string;
-  tipo?: string;
-  titulo: string;
-  mensaje: string;
-  fecha: string;
-  leida: boolean;
-}
-
-interface QuoteSummary { _id: string; estado: 'pendiente' | 'aprobada' | 'rechazada'; createdAt: string; }
-interface ResumenVista extends Resumen { cargas: EnvioWeb[]; avisos: Aviso[]; cotizaciones: QuoteSummary[]; }
+type Resumen = Omit<ResumenVista, 'cargas' | 'avisos' | 'cotizaciones'>;
 
 type Vista =
   | { tipo: 'resumen'; data: ResumenVista }
@@ -38,12 +21,12 @@ type Vista =
 @Component({
   selector: 'app-portal-cliente',
   templateUrl: './cliente.page.html',
-  styleUrl: './cliente.page.scss',
-  imports: [WebSkeletonComponent, WebChartComponent, DatePipe, DetalleEnvioComponent, IonIcon, MisEnviosComponent, RouterLink],
+  imports: [ClienteAvisosComponent, ClienteInicioComponent, DetalleEnvioComponent, MisEnviosComponent, RouterLink, WebSkeletonComponent],
 })
 export class ClientePage {
   private readonly session = inject(WebSessionService);
   private readonly router = inject(Router);
+  private readonly pending = inject(AvisosPendientes);
   private readonly retry = signal(0);
 
   readonly seccion = input<Vista['tipo']>('resumen');
@@ -55,39 +38,11 @@ export class ClientePage {
   readonly avisoError = signal('');
   readonly pendingAviso = signal<string | null>(null);
   readonly markingAll = signal(false);
-  readonly onlyUnread = signal(false);
-  readonly shipmentDate = shipmentDate;
-  readonly shipmentRoute = shipmentRoute;
-  readonly shipmentState = shipmentState;
-  readonly icons = { arrowForward, notificationsOutline };
-  quoteFromNotice(notice: Aviso): string | null {
-    return notice.tipo === 'sistema' && /^Cotización (aprobada|rechazada)$/u.test(notice.titulo)
-      && /^[a-f\d]{24}$/i.test(notice.id) ? notice.id : null;
-  }
   readonly notifications = computed(() => {
     const view = this.vista();
     return view?.tipo === 'notificaciones' ? view.data : [];
   });
 
-  summaryPoints(summary: ResumenVista): ChartPoint[] {
-    return [
-      { label: 'En curso', value: summary.enCurso },
-      { label: 'Completados', value: summary.completados },
-    ];
-  }
-
-  upcoming(summary: ResumenVista): EnvioWeb[] {
-    const now = Date.now();
-    const featuredId = summary.cargaDestacada?.id;
-    return summary.cargas.filter(item => item.id !== featuredId && item.viaje.estado !== 'finalizado'
-      && (shipmentDate(item.viaje.llegadaEstimada) ?? 0) >= now)
-      .sort((a, b) => (shipmentDate(a.viaje.llegadaEstimada) ?? 0) - (shipmentDate(b.viaje.llegadaEstimada) ?? 0))
-      .slice(0, 3);
-  }
-
-  pendingQuotes(summary: ResumenVista): number {
-    return summary.cotizaciones.filter(item => item.estado === 'pendiente').length;
-  }
   readonly unread = computed(() => this.notifications().filter((item) => !item.leida));
   readonly cargas = computed(() => {
     const view = this.vista();
@@ -109,12 +64,19 @@ export class ClientePage {
       const request = new AbortController();
       onCleanup(() => request.abort());
       void this.load(section, id, active.accessToken, request.signal).then(
-        (view) => { if (!request.signal.aborted) this.vista.set(view); },
+        (view) => { if (!request.signal.aborted) this.show(view); },
         (error: unknown) => {
           if (!request.signal.aborted) this.error.set(this.message(error));
         },
       );
     });
+  }
+
+  /** Publica la vista y pone al día la campana con los avisos recién consultados. */
+  private show(view: Vista): void {
+    this.vista.set(view);
+    const notices = view.tipo === 'notificaciones' ? view.data : view.tipo === 'resumen' ? view.data.avisos : null;
+    if (notices) this.pending.count.set(notices.filter((item) => !item.leida).length);
   }
 
   reload(): void {
@@ -133,6 +95,7 @@ export class ClientePage {
       this.vista.update((current) => current?.tipo === 'notificaciones'
         ? { tipo: 'notificaciones', data: current.data.map((item) => item.id === aviso.id ? { ...item, leida: true } : item) }
         : current);
+      this.pending.count.update((count) => Math.max(0, count - 1));
     } catch (error) {
       if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
         this.avisoError.set(this.message(error));
@@ -154,6 +117,7 @@ export class ClientePage {
       this.vista.update((current) => current?.tipo === 'notificaciones'
         ? { tipo: 'notificaciones', data: current.data.map((item) => ({ ...item, leida: true })) }
         : current);
+      this.pending.count.set(0);
     } catch (error) {
       if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
         this.avisoError.set(this.message(error));
@@ -170,7 +134,7 @@ export class ClientePage {
           this.api<Resumen>('resumen-cliente', token, signal),
           this.api<EnvioWeb[]>('mis-cargas', token, signal),
           this.api<Aviso[]>('notificaciones', token, signal),
-          this.data<QuoteSummary[]>('cotizaciones/mias', token, signal),
+          this.data<ResumenVista['cotizaciones']>('cotizaciones/mias', token, signal),
         ]);
         if (summaryResult.status === 'rejected') {
           throw summaryResult.reason;
@@ -183,7 +147,7 @@ export class ClientePage {
           : (failedSections.push('cotizaciones'), []);
         if (failedSections.length && !signal.aborted) {
           this.partialWarning.set(
-            `No se pudieron cargar algunas secciones (${failedSections.join(', ')}). Mostrando la información disponible.`,
+            `No pudimos cargar: ${failedSections.join(', ')}. El resto de la información está al día.`,
           );
         }
         return { tipo: section, data: { ...summaryResult.value, cargas, avisos, cotizaciones } };

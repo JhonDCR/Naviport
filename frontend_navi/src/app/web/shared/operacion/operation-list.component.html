@@ -61,9 +61,9 @@
                     }
                     @if (admin(); as edit) {
                       <td class="operation-actions">
-                        <button type="button" [attr.aria-label]="(edit.editLabel ?? 'Editar') + ' ' + (row.cells[0] !== '—' ? row.cells[0] : row.id)" (click)="open('edit', row)">{{ edit.editLabel ?? 'Editar' }}</button>
+                        <button type="button" appAction="edit" [label]="(edit.editLabel ?? 'Editar') + ' ' + (row.cells[0] !== '—' ? row.cells[0] : row.id)" (click)="open('edit', row)"></button>
                         @if (edit.remove?.(row.data)) {
-                          <button type="button" [attr.aria-label]="'Eliminar ' + (row.cells[0] !== '—' ? row.cells[0] : row.id)" (click)="open('delete', row)">Eliminar</button>
+                          <button type="button" appAction="delete" [label]="'Eliminar ' + (row.cells[0] !== '—' ? row.cells[0] : row.id)" (click)="open('delete', row)"></button>
                         }
                         @if (edit.accounts && !isOwnAccount(row)) {
                           <button type="button" (click)="open('status', row)">{{ row.data['activo'] ? 'Suspender' : 'Activar' }}</button>
@@ -92,7 +92,8 @@
 </section>
 <app-web-toast [notice]="notice" />
 @if (admin(); as edit) {
-  <dialog #dialog aria-labelledby="operation-editor-title" (close)="closed()" (cancel)="busy() && $event.preventDefault()">
+  <dialog #dialog aria-labelledby="operation-editor-title" (close)="closed()" (cancel)="busy() ? $event.preventDefault() : undefined">
+    <app-dialog-close />
     @if (editor(); as form) {
       <form novalidate (submit)="$event.preventDefault(); submit()">
         <h2 id="operation-editor-title">

@@ -286,7 +286,8 @@
 .nav-web .web-dialog {
   width: min(460px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
-  padding: 22px;
+  --dialog-pad: 22px;
+  padding: var(--dialog-pad);
   border: 1px solid var(--g-line);
   border-radius: var(--web-card-radius);
   background: var(--g-white);

@@ -4,7 +4,9 @@ import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { ActionButtonComponent } from '../ui/action-button.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 type TabKind = 'incidentes' | 'escaner' | 'turnos';
 type EstadoIncidente = 'abierto' | 'en_revision' | 'resuelto';
@@ -86,7 +88,7 @@ function apiErrorMessage(payload: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-web-incidentes',
-  imports: [DatePipe, WebSkeletonComponent],
+  imports: [ActionButtonComponent, DatePipe, DialogCloseComponent, WebSkeletonComponent],
   templateUrl: './web-incidentes.page.html',
   styleUrl: './web-incidentes.page.scss',
 })
