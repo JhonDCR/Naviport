@@ -1,0 +1,56 @@
+<div class="carousel" [class.is-paused]="!playing()" role="region" aria-roledescription="carrusel" aria-label="Etapas de un viaje marítimo">
+  <div class="viewport" (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)">
+    @for (stage of stages; track stage.src; let i = $index) {
+      <figure
+        class="slide"
+        [class.is-active]="i === index()"
+        [id]="'viaje-etapa-' + i"
+        role="tabpanel"
+        [attr.aria-hidden]="i !== index()"
+        [attr.aria-label]="stage.title"
+      >
+        <img [src]="stage.src" [alt]="stage.alt" width="1280" height="800" [attr.loading]="i === 0 ? null : 'lazy'" decoding="async" draggable="false">
+        <figcaption>
+          <a [href]="stage.creditUrl" target="_blank" rel="noopener" [attr.tabindex]="i === index() ? null : -1">Foto: {{ stage.credit }} · Unsplash</a>
+        </figcaption>
+      </figure>
+    }
+
+    <div class="overlay">
+      <span class="pill" [attr.data-tone]="current().tone">{{ current().status }}</span>
+      <span class="counter" aria-hidden="true">{{ index() + 1 }} <small>/ {{ stages.length }}</small></span>
+    </div>
+
+    <div class="controls">
+      <button type="button" (click)="playing.set(!playing())" [attr.aria-label]="playing() ? 'Pausar el carrusel' : 'Reanudar el carrusel'">
+        <ion-icon [icon]="playing() ? icons.pause : icons.play" aria-hidden="true" />
+      </button>
+      <button type="button" (click)="step(-1)" aria-label="Etapa anterior"><ion-icon [icon]="icons.chevronBack" aria-hidden="true" /></button>
+      <button type="button" (click)="step(1)" aria-label="Etapa siguiente"><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /></button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Etapas" aria-orientation="vertical" (keydown)="onTabKey($event)">
+    @for (stage of stages; track stage.src; let i = $index) {
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        [class.is-active]="i === index()"
+        [attr.aria-selected]="i === index()"
+        [attr.aria-controls]="'viaje-etapa-' + i"
+        [attr.tabindex]="i === index() ? 0 : -1"
+        (click)="go(i)"
+      >
+        <span class="tab-number" aria-hidden="true">0{{ i + 1 }}</span>
+        <span class="tab-body">
+          <span class="tab-title">{{ stage.title }} <span class="tab-status" [attr.data-tone]="stage.tone">{{ stage.status }}</span></span>
+          <span class="tab-text"><span>{{ stage.text }}</span></span>
+        </span>
+        @if (i === index()) {
+          <span class="tab-progress" aria-hidden="true" (animationend)="step(1)"></span>
+        }
+      </button>
+    }
+  </div>
+</div>

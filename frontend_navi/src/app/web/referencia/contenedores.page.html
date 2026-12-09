@@ -1,67 +1,93 @@
 <app-web-frame>
-  <header class="catalog-intro">
-    <h1>Contenedores y dimensiones</h1>
-    <p>Explora los equipos según tu carga y compara sus medidas antes de preparar el embarque.</p>
+  <header class="page-hero has-photo">
+    <div>
+      <span class="page-eyebrow">Contenedores</span>
+      <h1>Contenedores y dimensiones</h1>
+      <p class="page-lead">Seis equipos con medidas de puerta e interior de las fichas técnicas de Hapag-Lloyd. Filtra, compara dos lado a lado o comprueba si tu carga entra.</p>
+      <div class="page-actions">
+        <a class="reference-button primary" routerLink="/preparar-embarque">Probar con mis medidas <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+      </div>
+    </div>
+    <figure class="page-photo">
+      <img src="assets/web/retiro-camiones-manila.webp" width="1280" height="800" fetchpriority="high" decoding="async"
+        alt="Camiones con contenedores circulando frente a pilas de contenedores en una terminal">
+      <figcaption>
+        <span class="page-photo-fact"><small>Catálogo</small>6 equipos · secos, refrigerados y especiales</span>
+        <a class="page-photo-credit" href="https://unsplash.com/photos/w0U2ckN9wig" target="_blank" rel="noopener">Foto: PortCalls Asia · Unsplash</a>
+      </figcaption>
+    </figure>
   </header>
 
   @let picks = selected();
-  <div class="reference-stack catalog">
-    <section aria-labelledby="equipment-title">
-      <h2 id="equipment-title">Tipos de contenedores</h2>
-      <div class="catalog-toolbar">
-        <div class="catalog-filters" role="group" aria-label="Filtrar por tipo de carga">
-          @for (filter of filters; track filter.id) {
-            <button type="button" [attr.aria-pressed]="family() === filter.id" (click)="family.set(filter.id)">
-              {{ filter.label }}
-            </button>
-          }
-        </div>
-        <div class="catalog-counts">
-          <span class="reference-muted" role="status">{{ visible().length }} de {{ total }} modelos</span>
-          @if (picks.length === 2) {
-            <button type="button" class="comparison-shortcut" (click)="showComparison(comparisonTitle)">Ver comparación (2)</button>
-          } @else if (picks.length) {
-            <span class="reference-tag">{{ picks.length }} de 2 para comparar</span>
-          }
-        </div>
+  <section class="block catalog" aria-labelledby="equipment-title">
+    <div class="block-row">
+      <div class="block-head">
+        <span class="block-kicker">Catálogo</span>
+        <h2 id="equipment-title">Elige por tipo de carga</h2>
       </div>
-      <div class="reference-grid equipment-grid">
-        @for (item of visible(); track item.id) {
-          @let picked = picks.includes(item);
-          <article class="reference-card equipment-card" [class.picked]="picked">
-            <div class="equipment-top">
-              <ion-icon [icon]="icons.cubeOutline" aria-hidden="true"></ion-icon>
-              <span class="reference-tag">{{ item.family }}</span>
-            </div>
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.use }}</p>
-            <dl class="equipment-measure">
-              @if (item.id === '20-flatrack') {
-                <dt>Largo × ancho de plataforma</dt><dd>{{ item.space }}</dd>
-              } @else {
-                <dt>Volumen interior</dt><dd>{{ item.capacity }}</dd>
-              }
-            </dl>
-            <div class="equipment-actions">
-              <a [href]="provider + item.id + '.html'" target="_blank" rel="noopener noreferrer"
-                [attr.aria-label]="'Ficha técnica de ' + item.title + ' (abre en otra pestaña)'">
-                Ficha técnica <ion-icon [icon]="icons.openOutline" aria-hidden="true"></ion-icon>
-              </a>
-              <button type="button" [attr.aria-label]="'Comparar ' + item.title" [attr.aria-pressed]="picked"
-                [disabled]="!picked && picks.length === 2" (click)="toggle(item)">
-                @if (picked) { <ion-icon [icon]="icons.checkmarkOutline" aria-hidden="true"></ion-icon> }
-                Comparar
-              </button>
-            </div>
-          </article>
+      <div class="catalog-filters" role="group" aria-label="Filtrar por tipo de carga">
+        @for (filter of filters; track filter.id) {
+          <button type="button" [attr.aria-pressed]="family() === filter.id" (click)="family.set(filter.id)">{{ filter.label }}</button>
         }
       </div>
-    </section>
+    </div>
+    <div class="catalog-counts">
+      <span role="status">{{ visible().length }} de {{ total }} modelos</span>
+      @if (picks.length === 2) {
+        <button type="button" class="comparison-shortcut" (click)="showComparison(comparisonTitle)">Ver comparación <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
+      } @else {
+        <span>{{ picks.length ? 'Elige uno más para comparar' : 'Marca dos para compararlos' }}</span>
+      }
+    </div>
 
-    <section class="reference-card comparison" aria-labelledby="comparison-title">
-      <div class="comparison-heading">
-        <h2 id="comparison-title" tabindex="-1" #comparisonTitle>Comparar contenedores</h2>
-        <span class="reference-tag" role="status">{{ picks.length }} de 2 seleccionados</span>
+    <div class="equipment-grid">
+      @for (item of visible(); track item.id) {
+        @let picked = picks.includes(item);
+        @let door = doorBox(item);
+        <article class="equipment-card" [class.picked]="picked">
+          <div class="equipment-top">
+            <span class="family" [attr.data-family]="item.family">{{ item.family }}</span>
+            <span class="feet">{{ item.feet }}'</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.use }}</p>
+
+          <!-- Dibujo a escala: puerta frente al alto mayor del catálogo y largo frente al de 40 pies. -->
+          <div class="drawing" aria-hidden="true">
+            <span class="door-frame">
+              @if (door) {
+                <span class="door" [style.width.%]="door.width" [style.height.%]="door.height"></span>
+              } @else {
+                <span class="deck"></span>
+              }
+            </span>
+            <span class="length"><span class="length-bar" [style.width.%]="lengthShare(item)"></span></span>
+          </div>
+
+          <dl class="equipment-measure">
+            <div><dt>{{ item.door ? 'Puerta' : 'Acceso' }}</dt><dd>{{ item.door ? measure(item.door) : 'Abierto' }}</dd></div>
+            <div><dt>{{ item.volume ? 'Volumen' : 'Plataforma' }}</dt><dd>{{ item.volume ? (item.volume + ' m³') : measure(item.interior) }}</dd></div>
+          </dl>
+          <div class="equipment-actions">
+            <a [href]="provider + item.id + '.html'" target="_blank" rel="noopener noreferrer"
+              [attr.aria-label]="'Ficha técnica de ' + item.title + ' (abre en otra pestaña)'">
+              Ficha técnica <ion-icon [icon]="icons.openOutline" aria-hidden="true" /></a>
+            <button type="button" [attr.aria-label]="'Comparar ' + item.title" [attr.aria-pressed]="picked"
+              [disabled]="!picked && picks.length === 2" (click)="toggle(item)">
+              @if (picked) { <ion-icon [icon]="icons.checkmarkOutline" aria-hidden="true" /> }
+              Comparar
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="block block-soft comparison" aria-labelledby="comparison-title">
+    <div class="block-row">
+      <div class="block-head">
+        <span class="block-kicker">Comparación</span>
+        <h2 id="comparison-title" tabindex="-1" #comparisonTitle>Dos equipos, lado a lado</h2>
       </div>
       @if (picks.length) {
         <ul class="comparison-picks" aria-label="Modelos seleccionados">
@@ -69,44 +95,62 @@
             <li>
               <button type="button" (click)="toggle(item); comparisonTitle.focus({ preventScroll: true })"
                 [attr.aria-label]="'Quitar ' + item.title + ' de la comparación'">
-                {{ item.title }} <ion-icon [icon]="icons.closeOutline" aria-hidden="true"></ion-icon>
+                {{ item.title }} <ion-icon [icon]="icons.closeOutline" aria-hidden="true" />
               </button>
             </li>
           }
         </ul>
       }
-      @if (picks.length === 2) {
-        <div class="reference-table">
-          <table class="comparison-table" aria-labelledby="comparison-title">
-            <thead>
-              <tr><th scope="col">Medida</th>@for (item of picks; track item.id) { <th scope="col">{{ item.title }}</th> }</tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Interior <small>Largo × ancho × alto (mm)</small></th>
-                @for (item of picks; track item.id) {
-                  <td>{{ item.space }} @if (item.id === '20-flatrack') { <small>Plataforma (largo × ancho)</small> }</td>
-                }
-              </tr>
-              <tr><th scope="row">Puerta <small>Ancho × alto (mm)</small></th>@for (item of picks; track item.id) { <td>{{ item.door }}</td> }</tr>
-              <tr><th scope="row">Volumen</th>@for (item of picks; track item.id) { <td>{{ item.capacity }}</td> }</tr>
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <p class="reference-muted">{{ picks.length ? 'Selecciona un modelo más para ver las medidas lado a lado.' : 'Elige dos modelos del catálogo para comparar sus medidas.' }}</p>
-      }
-    </section>
+    </div>
+    @if (picks.length === 2) {
+      <div class="reference-table">
+        <table class="comparison-table" aria-labelledby="comparison-title">
+          <thead>
+            <tr><th scope="col">Medida</th>@for (item of picks; track item.id) { <th scope="col">{{ item.title }}</th> }</tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Interior <small>Largo × ancho × alto (mm)</small></th>
+              @for (item of picks; track item.id) {
+                <td>{{ measure(item.interior) }} @if (!item.door) { <small>Plataforma (largo × ancho)</small> }</td>
+              }
+            </tr>
+            <tr><th scope="row">Puerta <small>Ancho × alto (mm)</small></th>@for (item of picks; track item.id) { <td>{{ item.door ? measure(item.door) : 'Acceso abierto' }}</td> }</tr>
+            <tr><th scope="row">Volumen</th>@for (item of picks; track item.id) { <td>{{ item.volume ? item.volume + ' m³' : 'No comparable' }}</td> }</tr>
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="comparison-empty">
+        <span class="slot" [class.filled]="picks.length > 0">{{ picks[0]?.title ?? 'Primer equipo' }}</span>
+        <span class="versus" aria-hidden="true">vs</span>
+        <span class="slot">Segundo equipo</span>
+        <p>Marca «Comparar» en dos tarjetas del catálogo para ver sus medidas en una tabla.</p>
+      </div>
+    }
+  </section>
 
-    <section class="catalog-guide" aria-labelledby="catalog-guide-title">
-      <h2 id="catalog-guide-title">Cómo leer las medidas</h2>
-      <dl class="reference-grid">
-        <div class="reference-card"><dt>Puerta</dt><dd>Compara el ancho y el alto de la apertura con la pieza embalada más grande.</dd></div>
-        <div class="reference-card"><dt>Espacio interior</dt><dd>Usa largo, ancho y alto para verificar cómo puedes acomodar la carga una vez dentro.</dd></div>
-        <div class="reference-card"><dt>Volumen y peso</dt><dd>Los metros cúbicos miden el espacio disponible. Confirma por separado el peso admitido de la unidad que te asignen.</dd></div>
-      </dl>
-      <p class="reference-muted reference-note">Las medidas son de referencia y provienen de las fichas de Hapag-Lloyd enlazadas en cada modelo.</p>
-      <a routerLink="/preparar-embarque">Consultar la guía para preparar la carga</a>
-    </section>
-  </div>
+  <section class="block" aria-labelledby="catalog-guide-title">
+    <div class="guide-layout">
+      <div class="front" aria-hidden="true">
+        <span class="front-box">
+          <span class="front-door"></span>
+          <span class="dim dim-width">Ancho de puerta</span>
+          <span class="dim dim-height">Alto de puerta</span>
+        </span>
+      </div>
+      <div>
+        <div class="block-head">
+          <span class="block-kicker">Antes de elegir</span>
+          <h2 id="catalog-guide-title">Cómo leer las medidas</h2>
+        </div>
+        <dl class="readings">
+          <div><dt>Puerta</dt><dd>Es el límite real: compara su ancho y alto con la pieza embalada más grande.</dd></div>
+          <div><dt>Interior</dt><dd>Largo, ancho y alto para acomodar el resto de la carga una vez dentro.</dd></div>
+          <div><dt>Volumen y peso</dt><dd>Los m³ miden espacio. El peso admitido de la unidad se confirma aparte.</dd></div>
+        </dl>
+        <a class="reference-button primary" routerLink="/preparar-embarque">Comprobar si mi carga entra <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+      </div>
+    </div>
+  </section>
 </app-web-frame>

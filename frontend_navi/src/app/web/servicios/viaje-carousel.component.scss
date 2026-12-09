@@ -1,0 +1,128 @@
+// Foto grande a la izquierda y lista de etapas a la derecha; en pantallas estrechas, la lista va debajo.
+:host { display: block; --dwell: 6.5s; }
+
+.carousel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: stretch;
+}
+
+// --- Foto ----------------------------------------------------------------------------------------------------
+.viewport {
+  position: relative;
+  overflow: hidden;
+  min-height: 320px;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  background: var(--brand-navy);
+  touch-action: pan-y;
+  user-select: none;
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease-out, visibility 0s 180ms;
+}
+.slide.is-active { opacity: 1; visibility: visible; transition: opacity 180ms ease-out; }
+.slide img { width: 100%; height: 100%; object-fit: cover; scale: 1.03; transition: scale 180ms ease-out; }
+.slide.is-active img { scale: 1; }
+// Velo inferior para que el pie y los controles se lean sobre cualquier foto.
+.slide::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgb(6 14 32 / 72%)); pointer-events: none; }
+figcaption { position: absolute; z-index: 1; left: 18px; bottom: 16px; font-size: .7rem; }
+figcaption a { color: rgb(255 255 255 / 78%); text-decoration: none; }
+figcaption a:hover { color: #fff; text-decoration: underline; }
+
+.overlay { position: absolute; inset: 16px 16px auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.pill, .tab-status {
+  border-radius: 99px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pill { padding: 6px 12px; font-size: .72rem; box-shadow: 0 6px 18px -6px rgb(0 0 0 / 45%); }
+.counter { padding: 4px 10px; border-radius: 8px; background: rgb(6 14 32 / 60%); color: #fff; font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.counter small { color: rgb(255 255 255 / 65%); font-size: .75rem; }
+
+.controls { position: absolute; right: 14px; bottom: 12px; display: flex; gap: 8px; }
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  background: rgb(6 14 32 / 55%);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.controls button:hover { border-color: rgb(255 255 255 / 60%); background: rgb(6 14 32 / 80%); }
+
+// Colores de estado: los mismos que el portal usa en sus etiquetas.
+[data-tone='pending'] { background: var(--web-status-info-bg); color: var(--web-status-info); }
+[data-tone='info'] { background: var(--brand-accent); color: var(--brand-accent-ink); }
+[data-tone='port'] { background: var(--navi-blue-soft-bg); color: var(--web-link); }
+[data-tone='done'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
+
+// --- Etapas --------------------------------------------------------------------------------------------------
+.tabs { display: grid; align-content: center; }
+.tab:first-child { border-top: 1px solid var(--web-line); }
+.tab {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 4px 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--web-line);
+  background: none;
+  color: var(--navi-text-secundario);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: color 140ms ease-out;
+}
+.tab:hover, .tab.is-active { color: var(--navi-text-principal); }
+.tab-number { padding-top: 2px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.tab.is-active .tab-number { color: var(--web-link); }
+.tab-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 1.02rem; font-weight: 650; }
+.tab-status { padding: 3px 8px; font-size: .62rem; opacity: .55; transition: opacity 140ms ease-out; }
+.tab.is-active .tab-status { opacity: 1; }
+// El texto se despliega solo en la etapa activa (alto animado con grid 0fr → 1fr).
+.tab-text { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 160ms ease-out; }
+.tab-text > span { overflow: hidden; color: var(--navi-text-secundario); font-size: var(--web-small); line-height: 1.55; }
+.tab.is-active .tab-text { grid-template-rows: 1fr; }
+.tab.is-active .tab-text > span { padding-top: 8px; }
+
+// Barra de avance: al terminar, el componente pasa a la siguiente etapa.
+.tab-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand-accent); transform-origin: left; }
+
+:is(.tab, .controls button, figcaption a):focus-visible { outline: var(--web-focus); outline-offset: 3px; }
+.controls button:focus-visible { outline-color: var(--brand-accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab-progress { animation: dwell var(--dwell) linear both; }
+  .is-paused .tab-progress, .carousel:hover .tab-progress, .carousel:has(:focus-visible) .tab-progress { animation-play-state: paused; }
+  @keyframes dwell { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide img, .tab, .tab-status, .tab-text, .controls button { transition: none; }
+  .slide img { scale: 1; }
+  .controls button:first-child, .tab-progress { display: none; }
+}
+
+@media (max-width: 900px) {
+  .carousel { grid-template-columns: minmax(0, 1fr); }
+  .viewport { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .viewport { aspect-ratio: 4 / 3; border-radius: 12px; }
+  .controls button { width: 36px; height: 36px; }
+}

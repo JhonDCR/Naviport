@@ -265,3 +265,17 @@ El build conserva advertencias de compatibilidad de navegadores, CommonJS y 101 
 ## Constructor de paneles · 05-12-2026
 
 - [x] Integrar catálogo de visualizaciones, inspector con vista previa y posición editable, confirmación de eliminación y retorno tras guardar el borrador.
+
+## Página de entrada con fotos reales · 09-12-2026
+
+- [x] Carrusel de etapas del viaje (patio, estiba, arribo, retiro) con fotos de Unsplash acreditadas y el estado del portal en cada etapa; avanza solo, se pausa al pasar el puntero o con el botón y no se mueve con movimiento reducido.
+- [x] Quitar la franja de cifras y los pasos repetidos; rutas y guías pasan a listas de acceso directo y los roles a columnas sin tarjetas.
+- [x] Lint, 113 pruebas y build de producción sin avisos; sin desbordes a 390, 1440 y 2560 px, en claro y oscuro.
+
+## Rediseño de las páginas públicas · 09-12-2026
+
+- [x] Portada: carrusel de etapas, sección de producto con capturas reales de los tres paneles, esquema de rutas y guías como lista de acceso directo.
+- [x] Guías con cuerpo propio: esquema de líneas y tramos (rutas), ficha anotada, estados y código ISO 6346 (seguimiento), calculadora de encaje y lista para el operador (preparar), equipos, carril de un viaje retrasado y captura de Gerencia (flota).
+- [x] Contenedores con dibujo a escala de puerta y largo, comparación con huecos vacíos y frente acotado; catálogo compartido en `referencia/equipos.ts` con pruebas de la calculadora.
+- [x] Privacidad con resumen, índice fijo y secciones numeradas.
+- [x] Lint, 116 pruebas y build de producción sin avisos; sin desbordes a 390, 1440 y 2560 px, en claro y oscuro.
