@@ -1,27 +1,20 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { checkmarkOutline, closeOutline, cubeOutline, openOutline } from 'ionicons/icons';
+import { arrowForward, checkmarkOutline, closeOutline, openOutline } from 'ionicons/icons';
+import { Equipment, equipment, equipmentSource, Family, measure } from './equipos';
 import { WebFrameComponent } from './web-frame.component';
 
-const provider = 'https://www.hapag-lloyd.com/en/services-information/cargo-fleet/container/';
-const equipment = [
-  { id: '20-standard', family: 'Seco', title: 'Estándar de 20 pies', space: '5 900 × 2 352 × 2 395', door: '2 340 × 2 292', capacity: '33,2 m³', use: 'Bultos compactos, cajas y palés.' },
-  { id: '40-standard', family: 'Seco', title: 'Estándar de 40 pies', space: '12 032 × 2 352 × 2 395', door: '2 340 × 2 292', capacity: '67,7 m³', use: 'Mercancía seca que necesita más superficie.' },
-  { id: '40-standard-high-cube', family: 'Seco', title: 'High Cube de 40 pies', space: '12 032 × 2 350 × 2 700', door: '2 340 × 2 597', capacity: '76,3 m³', use: 'Cajas altas o piezas de gran volumen.' },
-  { id: '40-reefer-high-cube', family: 'Refrigerado', title: 'Reefer de 40 pies', space: '11 599 × 2 290 × 2 425', door: '2 290 × 2 557', capacity: '67,7 m³', use: 'Carga que requiere control de temperatura.' },
-  { id: '20-open-top', family: 'Especial', title: 'Open Top de 20 pies', space: '5 895 × 2 350 × 2 340', door: '2 338 × 2 280', capacity: '32,5 m³', use: 'Piezas que se cargan por el techo con grúa.' },
-  { id: '20-flatrack', family: 'Especial', title: 'Flat Rack de 20 pies', space: '5 638 × 2 438 mm', door: 'Acceso abierto', capacity: 'No comparable', use: 'Maquinaria o piezas sobredimensionadas.' },
-] as const;
-
-const filters = [
+const filters: readonly { id: Family | 'Todos'; label: string }[] = [
   { id: 'Todos', label: 'Todos' },
   { id: 'Seco', label: 'Secos' },
   { id: 'Refrigerado', label: 'Refrigerados' },
   { id: 'Especial', label: 'Especiales' },
-] as const;
+];
 
-type Equipment = (typeof equipment)[number];
+/** Alto máximo del catálogo (High Cube), para dibujar todas las puertas a la misma escala. */
+const tallest = 2700;
+const longest = 12032;
 
 @Component({
   selector: 'app-contenedores',
@@ -30,15 +23,26 @@ type Equipment = (typeof equipment)[number];
   imports: [IonIcon, RouterLink, WebFrameComponent],
 })
 export class ContenedoresPage {
-  readonly provider = provider;
-  readonly icons = { checkmarkOutline, closeOutline, cubeOutline, openOutline };
+  readonly provider = equipmentSource;
+  readonly icons = { arrowForward, checkmarkOutline, closeOutline, openOutline };
   readonly filters = filters;
+  readonly measure = measure;
   readonly total = equipment.length;
-  readonly family = signal<(typeof filters)[number]['id']>('Todos');
+  readonly family = signal<Family | 'Todos'>('Todos');
   readonly selected = signal<readonly Equipment[]>([]);
   readonly visible = computed(() => equipment.filter((item) =>
     this.family() === 'Todos' || item.family === this.family(),
   ));
+
+  /** Largo del equipo respecto al de 40 pies, en porcentaje, para la barra de escala. */
+  lengthShare(item: Equipment): number {
+    return Math.round((item.interior[0] / longest) * 100);
+  }
+
+  /** Ancho y alto de la puerta como porcentaje del alto mayor del catálogo. */
+  doorBox(item: Equipment): { width: number; height: number } | null {
+    return item.door ? { width: (item.door[0] / tallest) * 100, height: (item.door[1] / tallest) * 100 } : null;
+  }
 
   toggle(item: Equipment): void {
     const picks = this.selected();

@@ -1,0 +1,61 @@
+// Equipos con sus módulos, carril de un viaje retrasado y captura del panel.
+:host { display: block; }
+
+.teams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--web-gap); }
+.team { --tone: var(--web-action); display: grid; align-content: start; gap: 14px; padding: clamp(20px, 2.5vw, 26px); border: 1px solid var(--ref-line); border-top: 3px solid var(--tone); border-radius: 14px; background: var(--navi-surface-card); }
+.team[data-tone='accent'] { --tone: var(--brand-accent); }
+.team[data-tone='success'] { --tone: var(--web-status-success); }
+.team header { display: flex; align-items: center; gap: 12px; }
+.team header ion-icon { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--navi-text-principal); font-size: 1.2rem; }
+.team h3 { font-size: 1.15rem; }
+.team small { color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.team p { color: var(--navi-text-secundario); font-size: var(--web-small); }
+.modules { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--ref-line); list-style: none; }
+.modules li { padding: 5px 10px; border-radius: 6px; background: var(--navi-bg-app); font-size: var(--web-label); font-weight: 600; }
+
+// --- Carril: una fila por equipo, una columna por paso ----------------------------------------------------------
+.swimlane {
+  display: grid;
+  grid-template-columns: 130px repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(84px, auto));
+  overflow: hidden;
+  border: 1px solid var(--ref-line);
+  border-radius: 14px;
+  background: var(--navi-surface-card);
+}
+.lane-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding-inline: 18px;
+  color: var(--navi-text-secundario);
+  font-size: var(--web-label);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.lane-label + .lane-label { border-top: 1px dashed var(--ref-line); }
+.steps { display: contents; }
+.step { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 10px; margin: 12px 8px; padding: 12px 14px; border: 1px solid var(--ref-line); border-radius: 10px; background: var(--navi-surface-card); box-shadow: var(--brand-shadow); align-self: center; }
+.step strong { display: block; font-size: var(--web-small); }
+.step small { display: block; margin-top: 2px; color: var(--navi-text-secundario); font-size: var(--web-label); line-height: 1.45; }
+.step-number { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-navy); color: var(--brand-accent); font-size: .75rem; font-weight: 700; }
+.step:last-child { border-color: var(--brand-accent); }
+
+// --- Captura -------------------------------------------------------------------------------------------------
+.screen-split { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.screen-split .block-head { margin-bottom: 0; }
+.screen { margin: 0; }
+.screen img { display: block; width: 100%; height: auto; border: 1px solid var(--ref-line); border-radius: 12px; box-shadow: 0 30px 60px -36px rgb(10 22 48 / 55%); }
+.screen figcaption { margin-top: 10px; color: var(--navi-text-secundario); font-size: var(--web-label); }
+
+@media (max-width: 980px) {
+  .teams, .screen-split { grid-template-columns: minmax(0, 1fr); }
+}
+// En pantallas estrechas el carril se lee como una lista en orden.
+@media (max-width: 760px) {
+  .swimlane { display: block; padding: 8px; }
+  .lane-label { display: none; }
+  .steps { display: grid; gap: 8px; margin: 0; padding: 0; }
+  .step { grid-area: auto !important; margin: 0; box-shadow: none; }
+}

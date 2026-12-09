@@ -1,0 +1,59 @@
+// Calculadora de encaje y lista de datos.
+:host { display: block; }
+
+.calc { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+.calc-form {
+  display: grid; gap: 18px; padding: clamp(20px, 2.5vw, 28px);
+  border-top: 3px solid var(--brand-accent); border-radius: 14px;
+  background: var(--brand-navy); color: var(--brand-on-navy);
+}
+.calc-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.calc-fields label { display: grid; gap: 6px; color: var(--brand-muted-on-navy); font-size: var(--web-label); font-weight: 650; }
+.field { display: flex; align-items: center; border: 1px solid var(--brand-line-on-navy); border-radius: 8px; background: rgb(255 255 255 / 6%); transition: border-color 140ms ease-out; }
+.field:focus-within { border-color: var(--brand-accent); }
+.field input {
+  width: 100%; min-width: 0; min-height: 46px; padding: 0 0 0 12px; border: 0; outline: 0; background: none;
+  color: var(--brand-on-navy); font: inherit; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.field small { padding-inline: 6px 10px; color: var(--brand-muted-on-navy); }
+.calc-summary { font-size: 1.05rem; line-height: 1.4; }
+.calc-summary strong { color: var(--brand-accent); font-size: 1.6rem; letter-spacing: -.02em; }
+.calc-note { padding-top: 14px; border-top: 1px solid var(--brand-line-on-navy); color: var(--brand-muted-on-navy); font-size: var(--web-label); }
+
+.calc-results { margin: 0; padding: 0; border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card); list-style: none; }
+.calc-results li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 14px 18px 14px 20px; border-inline-start: 3px solid transparent;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+.calc-results li + li { border-top: 1px solid var(--ref-line); }
+.calc-results li:first-child { border-start-start-radius: 13px; }
+.calc-results li:last-child { border-end-start-radius: 13px; }
+.result-name small { display: block; margin-top: 2px; color: var(--navi-text-secundario); font-size: var(--web-label); font-variant-numeric: tabular-nums; }
+.result-verdict { display: inline-flex; align-items: center; gap: 6px; font-size: var(--web-small); font-weight: 650; }
+.result-verdict ion-icon { font-size: 1.15rem; }
+[data-tone='ok'] { border-inline-start-color: var(--web-status-success); }
+[data-tone='ok'] .result-verdict { color: var(--web-status-success); }
+[data-tone='warn'] { border-inline-start-color: var(--web-status-pending); }
+[data-tone='warn'] .result-verdict { color: var(--web-status-pending); }
+[data-tone='no'] .result-name { opacity: .6; }
+[data-tone='no'] .result-verdict { color: var(--web-status-danger); }
+.calc-link { display: inline-block; margin-top: 18px; font-size: var(--web-small); font-weight: 650; }
+
+// --- Lista ---------------------------------------------------------------------------------------------------
+.block-row { margin-bottom: clamp(24px, 3.5vw, 40px); }
+.progress { padding: 6px 12px; border-radius: 99px; background: var(--navi-surface-card); border: 1px solid var(--ref-line); font-size: var(--web-small); font-weight: 650; font-variant-numeric: tabular-nums; }
+.checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--web-gap); }
+fieldset { display: grid; align-content: start; gap: 2px; min-width: 0; margin: 0; padding: 18px 20px; border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card); }
+legend { float: left; width: 100%; margin-bottom: 8px; padding: 0; font-weight: 700; }
+.check { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; font-size: var(--web-small); line-height: 1.45; cursor: pointer; }
+.check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--web-action); cursor: pointer; }
+.check:has(input:checked) span { color: var(--navi-text-secundario); text-decoration: line-through; }
+.check input:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .calc, .checklist { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field, .calc-results li { transition: none; }
+}

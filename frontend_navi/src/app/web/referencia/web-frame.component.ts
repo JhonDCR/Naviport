@@ -1,6 +1,6 @@
 import { Component, ViewEncapsulation, input, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
+import { WebFooterComponent } from '../web-footer.component';
 import { WebHeaderComponent } from '../web-header.component';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -16,17 +16,12 @@ import { WebThemeHost } from '../shared/ui/web-theme';
       <main class="reference-width reference-main" tabindex="-1">
         <ng-content />
       </main>
-      @if (!portal()) {
-        <footer class="reference-width reference-footer">
-          <a routerLink="/servicios">NaviPort · OceanTrack</a>
-          <a routerLink="/privacidad">Privacidad</a>
-        </footer>
-      }
+      @if (!portal()) { <app-web-footer /> }
     </ion-content>
   `,
   styleUrl: './web-frame.component.scss',
   encapsulation: ViewEncapsulation.None,
-  imports: [IonContent, RouterLink, WebHeaderComponent, WebActivityComponent],
+  imports: [IonContent, WebFooterComponent, WebHeaderComponent, WebActivityComponent],
 })
 export class WebFrameComponent {
   readonly portal = input(false);

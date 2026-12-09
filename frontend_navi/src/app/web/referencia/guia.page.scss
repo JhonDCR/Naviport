@@ -1,53 +1,59 @@
-.guide-hero {
+// Guías públicas: preguntas y enlace a la siguiente guía (el cuerpo de cada guía tiene su propio componente).
+.guide-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.5fr);
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: start;
+  padding-block: clamp(32px, 5vw, 64px);
+  border-top: 1px solid var(--ref-line);
+}
+
+.guide-faq details { border-bottom: 1px solid var(--ref-line); }
+.guide-faq details:first-child { border-top: 1px solid var(--ref-line); }
+.guide-faq summary {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  overflow: hidden;
-  border-radius: var(--navi-radius-container);
-  background: var(--web-rail);
-  color: white;
+  gap: 14px;
+  padding: 16px 0;
+  color: inherit;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  transition: color 120ms ease-out;
 }
-
-.guide-hero-copy { padding: var(--web-panel-padding); }
-.guide-hero p { max-width: 53ch; }
-.guide-hero .guide-cta { margin-top: var(--web-gap); }
-.guide-hero .guide-cta:focus-visible { outline-color: var(--navi-color-accent); }
-.guide-highlight {
-  display: grid;
-  gap: 8px;
-  margin-inline-end: clamp(20px, 4vw, 44px);
-  padding: var(--web-card-padding);
-  border: 1px solid var(--navi-text-secundario);
-  border-radius: var(--web-card-radius);
-}
-.guide-highlight ion-icon { color: var(--web-muted-on-navy); font-size: var(--web-icon-size); }
-.guide-highlight p { font-size: var(--web-small); }
-
-.guide-body { display: grid; gap: var(--web-section); margin-top: var(--web-section); }
-.guide-body h2 { margin-bottom: var(--web-gap); }
-.guide-feature { display: grid; align-content: start; gap: 8px; }
-.guide-body .guide-feature h3 { margin: 0; }
-.guide-feature-top { display: flex; min-height: 36px; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-.guide-feature-top ion-icon { padding: var(--web-icon-padding); border-radius: var(--web-control-radius); background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: var(--web-icon-size); }
-
-.guide-example { border-inline-start: 4px solid var(--navi-color-primary); }
-.guide-example dl { margin: 0; }
-.guide-example dl div { display: grid; grid-template-columns: minmax(140px, 0.45fr) minmax(0, 1fr); gap: 8px 18px; border-top: 1px solid var(--ref-line); padding: 12px 0; }
-.guide-example dl div:last-child { padding-bottom: 0; }
-.guide-example dt { font-weight: 600; }
-.guide-example dd { margin: 0; line-height: var(--web-copy-line); }
-
-.guide-faq details { border-top: 1px solid var(--ref-line); }
-.guide-faq details:last-child { border-bottom: 1px solid var(--ref-line); }
-.guide-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 15px 0; cursor: pointer; font-weight: 600; color: inherit; }
 .guide-faq summary::-webkit-details-marker { display: none; }
-.guide-faq summary:hover { color: var(--web-link); }
-.guide-faq summary ion-icon { flex: none; color: var(--web-link); }
+.guide-faq summary:hover, .guide-faq summary ion-icon { color: var(--web-link); }
+.guide-faq summary ion-icon { flex: none; transition: rotate 160ms ease-out; }
 .guide-faq details[open] ion-icon { rotate: 180deg; }
-.guide-faq p { max-width: 74ch; padding-bottom: 14px; }
-.guide-next { display: inline-flex; align-items: center; justify-self: start; gap: 10px; font-weight: 600; text-underline-offset: 4px; }
+.guide-faq p { max-width: 65ch; padding-bottom: 16px; color: var(--navi-text-secundario); font-size: var(--web-small); }
 
-@media (max-width: 700px) {
-  .guide-hero, .guide-example dl div { grid-template-columns: minmax(0, 1fr); }
-  .guide-highlight { margin: 0 var(--web-panel-padding) var(--web-panel-padding); }
+// Siguiente guía: tarjeta de ancho completo, no un enlace suelto.
+.guide-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: clamp(16px, 3vw, 32px);
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--ref-line);
+  border-radius: var(--web-card-radius);
+  border-color: transparent;
+  background: var(--brand-navy);
+  color: var(--brand-on-navy) !important;
+  font-size: 1.1rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: border-color 140ms ease-out;
+}
+.guide-next small { display: block; margin-bottom: 4px; color: var(--brand-accent); font-size: var(--web-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.guide-next ion-icon { flex: none; color: var(--brand-accent); font-size: 1.3rem; transition: translate 140ms ease-out; }
+.guide-next:hover { border-color: var(--brand-accent); }
+.guide-next:hover ion-icon { translate: 3px 0; }
+
+@media (max-width: 760px) {
+  .guide-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-faq summary, .guide-faq summary ion-icon, .guide-next, .guide-next ion-icon { transition: none; }
 }
