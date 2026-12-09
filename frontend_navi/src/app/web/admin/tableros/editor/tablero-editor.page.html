@@ -1,0 +1,93 @@
+@if (store.loadError()) {
+  <app-tablero-estado estado="error" [message]="store.loadError()" (retry)="store.reload()" />
+} @else if (!store.layout()) {
+  <app-tablero-estado estado="loading" />
+} @else if (board(); as current) {
+  <header class="board-bar">
+    <a class="back" routerLink="/admin/tableros"><ion-icon [icon]="icons.back" aria-hidden="true" />Tableros</a>
+    <div class="name-field">
+      <label class="visually-hidden" for="board-name">Nombre del tablero</label>
+      <input #nameInput id="board-name" class="board-name" type="text" [attr.maxlength]="maxNameLength" [value]="nameDraft()"
+        [attr.aria-invalid]="!!nameError()" aria-describedby="board-name-error"
+        (input)="nameDraft.set(nameInput.value)" (blur)="saveName(nameInput)"
+        (keydown.enter)="nameInput.blur()" (keydown.escape)="cancelName(nameInput)">
+      @if (nameError()) { <p id="board-name-error" class="field-error" role="alert">{{ nameError() }}</p> }
+    </div>
+    <p class="board-state" role="status" [attr.data-state]="store.saveState()" [title]="audience()">
+      <span class="save-dot" aria-hidden="true"></span>{{ saveLabel() }}
+      @if (store.saveState() === 'error') { · <button type="button" class="link-button" (click)="retrySave()">Reintentar</button> }
+      <span class="state-sep" aria-hidden="true">·</span>
+      <span class="publish-state" [attr.data-status]="status()">{{ statusLabels[status()] }}</span>
+    </p>
+    <div class="bar-actions">
+      <div class="history-actions" role="group" aria-label="Historial">
+        <button type="button" class="icon-action" [disabled]="!history.canUndo()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" (click)="undo()">
+          <ion-icon [icon]="icons.undo" aria-hidden="true" /></button>
+        <button type="button" class="icon-action" [disabled]="!history.canRedo()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" (click)="redo()">
+          <ion-icon [icon]="icons.redo" aria-hidden="true" /></button>
+      </div>
+      <a class="g-button g-button-secondary" [routerLink]="['/admin/tableros', current.id]"><ion-icon [icon]="icons.preview" aria-hidden="true" />Vista previa</a>
+      <button type="button" class="g-button" [disabled]="!current.widgets.length"
+        [title]="current.widgets.length ? '' : 'Agrega una visualización para publicar'" (click)="openPublish()"><ion-icon [icon]="icons.publish" aria-hidden="true" />Publicar</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="add-menu">
+      <button type="button" class="add-button" aria-haspopup="dialog" [attr.aria-expanded]="catalogOpen()" [disabled]="full()"
+        [title]="full() ? 'Este tablero llegó al máximo de visualizaciones' : 'Agregar visualización'" (click)="toggleCatalog()">
+        <ion-icon [icon]="icons.add" aria-hidden="true" />Agregar</button>
+      @if (catalogOpen()) {
+        <app-visual-catalog class="catalog-popover" role="dialog" aria-label="Agregar visualización" [full]="full()"
+          (choose)="addWidget($event)" (closed)="catalogOpen.set(false)" />
+      }
+    </div>
+    <span class="toolbar-divider" aria-hidden="true"></span>
+    <app-board-filters class="toolbar-filters" [compact]="true" [filters]="filters" [trips]="data.trips() ?? []" />
+    <app-board-corners-button />
+    <span class="widget-count" [title]="'Máximo ' + maxWidgets + ' visualizaciones por tablero'">
+      {{ current.widgets.length }} <small>/ {{ maxWidgets }}</small></span>
+  </div>
+
+  <div class="workspace">
+    <section class="canvas" aria-label="Lienzo del tablero">
+      <app-board-grid [widgets]="current.widgets" [trips]="data.trips()" [error]="data.error()" [filters]="filters"
+        [editable]="true" [selected]="selectedId()" (selectWidget)="select($event)" (editWidget)="edit($event)" (removeWidget)="remove($event)"
+        (moveWidget)="move($event)" (resizeWidget)="resize($event)" (insertWidget)="dropWidget($event)" (retry)="data.retry()">
+        <div boardEmpty class="empty-board">
+          <svg class="empty-art" viewBox="0 0 120 72" aria-hidden="true" focusable="false">
+            <rect x="2" y="2" width="36" height="20" rx="4" /><rect x="42" y="2" width="36" height="20" rx="4" /><rect x="82" y="2" width="36" height="20" rx="4" />
+            <rect x="2" y="28" width="76" height="42" rx="4" /><rect x="82" y="28" width="36" height="42" rx="4" />
+            <path d="M10 60l14-12 12 6 14-16 20 10" />
+          </svg>
+          <h2>Empieza a construir este tablero</h2>
+          <p>Agrega indicadores, gráficos, tablas o un título. Luego muévelos desde su asa o su título, cambia su tamaño desde los bordes y edítalos con ⋮.</p>
+          <div class="quick-start" role="group" aria-label="Agregar rápidamente">
+            @for (item of quickStart; track item.kind) {
+              <button type="button" (click)="addWidget(item.kind)">
+                <svg viewBox="0 0 48 30" aria-hidden="true" focusable="false"><path [attr.d]="item.miniature" /></svg>{{ item.label }}</button>
+            }
+          </div>
+          <button type="button" class="link-button" (click)="openCatalog()">Ver todas las visualizaciones</button>
+        </div>
+      </app-board-grid>
+    </section>
+
+    @if (editing(); as widget) {
+      @let place = placement();
+      <!-- Capa superior nativa (popover): flota sobre todo sin depender de los contenedores de la página. -->
+      <aside #inspectorPanel popover="manual" class="inspector-panel" aria-label="Propiedades de la visualización" [attr.data-side]="place.side"
+        [style.translate]="place.x + 'px ' + place.y + 'px'" (pointerdown)="dragPanel($event)"
+        (click)="$event.target === $event.currentTarget && closeInspector()">
+        <app-tablero-inspector [widget]="widget" [index]="editingIndex()" [count]="current.widgets.length"
+          [isNew]="!!newWidget()" (changed)="patch($event)" (added)="insert($event)" (moved)="move({ id: widget.id, to: $event })"
+          (removed)="remove(widget.id)" (closed)="closeInspector()" />
+      </aside>
+    }
+  </div>
+
+  <app-tablero-publicar-dialog [board]="current" (published)="onPublished($event)" />
+} @else {
+  <app-tablero-estado estado="missing" />
+}
+<app-web-toast [notice]="notice" />

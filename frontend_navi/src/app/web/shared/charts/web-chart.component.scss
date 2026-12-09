@@ -1,14 +1,20 @@
 :host {
-  display: block;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-width: 0;
   color: inherit;
   font-variant-numeric: tabular-nums;
   font-family: inherit;
 }
 
+// Alto base `--widget-height`; crece si el contenedor tiene espacio de sobra. `overflow: hidden` evita que el lienzo
+// de ECharts empuje la tarjeta (el tamaño lo decide el contenedor, no el contenido).
 .plot {
+  flex: 1 1 var(--widget-height, 208px);
   width: 100%;
-  height: var(--widget-height, 208px);
+  min-height: var(--widget-height, 208px);
+  overflow: hidden;
 }
 
 .kpi {
@@ -19,16 +25,18 @@
 
 .kpi strong {
   white-space: nowrap;
-  font-size: clamp(18px, 14cqi, 36px);
+  // El lienzo de tableros lo escala con la tarjeta (`--kpi-value-size`); fuera de él conserva este tamaño.
+  font-size: var(--kpi-value-size, clamp(18px, 14cqi, 36px));
   font-weight: 600;
-  line-height: 1.15;
+  letter-spacing: -.01em;
+  line-height: 1.1;
 }
 
-.kpi-unit { font-size: 13px; font-weight: 400; }
+.kpi-unit { font-size: max(13px, .36em); font-weight: 400; letter-spacing: 0; }
 
 .kpi small {
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: clamp(12px, 4.5cqi, 15px);
   line-height: 1.4;
 }
 
@@ -36,18 +44,19 @@
 .kpi .trend-down { color: var(--board-status-danger); }
 
 .chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+// Los contenedores pueden suavizar las herramientas con estas variables (el lienzo de tableros lo hace).
 .chart-tools :is(button, select) {
   min-height: 32px;
   padding: 3px 7px;
-  border: 1px solid var(--g-line);
-  border-radius: 0;
-  background: var(--g-white);
-  color: inherit;
+  border: 1px solid var(--chart-tools-border, var(--g-line));
+  border-radius: var(--chart-tools-radius, 0);
+  background: var(--chart-tools-bg, var(--g-white));
+  color: var(--chart-tools-ink, inherit);
   font: inherit;
   font-size: 12px;
 }
 .chart-tools button { cursor: pointer; }
-.chart-tools button:hover { border-color: var(--web-link); }
+.chart-tools button:hover { border-color: var(--web-link); color: var(--g-ink); }
 
 .data { font-size: 13px; }
 .data header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

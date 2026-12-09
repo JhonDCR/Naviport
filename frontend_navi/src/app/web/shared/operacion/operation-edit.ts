@@ -1,7 +1,7 @@
 import { isRecord } from '../api/web-api';
 
 type Values = Record<string, string>;
-export type OperationRow = Record<string, unknown>;
+type OperationRow = Record<string, unknown>;
 type Choice = readonly [value: string, label: string];
 export interface Field {
   key: string;

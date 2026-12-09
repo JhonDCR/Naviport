@@ -6,6 +6,13 @@ import { showWebStartup } from '../shared/ui/web-startup';
 
 type WebRole = 'admin' | 'gerente' | 'cliente';
 
+/** Inicio de cada área web: una sesión de otro rol vuelve a la suya en vez de ver el acceso de nuevo. */
+const roleHome: Record<WebRole, string> = { admin: '/admin/inicio', gerente: '/gerente/dashboard', cliente: '/portal-cliente' };
+const isWebRole = (role: unknown): role is WebRole => typeof role === 'string' && Object.hasOwn(roleHome, role);
+
+/** Ruta de inicio del área de un rol web, o `null` si el rol no tiene área web. */
+export const webRoleHome = (role: unknown): string | null => isWebRole(role) ? roleHome[role] : null;
+
 /** Una confirmación del rol vale este tiempo; evita una llamada a `auth/perfil` en cada clic del menú. */
 const verificationTtlMs = 60_000;
 
@@ -38,7 +45,10 @@ export const requireWebRole = (expectedRole: WebRole): CanActivateChildFn => asy
     queryParams: { acceso: 'login', destino: state.url },
   });
   const account = sessions.session();
-  if (account?.usuario.rol !== expectedRole) return login;
+  if (account?.usuario.rol !== expectedRole) {
+    const ownRole = account?.usuario.rol;
+    return isWebRole(ownRole) ? router.parseUrl(roleHome[ownRole]) : login;
+  }
 
   const token = account.accessToken;
   if (verification.isFresh(token, expectedRole)) return true;

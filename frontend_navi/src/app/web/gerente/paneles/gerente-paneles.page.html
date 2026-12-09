@@ -1,7 +1,21 @@
 <header class="viewer-head">
   <h1>Mis tableros</h1>
-  @if (activeBoard()?.widgets?.length) {
-    <button type="button" class="g-button g-button-secondary" (click)="toggleFullscreen()">Pantalla completa</button>
+  @if (activeBoard(); as board) {
+    <div class="viewer-actions">
+      @if (assignedBoards()!.length > 1) {
+        <label class="board-picker"><span>Tablero</span>
+          <select #boardChoice (change)="selectBoard(boardChoice.value)">
+            @for (assigned of assignedBoards(); track assigned.id) {
+              <option [value]="assigned.id" [selected]="assigned.id === board.id">{{ assigned.name }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (board.widgets.length) {
+        <app-board-corners-button />
+        <button type="button" class="g-button g-button-secondary" (click)="toggleFullscreen()">Pantalla completa</button>
+      }
+    </div>
   }
 </header>
 @if (presentationError()) { <p class="viewer-alert" role="alert">{{ presentationError() }}</p> }
@@ -14,18 +28,7 @@
 } @else if (assignedBoards() === null) {
   <app-web-skeleton label="Cargando tableros asignados…" kind="chart" />
 } @else if (activeBoard(); as board) {
-  <div class="viewer-controls">
-    @if (assignedBoards()!.length > 1) {
-      <label class="g-control board-select">Tablero
-        <select #boardChoice (change)="selectBoard(boardChoice.value)">
-          @for (assigned of assignedBoards(); track assigned.id) {
-            <option [value]="assigned.id" [selected]="assigned.id === board.id">{{ assigned.name }}</option>
-          }
-        </select>
-      </label>
-    }
-    <app-board-filters [filters]="filters" [trips]="trips() ?? []" />
-  </div>
+  <app-board-filters class="viewer-filters" [compact]="true" [filters]="filters" [trips]="trips() ?? []" />
 
   <div #presentation class="presentation" [class.is-presenting]="presenting()">
     <header class="board-head">

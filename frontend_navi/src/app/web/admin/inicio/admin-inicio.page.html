@@ -49,7 +49,7 @@
         @for (trip of attention(); track trip.code) {
           <li>
             <span class="g-status" data-tone="danger">{{ statusLabels.retrasado }}</span>
-            <div><strong>{{ trip.code }}</strong> <span class="g-muted">{{ trip.route }} · {{ trip.vessel }}</span></div>
+            <div><strong>{{ trip.code }}</strong>&ngsp;<span class="g-muted">{{ trip.route }} · {{ trip.vessel }}</span></div>
             <small class="g-muted">Llegada prevista: {{ trip.eta }}</small>
           </li>
         } @empty {

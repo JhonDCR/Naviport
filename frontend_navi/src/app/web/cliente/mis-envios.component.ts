@@ -49,7 +49,7 @@ function normalize(text: string): string {
   return text.toLocaleLowerCase('es-EC').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
 
-export function portCity(port: string): string | null {
+function portCity(port: string): string | null {
   const name = port.split(' (', 1)[0].trim();
   return name && name !== 'N/A' ? name : null;
 }

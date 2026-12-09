@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardApiError, loadAssigned, loadTrips } from '../../shared/paneles/board-api';
 import type { Trip } from '../../shared/paneles/board-data';
+import { BoardCornersButtonComponent } from '../../shared/paneles/board-appearance';
 import { BoardFilters, BoardFiltersComponent } from '../../shared/paneles/board-filters.component';
 import { BoardGridComponent } from '../../shared/paneles/board-grid.component';
 import type { Board } from '../../shared/paneles/board-layout';
@@ -19,7 +20,7 @@ const messages = {
   selector: 'app-gerente-paneles',
   templateUrl: './gerente-paneles.page.html',
   styleUrl: './gerente-paneles.page.scss',
-  imports: [BoardFiltersComponent, BoardGridComponent, WebSkeletonComponent],
+  imports: [BoardCornersButtonComponent, BoardFiltersComponent, BoardGridComponent, WebSkeletonComponent],
 })
 export class GerentePanelesPage {
   private readonly sessions = inject(WebSessionService);

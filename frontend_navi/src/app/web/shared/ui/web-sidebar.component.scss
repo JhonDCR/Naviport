@@ -48,6 +48,27 @@ ion-icon { flex: none; font-size: var(--web-icon-size); }
 .utilities app-web-theme-button { padding-inline: 10px; }
 .account { margin: 0; padding: 4px 10px; color: var(--web-muted-on-navy); font-size: .8rem; overflow-wrap: anywhere; }
 .compact-bar { display: none; }
+.brand, nav a, .utilities > button { white-space: nowrap; }
+.collapse-toggle { color: var(--web-muted-on-navy) !important; }
+
+// Escritorio: el menú fija su ancho (224 px) y puede contraerse a una columna de íconos (72 px).
+@media (min-width: 821px) {
+  // Sin transición de ancho: animarlo obliga a recalcular el lienzo y repintar cada gráfica en cada fotograma.
+  :host { width: 224px; }
+  :host(.is-collapsed) { width: 72px; }
+  .rail { overflow-x: hidden; }
+  :host(.is-collapsed) .rail { padding-inline: 12px; }
+  :host(.is-collapsed) :is(.brand > span, .nav-label, .account) { display: none; }
+  :host(.is-collapsed) :is(.brand, nav a, .utilities > button) { justify-content: center; padding-inline: 0; }
+  :host(.is-collapsed) app-web-theme-button { justify-content: center; padding-inline: 0; }
+}
+
+// Pantallas bajas (portátiles de 13–14"): el menú completo cabe sin desplazarse.
+@media (min-width: 821px) and (max-height: 860px) {
+  .rail { gap: 12px; padding-block: 14px 10px; }
+  nav, .utilities { gap: 2px; }
+  nav a, .utilities > button { min-height: 36px; padding-block: 4px; }
+}
 
 @media (max-width: 820px) {
   .compact-bar {

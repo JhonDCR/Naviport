@@ -28,7 +28,7 @@ interface PopulatedViaje {
   destinoId?: { ciudad?: string; nombre?: string } | string;
 }
 
-export interface TimelineEvent {
+interface TimelineEvent {
   estado: string;
   fecha: string;
   ubicacion: string;

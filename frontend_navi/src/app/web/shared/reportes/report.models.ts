@@ -2,7 +2,7 @@ import { isRecord } from '../api/web-api';
 
 export type ReportPeriod = 'mes' | 'trimestre' | 'anio' | 'rango';
 
-export interface MonthlyReport {
+interface MonthlyReport {
   mes: string;
   anio: number;
   ingresosUSD: number;
@@ -10,7 +10,7 @@ export interface MonthlyReport {
   puntualidad: number;
 }
 
-export interface RouteReport {
+interface RouteReport {
   ruta: string;
   toneladas: number;
   viajes: number;
@@ -30,7 +30,7 @@ export interface ReportData {
   cargaPorRuta: RouteReport[];
 }
 
-export interface CsvReport {
+interface CsvReport {
   filename: string;
   mimeType: string;
   totalRegistros: number;

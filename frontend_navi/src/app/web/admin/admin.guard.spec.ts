@@ -22,7 +22,7 @@ describe('requireAdmin', () => {
     sessionStorage.clear();
   });
 
-  it('redirects non-admin accounts without calling the API', async () => {
+  it('sends an account of another web role back to its own area without calling the API', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     TestBed.inject(WebSessionService).start({
@@ -33,7 +33,14 @@ describe('requireAdmin', () => {
     const result = await evaluateGuard();
 
     expect(result).toBeInstanceOf(UrlTree);
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/gerente/dashboard');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks for sign-in when there is no web session', async () => {
+    const result = await evaluateGuard();
+
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/servicios?acceso=login&destino=%2Fadmin%2Ftableros');
   });
 
   it('allows an admin only after the API confirms the role', async () => {

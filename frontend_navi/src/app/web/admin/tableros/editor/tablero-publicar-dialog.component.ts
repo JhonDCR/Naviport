@@ -1,8 +1,8 @@
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { WebSessionService } from '../../acceso/web-session.service';
-import { allManagers, loadManagers, type Manager } from '../../shared/paneles/board-api';
-import type { Board } from '../../shared/paneles/board-layout';
-import { TablerosStore } from './tableros.store';
+import { WebSessionService } from '../../../acceso/web-session.service';
+import { allManagers, loadManagers, type Manager } from '../../../shared/paneles/board-api';
+import type { Board } from '../../../shared/paneles/board-layout';
+import { TablerosStore } from '../tableros.store';
 
 const everyone: Manager = { id: allManagers, email: allManagers, name: 'Todos los gerentes' };
 

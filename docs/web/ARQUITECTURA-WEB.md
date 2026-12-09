@@ -25,7 +25,7 @@ app/web/
     admin-navigation.ts  menú lateral
     admin-shell.*        marco: menú + título de sección (si la ruta no trae el suyo)
     inicio/              página principal: estado operativo y accesos rápidos
-    tableros/            lista, editor, inspector, catálogo, diálogos y TablerosStore
+    tableros/            TablerosStore, viajes (trips-resource), estados de página; lista/, vista/ y editor/
     buques/ puertos/ viajes/ usuarios/ auditoria/   páginas delgadas sobre shared/operacion
     reportes/
   gerente/           shell, visor de tableros (paneles/), resumen, flota, alertas, reportes
@@ -45,7 +45,7 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 ## Sesión y autorización
 
 1. El acceso guarda `{ accessToken, usuario }` en `sessionStorage` por rol (`WebSessionService`).
-2. `requireWebRole(rol)` (en `canActivateChild` de `/admin`, `/gerente` y `/portal-cliente`) compara el rol local y lo confirma con `GET /auth/perfil`. La confirmación se recuerda 60 s por token para no esperar a la red en cada clic del menú.
+2. `requireWebRole(rol)` (en `canActivateChild` de `/admin`, `/gerente` y `/portal-cliente`) compara el rol local y lo confirma con `GET /auth/perfil`. La confirmación se recuerda 60 s por token para no esperar a la red en cada clic del menú. Una sesión de otro rol web vuelve al inicio de su propia área (`/admin/inicio`, `/gerente/dashboard` o `/portal-cliente`); sin sesión se pide el acceso con `destino`.
 3. Un 401 de cualquier endpoint expira la sesión y vuelve a `/servicios?acceso=login`.
 4. El backend autoriza cada endpoint con `JwtAuthGuard` + `RolesGuard`; ocultar controles en la web no es una medida de seguridad.
 
@@ -54,9 +54,9 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 | Ruta | Pantalla |
 |---|---|
 | `/admin` → `/admin/inicio` | Estado operativo (viajes en ruta, programados, retrasados, cotizaciones pendientes), viajes retrasados, resumen de tableros y accesos rápidos. |
-| `/admin/tableros` | Lista con buscador, estado de publicación y acciones (Editar, ⋯ Duplicar / Renombrar / Eliminar). Único punto de creación. |
-| `/admin/tableros/:id` | Tablero en lectura con filtros y pantalla completa. |
-| `/admin/tableros/:id/editar` | Editor. Al salir guarda lo pendiente (`canDeactivate`). |
+| `/admin/tableros` | Gestor de tableros en tarjetas: estado de publicación y acciones Ver, Editar, Eliminar (⋯ Duplicar / Renombrar). Único punto de creación. |
+| `/admin/tableros/:id` | `TableroVistaPage`: tablero en lectura con filtros y pantalla completa. |
+| `/admin/tableros/:id/editar` | `TableroEditorPage`: barra del tablero, fila de herramientas (Agregar, filtros compactos, bordes, contador), lienzo y panel flotante de propiedades. Al salir guarda lo pendiente (`canDeactivate`). |
 | `/admin/constructor-paneles`, `/admin/overview` | Redirecciones de rutas antiguas. |
 | `/admin/viajes`, `buques`, `puertos`, `cargas`, `mantenimientos`, `incidentes`, `usuarios`, `cotizaciones`, `soporte`, `auditoria`, `reportes`, `perfil` | Operación y cuenta. Cargas, mantenimientos, incidentes y soporte son páginas de `shared/` que también usa Gerencia. |
 
@@ -86,21 +86,29 @@ interface BoardWidget {
 ```text
 TablerosStore (root)  ── GET/PUT /paneles/borradores ──▶  MongoDB paneles_web
    │  layout, publicaciones, saveState                     (un documento por administrador)
-   ├─ TablerosListaPage    crear / duplicar / renombrar / eliminar  → guardado inmediato
-   └─ TableroPage          visualizaciones → autoguardado 850 ms, deshacer/rehacer (30 pasos)
-         ├─ BoardFiltersComponent  fecha, ruta, estado (+ selección al pulsar un punto)
-         ├─ BoardGridComponent     lienzo compartido con el visor de Gerencia
-         ├─ TableroInspectorComponent  Datos · Estilo · Posición (cambios en vivo)
-         ├─ VisualCatalogComponent     tipos de visualización
+   ├─ lista/TablerosListaPage    crear / duplicar / renombrar / eliminar  → guardado inmediato
+   ├─ vista/TableroVistaPage     lectura, filtros y pantalla completa
+   └─ editor/TableroEditorPage   visualizaciones → autoguardado 850 ms, deshacer/rehacer (WidgetHistory, 30 pasos)
+         ├─ VisualCatalogComponent     menú flotante «Agregar»: búsqueda, categorías; clic agrega al final, arrastrar inserta
+         ├─ BoardFiltersComponent      fecha, ruta, estado (+ selección al pulsar un punto)
+         ├─ BoardGridComponent         lienzo compartido con el visor de Gerencia
+         ├─ TableroInspectorComponent  panel flotante (⋮): Datos · Estilo · Posición (cambios en vivo)
          └─ TableroPublicarDialogComponent  PUT /paneles/:id/publicacion
+   (vista y editor comparten trips-resource.ts, TableroEstadoComponent y _tablero-page.scss)
 ```
 
 - **Guardado.** Una sola escritura a la vez; `flush()` espera hasta que el servidor tenga la última versión. Estados visibles: «Guardando…», «Guardado», «Error al guardar · Reintentar». Las acciones estructurales solo se reflejan si el servidor las acepta.
 - **Al menos un tablero.** `LayoutDto` exige `ArrayMinSize(1)`, así que la lista no permite eliminar el último.
+- **Tipos.** `visualCatalog` (`board-layout.ts`) es el registro único de tipos: nombre, descripción, categoría y miniatura. El backend repite la lista en `panels.dto.ts`.
+- **Editor.** El lienzo ocupa siempre todo el ancho. «Agregar» abre un menú flotante. Clic en una tarjeta solo la selecciona; el botón ⋮ (solo en el editor), el doble clic o Enter abren las propiedades en un panel flotante en la capa superior nativa (`popover="manual"`, así no depende de los contenedores de la página): aparece del lado contrario a la tarjeta, se arrastra desde su cabecera y no reduce el lienzo; con el panel abierto, clic en otra tarjeta pasa a editarla. En pantallas de 720 px o menos es una hoja inferior con fondo atenuado. Esc cierra el menú, luego el panel y luego la selección. Cada tarjeta muestra su posición en una etiqueta sobre el borde (también es el asa), así el contenido se ve igual que en la vista y en Gerencia. Al entrar al editor el menú lateral se contrae a íconos (`data.editing` → `autoCollapse`) y se puede expandir.
+- **Lienzo.** `BoardGridComponent` es una cuadrícula de 12 columnas: la posición de cada visualización es su orden y su tamaño, `width` (2, 3, 4, 6, 8 o 12 columnas) y `height` (`compact`, `normal`, `tall`), lo único que admite el DTO (no hay coordenadas x/y). En edición se mueve agarrando el asa o el título (eventos de puntero: la tarjeta sigue al cursor, las demás se reacomodan en vivo con FLIP, la página se desplaza cerca de los bordes respetando la barra fija mediante `--board-scroll-offset`/`scroll-margin-top`, y al soltar se guarda en un paso de deshacer; también con el dedo) o con Alt + flechas; el arrastre HTML5 queda solo para soltar tipos desde el catálogo. Se redimensiona con las asas del borde derecho, inferior y la esquina (vista previa en vivo, ajuste al tamaño válido más cercano, un solo paso de deshacer) o con Alt + Mayús + flechas.
+- **Bordes.** «Bordes redondeados / rectos» (editor, vista y Gerencia) es una preferencia de este navegador (`BoardAppearance`, `localStorage`), no del tablero: el DTO no guarda estilo de borde y el backend no se modificó.
+- **Escala.** El alto es `heightRows[height]` × `--row-unit`, una fila que crece con el ancho del lienzo (`clamp(104px, 8cqi, 176px)`), así una tarjeta conserva su proporción en una portátil y en un monitor grande. `--row-unit` y `--widget-height` están registradas con `@property` para llegar en píxeles a gráficas, mapa e imagen. El número del KPI escala con el ancho y el alto de la tarjeta (`--kpi-value-size`); las gráficas ocupan el alto sobrante de su fila. Por debajo de 720 px de lienzo las tarjetas de 2 a 4 columnas pasan a media fila (solo queda el asa de alto) y por debajo de 520 px todas ocupan la fila completa. Todo depende del ancho del lienzo, no de la ventana: igual en editor, vista y visor de Gerencia.
 - **Imagen.** Una imagen nueva no se agrega hasta tener una URL HTTPS válida, porque el backend la valida.
+- **Texto.** Título o etiqueta compacta (`kind: 'text'`, hasta 160 caracteres) con tamaño, mayúsculas, tipografía, color y opción «Sin fondo». Su alto depende del contenido; no consulta datos (conserva `metric: 'trips'` por compatibilidad).
 - **Datos.** Las visualizaciones de viajes usan `GET /viajes` y agregan en el navegador (`board-data.ts`); los KPI de flota, puertos, cargas, alertas, incidentes, cotizaciones e ingresos consultan su endpoint (`sourceValue`).
 - **Publicación.** Copia la versión actual como instantánea para un gerente (por correo) o para todos (`*`). Volver a publicar reemplaza la instantánea. Estado en la lista y el editor: *Borrador*, *Publicado* o *Cambios sin publicar* (la versión de trabajo difiere de la instantánea).
-- **Visor de Gerencia** (`/gerente/dashboard`): `GET /paneles/asignados`, mismos filtros y mismo `BoardGridComponent` en modo lectura.
+- **Visor de Gerencia** (`/gerente/dashboard`): `GET /paneles/asignados`, selector de tablero en la cabecera, la misma fila compacta de filtros y el mismo `BoardGridComponent` en modo lectura.
 
 ### Persistencia en el backend
 
@@ -113,13 +121,14 @@ TablerosStore (root)  ── GET/PUT /paneles/borradores ──▶  MongoDB pane
   createdAt, updatedAt }
 ```
 
-Al guardar borradores se retiran las publicaciones de tableros eliminados. `GET /paneles/borradores` devuelve `{ boards, active, publications: [{ board, recipient }] }`. El DTO (`panels.dto.ts`) valida tipos, métricas compatibles, anchos, UUID y URL HTTPS; `ValidationPipe` rechaza campos no declarados.
+Al guardar borradores se retiran las publicaciones de tableros eliminados. `GET /paneles/borradores` devuelve `{ boards, active, publications: [{ board, recipient }] }`. El DTO (`panels.dto.ts`) valida tipos, métricas compatibles, anchos, UUID, URL HTTPS y los campos de texto (`text`, `textSize`, `uppercase`, `font`, `background: 'none'`); `ValidationPipe` rechaza campos no declarados. MongoDB devuelve los opcionales vacíos como `null`; `board-api.ts` los normaliza antes de validar.
 
 ## Interfaz
 
 - **Tokens.** `_web-public-theme.scss` y `shared/ui/web-chrome.scss` (`--web-*`, `--g-*`, `--board-*`), con tema claro y oscuro. No repetir hexadecimales en las pantallas.
-- **Lienzo de tableros.** Bordes de 1 px, radio ≤ 4 px, sin sombras; una sola paleta de gráficas.
+- **Lienzo de tableros.** Tarjetas con borde de 1 px, radio de 12 px y sombra ligera sobre fondo neutro; una sola paleta de gráficas.
+- **Ancho de trabajo.** `--web-workspace: clamp(1400px, 86vw, 1920px)`: 1400 px en portátiles y más ancho en monitores grandes; los formularios conservan su propio ancho de lectura. El menú lateral mide 224 px (72 px contraído; la preferencia se recuerda en el navegador) y se compacta en pantallas de poca altura.
 - **Clases comunes.** `g-button`, `g-button-secondary`, `g-control`, `g-panel`, `g-table`, `g-status[data-tone]`, `web-dialog`, `field-error`.
 - **Estados.** Cada vista cubre carga (`app-web-skeleton`), vacío con acción, error con «Reintentar» y aviso breve (`TimedNotice` + `app-web-toast`).
-- **Movimiento.** Transiciones de 120–180 ms con `ease-out` en opacidad y desplazamiento corto (entrada de vista, diálogos, menús, inspector, reordenación FLIP). Todas se desactivan con `prefers-reduced-motion: reduce`.
-- **Teclado.** Foco visible; en el editor, Enter abre una visualización, Supr la quita, Alt + flechas la reordena, Ctrl+Z / Ctrl+Y deshacen y rehacen.
+- **Movimiento.** Transiciones de 120–180 ms con `ease-out` en opacidad y desplazamiento corto (entrada de vista, diálogos, menús, panel de propiedades, reordenación FLIP). El menú lateral cambia de ancho sin transición y las gráficas se reajustan una por cuadro tras 90 ms de calma, para que contraer o expandir no se trabe. Todas se desactivan con `prefers-reduced-motion: reduce` (además, `web-chrome.scss` anula cualquier transición o animación dentro de `.nav-web` con esa preferencia).
+- **Teclado.** Foco visible; en el editor, Enter abre el panel de una visualización, Supr la quita, Alt + flechas la mueve, Alt + Mayús + flechas cambia su tamaño, Ctrl+Z / Ctrl+Y deshacen y rehacen.

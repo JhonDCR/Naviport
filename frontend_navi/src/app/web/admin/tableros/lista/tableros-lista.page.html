@@ -1,0 +1,88 @@
+<header class="list-head">
+  <div>
+    <h1>Gestor de tableros</h1>
+    <p class="g-muted">Crea, revisa y organiza los tableros que se publican para Gerencia.</p>
+  </div>
+  <button type="button" class="g-button" [disabled]="!store.layout()" (click)="create()">Nuevo tablero</button>
+</header>
+
+@if (store.loadError()) {
+  <section class="g-panel state" role="alert">
+    <h2>No se pudieron cargar los tableros</h2>
+    <p class="g-muted">{{ store.loadError() }}</p>
+    <button type="button" class="g-button g-button-secondary" (click)="store.reload()">Reintentar</button>
+  </section>
+} @else if (!store.layout()) {
+  <app-web-skeleton label="Cargando tableros…" />
+} @else if (!store.boards().length) {
+  <section class="g-panel state" role="status">
+    <h2>Aún no hay tableros</h2>
+    <p class="g-muted">Empieza con una plantilla o un tablero en blanco. Podrás publicarlo cuando tenga visualizaciones.</p>
+    <button type="button" class="g-button" (click)="create()">Crear tablero</button>
+  </section>
+} @else {
+  @if (store.boards().length > 6) {
+    <label class="g-control search">Buscar tablero
+      <input #search type="search" [value]="query()" (input)="query.set(search.value)" placeholder="Nombre del tablero">
+    </label>
+  }
+
+  <ul class="board-cards" aria-label="Tableros">
+    @for (board of rows(); track board.id) {
+      @let status = store.status(board);
+      <li class="board-card">
+        <div class="card-head">
+          <h2 class="card-title">{{ board.name }}</h2>
+          <div class="row-menu">
+            <button type="button" class="menu-trigger" [attr.data-menu]="board.id" aria-haspopup="menu"
+              [attr.aria-expanded]="openMenu() === board.id" [attr.aria-label]="'Más acciones de ' + board.name"
+              (click)="toggleMenu(board.id)">⋯</button>
+            @if (openMenu() === board.id) {
+              <div class="menu" role="menu">
+                <button type="button" role="menuitem" (click)="duplicate(board)">Duplicar</button>
+                <button type="button" role="menuitem" (click)="rename(board)">Renombrar</button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <p class="card-meta">
+          <span class="g-status" [attr.data-tone]="status === 'published' ? 'success' : status === 'changed' ? 'pending' : null">{{ statusLabels[status] }}</span>
+          <span class="g-muted">{{ board.widgets.length }} {{ board.widgets.length === 1 ? 'visualización' : 'visualizaciones' }}</span>
+        </p>
+
+        <div class="card-actions">
+          <a class="card-action" data-tone="view" [routerLink]="['/admin/tableros', board.id]" [attr.aria-label]="'Ver ' + board.name">Ver</a>
+          <a class="card-action" data-tone="edit" [routerLink]="['/admin/tableros', board.id, 'editar']" [attr.aria-label]="'Editar ' + board.name">Editar</a>
+          <button type="button" class="card-action" data-tone="delete" [disabled]="!store.canRemove()"
+            [title]="store.canRemove() ? '' : 'Debe quedar al menos un tablero'" [attr.aria-label]="'Eliminar ' + board.name"
+            (click)="askDelete(board)">Eliminar</button>
+        </div>
+      </li>
+    } @empty {
+      <li class="g-panel state no-match">
+        <p>No hay tableros que coincidan con «{{ query() }}».</p>
+        <button type="button" class="link-button" (click)="query.set('')">Limpiar búsqueda</button>
+      </li>
+    }
+  </ul>
+}
+
+<app-tablero-nombre-dialog />
+
+<dialog #deleteDialog class="web-dialog" aria-labelledby="delete-title" (cancel)="deleteBusy() && $event.preventDefault()" (close)="pendingDelete.set(null)">
+  @if (pendingDelete(); as board) {
+    <h2 id="delete-title">¿Eliminar «{{ board.name }}»?</h2>
+    <p>Se eliminará el tablero con sus {{ board.widgets.length }} visualizaciones. Esta acción no se puede deshacer.</p>
+    @if (store.status(board) !== 'draft') {
+      <p class="warning">Está publicado: los gerentes asignados dejarán de verlo.</p>
+    }
+    <p class="field-error" role="alert">{{ deleteError() }}</p>
+    <footer>
+      <button type="button" class="g-button g-button-secondary" autofocus [disabled]="deleteBusy()" (click)="deleteDialog.close()">Cancelar</button>
+      <button type="button" class="g-button danger-button" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Eliminando…' : 'Eliminar tablero' }}</button>
+    </footer>
+  }
+</dialog>
+
+<app-web-toast [notice]="notice" />

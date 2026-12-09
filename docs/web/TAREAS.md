@@ -1,5 +1,23 @@
 # Tareas de la web
 
+## Movimiento libre, panel flotante y bordes · 09-12-2026
+
+- [x] Mover tarjetas agarrando el asa o el título: siguen al puntero, las demás se reacomodan en vivo, desplazamiento automático y guardado al soltar (también táctil). Verificado en Chrome a 1440 y 390 px contra la API (recarga incluida).
+- [x] Botón ⋮ (solo editor) abre las propiedades en un panel flotante arrastrable en la capa superior; clic solo selecciona; hoja inferior en móvil. Se quitó la × de cada tarjeta (quitar: panel o Supr).
+- [x] Preferencia «Bordes rectos / redondeados» por navegador en editor, vista y Gerencia (sin cambios de backend).
+- [x] Menú lateral sin tirones: sin transición de ancho y reajuste de gráficas escalonado.
+- [x] Limpieza: exportaciones sin uso y reglas CSS muertas de `web-frame`; las tarjetas no quedan bajo la barra fija al enfocarlas.
+
+## Lienzo redimensionable, menú contraíble y auditoría de roles · 09-12-2026
+
+- [x] Lienzo: mover con indicador antes/después (no desde gráficas, mapas ni tablas) y redimensionar con asas de borde y esquina o Alt + Mayús + flechas, ajustado a los anchos y altos del DTO, con vista previa y un paso de deshacer. Verificado en Chrome contra la API: guardado, recarga y deshacer.
+- [x] Alturas proporcionales al ancho del lienzo; KPI, gráficas y mapa escalan con su tarjeta. Mismo aspecto en editor, vista y Gerencia (1280, 1920 y 2560 px).
+- [x] Menú lateral contraíble (72 px), automático en el editor; compacto en pantallas bajas. Visor de Gerencia con filtros compactos y selector en la cabecera.
+- [x] Corregido: regla de ancho completo de editor y vista (selectores renombrados), tarjetas a media fila en lienzos de 390 px, espacio entre código y ruta en Inicio de Administración y hueco vertical del visor en monitores grandes.
+- [x] Una sesión de otro rol vuelve a su propia área en lugar de ver el acceso. Ancho de trabajo fluido hasta 1920 px. Red de seguridad para `prefers-reduced-motion`.
+- [x] Recorrido de las rutas de Cliente, Administrador y Gerente a 390, 1280, 1920 y 2560 px: sin errores de consola ni desbordamientos. Lint, 111 pruebas y build en verde.
+- [ ] Posición libre (x/y) y más alturas: requieren ampliar `PanelWidgetDto` en el backend.
+
 ## Reestructuración de Administración y tableros · 08-12-2026
 
 - [x] `/admin` abre **Inicio** (`/admin/inicio`): viajes en ruta, programados y retrasados, cotizaciones pendientes, viajes que requieren atención, resumen de tableros y accesos rápidos. Cada fuente muestra su propia carga y error.
