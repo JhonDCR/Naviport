@@ -1,5 +1,6 @@
 app-board-map { display: block; min-width: 0; }
-app-board-map .board-map { height: 300px; border: 1px solid var(--board-line); z-index: 0; }
+// Sigue el alto elegido para la tarjeta (más espacio que una gráfica: el mapa necesita contexto).
+app-board-map .board-map { height: calc(var(--widget-height, 208px) + 72px); border-radius: 8px; border: 1px solid var(--board-line); z-index: 0; }
 app-board-map .leaflet-tile { filter: grayscale(1); }
 app-board-map .leaflet-tooltip {
   border: 1px solid var(--board-line);

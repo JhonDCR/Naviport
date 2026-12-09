@@ -18,13 +18,14 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
 
 @Component({
   selector: 'app-board-date-filter',
+  host: { '[class.is-compact]': 'compact()' },
   template: `
     <fieldset [disabled]="disabled()">
       <legend>Fecha de salida</legend>
       <div class="fields">
         <button type="button" aria-haspopup="dialog" (click)="open('from', calendar)">Desde <span>{{ label(range().from) }}</span></button>
         <button type="button" aria-haspopup="dialog" (click)="open('to', calendar)">Hasta <span>{{ label(range().to) }}</span></button>
-        @if (range().from || range().to) {
+        @if (!compact() && (range().from || range().to)) {
           <button type="button" (click)="range.set({ from: '', to: '' })">Quitar filtro</button>
         }
       </div>
@@ -93,10 +94,22 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
     .calendar-days button.in-range { background: var(--board-selected); }
     .calendar-days button[aria-pressed='true'] { border: 2px solid var(--board-series-1); font-weight: 700; }
     p { margin: 0; color: var(--web-warning-ink); font: 13px "Segoe UI", system-ui, sans-serif; }
+
+    /* Modo compacto: sin leyenda visible; dos botones de 34 px dentro de la fila de filtros. */
+    :host(.is-compact) legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :host(.is-compact) .fields { flex-wrap: nowrap; gap: 8px; }
+    :host(.is-compact) .fields button {
+      min-height: 34px; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--g-muted); font-size: .76rem; font-weight: 600;
+      transition: border-color 120ms ease-out;
+    }
+    :host(.is-compact) .fields button:hover { border-color: color-mix(in srgb, var(--web-link) 45%, var(--g-line)); }
+    :host(.is-compact) .fields span { color: var(--g-ink); font-size: .82rem; }
+    @media (prefers-reduced-motion: reduce) { :host(.is-compact) .fields button { transition: none; } }
   `,
 })
 export class BoardDateFilterComponent {
   readonly disabled = input(false);
+  readonly compact = input(false);
   readonly range = model.required<BoardDateRange>();
   readonly invalid = computed(() => invalidBoardRange(this.range()));
   readonly field = signal<keyof BoardDateRange>('from');

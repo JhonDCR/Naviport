@@ -4,8 +4,8 @@ import {
 } from 'ionicons/icons';
 import type { WebNavItem } from '../shared/ui/web-sidebar.component';
 
-export const adminHomePath = '/admin/inicio';
-export const adminBoardsPath = '/admin/tableros';
+const adminHomePath = '/admin/inicio';
+const adminBoardsPath = '/admin/tableros';
 
 /** Menú lateral de Administración. `exact: false` mantiene activo el ítem en sus rutas hijas. */
 export const adminNavItems: readonly WebNavItem[] = [

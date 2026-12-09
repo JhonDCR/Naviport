@@ -22,10 +22,16 @@
   </nav>
 
   <div class="utilities">
+    @if (!compact()) {
+      <button type="button" class="collapse-toggle" [attr.aria-expanded]="!collapsed()" [attr.aria-controls]="menuId()"
+        [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'" (click)="toggleCollapsed()">
+        <ion-icon [icon]="collapsed() ? expand : shrink" aria-hidden="true" /> <span class="nav-label">Contraer menú</span>
+      </button>
+    }
     @if (name()) { <p class="account">{{ name() }}</p> }
-    <app-web-theme-button [showLabel]="true" />
-    <button type="button" (click)="signOut()">
-      <ion-icon [icon]="exit" aria-hidden="true" /> Cerrar sesión
+    <app-web-theme-button [showLabel]="compact() || !collapsed()" />
+    <button type="button" title="Cerrar sesión" (click)="signOut()">
+      <ion-icon [icon]="exit" aria-hidden="true" /> <span class="nav-label">Cerrar sesión</span>
     </button>
   </div>
 </aside>

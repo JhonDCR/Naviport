@@ -1,10 +1,13 @@
 @let current = widget();
 <header class="inspector-head">
+  <span class="type-badge" aria-hidden="true">
+    <svg viewBox="0 0 48 30" focusable="false"><path [attr.d]="visual().miniature" /></svg>
+  </span>
   <div>
     <h2 id="inspector-title">{{ isNew() ? 'Nueva visualización' : title() }}</h2>
-    <small>{{ isNew() ? 'Completa los datos para agregarla' : 'Los cambios se guardan solos' }}</small>
+    <small>{{ isNew() ? 'Completa los datos para agregarla' : visual().label + ' · se guarda al instante' }}</small>
   </div>
-  <button type="button" class="icon-button" aria-label="Cerrar propiedades" (click)="closed.emit()">×</button>
+  <button type="button" class="icon-button" aria-label="Cerrar propiedades" (click)="closed.emit()"><ion-icon [icon]="icons.close" aria-hidden="true" /></button>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Propiedades de la visualización">
@@ -23,7 +26,14 @@
         </select>
       </label>
 
-      @if (kindChoice() === 'image') {
+      @if (isText() && kindChoice() === 'text') {
+        <label class="g-control">Texto
+          <input #textInput type="text" [attr.maxlength]="maxTextLength" [value]="textDraft()" (input)="setText(textInput.value)"
+            [attr.aria-invalid]="!!textError()" aria-describedby="text-hint">
+        </label>
+        <p id="text-hint" class="hint" [class.is-error]="!!textError()">
+          {{ textError() || 'Título o etiqueta. Ajusta tamaño, mayúsculas y tipografía en Estilo.' }}</p>
+      } @else if (kindChoice() === 'image') {
         <label class="g-control">URL de la imagen (HTTPS)
           <input #url type="url" maxlength="2048" placeholder="https://…" [value]="imageUrl()" (input)="setImage(url.value)"
             [attr.aria-invalid]="!!imageUrl() && !imageValid()" aria-describedby="image-hint">
@@ -81,9 +91,25 @@
       }
     }
     @case ('style') {
+      @if (isText()) {
+        <fieldset class="segmented text-sizes">
+          <legend>Tamaño</legend>
+          @for (item of textSizes; track item.key) {
+            <button type="button" [attr.aria-pressed]="(current.textSize ?? 'medium') === item.key" (click)="setTextSize(item.key)">{{ item.label }}</button>
+          }
+        </fieldset>
+        <label class="g-control">Tipografía
+          <select #font (change)="setFont(font.value)">
+            @for (item of fonts; track item.key) { <option [value]="item.key" [selected]="item.key === (current.font ?? 'sans')">{{ item.label }}</option> }
+          </select>
+        </label>
+        <label class="check">
+          <input #upper type="checkbox" [checked]="!!current.uppercase" (change)="setUppercase(upper.checked)"> Mayúsculas
+        </label>
+      }
       @if (hasColor()) {
         <div class="color-row">
-          <label class="g-control">Color principal
+          <label class="g-control">{{ isText() ? 'Color del texto' : 'Color principal' }}
             <input #color type="color" [value]="current.color ?? defaultColor" (change)="setColor(color.value)">
           </label>
           <button type="button" class="g-button g-button-secondary" [disabled]="!current.color" (click)="setColor(undefined)">Color del tema</button>
@@ -92,8 +118,9 @@
       <label class="g-control">Fondo
         <select #background (change)="setBackground(background.value)">
           <option value="" [selected]="!current.background">Del tema</option>
-          <option value="muted" [selected]="current.background === 'muted'">Suave</option>
-          <option value="accent" [selected]="current.background === 'accent'">Azul suave</option>
+          @for (item of backgrounds(); track item.key) {
+            <option [value]="item.key" [selected]="current.background === item.key">{{ item.label }}</option>
+          }
         </select>
       </label>
     }
@@ -109,12 +136,14 @@
           <button type="button" [attr.aria-pressed]="current.width === width" (click)="setWidth(width)">{{ width }}</button>
         }
       </fieldset>
-      <label class="g-control">Alto
-        <select #height (change)="setHeight(height.value)">
-          @for (item of heights; track item.key) { <option [value]="item.key" [selected]="item.key === current.height">{{ item.label }}</option> }
-        </select>
-      </label>
-      <p class="hint">También puedes arrastrar la tarjeta o usar Alt + flechas sobre ella.</p>
+      @if (!isText()) {
+        <label class="g-control">Alto
+          <select #height (change)="setHeight(height.value)">
+            @for (item of heights; track item.key) { <option [value]="item.key" [selected]="item.key === current.height">{{ item.label }}</option> }
+          </select>
+        </label>
+      }
+      <p class="hint">En el lienzo: arrastra la tarjeta para moverla y sus bordes para cambiar el tamaño. Con teclado, Alt + flechas mueve y Alt + Mayús + flechas cambia el tamaño.</p>
     }
   }
 </div>
@@ -123,6 +152,6 @@
   @if (isNew()) {
     <button type="button" class="g-button g-button-secondary" (click)="closed.emit()">Cancelar</button>
   } @else {
-    <button type="button" class="danger" (click)="removed.emit()">Quitar visualización</button>
+    <button type="button" class="danger" (click)="removed.emit()"><ion-icon [icon]="icons.remove" aria-hidden="true" />Quitar visualización</button>
   }
 </footer>

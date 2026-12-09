@@ -51,22 +51,43 @@ export interface Publication {
   recipient: string;
 }
 
-export interface Workspace {
+interface Workspace {
   layout: BoardLayout;
   publications: Publication[];
 }
 
-function isPublication(value: unknown): value is Publication {
-  return isRecord(value) && isBoard(value['board']) && typeof value['recipient'] === 'string';
+/** Opcionales que MongoDB devuelve como `null` y el contrato trata como ausentes. `target: null` sí significa «sin meta». */
+const nullableOptionals = ['imageUrl', 'color', 'background', 'kpiVariant', 'groupMetrics', 'text', 'textSize', 'uppercase', 'font'] as const;
+
+/** Normaliza un tablero almacenado y lo valida; devuelve `null` si no cumple el contrato. */
+function toBoard(value: unknown): Board | null {
+  if (!isRecord(value) || !Array.isArray(value['widgets'])) return null;
+  const widgets = value['widgets'].map((widget: unknown) => {
+    if (!isRecord(widget)) return widget;
+    const clean = { ...widget };
+    for (const key of nullableOptionals) if (clean[key] === null) delete clean[key];
+    return clean;
+  });
+  const board = { ...value, widgets };
+  return isBoard(board) ? board : null;
 }
+
+function toPublication(value: unknown): Publication | null {
+  if (!isRecord(value) || typeof value['recipient'] !== 'string') return null;
+  const board = toBoard(value['board']);
+  return board && { board, recipient: value['recipient'] };
+}
+
+const present = <T>(value: T | null): value is T => value !== null;
 
 export async function loadDrafts(token: string, signal: AbortSignal): Promise<Workspace> {
   const data = await request('paneles/borradores', token, { signal });
   // Se rechaza el conjunto completo: descartar un tablero inválido lo borraría en el siguiente guardado.
-  if (!isRecord(data) || !Array.isArray(data['boards']) || !data['boards'].every(isBoard)
-    || typeof data['active'] !== 'string') invalid();
-  const publications = Array.isArray(data['publications']) ? data['publications'].filter(isPublication) : [];
-  return { layout: { boards: data['boards'], active: data['active'] }, publications };
+  if (!isRecord(data) || !Array.isArray(data['boards']) || typeof data['active'] !== 'string') invalid();
+  const boards = data['boards'].map(toBoard);
+  if (!boards.every(present)) invalid();
+  const publications = Array.isArray(data['publications']) ? data['publications'].map(toPublication).filter(present) : [];
+  return { layout: { boards, active: data['active'] }, publications };
 }
 
 export async function saveDrafts(token: string, layout: BoardLayout, signal?: AbortSignal): Promise<void> {
@@ -80,7 +101,7 @@ export async function publishDraft(token: string, id: string, recipient: string,
 export async function loadAssigned(token: string, signal: AbortSignal): Promise<Board[]> {
   const data = await request('paneles/asignados', token, { signal });
   if (!Array.isArray(data)) invalid();
-  return data.filter(isBoard);
+  return data.map(toBoard).filter(present);
 }
 
 function isTrip(value: unknown): value is Trip {

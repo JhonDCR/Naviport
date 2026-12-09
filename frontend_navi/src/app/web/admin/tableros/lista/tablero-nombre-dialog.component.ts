@@ -1,8 +1,8 @@
 import { Component, ElementRef, computed, signal, viewChild } from '@angular/core';
-import { boardNameError, maxBoardNameLength, templateLabels, type Board, type BoardTemplate } from '../../shared/paneles/board-layout';
+import { boardNameError, maxBoardNameLength, templateLabels, type Board, type BoardTemplate } from '../../../shared/paneles/board-layout';
 
-export type NameDialogMode = 'new' | 'duplicate' | 'rename';
-export interface NameDialogResult { name: string; template: BoardTemplate }
+type NameDialogMode = 'new' | 'duplicate' | 'rename';
+interface NameDialogResult { name: string; template: BoardTemplate }
 interface NameDialogConfig {
   mode: NameDialogMode;
   name: string;

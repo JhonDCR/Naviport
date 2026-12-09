@@ -1,0 +1,33 @@
+<header class="catalog-head">
+  <label class="catalog-search-field">
+    <ion-icon [icon]="icons.search" aria-hidden="true" />
+    <input #search class="catalog-search" type="search" aria-label="Buscar visualización" placeholder="Buscar visualización"
+      [value]="query()" (input)="query.set(search.value)" (keydown)="onSearchKeydown($event)">
+  </label>
+  <button type="button" class="catalog-close" aria-label="Cerrar menú de visualizaciones" (click)="closed.emit()">
+    <ion-icon [icon]="icons.close" aria-hidden="true" /></button>
+</header>
+
+@if (!query()) {
+  <div class="catalog-tabs" role="tablist" aria-label="Categorías">
+    @for (item of categories; track item.key) {
+      <button type="button" role="tab" [attr.aria-selected]="category() === item.key" (click)="category.set(item.key)">{{ item.label }}</button>
+    }
+  </div>
+}
+@if (full()) { <p class="catalog-note" role="status">Este tablero llegó al máximo de visualizaciones.</p> }
+
+<div class="catalog-items" role="list" aria-label="Tipos de visualización">
+  @for (kind of kinds(); track kind) {
+    <button type="button" role="listitem" class="catalog-item" [attr.data-catalog-visual]="kind" [disabled]="full()"
+      [title]="visuals[kind].description" [attr.draggable]="!full()"
+      (dragstart)="onDragStart($event, kind)" (dragend)="dragging.set(false)" (click)="add(kind)" (keydown)="onItemKeydown($event)">
+      <svg class="catalog-symbol" viewBox="0 0 48 30" aria-hidden="true" focusable="false"><path [attr.d]="visuals[kind].miniature" /></svg>
+      <strong>{{ visuals[kind].label }}</strong>
+      <small>{{ visuals[kind].description }}</small>
+    </button>
+  } @empty {
+    <p class="catalog-note">No hay visualizaciones que coincidan con «{{ query() }}».</p>
+  }
+</div>
+<footer class="catalog-foot">Clic para agregar al final · Arrastra al lienzo para colocarla · Esc para cerrar</footer>

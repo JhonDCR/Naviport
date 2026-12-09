@@ -4,8 +4,8 @@ import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardApiError, loadDrafts, publishDraft, saveDrafts, type Publication } from '../../shared/paneles/board-api';
 import { createBoard, type Board, type BoardLayout, type BoardTemplate, type BoardWidget } from '../../shared/paneles/board-layout';
 
-export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
-export type BoardStatus = 'draft' | 'published' | 'changed';
+type SaveState = 'saved' | 'pending' | 'saving' | 'error';
+type BoardStatus = 'draft' | 'published' | 'changed';
 
 export const boardStatusLabels: Record<BoardStatus, string> = {
   draft: 'Borrador',

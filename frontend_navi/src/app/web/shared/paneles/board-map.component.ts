@@ -40,6 +40,7 @@ export class BoardMapComponent {
       this.generation++;
       this.resizeObserver?.disconnect();
       this.map?.remove();
+      this.map = undefined;
     });
     afterRenderEffect(() => {
       this.retryRequest();
@@ -57,10 +58,13 @@ export class BoardMapComponent {
           map.invalidateSize({ pan: false });
           if (bounds.isValid()) map.fitBounds(bounds, { padding: [25, 25], maxZoom: 6, animate: false });
         };
+        let pendingFit = 0;
         const resize = new ResizeObserver(() => this.zone.runOutsideAngular(() => {
           if (!element.clientWidth || !element.clientHeight) return;
           if (this.map) {
-            fit(this.map);
+            const map = this.map;
+            clearTimeout(pendingFit);
+            pendingFit = window.setTimeout(() => { if (this.map === map) fit(map); }, 90);
             return;
           }
           try {

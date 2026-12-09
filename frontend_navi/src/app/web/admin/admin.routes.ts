@@ -1,8 +1,8 @@
 import type { CanDeactivateFn, Routes } from '@angular/router';
-import type { TableroPage } from './tableros/tablero.page';
+import type { TableroEditorPage } from './tableros/editor/tablero-editor.page';
 
 /** Al salir del editor se guarda lo pendiente; solo se pregunta si el servidor rechazó el guardado. */
-const saveBoardBeforeLeaving: CanDeactivateFn<TableroPage> = page => page.canLeave();
+const saveBoardBeforeLeaving: CanDeactivateFn<TableroEditorPage> = page => page.canLeave();
 
 /** `ownHeading`: la página dibuja su propio h1 y el shell no añade el título del menú. */
 export const adminRoutes: Routes = [
@@ -14,22 +14,22 @@ export const adminRoutes: Routes = [
   },
   {
     path: 'tableros',
-    title: 'NaviPort | Tableros',
+    title: 'NaviPort | Gestor de tableros',
     data: { ownHeading: true },
-    loadComponent: () => import('./tableros/tableros-lista.page').then(m => m.TablerosListaPage),
+    loadComponent: () => import('./tableros/lista/tableros-lista.page').then(m => m.TablerosListaPage),
   },
   {
     path: 'tableros/:id',
     title: 'NaviPort | Tablero',
     data: { ownHeading: true },
-    loadComponent: () => import('./tableros/tablero.page').then(m => m.TableroPage),
+    loadComponent: () => import('./tableros/vista/tablero-vista.page').then(m => m.TableroVistaPage),
   },
   {
     path: 'tableros/:id/editar',
     title: 'NaviPort | Editar tablero',
     data: { ownHeading: true, editing: true },
     canDeactivate: [saveBoardBeforeLeaving],
-    loadComponent: () => import('./tableros/tablero.page').then(m => m.TableroPage),
+    loadComponent: () => import('./tableros/editor/tablero-editor.page').then(m => m.TableroEditorPage),
   },
   { path: 'constructor-paneles', redirectTo: 'tableros', pathMatch: 'full' },
   {

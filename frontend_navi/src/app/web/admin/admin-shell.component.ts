@@ -25,6 +25,8 @@ export class AdminShellComponent {
     this.router.lastSuccessfulNavigation();
     return deepest(this.router.routerState.snapshot.root);
   });
+  /** El editor de tableros contrae el menú para dejar todo el ancho al lienzo. */
+  readonly editing = computed(() => this.current().data['editing'] === true);
   readonly title = computed(() => {
     const route = this.current();
     if (route.data['ownHeading'] === true) return '';

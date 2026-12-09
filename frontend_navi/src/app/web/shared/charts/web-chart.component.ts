@@ -46,6 +46,22 @@ const stackedBars = ['stacked', 'stackedHorizontal'];
 const timeSeries = ['line', 'area', 'stackedArea', 'dual'];
 const interchangeable: readonly (readonly WidgetKind[])[] = [['line', 'area'], ['pie', 'donut', 'rose'], ['stacked', 'stackedHorizontal']];
 
+/** Espera tras el último cambio de tamaño antes de repintar una gráfica. */
+const resizeSettleMs = 90;
+/** Repintados pendientes: uno por fotograma, para que un tablero con muchas gráficas no congele la página. */
+const repaints = new Set<() => void>();
+function queueRepaint(job: () => void): void {
+  repaints.add(job);
+  if (repaints.size === 1) requestAnimationFrame(drainRepaints);
+}
+function drainRepaints(): void {
+  const [job] = repaints;
+  if (!job) return;
+  repaints.delete(job);
+  job();
+  if (repaints.size) requestAnimationFrame(drainRepaints);
+}
+
 @Component({
   selector: 'app-web-chart',
   templateUrl: './web-chart.component.html',
@@ -103,11 +119,20 @@ export class WebChartComponent {
       updateMotion();
       motion.addEventListener('change', updateMotion);
       // Ionic may cache pages with zero-size layouts. Initialize on the first visible size.
+      // Redimensionar repinta el lienzo de ECharts: se espera a que el tamaño se asiente (menú, ventana, asas)
+      // para repintar una sola vez en lugar de en cada fotograma.
+      let pendingResize = 0;
+      const repaint = () => {
+        const chart = this.chart();
+        if (chart && !chart.isDisposed() && (chart.getWidth() !== element.clientWidth || chart.getHeight() !== element.clientHeight)) {
+          chart.resize({ animation: { duration: 0 } });
+        }
+      };
       const resize = new ResizeObserver(() => {
         if (this.kind() === 'kpi' || !element.clientWidth || !element.clientHeight) return;
-        const chart = this.chart();
-        if (chart) {
-          chart.resize();
+        if (this.chart()) {
+          clearTimeout(pendingResize);
+          pendingResize = window.setTimeout(() => queueRepaint(repaint), resizeSettleMs);
           return;
         }
         const instance = init(element, undefined, { renderer: 'canvas' });
@@ -124,6 +149,8 @@ export class WebChartComponent {
       });
       resize.observe(element);
       this.destroy.onDestroy(() => {
+        clearTimeout(pendingResize);
+        repaints.delete(repaint);
         resize.disconnect();
         motion.removeEventListener('change', updateMotion);
         this.chart()?.dispose();

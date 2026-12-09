@@ -1,5 +1,7 @@
 :host {
-  display: block;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-width: 0;
   color: inherit;
   font-variant-numeric: tabular-nums;

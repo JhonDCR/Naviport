@@ -1,14 +1,14 @@
 import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { WebSessionService } from '../../acceso/web-session.service';
-import { normalized } from '../../shared/paneles/board-data';
-import type { Board } from '../../shared/paneles/board-layout';
-import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
-import { TimedNotice, WebToastComponent } from '../../shared/ui/web-toast.component';
+import { WebSessionService } from '../../../acceso/web-session.service';
+import { normalized } from '../../../shared/paneles/board-data';
+import type { Board } from '../../../shared/paneles/board-layout';
+import { WebSkeletonComponent } from '../../../shared/ui/web-skeleton.component';
+import { TimedNotice, WebToastComponent } from '../../../shared/ui/web-toast.component';
 import { TableroNombreDialogComponent } from './tablero-nombre-dialog.component';
-import { boardStatusLabels, TablerosStore } from './tableros.store';
+import { boardStatusLabels, TablerosStore } from '../tableros.store';
 
-/** `/admin/tableros`: lista con buscador, estado de publicación y acciones de cada tablero. */
+/** `/admin/tableros`: gestor de tableros en tarjetas con estado de publicación y acciones ver, editar y eliminar. */
 @Component({
   selector: 'app-tableros-lista-page',
   imports: [RouterLink, TableroNombreDialogComponent, WebSkeletonComponent, WebToastComponent],
