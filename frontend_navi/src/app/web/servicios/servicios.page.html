@@ -8,20 +8,29 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-inner content-width">
         <div class="hero-copy">
-          <h1 id="hero-title">Seguimiento de embarques marítimos</h1>
-          <p>Consulta dónde se registró el último movimiento de tu contenedor y cuándo se estima que llegue a Guayaquil.</p>
+          <p class="eyebrow">Shanghái · Miami <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /> Guayaquil</p>
+          <h1 id="hero-title">Tu carga marítima, a la vista hasta Guayaquil</h1>
+          <p class="lead">Estado de cada contenedor, último movimiento y llegada estimada en un solo lugar, para quien envía y para el equipo que opera la flota.</p>
           <div class="hero-actions">
-            <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">
-              Acceder a NaviPort <ion-icon [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
-            </a>
-            <a class="hero-link" routerLink="/rutas-maritimas">Ver rutas marítimas</a>
+            @if (home(); as path) {
+              <a class="button primary-button" [routerLink]="path">Ir a mi panel <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+            } @else {
+              <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">
+                Acceder a NaviPort <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+              <a class="button ghost-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+            }
           </div>
+          <ul class="hero-facts" role="list">
+            <li><strong>2</strong> rutas hacia Guayaquil</li>
+            <li><strong>6</strong> contenedores comparables</li>
+            <li><strong>3</strong> paneles según tu rol</li>
+          </ul>
         </div>
         <img
           class="hero-photo"
           src="assets/web/buque-portacontenedores.webp"
           srcset="assets/web/buque-portacontenedores-compacta.webp 600w, assets/web/buque-portacontenedores.webp 1024w"
-          sizes="(max-width: 480px) calc(100vw - 32px), (max-width: 700px) calc(100vw - 48px), min(55vw, 704px)"
+          sizes="(max-width: 760px) calc(100vw - 32px), min(52vw, 700px)"
           width="1024"
           height="737"
           fetchpriority="high"
@@ -31,87 +40,109 @@
     </section>
 
     <section class="content-width section-space" aria-labelledby="tasks-title">
-      <h2 id="tasks-title">Planifica y sigue tu embarque</h2>
+      <div class="section-head">
+        <h2 id="tasks-title">Antes de embarcar</h2>
+        <p>Guías públicas para planificar sin necesidad de una cuenta.</p>
+      </div>
       <div class="task-grid">
         @for (task of tasks; track task.path) {
           <a class="task" [routerLink]="task.path">
-            <div class="task-icons">
-              <ion-icon class="task-icon" [icon]="task.icon" aria-hidden="true"></ion-icon>
-              <ion-icon [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
-            </div>
-            <h3>{{ task.title }}</h3>
+            <ion-icon class="task-icon" [icon]="task.icon" aria-hidden="true" />
+            <h3>{{ task.title }} <ion-icon class="task-arrow" [icon]="icons.arrowForward" aria-hidden="true" /></h3>
             <p>{{ task.text }}</p>
           </a>
         }
       </div>
     </section>
 
-    <section class="routes" aria-labelledby="routes-title">
-      <div class="content-width section-space split">
-        <div class="section-intro">
-          <h2 id="routes-title">Rutas marítimas hacia Guayaquil</h2>
-          <p>Explora los dos trayectos de ejemplo del proyecto y qué revisar en cada etapa.</p>
-          <a class="text-action" routerLink="/rutas-maritimas">
-            Explorar rutas <ion-icon [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
-          </a>
+    <section class="band" aria-labelledby="roles-title">
+      <div class="content-width section-space">
+        <div class="section-head">
+          <h2 id="roles-title">Un panel para cada equipo</h2>
+          <p>Con la misma cuenta, NaviPort abre la vista que corresponde a tu rol.</p>
         </div>
-        <ul class="route-list" role="list">
-          <li>
-            <ion-icon class="route-icon" [icon]="icons.mapOutline" aria-hidden="true"></ion-icon>
-            <div><strong>Shanghái</strong><small>China</small></div>
-            <ion-icon class="route-arrow" [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
-            <div><strong>Guayaquil</strong><small>Ecuador</small></div>
-          </li>
-          <li>
-            <ion-icon class="route-icon" [icon]="icons.mapOutline" aria-hidden="true"></ion-icon>
-            <div><strong>Miami</strong><small>Estados Unidos</small></div>
-            <ion-icon class="route-arrow" [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
-            <div><strong>Guayaquil</strong><small>Ecuador</small></div>
-          </li>
-        </ul>
+        <div class="role-grid">
+          @for (role of roles; track role.name) {
+            <article class="role">
+              <ion-icon class="role-icon" [icon]="role.icon" aria-hidden="true" />
+              <h3>{{ role.name }}</h3>
+              <p>{{ role.summary }}</p>
+              <ul role="list">
+                @for (point of role.points; track point) {
+                  <li><ion-icon [icon]="icons.check" aria-hidden="true" />{{ point }}</li>
+                }
+              </ul>
+            </article>
+          }
+        </div>
       </div>
     </section>
 
-    <section class="content-width section-space split" aria-labelledby="tracking-title">
-      <div class="section-intro">
+    <section class="content-width section-space split" aria-labelledby="routes-title">
+      <div class="section-head">
+        <h2 id="routes-title">Rutas hacia Guayaquil</h2>
+        <p>Los dos trayectos de referencia y qué revisar en cada etapa del viaje.</p>
+        <a class="text-action" routerLink="/rutas-maritimas">Explorar rutas <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+      </div>
+      <ul class="route-list" role="list">
+        @for (route of routes; track route.from) {
+          <li>
+            <div><strong>{{ route.from }}</strong><small>{{ route.country }}</small></div>
+            <span class="route-line" aria-hidden="true"></span>
+            <div class="route-end"><strong>Guayaquil</strong><small>Ecuador</small></div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="content-width section-space split steps-section" aria-labelledby="tracking-title">
+      <div class="section-head">
         <h2 id="tracking-title">Consulta un envío en tres pasos</h2>
-        <a class="text-action" routerLink="/portal-cliente/envios">
-          Abrir Mis envíos <ion-icon [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
-        </a>
+        <a class="text-action" routerLink="/portal-cliente/envios">Abrir Mis envíos <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
       </div>
       <ol class="tracking-steps" role="list">
         <li><h3>Entra con tu cuenta</h3><p>Inicia sesión y abre Mis envíos.</p></li>
-        <li><h3>Encuentra el contenedor</h3><p>Busca por código, buque o puerto. Usa el filtro de estado para acotar la lista.</p></li>
-        <li><h3>Abre el detalle</h3><p>Revisa el historial y la fecha estimada de llegada si ya está disponible.</p></li>
+        <li><h3>Encuentra el contenedor</h3><p>Busca por código, buque o puerto y acota con el filtro de estado.</p></li>
+        <li><h3>Abre el detalle</h3><p>Revisa el historial de movimientos y la fecha estimada de llegada.</p></li>
       </ol>
     </section>
 
-    <section class="home-faq" aria-labelledby="questions-title">
-      <div class="content-width section-space split">
-        <h2 id="questions-title">Preguntas frecuentes</h2>
-        <div class="questions">
+    <section class="content-width section-space split faq" aria-labelledby="questions-title">
+      <h2 id="questions-title">Preguntas frecuentes</h2>
+      <div class="questions">
+        @for (item of questions; track item.q) {
           <details>
-            <summary>¿Necesito una cuenta para comparar contenedores? <ion-icon [icon]="icons.chevronDown" aria-hidden="true"></ion-icon></summary>
-            <p>El catálogo y las guías son públicos. La cuenta te permite consultar tus embarques y notificaciones.</p>
+            <summary>{{ item.q }} <ion-icon [icon]="icons.chevronDown" aria-hidden="true" /></summary>
+            <p>{{ item.a }}</p>
           </details>
-          <details>
-            <summary>¿Puedo buscar un envío sin el código del contenedor? <ion-icon [icon]="icons.chevronDown" aria-hidden="true"></ion-icon></summary>
-            <p>Sí. También puedes buscar por el nombre del buque o por un puerto.</p>
-          </details>
-          <details>
-            <summary>¿Dónde están los paneles de la empresa? <ion-icon [icon]="icons.chevronDown" aria-hidden="true"></ion-icon></summary>
-            <p>Accede con tu cuenta de Gerencia o Administración. NaviPort abre el panel correspondiente a tu rol.</p>
-          </details>
-        </div>
+        }
       </div>
     </section>
+
+    @if (!home()) {
+      <section class="content-width closing" aria-labelledby="closing-title">
+        <div>
+          <h2 id="closing-title">¿Listo para seguir tu carga?</h2>
+          <p>Entra con tu cuenta o crea una para consultar tus embarques.</p>
+        </div>
+        <div class="closing-actions">
+          <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">Acceder</a>
+          <a class="button outline-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+        </div>
+      </section>
+    }
   </main>
 
   <footer class="site-footer">
     <div class="site-footer-inner content-width">
-      <span>NaviPort · OceanTrack</span>
-      <a routerLink="/privacidad">Privacidad</a>
-      <a href="https://unsplash.com/photos/an-aerial-view-of-a-cargo-ship-in-the-ocean-0A7YwYhZhWw">Fotografía de Bent Van Aeken</a>
+      <span class="footer-brand">NaviPort · OceanTrack</span>
+      <nav class="footer-links" aria-label="Enlaces del pie de página">
+        <a routerLink="/rutas-maritimas">Rutas</a>
+        <a routerLink="/contenedores">Contenedores</a>
+        <a routerLink="/preparar-embarque">Preparar la carga</a>
+        <a routerLink="/privacidad">Privacidad</a>
+      </nav>
+      <a class="credit" href="https://unsplash.com/photos/an-aerial-view-of-a-cargo-ship-in-the-ocean-0A7YwYhZhWw">Fotografía de Bent Van Aeken</a>
     </div>
   </footer>
 

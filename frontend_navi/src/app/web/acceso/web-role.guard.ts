@@ -10,6 +10,9 @@ type WebRole = 'admin' | 'gerente' | 'cliente';
 const roleHome: Record<WebRole, string> = { admin: '/admin/inicio', gerente: '/gerente/dashboard', cliente: '/portal-cliente' };
 const isWebRole = (role: unknown): role is WebRole => typeof role === 'string' && Object.hasOwn(roleHome, role);
 
+/** Ruta de inicio del área de un rol web, o `null` si el rol no tiene área web. */
+export const webRoleHome = (role: unknown): string | null => isWebRole(role) ? roleHome[role] : null;
+
 /** Una confirmación del rol vale este tiempo; evita una llamada a `auth/perfil` en cada clic del menú. */
 const verificationTtlMs = 60_000;
 
