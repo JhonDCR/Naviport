@@ -27,7 +27,7 @@
   </div>
   <dialog #dataPanel class="data board-data-drawer" aria-label="Datos del gráfico">
     <header><strong>Datos del gráfico · {{ values().length }}</strong>
-      <button type="button" (click)="dataPanel.close()">Cerrar</button>
+      <app-dialog-close inline outside />
     </header>
     <ul>
       @for (point of values(); track point.label) {

@@ -5,7 +5,7 @@ import { BoardWidgetComponent } from './board-widget.component';
 import type { BoardFilters } from './board-filters.component';
 import type { Trip } from './board-data';
 import { IonIcon } from '@ionic/angular';
-import { ellipsisVertical, reorderTwoOutline } from 'ionicons/icons';
+import { createOutline, reorderTwoOutline } from 'ionicons/icons';
 import {
   heightLabels, heightRows, kindLabels, nearestHeight, nearestWidth, periodLabels, stepSize, widgetKinds, widgetLabel,
   type BoardWidget, type WidgetKind,
@@ -49,7 +49,7 @@ const columns = 12;
 /**
  * Lienzo de un tablero: cuadrícula de 12 columnas donde el orden de las visualizaciones es su posición.
  * En lectura solo muestra datos. Con `editable`:
- * - clic selecciona; ⋮, doble clic o Enter abren la edición; Supr quita;
+ * - clic selecciona; el lápiz, doble clic o Enter abren la edición; Supr quita;
  * - se mueve agarrando el asa o el título (la tarjeta sigue al puntero y las demás se reacomodan en vivo) o con Alt + flechas;
  * - se redimensiona con las asas de borde y esquina o Alt + Mayús + flechas (2–12 columnas y tres alturas);
  * - acepta tipos nuevos arrastrados desde el catálogo.
@@ -82,7 +82,7 @@ export class BoardGridComponent {
   readonly label = widgetLabel;
   readonly heightLabels = heightLabels;
   readonly heightRows = heightRows;
-  readonly icons = { edit: ellipsisVertical, handle: reorderTwoOutline };
+  readonly icons = { edit: createOutline, handle: reorderTwoOutline };
   /** Posición de inserción de un tipo arrastrado desde el catálogo (`widgets.length` = al final). */
   readonly dropIndex = signal<number | null>(null);
   /** Tamaño provisional mientras se arrastra un asa; se guarda al soltar. */

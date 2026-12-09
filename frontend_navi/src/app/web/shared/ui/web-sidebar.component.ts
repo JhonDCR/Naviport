@@ -1,8 +1,10 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { IsActiveMatchOptions, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { boatOutline, chevronBackOutline, chevronForwardOutline, logOutOutline, menuOutline } from 'ionicons/icons';
+import { boatOutline, chevronBackOutline, chevronForwardOutline, menuOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
+import { SignOutDialogComponent } from './sign-out-dialog.component';
+import { doorOutline } from './web-icons';
 import { WebThemeButtonComponent } from './web-theme-button.component';
 
 export interface WebNavItem {
@@ -27,7 +29,7 @@ function readCollapsed(): boolean {
  */
 @Component({
   selector: 'app-web-sidebar',
-  imports: [IonIcon, RouterLink, RouterLinkActive, WebThemeButtonComponent],
+  imports: [IonIcon, RouterLink, RouterLinkActive, SignOutDialogComponent, WebThemeButtonComponent],
   templateUrl: './web-sidebar.component.html',
   styleUrl: './web-sidebar.component.scss',
   host: { '[class.is-collapsed]': 'collapsed()' },
@@ -37,7 +39,6 @@ export class WebSidebarComponent {
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   private readonly sidebar = viewChild.required<ElementRef<HTMLElement>>('sidebar');
-  readonly area = input.required<string>();
   readonly items = input.required<readonly WebNavItem[]>();
   readonly pageMatch: IsActiveMatchOptions = { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' };
   readonly sectionMatch: IsActiveMatchOptions = { ...this.pageMatch, paths: 'subset' };
@@ -53,7 +54,7 @@ export class WebSidebarComponent {
   readonly name = computed(() => this.account.session()?.usuario.nombre.trim() || '');
   readonly boat = boatOutline;
   readonly menu = menuOutline;
-  readonly exit = logOutOutline;
+  readonly exit = doorOutline;
   readonly expand = chevronForwardOutline;
   readonly shrink = chevronBackOutline;
 
@@ -85,7 +86,6 @@ export class WebSidebarComponent {
   }
 
   signOut(): void {
-    this.close();
     void this.account.signOut().catch(() => undefined);
     void this.router.navigateByUrl('/servicios', { replaceUrl: true });
   }

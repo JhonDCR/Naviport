@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
@@ -10,7 +10,7 @@ import { quoteCsvCell } from './quote-share';
 
 type Status = 'pendiente' | 'aprobada' | 'rechazada';
 type Decision = Exclude<Status, 'pendiente'>;
-interface Quote {
+export interface Quote {
   _id: string;
   clienteId?: string;
   clienteNombre?: string;
@@ -22,6 +22,7 @@ interface Quote {
   estado: Status;
   mensaje?: string;
   montoUSD?: number;
+  decididoEn?: string;
   aceptadaEn?: string;
   pagoSimulado?: {
     estado: 'aprobado' | 'rechazado';
@@ -32,21 +33,9 @@ interface Quote {
   };
   createdAt: string;
 }
-interface SimulatedReceipt {
-  numero: string;
-  fechaEmision: string;
-  referenciaPago: string;
-  montoUSD: number;
-  aviso: string;
-  cliente: string;
-  origen: string;
-  destino: string;
-  tipo: string;
-  cantidad: number;
-  simulado: true;
-}
 const statusLabels: Record<Status, string> = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
 
+/** Cotizaciones de Administración y base del Cliente (`ClienteCotizacionesPage`), que aporta su propia plantilla. */
 @Component({
   selector: 'app-quotes-page',
   imports: [CurrencyPipe, DatePipe, RouterLink, WebSkeletonComponent],
@@ -58,10 +47,10 @@ export class QuotesPage {
   private readonly lifetime = new AbortController();
   private readonly reloadRequest = signal(0);
   private preserveErrorOnNextReload = false;
-  private readonly route = inject(ActivatedRoute);
-  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  protected readonly router = inject(Router);
+  protected readonly route = inject(ActivatedRoute);
+  protected readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
-  private readonly receiptDialog = viewChild<ElementRef<HTMLDialogElement>>('receiptDialog');
   readonly client = this.route.snapshot.data['quoteRole'] === 'cliente';
   readonly selectedId = computed(() => {
     const id = this.query().get('solicitud');
@@ -73,12 +62,8 @@ export class QuotesPage {
   readonly error = signal('');
   readonly formError = signal('');
   readonly notice = signal('');
-  readonly copiedText = signal('');
   readonly filter = signal<Status | ''>(this.client ? '' : 'pendiente');
   readonly decision = signal<{ id: string; status: Decision } | null>(null);
-  readonly receipt = signal<SimulatedReceipt | null>(null);
-  readonly receiptLoading = signal(false);
-  readonly receiptError = signal('');
   readonly quoteValid = signal(false);
   readonly labels = statusLabels;
   readonly statuses = ['pendiente', 'aprobada', 'rechazada'] as const;
@@ -127,23 +112,6 @@ export class QuotesPage {
     const same = origin.length >= 2 && origin.toLocaleLowerCase('es') === destination.toLocaleLowerCase('es');
     this.quoteValid.set(form.checkValidity() && !same);
     this.formError.set(same ? 'El origen y el destino deben ser distintos.' : '');
-  }
-
-  async copyQuote(quote: Quote): Promise<void> {
-    const amount = quote.montoUSD === undefined ? '' : new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(quote.montoUSD);
-    const text = [
-      'NaviPort · ' + this.labels[quote.estado],
-      quote.origen + ' → ' + quote.destino,
-      `${quote.cantidad} · Tipo ${quote.tipo}`,
-      amount, quote.mensaje,
-    ].filter(Boolean).join('\n');
-    this.copiedText.set('');
-    try {
-      await navigator.clipboard.writeText(text);
-      if (!this.lifetime.signal.aborted) this.notice.set('Resumen copiado.');
-    } catch {
-      if (!this.lifetime.signal.aborted) this.copiedText.set(text);
-    }
   }
 
   quotePaymentStatus(quote: Quote): string {
@@ -210,73 +178,8 @@ export class QuotesPage {
     if (!this.client || this.saving()) return;
     this.error.set('');
     const ok = await this.save(`cotizaciones/${encodeURIComponent(quote._id)}/aceptar`, 'PATCH', {});
-    if (ok) this.notice.set('Cotización aceptada. Ahora puedes simular el pago.');
+    if (ok) this.notice.set('Cotización aceptada. Verás el envío en tu cuenta en cuanto quede registrado.');
     else if (this.formError()) this.error.set(this.formError());
-  }
-
-  async simulatePayment(quote: Quote, resultado: 'aprobado' | 'rechazado'): Promise<void> {
-    if (!this.client || this.saving()) return;
-    this.error.set('');
-    const ok = await this.save(`cotizaciones/${encodeURIComponent(quote._id)}/pago-simulado`, 'POST', { resultado });
-    if (ok) {
-      this.notice.set(
-        resultado === 'aprobado'
-          ? 'Pago aprobado. Ya puedes consultar tu comprobante de operación.'
-          : 'Se registró un intento de pago rechazado. Puedes intentarlo de nuevo.',
-      );
-    } else if (this.formError()) {
-      this.error.set(this.formError());
-    }
-  }
-
-  async openReceipt(quote: Quote): Promise<void> {
-    const token = this.session.session()?.accessToken;
-    if (!this.client || !token || this.receiptLoading()) return;
-    this.receipt.set(null);
-    this.receiptError.set('');
-    this.receiptLoading.set(true);
-    this.receiptDialog()?.nativeElement.showModal();
-    try {
-      const response = await webRequest(`cotizaciones/${encodeURIComponent(quote._id)}/comprobante-simulado`, {
-        token,
-        signal: this.lifetime.signal,
-      });
-      if (!response.ok) throw new Error('No se pudo obtener el comprobante de pago.');
-      const data = await readWebData(response);
-      if (!isRecord(data) || typeof data['numero'] !== 'string') throw new Error('Comprobante no válido.');
-      this.receipt.set(data as unknown as SimulatedReceipt);
-    } catch (err) {
-      if (!this.lifetime.signal.aborted) {
-        this.receiptError.set(err instanceof Error ? err.message : 'No se pudo obtener el comprobante.');
-      }
-    } finally {
-      if (!this.lifetime.signal.aborted) this.receiptLoading.set(false);
-    }
-  }
-
-  closeReceipt(): void {
-    this.receiptDialog()?.nativeElement.close();
-  }
-
-  downloadReceipt(): void {
-    const data = this.receipt();
-    if (!data) return;
-    const lines = [
-      'NAVIPORT — COMPROBANTE DE PAGO DE COTIZACIÓN',
-      `Número: ${data.numero}`,
-      `Referencia de pago: ${data.referenciaPago}`,
-      `Fecha de emisión: ${data.fechaEmision}`,
-      `Cliente: ${data.cliente}`,
-      `Ruta: ${data.origen} -> ${data.destino}`,
-      `Contenedor: ${data.cantidad} x Tipo ${data.tipo}`,
-      `Monto USD: ${data.montoUSD.toFixed(2)}`,
-      '',
-      `Aviso: ${data.aviso}`,
-    ];
-    downloadFile({
-      blob: new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }),
-      filename: `${data.numero}.txt`,
-    });
   }
 
   async submitDecision(form: HTMLFormElement): Promise<void> {

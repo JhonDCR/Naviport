@@ -32,11 +32,11 @@
       }
       <app-web-theme-button />
       @if (session()) {
-        <a class="account primary" [routerLink]="profilePath()" (click)="open.set(null)">
-          <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true"></ion-icon> Perfil
+        <a class="account icon-only" [routerLink]="profilePath()" (click)="open.set(null)" aria-label="Mi perfil" title="Mi perfil">
+          <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true"></ion-icon>
         </a>
-        <button class="account sign-out" type="button" (click)="signOut()" aria-label="Cerrar sesión">
-          <ion-icon [icon]="icons.logOutOutline" aria-hidden="true"></ion-icon><span>Cerrar sesión</span>
+        <button class="account icon-only" type="button" (click)="open.set(null); exitDialog.open()" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <ion-icon [icon]="icons.doorOutline" aria-hidden="true"></ion-icon>
         </button>
       } @else {
         <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">Acceder</a>
@@ -44,3 +44,4 @@
     </div>
   </div>
 </header>
+<app-sign-out-dialog #exitDialog (confirmed)="signOut()" />

@@ -32,7 +32,7 @@ El monto de cada flete lo propone manualmente Administración; no existe una tar
 
 ### Cómo viajan los datos
 
-Al abrir un envío en el portal web, Angular solicita su detalle a NestJS. La API comprueba la sesión, el rol y la propiedad del envío antes de leer MongoDB. Redis valida sesiones, conserva el flujo de alertas y reutiliza consultas frecuentes. El contrato de la web está en [API y datos](docs/web/API-Y-DATOS.md).
+Al abrir un envío en el portal web, Angular solicita su detalle a NestJS. La API comprueba la sesión, el rol y la propiedad del envío antes de leer MongoDB. Redis valida sesiones, conserva el flujo de alertas y reutiliza consultas frecuentes. El contrato completo está en [API_CONTRACT.md](docs/API_CONTRACT.md).
 
 ## Cómo abrirlo en tu equipo
 
@@ -115,5 +115,5 @@ El historial local de `develop` registra estos autores de Git. Los commits firma
 
 - [Arquitectura y datos](ARCHITECTURE.md) · [Flujo de los cuatro roles](docs/FLUJO_ROLES_DIAGRAMA.md) · [Cambios en MongoDB y Redis](docs/MONGODB_REDIS_CHANGELOG.md)
 - [Contrato de la API](docs/API_CONTRACT.md) · [Sistema de diseño](docs/DESIGN_SYSTEM.md) · [Diseño en Figma](https://www.figma.com/design/vu7SLGvtwRZf1CMBkQt0sA/NaviPort?node-id=33-1073)
-- Web: [Arquitectura web](docs/web/ARQUITECTURA-WEB.md) · [Especificación](docs/web/SPEC-WEB.md) · [API y datos](docs/web/API-Y-DATOS.md) · [Tareas](docs/web/TAREAS.md)
+- Web: [Cliente](docs/web/CLIENTE-WEB.md) · [Arquitectura general, Administración y Gerencia](docs/web/ARQUITECTURA-WEB.md)
 - [Guía para contribuir](CONTRIBUTING.md)

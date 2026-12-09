@@ -42,7 +42,7 @@
           }
           <button type="button" class="account-button"
             [class.text-link]="active.usuario.rol === 'gerente'" [class.submit-button]="active.usuario.rol !== 'gerente'"
-            (click)="signOut()">Cerrar sesión</button>
+            (click)="exitDialog.open()">Cerrar sesión</button>
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
             @let nombreInvalido = form.controls.nombre.touched && form.controls.nombre.value.trim().length < 2;
@@ -139,3 +139,4 @@
     </div>
   }
 </dialog>
+<app-sign-out-dialog #exitDialog (confirmed)="signOut()" />

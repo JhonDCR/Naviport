@@ -1,3 +1,2 @@
-Lee [SPEC-WEB.md](../../../../docs/web/SPEC-WEB.md), [ARQUITECTURA-WEB.md](../../../../docs/web/ARQUITECTURA-WEB.md) y [TAREAS.md](../../../../docs/web/TAREAS.md) antes de tocar código.
-Haz una tarea pendiente a la vez.
-Al terminar, actualiza [TAREAS.md](../../../../docs/web/TAREAS.md).
+Antes de tocar código, lee [ARQUITECTURA-WEB.md](../../../../docs/web/ARQUITECTURA-WEB.md) y, para el Cliente, [CLIENTE-WEB.md](../../../../docs/web/CLIENTE-WEB.md).
+Si cambias cómo funciona una pantalla, actualiza el documento que la explica.

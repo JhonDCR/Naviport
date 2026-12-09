@@ -19,6 +19,7 @@ import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
 import { kindLabels, type KpiVariant, type WidgetKind } from '../paneles/board-layout';
 import { downloadFile } from '../ui/download-file';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 use([CanvasRenderer, BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart,
   DataZoomComponent, GridComponent, RadarComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent]);
@@ -64,6 +65,7 @@ function drainRepaints(): void {
 
 @Component({
   selector: 'app-web-chart',
+  imports: [DialogCloseComponent],
   templateUrl: './web-chart.component.html',
   styleUrl: './web-chart.component.scss',
 })

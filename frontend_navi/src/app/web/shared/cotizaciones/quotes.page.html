@@ -1,68 +1,5 @@
 <section class="quote-workspace">
-  @if (client) {
-    <header class="quote-page-head">
-      <div><h1>Mis cotizaciones</h1><p>Solicitudes, respuestas y valores enviados por NaviPort.</p></div>
-      <button type="button" class="primary" (click)="openRequest()">Solicitar cotización</button>
-    </header>
-    <dialog #requestDialog class="quote-dialog" aria-labelledby="quote-dialog-title" (cancel)="saving() && $event.preventDefault()">
-      <form #requestForm (input)="validateQuote(requestForm)" (submit)="$event.preventDefault(); submitQuote(requestForm)">
-        <header><div><h2 id="quote-dialog-title">Solicitar cotización</h2><p>Indica la ruta y el contenedor que necesitas.</p></div>
-          <button type="button" class="dialog-close" (click)="closeRequest()" [disabled]="saving()" aria-label="Cerrar">×</button>
-        </header>
-        <fieldset [disabled]="saving()">
-          <label>Origen<input name="origen" required minlength="2" maxlength="100" placeholder="Ej. Shanghái"></label>
-          <label>Destino<input name="destino" required minlength="2" maxlength="100" placeholder="Ej. Guayaquil"></label>
-          <label>Tipo de contenedor
-            <select name="tipo" required>
-              <option value="seco">Seco</option><option value="refrigerado">Refrigerado</option><option value="especial">Especial</option>
-            </select>
-          </label>
-          <label>Cantidad<input name="cantidad" type="number" min="1" max="500" step="1" value="1" required></label>
-          <label class="full">Indicaciones <span>(opcional)</span><textarea name="detalle" rows="3" maxlength="600" placeholder="Tipo de carga o consideraciones especiales"></textarea></label>
-        </fieldset>
-        @if (formError()) { <p class="failure" role="alert">{{ formError() }}</p> }
-        <footer><button type="button" (click)="closeRequest()" [disabled]="saving()">Cancelar</button>
-          <button type="submit" class="primary" [disabled]="saving() || !quoteValid()">{{ saving() ? 'Enviando…' : 'Confirmar solicitud' }}</button></footer>
-      </form>
-    </dialog>
-    <dialog #receiptDialog class="quote-dialog" aria-labelledby="receipt-dialog-title">
-      <div class="receipt-body">
-        <header>
-          <div>
-            <h2 id="receipt-dialog-title">Comprobante de pago</h2>
-            <p>Constancia digital del pago registrado en NaviPort.</p>
-          </div>
-          <button type="button" class="dialog-close" (click)="closeReceipt()" aria-label="Cerrar">×</button>
-        </header>
-        @if (receiptLoading()) {
-          <app-web-skeleton label="Cargando comprobante…" />
-        } @else if (receiptError()) {
-          <p class="failure" role="alert">{{ receiptError() }}</p>
-        } @else if (receipt(); as doc) {
-          <dl class="receipt-grid">
-            <div><dt>Número</dt><dd>{{ doc.numero }}</dd></div>
-            <div><dt>Referencia</dt><dd>{{ doc.referenciaPago }}</dd></div>
-            <div><dt>Fecha emisión</dt><dd>{{ doc.fechaEmision | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
-            <div><dt>Monto</dt><dd>{{ doc.montoUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
-            <div><dt>Cliente</dt><dd>{{ doc.cliente }}</dd></div>
-            <div><dt>Ruta</dt><dd>{{ doc.origen }} → {{ doc.destino }}</dd></div>
-            <div><dt>Servicio</dt><dd>{{ doc.cantidad }} · Tipo {{ doc.tipo }}</dd></div>
-          </dl>
-          <p class="quote-process-state">{{ doc.aviso }}</p>
-        }
-        <footer>
-          <button type="button" (click)="closeReceipt()">Cerrar</button>
-          @if (receipt()) {
-            <button type="button" class="primary" (click)="downloadReceipt()">Descargar comprobante</button>
-          }
-        </footer>
-      </div>
-    </dialog>
-  }
   <div class="quote-toolbar">
-    @if (selectedId()) {
-      <a routerLink="/portal-cliente/cotizaciones">Ver todas las cotizaciones</a>
-    } @else {
     <label>Estado de la solicitud
       <select #statusFilter (change)="setFilter(statusFilter.value)" [disabled]="saving()">
         <option value="" [selected]="!filter()">Todos</option>
@@ -71,15 +8,9 @@
         }
       </select>
     </label>
-    }
-    @if (!client) { <button type="button" (click)="exportCsv()" [disabled]="loading() || !visible().length">Exportar vista a CSV</button> }
+    <button type="button" (click)="exportCsv()" [disabled]="loading() || !visible().length">Exportar vista a CSV</button>
     <button type="button" (click)="reload()" [disabled]="loading() || saving()">Actualizar</button>
   </div>
-  @if (copiedText()) {
-    <label>Resumen para copiar
-      <textarea #copy rows="5" readonly [value]="copiedText()" (focus)="copy.select()"></textarea>
-    </label>
-  }
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
   @if (error()) { <p class="failure" role="alert">{{ error() }}</p> }
   @if (loading()) {
@@ -96,7 +27,7 @@
             </div>
             <span class="state" [attr.data-status]="quote.estado">{{ labels[quote.estado] }}</span>
           </header>
-          @if (!client) { <p><strong>Cliente</strong> {{ quote.clienteNombre }}</p> }
+          <p><strong>Cliente</strong> {{ quote.clienteNombre }}</p>
           @if (quote.detalle) { <p>{{ quote.detalle }}</p> }
           @if (quote.mensaje) {
             <p><strong>Respuesta</strong> {{ quote.mensaje }}</p>
@@ -107,7 +38,7 @@
           @if (quote.estado === 'aprobada') {
             <p class="quote-process-state"><strong>Seguimiento:</strong> {{ quotePaymentStatus(quote) }}</p>
           }
-          @if (!client && quote.estado === 'aprobada') {
+          @if (quote.estado === 'aprobada') {
             <div class="actions">
               <a class="action-link" routerLink="/admin/cargas"
                 [queryParams]="{ cotizacionId: quote._id, clienteId: quote.clienteId, tipo: quote.tipo, monto: quote.montoUSD }">
@@ -115,24 +46,7 @@
               </a>
             </div>
           }
-          @if (client && quote.estado !== 'pendiente') {
-            <div class="actions">
-              <button type="button" (click)="copyQuote(quote)">Copiar resumen</button>
-              @if (quote.estado === 'aprobada') {
-                @if (!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
-                  <button type="button" class="primary" [disabled]="saving()" (click)="acceptQuote(quote)">Aceptar cotización</button>
-                }
-                @if (quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
-                  <button type="button" class="primary" [disabled]="saving()" (click)="simulatePayment(quote, 'aprobado')">Simular pago aprobado</button>
-                  <button type="button" [disabled]="saving()" (click)="simulatePayment(quote, 'rechazado')">Simular pago rechazado</button>
-                }
-                @if (quote.pagoSimulado?.estado === 'aprobado') {
-                  <button type="button" class="primary" [disabled]="receiptLoading()" (click)="openReceipt(quote)">Ver comprobante</button>
-                }
-              }
-            </div>
-          }
-          @if (!client && quote.estado === 'pendiente') {
+          @if (quote.estado === 'pendiente') {
             @if (decision(); as choice) {
               @if (choice.id === quote._id) {
                 <form class="decision" #decisionForm (submit)="$event.preventDefault(); submitDecision(decisionForm)">
@@ -162,7 +76,7 @@
           }
         </li>
       } @empty {
-        <li class="quote-panel">{{ selectedId() ? 'La cotización no está disponible en esta cuenta.' : 'No hay cotizaciones para este estado.' }}</li>
+        <li class="quote-panel">No hay cotizaciones para este estado.</li>
       }
     </ul>
   }

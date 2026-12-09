@@ -86,8 +86,8 @@ describe('OperationListComponent', () => {
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).not.toContain('Agregar buque');
-    expect(host.textContent).not.toContain('Eliminar');
-    expect(host.textContent).toContain('Editar estado');
+    expect(host.querySelector('[data-action="delete"]')).toBeNull();
+    expect(host.querySelector('[data-action="edit"]')?.getAttribute('aria-label')).toContain('Editar estado');
 
     fixture.componentInstance.open('create');
     expect(fixture.componentInstance.editor()).toBeNull();
@@ -135,7 +135,7 @@ describe('OperationListComponent', () => {
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).toContain('Agregar buque');
-    expect(host.textContent).toContain('Editar');
-    expect(host.textContent).toContain('Eliminar');
+    expect(host.querySelector('[data-action="edit"]')?.getAttribute('aria-label')).toContain('Editar');
+    expect(host.querySelector('[data-action="delete"]')?.getAttribute('aria-label')).toContain('Eliminar');
   });
 });

@@ -1,4 +1,5 @@
 import { Component, computed, input, model, signal } from '@angular/core';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 export interface BoardDateRange {
   from: string;
@@ -18,6 +19,7 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
 
 @Component({
   selector: 'app-board-date-filter',
+  imports: [DialogCloseComponent],
   host: { '[class.is-compact]': 'compact()' },
   template: `
     <fieldset [disabled]="disabled()">
@@ -35,7 +37,7 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
     </fieldset>
     <dialog #calendar class="range-calendar" aria-label="Seleccionar fecha del rango">
       <header><strong>{{ field() === 'from' ? 'Fecha inicial' : 'Fecha final' }}</strong>
-        <button type="button" (click)="calendar.close()">Cerrar</button>
+        <app-dialog-close inline outside />
       </header>
       <div class="calendar-nav">
         <button type="button" aria-label="Mes anterior" (click)="shift(-1)">‹</button>
@@ -83,16 +85,20 @@ const iso = (value: Date) => value.toISOString().slice(0, 10);
       font-size: var(--web-small, 13px);
     }
     .fields span { display: inline; font-weight: 600; }
-    .range-calendar { width: min(330px, calc(100% - 24px)); border: 1px solid var(--board-line); border-radius: 0;
-      padding: 16px; background: var(--board-surface); color: var(--board-ink); }
+    .range-calendar { width: min(330px, calc(100% - 24px)); border: 1px solid var(--board-line); border-radius: 14px;
+      padding: 18px; box-shadow: var(--web-overlay-shadow); background: var(--board-surface); color: var(--board-ink); }
     .range-calendar::backdrop { background: rgb(12 20 32 / 36%); }
     .range-calendar header, .calendar-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .range-calendar header button, .calendar-nav button { width: auto; }
-    .calendar-nav span { text-transform: capitalize; }
+    .calendar-nav span { display: inline-block; font-weight: 600; }
+    .calendar-nav span::first-letter { text-transform: uppercase; }
+    .calendar-nav button { min-width: 36px; border-radius: 9px; }
+    .calendar-days small { padding-block: 4px; color: var(--g-muted); font-size: .74rem; }
     .calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 3px; }
-    .calendar-days button { padding: 2px; }
+    .calendar-days button { aspect-ratio: 1; padding: 2px; border-color: transparent; border-radius: 9px; font-size: .88rem; font-variant-numeric: tabular-nums; }
+    .calendar-days button:hover { background: var(--board-selected); }
     .calendar-days button.in-range { background: var(--board-selected); }
-    .calendar-days button[aria-pressed='true'] { border: 2px solid var(--board-series-1); font-weight: 700; }
+    .calendar-days button[aria-pressed='true'] { border-color: transparent; background: var(--web-action); color: #fff; font-weight: 700; }
     p { margin: 0; color: var(--web-warning-ink); font: 13px "Segoe UI", system-ui, sans-serif; }
 
     /* Modo compacto: sin leyenda visible; dos botones de 34 px dentro de la fila de filtros. */

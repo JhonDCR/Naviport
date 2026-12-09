@@ -76,9 +76,10 @@
 .account-actions { gap: 8px; flex-shrink: 0; }
 .account { border: 1px solid transparent; border-radius: 7px; }
 .account ion-icon { flex: none; font-size: var(--web-icon-size); }
-.sign-out { gap: 6px; border-color: var(--web-line); background: transparent; color: var(--navi-text-principal); }
-.sign-out:hover { border-color: var(--web-status-danger); color: var(--web-status-danger); }
 .public-header .account { min-height: var(--web-control-height); padding: var(--web-control-padding); font-size: var(--web-small); border-radius: var(--web-control-radius); }
+.public-header .icon-only { display: inline-grid; place-items: center; width: 40px; min-height: 40px; padding: 0; background: transparent; color: inherit; }
+.icon-only:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.icon-only ion-icon { font-size: 1.25rem; }
 .primary { background: var(--web-action); color: var(--web-ink-on-navy); }
 .primary:hover { background: var(--web-action-hover); }
 .secondary { background: var(--navi-surface-card); border-color: var(--web-line, var(--navi-progress-track)); }
@@ -109,6 +110,5 @@
   .public-header .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
   .public-header .brand { gap: 6px; }
   .public-header .brand ion-icon { padding: 6px; font-size: 1.125rem; }
-  .public-header .sign-out span { display: none; }
   .public-header .primary-nav { grid-column: 1 / -1; }
 }

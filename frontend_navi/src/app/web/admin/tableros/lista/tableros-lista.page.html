@@ -53,10 +53,8 @@
 
         <div class="card-actions">
           <a class="card-action" data-tone="view" [routerLink]="['/admin/tableros', board.id]" [attr.aria-label]="'Ver ' + board.name">Ver</a>
-          <a class="card-action" data-tone="edit" [routerLink]="['/admin/tableros', board.id, 'editar']" [attr.aria-label]="'Editar ' + board.name">Editar</a>
-          <button type="button" class="card-action" data-tone="delete" [disabled]="!store.canRemove()"
-            [title]="store.canRemove() ? '' : 'Debe quedar al menos un tablero'" [attr.aria-label]="'Eliminar ' + board.name"
-            (click)="askDelete(board)">Eliminar</button>
+          <a appAction="edit" [label]="'Editar ' + board.name" [routerLink]="['/admin/tableros', board.id, 'editar']"></a>
+          <button type="button" appAction="delete" [label]="store.canRemove() ? 'Eliminar ' + board.name : 'Debe quedar al menos un tablero'" [disabled]="!store.canRemove()" (click)="askDelete(board)"></button>
         </div>
       </li>
     } @empty {
@@ -70,7 +68,8 @@
 
 <app-tablero-nombre-dialog />
 
-<dialog #deleteDialog class="web-dialog" aria-labelledby="delete-title" (cancel)="deleteBusy() && $event.preventDefault()" (close)="pendingDelete.set(null)">
+<dialog #deleteDialog class="web-dialog" aria-labelledby="delete-title" (cancel)="deleteBusy() ? $event.preventDefault() : undefined" (close)="pendingDelete.set(null)">
+  <app-dialog-close />
   @if (pendingDelete(); as board) {
     <h2 id="delete-title">¿Eliminar «{{ board.name }}»?</h2>
     <p>Se eliminará el tablero con sus {{ board.widgets.length }} visualizaciones. Esta acción no se puede deshacer.</p>

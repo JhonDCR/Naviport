@@ -134,7 +134,7 @@
 }
 .tile.is-selected .tile-order { border-color: var(--board-series-1); background: var(--board-series-1); color: #fff; }
 .tile-handle { font-size: .95rem; }
-// Menú ⋮: abre el panel flotante de edición. Solo en el editor.
+// Lápiz: abre el panel flotante de edición. Solo en el editor.
 .tile-edit {
   position: absolute;
   z-index: 2;
@@ -146,16 +146,16 @@
   height: 28px;
   border: 0;
   border-radius: 6px;
-  background: transparent;
-  color: var(--board-muted);
-  font-size: 1.05rem;
+  background: var(--web-status-success-bg, #dcf3e4);
+  color: var(--web-status-success, #17693a);
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 120ms ease-out, color 120ms ease-out;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
 }
-.tile-edit:hover, .tile.is-selected .tile-edit { background: color-mix(in srgb, var(--board-series-1) 10%, var(--board-surface)); color: var(--board-series-1); }
+.tile-edit:is(:hover, :focus-visible) { background: #1a7f45; color: #fff; }
 .tile-edit:focus-visible { outline: var(--web-focus); outline-offset: 1px; }
-// El título no pasa por debajo del botón ⋮.
+// El título no pasa por debajo del lápiz.
 .is-editable .tile-head { padding-right: 26px; }
 // Contenedor de su propio ancho: los grupos de KPI escalan con la tarjeta.
 // En columna: si la fila es más alta que la tarjeta, la gráfica ocupa el espacio sobrante en vez de dejar un hueco.

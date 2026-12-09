@@ -5,6 +5,7 @@ import { IonIcon } from '@ionic/angular';
 import { boatOutline, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
 import { webRequest } from '../shared/api/web-api';
 import { GoogleAccessComponent } from './google-access.component';
+import { SignOutDialogComponent } from '../shared/ui/sign-out-dialog.component';
 import { WebSessionService } from './web-session.service';
 
 export type AccessMode = 'login' | 'registro';
@@ -19,7 +20,7 @@ type DemoAccount = {
   selector: 'app-acceso-web',
   templateUrl: './acceso-web.page.html',
   styleUrl: './acceso-web.page.scss',
-  imports: [GoogleAccessComponent, IonIcon, ReactiveFormsModule, RouterLink],
+  imports: [SignOutDialogComponent, GoogleAccessComponent, IonIcon, ReactiveFormsModule, RouterLink],
 })
 export class AccesoWebPage implements OnDestroy {
   private readonly router = inject(Router);

@@ -4,8 +4,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { manifiestoTexto, type ManifiestoBL } from '../documentos/manifiesto';
+import { manifiestoPdf } from '../documentos/manifiesto-pdf';
 import { downloadFile } from '../ui/download-file';
+import { ActionButtonComponent } from '../ui/action-button.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 type TipoCarga = 'Seco' | 'Refrigerado';
 type EstadoAduana = 'pendiente' | 'declarado' | 'liberado';
@@ -53,34 +57,6 @@ interface CargaItem {
     estadoAduana?: EstadoAduana;
   };
   historialEventos?: TimelineEvent[];
-}
-
-interface ManifiestoBL {
-  numeroDocumento: string;
-  fechaEmision: string;
-  partidaArancelaria: string;
-  estadoAduana: string;
-  consignatario: {
-    nombre: string;
-    empresa: string;
-    ruc: string;
-    direccionLegal: string;
-  };
-  contenedor: {
-    codigo: string;
-    tipo: string;
-    pesoToneladas: number;
-    numeroPrecinto: string;
-    valorFleteUSD: number;
-  };
-  embarque: {
-    codigo?: string;
-    buque?: string;
-    origen?: string;
-    destino?: string;
-    estado?: string;
-  } | null;
-  eventos: TimelineEvent[];
 }
 
 interface ClientOption {
@@ -174,7 +150,7 @@ function apiErrorMessage(payload: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-web-cargas',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, WebSkeletonComponent],
+  imports: [ActionButtonComponent, CurrencyPipe, DatePipe, DecimalPipe, DialogCloseComponent, WebSkeletonComponent],
   templateUrl: './web-cargas.page.html',
   styleUrl: './web-cargas.page.scss',
 })
@@ -222,6 +198,7 @@ export class WebCargasPage {
 
   readonly manifestLoading = signal(false);
   readonly manifestError = signal('');
+  readonly pdfBusy = signal(false);
   readonly activeManifest = signal<ManifiestoBL | null>(null);
 
   readonly clientOptions = computed<ClientOption[]>(() => {
@@ -636,42 +613,21 @@ export class WebCargasPage {
 
   downloadManifest(): void {
     const manifest = this.activeManifest();
-    if (!manifest) return;
-    const lines = [
-      'NAVIPORT TRACKING — MANIFIESTO ADUANERO (BILL OF LADING)',
-      `Documento: ${manifest.numeroDocumento}`,
-      `Fecha emisión: ${manifest.fechaEmision}`,
-      `Partida arancelaria: ${manifest.partidaArancelaria}`,
-      `Estado aduana: ${manifest.estadoAduana}`,
-      '',
-      'CONSIGNATARIO',
-      `Nombre: ${manifest.consignatario.nombre}`,
-      `Empresa: ${manifest.consignatario.empresa}`,
-      `RUC: ${manifest.consignatario.ruc}`,
-      `Dirección: ${manifest.consignatario.direccionLegal}`,
-      '',
-      'CONTENEDOR',
-      `Código: ${manifest.contenedor.codigo}`,
-      `Tipo: ${manifest.contenedor.tipo}`,
-      `Peso: ${manifest.contenedor.pesoToneladas} t`,
-      `Precinto: ${manifest.contenedor.numeroPrecinto}`,
-      `Valor flete USD: ${manifest.contenedor.valorFleteUSD}`,
-      '',
-      'EMBARQUE',
-      `Viaje: ${manifest.embarque?.codigo ?? 'N/A'}`,
-      `Buque: ${manifest.embarque?.buque ?? 'N/A'}`,
-      `Origen: ${manifest.embarque?.origen ?? 'N/A'}`,
-      `Destino: ${manifest.embarque?.destino ?? 'N/A'}`,
-      '',
-      'HISTORIAL DE EVENTOS',
-      ...manifest.eventos.map(
-        (ev, idx) => `${idx + 1}. [${ev.completado ? 'OK' : 'PENDIENTE'}] ${ev.estado} — ${ev.ubicacion} (${ev.fecha})`,
-      ),
-    ];
-    downloadFile({
-      blob: new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }),
-      filename: `${manifest.numeroDocumento}.txt`,
-    });
+    if (manifest) downloadFile(manifiestoTexto(manifest));
+  }
+
+  async downloadManifestPdf(): Promise<void> {
+    const manifest = this.activeManifest();
+    if (!manifest || this.pdfBusy()) return;
+    this.pdfBusy.set(true);
+    try {
+      const file = await manifiestoPdf(manifest);
+      downloadFile(file);
+    } catch {
+      this.manifestError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+    } finally {
+      this.pdfBusy.set(false);
+    }
   }
 
   private async loadCatalogs(token: string, loadUsers: boolean, signal: AbortSignal): Promise<void> {

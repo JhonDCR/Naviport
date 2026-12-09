@@ -8,7 +8,7 @@ const saveBoardBeforeLeaving: CanDeactivateFn<TableroEditorPage> = page => page.
 export const adminRoutes: Routes = [
   {
     path: 'inicio',
-    title: 'NaviPort | Inicio de Administración',
+    title: 'NaviPort | Inicio',
     data: { ownHeading: true },
     loadComponent: () => import('./inicio/admin-inicio.page').then(m => m.AdminInicioPage),
   },

@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { boatOutline } from 'ionicons/icons';
 import type { Workbook, Worksheet } from 'exceljs';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { renderPdf } from '../documentos/pdf';
+import { brand } from '../ui/brand';
 import type { DownloadableFile } from '../ui/download-file';
 import type { ReportData, ReportPeriod } from './report.models';
 
@@ -11,14 +12,7 @@ export const pdfSections = [
   { id: 'rutas', label: 'Carga por ruta' },
 ] as const;
 export type PdfSection = typeof pdfSections[number]['id'];
-const reportLogo = boatOutline.slice(boatOutline.indexOf('<svg')).replaceAll('currentColor', '#005cff');
-
-const pdfColors = {
-  ink: '#1f2937',
-  muted: '#64748b',
-  navy: '#152238',
-  border: '#dce3eb',
-};
+const pdfColors = brand.colors;
 const excelColors = {
   ink: 'FF1F2937',
   muted: 'FF64748B',
@@ -152,15 +146,6 @@ export class ReportExportService {
     sections: readonly PdfSection[] = pdfSections.map(item => item.id),
   ): Promise<DownloadableFile> {
     if (!sections.length) throw new Error('Selecciona al menos una sección del PDF.');
-    const [pdfMakeModule, { default: virtualFileSystem }] = await Promise.all([
-      import('pdfmake/build/pdfmake'),
-      import('pdfmake/build/vfs_fonts'),
-    ]);
-    const pdfMake = ('default' in pdfMakeModule
-      ? pdfMakeModule.default
-      : pdfMakeModule) as typeof import('pdfmake/build/pdfmake');
-    pdfMake.addVirtualFileSystem(virtualFileSystem);
-
     const now = new Date();
     const monthlyRows = report.evolucionIngresos.map((month) => [
       `${month.mes} ${month.anio}`,
@@ -217,8 +202,8 @@ export class ReportExportService {
         stack: [
           {
             columns: [
-              { svg: reportLogo, width: 19, height: 19 },
-              { text: 'NaviPort', style: 'brand', margin: [5, 3, 0, 0] },
+              { svg: brand.logo, width: 19, height: 19 },
+              { text: brand.name, style: 'brand', margin: [5, 3, 0, 0] },
               { text: periodLabel, style: 'pageMeta', alignment: 'right', margin: [0, 5, 0, 0] },
             ],
           },
@@ -248,7 +233,7 @@ export class ReportExportService {
       },
     };
 
-    const blob = await pdfMake.createPdf(document).getBlob();
+    const blob = await renderPdf(document);
     return { blob, filename: outputFilename(report.periodo, 'pdf', now) };
   }
 

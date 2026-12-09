@@ -43,7 +43,7 @@ const guides: Record<GuideSection, GuideEntry> = {
     intro: 'Cómo encontrar tu contenedor, leer su ficha y saber qué significa cada estado del viaje.',
     photo: { src: 'assets/web/buque-portacontenedores.webp', alt: 'Vista aérea de un buque cargado de contenedores en mar abierto',
       credit: 'Bent Van Aeken', url: 'https://unsplash.com/photos/an-aerial-view-of-a-cargo-ship-in-the-ocean-0A7YwYhZhWw' },
-    highlight: { label: 'Dónde consultarlo', text: 'Portal del cliente · Mis envíos' },
+    highlight: { label: 'Dónde consultarlo', text: 'Tu cuenta · Envíos' },
     questions: [
       { title: '¿Qué significa un evento pendiente?', text: 'Busca la etiqueta de cada movimiento en el historial. Si aparece Pendiente, el evento aún no figura como completado.' },
       { title: '¿Por qué no aparece mi contenedor?', text: 'Revisa el código, limpia los filtros y comprueba que hayas iniciado sesión con la cuenta asociada a ese embarque.' },

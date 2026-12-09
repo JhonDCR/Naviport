@@ -3,10 +3,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { ActionButtonComponent } from '../ui/action-button.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
 import { OperationSource, operationRows } from './operation-sources';
 import { fieldError, fieldValue, operationPayload, relationError, type Field, type OperationEdit } from './operation-edit';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 type RecordRow = ReturnType<typeof operationRows>[number];
 type Editor = { action: 'create' | 'edit' | 'delete' | 'status'; row?: RecordRow };
@@ -19,7 +21,7 @@ type ListState =
 
 @Component({
   selector: 'app-operation-list',
-  imports: [WebSkeletonComponent, WebToastComponent],
+  imports: [ActionButtonComponent, DialogCloseComponent, WebSkeletonComponent, WebToastComponent],
   templateUrl: './operation-list.component.html',
   styleUrl: './operation-list.component.scss',
 })

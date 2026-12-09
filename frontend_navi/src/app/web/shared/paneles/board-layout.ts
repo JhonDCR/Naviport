@@ -146,17 +146,17 @@ export interface BoardLayout {
   active: string;
 }
 
-/** Texto de una visualización `text`: no vacío y de hasta 160 caracteres. */
-export function validText(value: unknown): value is string {
-  return typeof value === 'string' && !!value.trim() && value.length <= maxTextLength;
-}
-
 export function validImageUrl(value?: string): boolean {
   if (!value || value.length > 2048 || !/^https:\/\//i.test(value)) return false;
   try {
     const url = new URL(value);
     return !!url.hostname && !url.username && !url.password;
   } catch { return false; }
+}
+
+/** Texto de una visualización `text`: no vacío y de hasta 160 caracteres. */
+export function validText(value: unknown): value is string {
+  return typeof value === 'string' && !!value.trim() && value.length <= maxTextLength;
 }
 
 /** Título visible de una visualización: el mismo en editor, vista previa y visor de Gerencia. */

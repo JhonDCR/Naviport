@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, signal, viewChild } from '@angular/core';
 import { boardNameError, maxBoardNameLength, templateLabels, type Board, type BoardTemplate } from '../../../shared/paneles/board-layout';
+import { DialogCloseComponent } from '../../../shared/ui/dialog-close.component';
 
 type NameDialogMode = 'new' | 'duplicate' | 'rename';
 interface NameDialogResult { name: string; template: BoardTemplate }
@@ -17,8 +18,10 @@ const actions: Record<NameDialogMode, string> = { new: 'Crear tablero', duplicat
 /** Diálogo para nombrar un tablero. Valida antes de confirmar y muestra el error del servidor junto al campo. */
 @Component({
   selector: 'app-tablero-nombre-dialog',
+  imports: [DialogCloseComponent],
   template: `
-    <dialog #dialog class="web-dialog" aria-labelledby="name-dialog-title" (cancel)="busy() && $event.preventDefault()" (close)="config.set(null)">
+    <dialog #dialog class="web-dialog" aria-labelledby="name-dialog-title" (cancel)="busy() ? $event.preventDefault() : undefined" (close)="config.set(null)">
+      <app-dialog-close />
       @if (config(); as current) {
         <form method="dialog" (submit)="$event.preventDefault(); confirm()">
           <h2 id="name-dialog-title">{{ titles[current.mode] }}</h2>

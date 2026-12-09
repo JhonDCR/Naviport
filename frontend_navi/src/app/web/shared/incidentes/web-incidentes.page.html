@@ -81,7 +81,7 @@
                       }
                     </select>
                     @if (isAdmin()) {
-                      <button type="button" class="danger-btn" [disabled]="pendingId() === inc._id" (click)="openDelete(inc)">Eliminar</button>
+                      <button type="button" appAction="delete" label="Eliminar incidente" [disabled]="pendingId() === inc._id" (click)="openDelete(inc)"></button>
                     }
                   </td>
                 </tr>
@@ -205,10 +205,10 @@
 }
 
 <dialog #detailDialog class="web-dialog" aria-labelledby="inc-detail-title">
+  <app-dialog-close outside />
   <div class="dialog-body">
     <header class="dialog-head">
       <h2 id="inc-detail-title">Detalle del incidente</h2>
-      <button type="button" class="dialog-close" (click)="closeDetail()" aria-label="Cerrar">×</button>
     </header>
     @if (detailLoading()) {
       <app-web-skeleton label="Cargando detalle completo…" />
@@ -239,11 +239,11 @@
   </div>
 </dialog>
 
-<dialog #deleteDialog class="web-dialog" aria-labelledby="inc-delete-title" (cancel)="!!pendingId() && $event.preventDefault()">
+<dialog #deleteDialog class="web-dialog" aria-labelledby="inc-delete-title" (cancel)="pendingId() ? $event.preventDefault() : undefined">
+  <app-dialog-close />
   <div class="dialog-body">
     <header class="dialog-head">
       <h2 id="inc-delete-title">Eliminar incidente</h2>
-      <button type="button" class="dialog-close" [disabled]="!!pendingId()" (click)="closeDelete()" aria-label="Cerrar">×</button>
     </header>
     @if (deletingIncident(); as target) {
       <p>

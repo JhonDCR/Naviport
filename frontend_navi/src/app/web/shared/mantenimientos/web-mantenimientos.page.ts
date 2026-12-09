@@ -3,7 +3,9 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { Router } from '@angular/router';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { ActionButtonComponent } from '../ui/action-button.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 type TipoMantenimiento = 'preventivo' | 'correctivo';
 type EstadoMantenimiento = 'pendiente' | 'completado';
@@ -86,7 +88,7 @@ function apiErrorMessage(payload: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-web-mantenimientos',
-  imports: [CurrencyPipe, DatePipe, WebSkeletonComponent],
+  imports: [ActionButtonComponent, CurrencyPipe, DatePipe, DialogCloseComponent, WebSkeletonComponent],
   templateUrl: './web-mantenimientos.page.html',
   styleUrl: './web-mantenimientos.page.scss',
 })

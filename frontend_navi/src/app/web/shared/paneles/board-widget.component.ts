@@ -6,6 +6,7 @@ import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { WebChartComponent } from '../charts/web-chart.component';
 import { BoardMapComponent } from './board-map.component';
+import { DialogCloseComponent } from '../ui/dialog-close.component';
 
 type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
 const pageSize = 5;
@@ -16,12 +17,11 @@ type SourceState = { value: SourceValue } | { error: string };
   selector: 'app-board-widget',
   templateUrl: './board-widget.component.html',
   styleUrl: './board-widget.component.scss',
-  imports: [WebChartComponent, BoardMapComponent, WebSkeletonComponent, NgTemplateOutlet],
+  imports: [BoardMapComponent, DialogCloseComponent, NgTemplateOutlet, WebChartComponent, WebSkeletonComponent],
 })
 export class BoardWidgetComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly back = viewChild<ElementRef<HTMLButtonElement>>('back');
   private readonly detail = viewChild<ElementRef<HTMLDialogElement>>('detail');
   readonly widget = input.required<BoardWidget>();
   readonly validImageUrl = validImageUrl;
@@ -151,7 +151,6 @@ export class BoardWidgetComponent {
     afterNextRender(() => {
       const dialog = this.detail()?.nativeElement;
       if (dialog && !dialog.open) dialog.showModal();
-      this.back()?.nativeElement.focus();
     }, { injector: this.injector });
   }
 

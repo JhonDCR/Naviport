@@ -1,114 +1,82 @@
 @let shipment = load();
-@let eta = arrival();
 @let voyage = shipment.viaje;
-<a class="detail-back" routerLink="/portal-cliente/envios">
-  <ion-icon [icon]="icons.arrowBack" aria-hidden="true"></ion-icon> Volver a Mis envíos
-</a>
+<nav class="crumbs" aria-label="Ruta de navegación">
+  <a routerLink="/portal-cliente/envios">Envíos</a><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /><span aria-current="page">{{ shipment.codigoContenedor }}</span>
+</nav>
 
-<header class="detail-heading">
+<header class="page-head">
   <div>
-    <h1>Detalle del envío</h1>
-    <p class="detail-identification">
-      <strong>{{ shipment.codigoContenedor }}</strong>
-      <span>{{ voyage ? route(voyage) : 'Ruta por confirmar' }}</span>
-    </p>
-    <strong class="detail-state" [class.delayed]="voyage?.estado === 'retrasado'"
-      [class.complete]="voyage?.estado === 'finalizado'">{{ status(voyage) }}</strong>
+    <div class="title"><h1>{{ shipment.codigoContenedor }}</h1><span class="state" [attr.data-tone]="tone(voyage)">{{ status(voyage) }}</span></div>
+    @if (note()) { <p>{{ note() }}</p> }
   </div>
-  <div class="detail-arrival">
-    <ion-icon [icon]="icons.calendarOutline" aria-hidden="true"></ion-icon>
-    <div>
-      <p>{{ eta.label }}</p>
-      @if (eta.date !== null) {
-        <time [attr.datetime]="eta.date | date:'yyyy-MM-dd':'-0500'">{{ eta.date | date:'dd/MM/yyyy':'-0500' }}</time>
-      } @else {
-        <strong>Por confirmar</strong>
-      }
-    </div>
+  <div class="quick">
+    <button type="button" class="btn" [disabled]="manifestLoading()" (click)="openManifest()"><ion-icon [icon]="icons.documentTextOutline" aria-hidden="true" />Manifiesto</button>
     @if (calendarEta() !== null) {
-      <button class="calendar-button" type="button" (click)="downloadArrival()">Añadir al calendario</button>
+      <button class="btn" type="button" title="Añadir la llegada a tu calendario" (click)="downloadArrival()"><ion-icon [icon]="icons.calendarOutline" aria-hidden="true" />Calendario</button>
     }
+    <a class="btn btn-primary" routerLink="/portal-cliente/soporte" [queryParams]="{ contenedor: shipment.codigoContenedor }"><ion-icon [icon]="icons.headsetOutline" aria-hidden="true" />Consultar</a>
   </div>
 </header>
 
-<div class="detail-layout">
-  <section class="events" aria-labelledby="detail-events-title">
-    <h2 id="detail-events-title">Historial del envío</h2>
-    <ol>
-      @for (event of timeline(); track $index) {
+<section class="card summary" [class.bare]="!voyage" aria-label="Resumen del envío">
+  @if (voyage) {
+    <img [src]="photo(voyage)" alt="" width="900" height="600" decoding="async">
+    <app-ruta-envio [voyage]="voyage" [departs]="voyage.fechas?.salida" [arrives]="voyage.fechas?.llegadaReal ?? voyage.fechas?.llegadaEstimada" />
+  }
+  <dl>
+    @if (voyage) {
+      @if (voyage.buque !== 'N/A') { <div><dt>Buque</dt><dd>{{ voyage.buque }}</dd></div> }
+      <div><dt>Viaje</dt><dd>{{ voyage.codigo }}</dd></div>
+    }
+    <div><dt>Tipo</dt><dd>{{ shipment.tipo }}</dd></div>
+    <div><dt>Peso</dt><dd>{{ shipment.pesoToneladas | number }} t</dd></div>
+    <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="events-title">
+  <header class="card-head">
+    <h2 id="events-title">Historial</h2>
+    @if (timeline().length) { <p class="tally">{{ done() }} de {{ timeline().length }} completados</p> }
+  </header>
+  @if (timeline().length) {
+    <ol class="events">
+      @for (event of events(); track $index) {
         <li [class.pending]="!event.completado" [class.latest]="event === latest()">
-          <div class="event-description">
-            <div class="event-heading">
-              <h3>{{ event.name }}</h3>
-              @if (event === latest()) { <span>Último registrado</span> }
-              @else if (!event.completado) { <span>Pendiente</span> }
-            </div>
-            <p>{{ event.ubicacion }}</p>
-            @if (event.descripcion) { <p class="event-note">{{ event.descripcion }}</p> }
-          </div>
           @if (event.date !== null) {
-            <time [attr.datetime]="event.fecha">
-              {{ event.date | date:'dd/MM/yyyy':'-0500' }} <span>{{ event.date | date:'HH:mm':'-0500' }}</span>
-            </time>
-          } @else { <small>Fecha por confirmar</small> }
+            <time [attr.datetime]="event.fecha">{{ day(event.date) }}<span>{{ event.mark }}</span></time>
+          } @else { <small>Por confirmar</small> }
+          <div><h3>{{ event.name }}</h3><p>{{ event.ubicacion }}</p></div>
+          @if (event.descripcion) { <p>{{ event.descripcion }}</p> }
         </li>
-      } @empty {
-        <li class="events-empty">Todavía no hay movimientos en el historial.</li>
       }
     </ol>
-  </section>
-
-  <section class="detail-facts" aria-labelledby="detail-facts-title">
-    <h2 id="detail-facts-title">Datos del contenedor</h2>
-    <dl>
-      <div><dt>Tipo</dt><dd>{{ shipment.tipo }}</dd></div>
-      <div><dt>Peso</dt><dd>{{ shipment.pesoToneladas | number }} t</dd></div>
-      <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
-    </dl>
-    <div class="detail-fact-actions">
-      <button type="button" class="manifest-button" [disabled]="manifestLoading()" (click)="openManifest()">
-        <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true"></ion-icon>
-        Manifiesto aduanero (BL)
-      </button>
-      <a routerLink="/contenedores">Consultar tamaños de referencia</a>
-    </div>
-  </section>
-</div>
-
-<dialog #manifestDialog class="manifest-dialog" aria-labelledby="client-manifest-title">
-  <div class="manifest-body">
-    <header>
-      <div>
-        <h2 id="client-manifest-title">Manifiesto aduanero (BL)</h2>
-        <p>{{ shipment.codigoContenedor }}</p>
-      </div>
-      <button type="button" class="dialog-close" (click)="closeManifest()" aria-label="Cerrar">×</button>
-    </header>
-    @if (manifestLoading()) {
-      <app-web-skeleton label="Consultando manifiesto aduanero…" />
-    } @else if (manifestError()) {
-      <p class="manifest-error" role="alert">{{ manifestError() }}</p>
-    } @else if (manifest(); as bl) {
-      <dl class="manifest-grid">
-        <div><dt>Documento</dt><dd>{{ bl.numeroDocumento }}</dd></div>
-        <div><dt>Fecha emisión</dt><dd>{{ bl.fechaEmision | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
-        <div><dt>Partida arancelaria</dt><dd>{{ bl.partidaArancelaria }}</dd></div>
-        <div><dt>Estado aduana</dt><dd>{{ bl.estadoAduana }}</dd></div>
-        <div><dt>Consignatario</dt><dd>{{ bl.consignatario.nombre }} · {{ bl.consignatario.empresa }}</dd></div>
-        <div><dt>RUC / Dirección</dt><dd>{{ bl.consignatario.ruc }} · {{ bl.consignatario.direccionLegal }}</dd></div>
-        <div><dt>Contenedor</dt><dd>{{ bl.contenedor.codigo }} ({{ bl.contenedor.tipo }}, {{ bl.contenedor.pesoToneladas }} t)</dd></div>
-        <div><dt>Precinto / Flete</dt><dd>{{ bl.contenedor.numeroPrecinto }} · {{ bl.contenedor.valorFleteUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
-        @if (bl.embarque) {
-          <div><dt>Viaje / Buque</dt><dd>{{ bl.embarque.codigo }} · {{ bl.embarque.buque }}</dd></div>
-          <div><dt>Ruta</dt><dd>{{ bl.embarque.origen }} → {{ bl.embarque.destino }}</dd></div>
-        }
-      </dl>
+    @if (timeline().length > events().length) {
+      <button type="button" class="btn all" (click)="allEvents.set(true)">Ver los {{ timeline().length }} movimientos</button>
     }
-    <footer>
-      <button type="button" class="calendar-button" (click)="closeManifest()">Cerrar</button>
-      @if (manifest()) {
-        <button type="button" class="manifest-download" (click)="downloadManifest()">Descargar manifiesto</button>
-      }
-    </footer>
+  } @else {
+    <p class="none">Todavía no hay movimientos registrados.</p>
+  }
+</section>
+
+<dialog #manifestDialog class="portal-dialog compact" aria-labelledby="client-manifest-title">
+  <app-dialog-close outside />
+  <div class="manifest">
+    <header>
+      <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true" />
+      <div><h2 id="client-manifest-title">Manifiesto</h2><p>{{ manifest()?.numeroDocumento ?? shipment.codigoContenedor }}</p></div>
+    </header>
+    @if (manifestLoading()) { <app-web-skeleton label="Cargando manifiesto…" /> }
+    @if (manifestError()) { <p class="alert" data-tone="danger" role="alert">{{ manifestError() }}</p> }
+    @if (manifest(); as bl) {
+      <dl class="facts">
+        <div><dt>Contenedor</dt><dd>{{ bl.contenedor.codigo }}</dd></div>
+        @if (voyage) { <div><dt>Ruta</dt><dd>{{ route(voyage) }}</dd></div> }
+        <div><dt>Aduana</dt><dd class="sentence">{{ bl.estadoAduana.replaceAll('_', ' ') }}</dd></div>
+      </dl>
+      <button type="button" class="btn btn-primary" [disabled]="pdfBusy()" (click)="downloadManifestPdf()">
+        <ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />{{ pdfBusy() ? 'Preparando…' : 'Descargar manifiesto PDF' }}
+      </button>
+    }
   </div>
 </dialog>

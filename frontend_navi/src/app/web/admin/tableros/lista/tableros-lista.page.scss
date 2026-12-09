@@ -49,7 +49,7 @@
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
+  min-height: 38px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
   border-radius: var(--web-control-radius);
@@ -62,9 +62,6 @@
   cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
-.card-action[data-tone='view'] { --tone: var(--web-status-info); --tone-bg: var(--web-status-info-bg); }
-.card-action[data-tone='edit'] { --tone: var(--web-status-success); --tone-bg: var(--web-status-success-bg); }
-.card-action[data-tone='delete'] { --tone: var(--web-status-danger); --tone-bg: var(--web-status-danger-bg); }
 .card-action:hover:not(:disabled) { border-color: color-mix(in srgb, var(--tone) 55%, transparent); }
 .card-action:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
 .card-action:disabled { opacity: .45; cursor: not-allowed; }

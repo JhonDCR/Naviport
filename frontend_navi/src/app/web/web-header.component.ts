@@ -3,11 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import {
-  arrowForward, boatOutline, chevronDown, clipboardOutline, cubeOutline, locateOutline, logOutOutline,
+  arrowForward, boatOutline, chevronDown, clipboardOutline, cubeOutline, locateOutline,
   mapOutline, notificationsOutline, personCircleOutline, shieldCheckmarkOutline, statsChartOutline,
 } from 'ionicons/icons';
 import { filter } from 'rxjs';
 import { WebSessionService } from './acceso/web-session.service';
+import { SignOutDialogComponent } from './shared/ui/sign-out-dialog.component';
+import { doorOutline } from './shared/ui/web-icons';
 import { WebThemeButtonComponent } from './shared/ui/web-theme-button.component';
 
 let nextHeaderId = 0;
@@ -34,7 +36,7 @@ const groups = [
 
 @Component({
   selector: 'app-web-header',
-  imports: [IonIcon, RouterLink, RouterLinkActive, WebThemeButtonComponent],
+  imports: [IonIcon, RouterLink, RouterLinkActive, SignOutDialogComponent, WebThemeButtonComponent],
   templateUrl: './web-header.component.html',
   styleUrl: './web-header.component.scss',
   host: {
@@ -54,7 +56,7 @@ export class WebHeaderComponent {
   });
   readonly open = signal<{ name: string; preview: boolean } | null>(null);
   readonly id = `web-nav-${++nextHeaderId}`;
-  readonly icons = { arrowForward, boatOutline, chevronDown, logOutOutline, personCircleOutline };
+  readonly icons = { arrowForward, boatOutline, chevronDown, doorOutline, personCircleOutline };
   readonly profilePath = computed(() => {
     const role = this.session()?.usuario.rol;
     return role === 'admin' ? '/admin/perfil' : role === 'gerente' ? '/gerente/perfil' : '/portal-cliente/perfil';
