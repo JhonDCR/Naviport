@@ -26,7 +26,7 @@
   // `--rows` llega desde la plantilla (`heightRows` en board-layout.ts).
   --widget-height: calc(var(--row-unit) * var(--rows, 2));
   // El número del KPI escala con el ancho y el alto de la tarjeta.
-  --kpi-value-size: clamp(22px, min(16cqi, calc(var(--widget-height) * .4)), 88px);
+  --kpi-value-size: clamp(22px, min(16cqi, calc(var(--widget-height) * .3)), 56px);
   --admin-group-value-size: clamp(20px, min(9cqi, calc(var(--widget-height) * .3)), 56px);
   // Herramientas de gráfica discretas dentro del tablero (ver web-chart.component.scss).
   --chart-tools-border: transparent;
@@ -159,7 +159,7 @@
 .is-editable .tile-head { padding-right: 26px; }
 // Contenedor de su propio ancho: los grupos de KPI escalan con la tarjeta.
 // En columna: si la fila es más alta que la tarjeta, la gráfica ocupa el espacio sobrante en vez de dejar un hueco.
-.tile-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; container-type: inline-size; }
+.tile-body { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; container-type: inline-size; }
 .tile-empty { margin: 0; padding-block: 18px; color: var(--board-muted); font-size: .82rem; }
 
 // Asas de tamaño: borde derecho (ancho), inferior (alto) y esquina (ambos). Visibles al pasar o seleccionar.
@@ -222,6 +222,11 @@
 }
 .is-receiving .grid-empty { outline: 2px dashed var(--board-series-1); outline-offset: -2px; border-radius: 14px; }
 
+// En una tableta la tabla necesita toda la fila; las demás tarjetas ocupan los huecos.
+@container board (max-width: 900px) {
+  .grid { grid-auto-flow: dense; }
+  .tile[data-kind='table'] { grid-column: 1 / -1 !important; }
+}
 // Lienzos estrechos: las tarjetas pequeñas pasan a media fila y luego a fila completa. Ahí el ancho lo decide
 // el lienzo, así que solo queda el asa de alto.
 @container board (max-width: 720px) {
@@ -232,7 +237,11 @@
 @container board (max-width: 520px) {
   .grid { gap: 12px; }
   // Misma especificidad que la regla anterior para que esta, posterior, prevalezca.
-  .tile[data-width] { grid-column: 1 / -1 !important; }
+  .tile[data-width] { grid-column: 1 / -1 !important; padding: 14px 14px 12px; }
+  // Las gráficas ganan alto para leerse sin ampliar; los KPI van de dos en dos y el que sobra ocupa la fila.
+  .tile:not([data-kind='kpi']) { --widget-height: max(240px, calc(var(--row-unit) * var(--rows, 2))); }
+  .tile[data-kind='kpi']:is([data-width='2'], [data-width='3'], [data-width='4']) { --widget-height: 92px; grid-column: span 6 !important; }
+  .tile[data-kind='kpi']:is([data-width='2'], [data-width='3'], [data-width='4']):nth-child(odd):not(:has(+ [data-kind='kpi'])) { grid-column: 1 / -1 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

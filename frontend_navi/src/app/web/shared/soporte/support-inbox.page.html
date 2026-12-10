@@ -1,0 +1,69 @@
+<header class="g-page-head">
+  <div>
+    <h1>Soporte</h1>
+    @if (tickets().length) { <p>{{ summary() }}</p> }
+  </div>
+  <button type="button" class="g-icon-button" aria-label="Actualizar solicitudes" title="Actualizar" [disabled]="loading()" [attr.aria-busy]="loading()" (click)="load()">
+    <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
+  </button>
+</header>
+
+@if (error() && !answering()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+
+@if (tickets().length) {
+  <div class="g-toolbar" role="search" aria-label="Filtrar solicitudes">
+    <input type="search" aria-label="Buscar solicitud" placeholder="Buscar código, asunto o remitente" [value]="search()" (input)="search.set($any($event.target).value)">
+    <select aria-label="Estado" (change)="stateFilter.set($any($event.target).value)">
+      <option value="todos" [selected]="stateFilter() === 'todos'">Todos los estados</option>
+      @for (option of stateOptions; track option[0]) { <option [value]="option[0]" [selected]="stateFilter() === option[0]">{{ option[1].label }}</option> }
+    </select>
+  </div>
+
+  <div class="tickets">
+    @for (ticket of filteredTickets(); track ticket._id) {
+      <article class="g-panel">
+        <header>
+          <div>
+            <h2>{{ ticket.asunto }}</h2>
+            <p class="g-muted">{{ ticket.codigo }} · {{ requester(ticket) }}{{ ticket.createdAt ? ' · ' + date(ticket.createdAt) : '' }}</p>
+          </div>
+          <span class="g-status" [attr.data-tone]="states[ticket.estado].tone">{{ states[ticket.estado].label }}</span>
+        </header>
+        <p class="message">{{ ticket.mensaje }}</p>
+        <p class="g-muted">{{ types[ticket.tipo] }} · Prioridad {{ ticket.prioridad }}{{ ticket.codigoContenedor ? ' · Contenedor ' + ticket.codigoContenedor : '' }}</p>
+        @if (ticket.respuesta) {
+          <div class="reply"><strong>Respuesta enviada</strong><p class="message">{{ ticket.respuesta }}</p></div>
+        }
+        @if (answering() === ticket._id) {
+          <form novalidate (submit)="$event.preventDefault(); reply(ticket)">
+            <label class="g-control">Respuesta<textarea rows="4" required [value]="draft()" [disabled]="!!pending()" (input)="draft.set($any($event.target).value)" placeholder="Mínimo 5 caracteres"></textarea></label>
+            <p class="field-error" role="alert">{{ error() }}</p>
+            <div class="reply-actions">
+              <label class="g-control">
+                Estado al responder
+                <select [disabled]="!!pending()" (change)="nextState.set($any($event.target).value)">
+                  @for (option of replyOptions; track option) { <option [value]="option" [selected]="nextState() === option">{{ states[option].label }}</option> }
+                </select>
+              </label>
+              <div class="g-actions">
+                <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="answering.set(''); error.set('')">Cancelar</button>
+                <button type="submit" class="g-button" [disabled]="!!pending()">{{ pending() ? 'Enviando…' : 'Enviar respuesta' }}</button>
+              </div>
+            </div>
+          </form>
+        } @else if (ticket.estado !== 'cerrado') {
+          <button type="button" class="g-button" [class.g-button-secondary]="ticket.estado === 'resuelto'" [disabled]="!!pending()" (click)="answer(ticket)">{{ ticket.respuesta ? 'Responder de nuevo' : 'Responder' }}</button>
+        }
+      </article>
+    } @empty {
+      <section class="g-panel g-empty"><strong>Ninguna solicitud coincide con los filtros</strong></section>
+    }
+  </div>
+} @else if (loading()) {
+  <app-web-skeleton label="Consultando solicitudes…" />
+} @else if (error()) {
+  <button type="button" class="g-button g-button-secondary" (click)="load()">Reintentar</button>
+} @else {
+  <section class="g-panel g-empty"><strong>No hay solicitudes de soporte</strong></section>
+}
+<app-web-toast [notice]="notice" />

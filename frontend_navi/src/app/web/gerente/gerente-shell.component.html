@@ -1,10 +1,10 @@
 <app-web-activity />
 <ion-content class="gerencia-content" [fullscreen]="true">
   <div class="gerencia nav-web-workspace">
-    <app-web-sidebar menuId="gerente-menu" home="/gerente/dashboard" [items]="navItems" />
+    <app-web-sidebar menuId="gerente-menu" [home]="home" [profile]="profile" [items]="navItems()" [autoCollapse]="viewingBoard()" />
     <main class="nav-web-content" data-web-view>
       <router-outlet />
     </main>
   </div>
-  <app-gerente-alert-notification [hidden]="!showAlertNotification()" />
+  <app-gerente-alert-notification />
 </ion-content>

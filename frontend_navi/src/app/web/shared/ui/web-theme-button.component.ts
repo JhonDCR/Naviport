@@ -16,7 +16,7 @@ import { WebTheme } from './web-theme';
     :host { display: inline-flex; }
     button {
       display: inline-grid; place-items: center;
-      width: 40px; height: 40px; padding: 0;
+      width: var(--theme-button-width, 40px); height: var(--theme-button-height, 40px); padding: 0;
       border: 0; border-radius: var(--web-control-radius, 8px);
       background: transparent; color: inherit; cursor: pointer;
     }

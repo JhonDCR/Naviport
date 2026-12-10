@@ -1,187 +1,74 @@
-<header class="g-page-head">
-  <div>
-    <h1>Mantenimientos de flota</h1>
-    <p>Programación preventiva y correctiva de buques, seguimiento de costos y cierre operativo.</p>
+@if (!embedded) {
+  <header class="g-page-head">
+    <div><h1>Mantenimientos</h1></div>
+    <div class="g-actions">
+      <ng-container [ngTemplateOutlet]="refresh" />
+      @if (isAdmin()) { <button type="button" class="g-button" (click)="form().open(null)">Programar mantenimiento</button> }
+    </div>
+  </header>
+}
+<ng-template #refresh>
+  <button type="button" class="g-icon-button" aria-label="Actualizar mantenimientos" title="Actualizar" [disabled]="loading()" [attr.aria-busy]="loading()" (click)="load()">
+    <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
+  </button>
+</ng-template>
+
+@if (error() && items()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+
+@if (items()) {
+  <div class="g-toolbar" role="search" aria-label="Filtrar mantenimientos">
+    <div class="g-segments" role="group" aria-label="Estado">
+      @for (option of options(); track option.value) {
+        <button type="button" [attr.aria-pressed]="filter() === option.value" (click)="filter.set(option.value)">{{ option.label }}<small>{{ option.count }}</small></button>
+      }
+    </div>
+    <input type="search" aria-label="Buscar mantenimiento" placeholder="Buscar buque, trabajo o responsable" [value]="search()" (input)="search.set($any($event.target).value)">
+    @if (embedded) { <div class="g-actions"><ng-container [ngTemplateOutlet]="refresh" /></div> }
   </div>
-  @if (isAdmin()) {
-    <button type="button" class="g-button g-button-primary" (click)="openCreate()">Programar mantenimiento</button>
-  }
-</header>
 
-<section class="g-panel maint-toolbar" aria-label="Filtros de mantenimiento">
-  <label class="g-control">
-    Buscar buque, descripción o responsable
-    <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
-      placeholder="Ej. MSC, preventivo, astillero…">
-  </label>
-  <label class="g-control">
-    Estado
-    <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
-      <option value="">Todos</option>
-      <option value="pendiente">Pendiente</option>
-      <option value="completado">Completado</option>
-    </select>
-  </label>
-  <button type="button" class="g-button g-button-secondary" [disabled]="loading()" (click)="reload()">Actualizar</button>
-</section>
-
-@if (notice()) { <p class="maint-notice" role="status">{{ notice() }}</p> }
-@if (error()) { <p class="maint-error" role="alert">{{ error() }}</p> }
-
-@if (loading()) {
-  <app-web-skeleton label="Consultando mantenimientos…" />
-} @else if (!filtered().length) {
-  <section class="g-panel maint-empty">
-    <p>No hay registros de mantenimiento para los filtros seleccionados.</p>
-    <button type="button" class="g-button g-button-secondary" (click)="search.set(''); statusFilter.set('')">Limpiar filtros</button>
-  </section>
-} @else {
-  <section class="g-panel maint-table-wrap" aria-label="Listado de mantenimientos">
-    <div class="maint-scroll" tabindex="0" role="region" aria-label="Tabla de mantenimientos">
-      <table>
+  @if (visible().length) {
+    <section class="g-panel g-list" aria-label="Listado de mantenimientos">
+      <table class="g-records">
         <thead>
           <tr>
-            <th scope="col">Buque</th>
-            <th scope="col">Tipo</th>
-            <th scope="col">Descripción y responsable</th>
-            <th scope="col">Fecha programada</th>
-            <th scope="col">Costo</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Acciones</th>
+            <th scope="col">Buque</th><th scope="col">Trabajo</th><th scope="col">Fecha</th><th scope="col" class="g-number">Costo</th><th scope="col">Estado</th><th scope="col" aria-label="Acciones"></th>
           </tr>
         </thead>
         <tbody>
-          @for (item of filtered(); track item._id) {
+          @for (item of pages.rows(); track item._id) {
+            @let ship = buque(item);
+            @let state = situacion(item);
             <tr>
-              <th scope="row">{{ buqueLabel(item) }}</th>
-              <td class="cap">{{ item.tipo }}</td>
-              <td>
-                <span>{{ item.descripcion || 'Sin descripción' }}</span>
-                @if (item.responsable) { <small class="cell-sub">Responsable: {{ item.responsable }}</small> }
-              </td>
-              <td>
-                @if (item.fechas?.programada; as fechaProgramada) {
-                  <span>{{ fechaProgramada | date:'dd/MM/yyyy HH:mm':'-0500' }}</span>
-                } @else { — }
-                @if (isOverdue(item)) {
-                  <small class="overdue-tag">Vencido</small>
-                }
-                @if (item.fechas?.real; as fechaReal) {
-                  <small class="cell-sub">Real: {{ fechaReal | date:'dd/MM/yyyy HH:mm':'-0500' }}</small>
-                }
-              </td>
-              <td>{{ (item.costoUSD ?? 0) | currency:'USD':'symbol':'1.2-2' }}</td>
-              <td>
-                <span class="g-status" [attr.data-tone]="item.estado === 'completado' ? 'success' : isOverdue(item) ? 'danger' : 'pending'">
-                  {{ item.estado === 'completado' ? 'Completado' : 'Pendiente' }}
-                </span>
-              </td>
-              <td class="row-actions">
-                <button type="button" appAction="edit" label="Editar mantenimiento" (click)="openEdit(item)"></button>
-                <button type="button" [disabled]="pendingId() === item._id" (click)="toggleEstado(item)">
-                  {{ pendingId() === item._id ? 'Actualizando…' : item.estado === 'completado' ? 'Marcar pendiente' : 'Completar' }}
-                </button>
+              <th scope="row">{{ ship.nombre }}<small>{{ ship.imo }}</small></th>
+              <td data-label="Trabajo" class="is-wide work">{{ item.descripcion || sentence(item.tipo) }}<small>{{ sentence(item.tipo) }}{{ item.responsable ? ' · ' + item.responsable : '' }}</small></td>
+              <td data-label="Fecha">{{ date(item.fechas?.real ?? item.fechas?.programada) }}<small>{{ item.fechas?.real ? 'Realizado' : relative(item.fechas?.programada) }}</small></td>
+              <td data-label="Costo" class="g-number">{{ money(item.costoUSD) }}</td>
+              <td data-label="Estado"><span class="g-status" [attr.data-tone]="situaciones[state].tone">{{ situaciones[state].label }}</span></td>
+              <td class="g-row-actions">
+                <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="toggle(item)">{{ pending() === item._id ? 'Guardando…' : state === 'completado' ? 'Reabrir' : 'Completar' }}</button>
+                <button type="button" appAction="edit" [label]="'Editar mantenimiento de ' + ship.nombre" (click)="form().open(item)"></button>
                 @if (isAdmin()) {
-                  <button type="button" appAction="delete" label="Eliminar mantenimiento" (click)="openDelete(item)"></button>
+                  <button type="button" appAction="delete" [label]="'Eliminar mantenimiento de ' + ship.nombre" [disabled]="!!pending()" (click)="remove(item)"></button>
                 }
               </td>
             </tr>
           }
         </tbody>
       </table>
-    </div>
+      <app-paginas [page]="pages.page()" [total]="pages.total()" [size]="pages.size" unit="mantenimientos" (pageChange)="pages.page.set($event)" />
+    </section>
+  } @else {
+    <section class="g-panel g-empty"><strong>{{ items()!.length ? 'Ningún mantenimiento coincide con los filtros' : 'Todavía no hay mantenimientos' }}</strong></section>
+  }
+} @else if (error()) {
+  <section class="g-panel g-empty" role="alert">
+    <strong>{{ error() }}</strong>
+    <button type="button" class="g-button g-button-secondary" (click)="load()">Reintentar</button>
   </section>
+} @else {
+  <app-web-skeleton label="Consultando mantenimientos…" />
 }
 
-<dialog #maintDialog class="web-dialog" aria-labelledby="maint-dialog-title" (close)="onDialogClosed()" (cancel)="busy() ? $event.preventDefault() : undefined">
-  <app-dialog-close />
-  <form novalidate (submit)="$event.preventDefault(); submit()">
-    <header class="dialog-head">
-      <h2 id="maint-dialog-title">
-        @if (deleting()) { Eliminar mantenimiento }
-        @else if (editing()) { Editar mantenimiento }
-        @else { Programar mantenimiento }
-      </h2>
-    </header>
-
-    @if (deleting(); as target) {
-      <p>
-        ¿Confirmas eliminar el registro de mantenimiento <strong>{{ target.tipo }}</strong> del buque
-        <strong>{{ buqueLabel(target) }}</strong>?
-      </p>
-    } @else {
-      @let values = form();
-      <div class="dialog-grid">
-        @if (!editing()) {
-          <label class="g-control full-span">
-            Buque
-            <select [value]="values.buqueId" [disabled]="busy()" (change)="updateField('buqueId', $any($event.target).value)" required>
-              <option value="">Seleccionar buque</option>
-              @for (ship of buques(); track ship.id) {
-                <option [value]="ship.id" [selected]="values.buqueId === ship.id">{{ ship.label }}</option>
-              }
-            </select>
-          </label>
-        }
-
-        <label class="g-control">
-          Tipo de mantenimiento
-          <select [value]="values.tipo" [disabled]="busy()" (change)="updateField('tipo', $any($event.target).value)">
-            <option value="preventivo" [selected]="values.tipo === 'preventivo'">Preventivo</option>
-            <option value="correctivo" [selected]="values.tipo === 'correctivo'">Correctivo</option>
-          </select>
-        </label>
-
-        <label class="g-control">
-          Costo estimado (USD)
-          <input type="number" min="0" step="0.01" [value]="values.costoUSD" [disabled]="busy()"
-            (input)="updateField('costoUSD', $any($event.target).value)" placeholder="18500">
-        </label>
-
-        <label class="g-control">
-          Fecha programada (UTC)
-          <input type="datetime-local" [value]="values.fechaProgramada" [disabled]="busy()"
-            (input)="updateField('fechaProgramada', $any($event.target).value)" required>
-        </label>
-
-        <label class="g-control">
-          Responsable / astillero
-          <input type="text" [value]="values.responsable" [disabled]="busy()"
-            (input)="updateField('responsable', $any($event.target).value)" placeholder="Astilleros Navales del Pacífico">
-        </label>
-
-        @if (editing()) {
-          <label class="g-control">
-            Estado
-            <select [value]="values.estado" [disabled]="busy()" (change)="updateField('estado', $any($event.target).value)">
-              <option value="pendiente" [selected]="values.estado === 'pendiente'">Pendiente</option>
-              <option value="completado" [selected]="values.estado === 'completado'">Completado</option>
-            </select>
-          </label>
-
-          <label class="g-control">
-            Fecha real (UTC, opcional)
-            <input type="datetime-local" [value]="values.fechaReal" [disabled]="busy()"
-              (input)="updateField('fechaReal', $any($event.target).value)">
-          </label>
-        }
-
-        <label class="g-control full-span">
-          Descripción técnica
-          <textarea rows="3" [value]="values.descripcion" [disabled]="busy()"
-            (input)="updateField('descripcion', $any($event.target).value)"
-            placeholder="Detalle de trabajos programados o realizados"></textarea>
-        </label>
-      </div>
-    }
-
-    @if (formError()) { <p class="maint-error" role="alert">{{ formError() }}</p> }
-
-    <footer class="dialog-foot">
-      <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="closeDialog()">Cancelar</button>
-      <button type="submit" class="g-button" [class.danger-submit]="!!deleting()" [disabled]="busy()">
-        {{ busy() ? 'Guardando…' : deleting() ? 'Confirmar eliminación' : 'Guardar' }}
-      </button>
-    </footer>
-  </form>
-</dialog>
+<app-mantenimiento-form [buques]="ships()" (saved)="onSaved($event)" />
+<app-confirm-dialog />
+<app-web-toast [notice]="notice" />

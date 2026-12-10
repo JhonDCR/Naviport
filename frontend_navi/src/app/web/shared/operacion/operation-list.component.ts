@@ -1,9 +1,12 @@
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { IonIcon } from '@ionic/angular';
+import { refreshOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { ActionButtonComponent } from '../ui/action-button.component';
+import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
 import { OperationSource, operationRows } from './operation-sources';
@@ -21,7 +24,7 @@ type ListState =
 
 @Component({
   selector: 'app-operation-list',
-  imports: [ActionButtonComponent, DialogCloseComponent, WebSkeletonComponent, WebToastComponent],
+  imports: [ActionButtonComponent, DialogCloseComponent, IonIcon, PaginasComponent, WebSkeletonComponent, WebToastComponent],
   templateUrl: './operation-list.component.html',
   styleUrl: './operation-list.component.scss',
 })
@@ -35,12 +38,15 @@ export class OperationListComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private lookupRequest?: AbortController;
-  private readonly result = signal<{ token: string; state: ListState } | null>(null);
+  private readonly result = signal<{ token: string; source: OperationSource; state: ListState } | null>(null);
+  readonly loading = signal(false);
+  readonly icons = { refreshOutline };
 
   readonly source = input.required<OperationSource>();
   readonly role = input.required<'admin' | 'gerente'>();
   readonly management = input<OperationEdit>();
-  readonly mutated = output<void>();
+  /** La lista se volvió a consultar: por un cambio guardado o a petición del usuario. */
+  readonly refreshed = output<void>();
   readonly admin = computed(() => {
     const expectedRole = this.role();
     const sessionRole = this.sessions.session()?.usuario.rol;
@@ -89,6 +95,8 @@ export class OperationListComponent {
       && custom.every(field => !values[field.key] || field.match(data, values[field.key].trim().toLowerCase())));
   });
 
+  readonly pages = paginate(this.filtered, 12);
+
   constructor() {
     this.destroy.onDestroy(() => this.lookupRequest?.abort());
     effect((onCleanup) => {
@@ -99,11 +107,28 @@ export class OperationListComponent {
       if (account?.usuario.rol !== role) return;
       const request = new AbortController();
       onCleanup(() => request.abort());
-      this.result.set({ token: account.accessToken, state: { kind: 'loading' } });
+      // Al recargar se conservan las filas visibles hasta que llegan las nuevas.
+      const previous = untracked(this.result);
+      if (previous?.token !== account.accessToken || previous.source !== source) this.result.set({ token: account.accessToken, source, state: { kind: 'loading' } });
+      this.loading.set(true);
       void this.load(source, account.accessToken, request.signal).then((state) => {
-        if (!request.signal.aborted) this.result.set({ token: account.accessToken, state });
+        if (request.signal.aborted) return;
+        this.loading.set(false);
+        this.result.set({ token: account.accessToken, source, state });
       });
     });
+  }
+
+  /** Vuelve a consultar y avisa a la página, para que actualice sus resúmenes. */
+  refresh(): void {
+    this.reload();
+    this.refreshed.emit();
+  }
+
+  clearFilters(): void {
+    this.search.set('');
+    this.filter.set('');
+    this.customFilters.set({});
   }
 
   reload(): void {
@@ -244,8 +269,7 @@ export class OperationListComponent {
       if (this.sessions.session()?.accessToken !== account.accessToken) return;
       this.dialog()?.nativeElement.close();
       this.notice.show(action === 'delete' ? 'Registro eliminado.' : 'Cambios guardados.');
-      this.reload();
-      this.mutated.emit();
+      this.refresh();
     } catch (error) {
       this.formError.set(error instanceof Error ? error.message : 'No se pudo completar la operación.');
     } finally {

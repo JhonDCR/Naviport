@@ -1,37 +1,56 @@
 <header class="compact-bar nav-web-theme-rail">
-  <button type="button" [attr.popovertarget]="menuId()">
-    <ion-icon [icon]="menu" aria-hidden="true" /> Menú
+  <button type="button" class="menu-toggle" aria-label="Abrir menú" [attr.popovertarget]="menuId()">
+    <ion-icon [icon]="icons.menuOutline" aria-hidden="true" />
   </button>
-  <span>NaviPort</span>
+  <strong>{{ section() || 'NaviPort' }}</strong>
+  @for (item of pinned(); track item.path) {
+    <a class="bar-link" [routerLink]="item.path" [attr.aria-label]="describe(item)" [title]="item.label">
+      <ion-icon [icon]="item.icon" aria-hidden="true" />
+      @if (item.badge) { <span class="badge" aria-hidden="true">{{ item.badge }}</span> }
+    </a>
+  }
   <app-web-theme-button />
 </header>
 
 <aside #sidebar class="rail nav-web-theme-rail" [id]="menuId()" [attr.popover]="compact() ? 'auto' : null">
   <a class="brand" [routerLink]="home()" aria-label="NaviPort, ir al inicio" title="Inicio" (click)="close()">
-    <ion-icon [icon]="boat" aria-hidden="true" />
+    <ion-icon [icon]="icons.boatOutline" aria-hidden="true" />
     <span>NaviPort</span>
   </a>
 
   <nav aria-label="Navegación principal">
-    @for (item of items(); track item.label) {
-      <a [routerLink]="item.path" [queryParams]="item.query" [attr.title]="item.label" routerLinkActive="current" ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="item.queryMatch === 'exact' ? queryExact : item.queryMatch === 'subset' ? querySubset : item.exact === false ? sectionMatch : pageMatch" (click)="close()">
-        <ion-icon [icon]="item.icon" aria-hidden="true" /> <span class="nav-label">{{ item.label }}</span>
-      </a>
+    @for (group of groups(); track group.label) {
+      <div class="group" [attr.role]="group.label ? 'group' : null" [attr.aria-label]="group.label || null">
+        @if (group.label) { <p class="group-label" aria-hidden="true"><span>{{ group.label }}</span></p> }
+        @for (item of group.items; track item.path) {
+          <a [routerLink]="item.path" [queryParams]="item.query" [title]="item.label" [attr.aria-label]="item.badge ? describe(item) : null"
+            routerLinkActive="current" ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="item.queryMatch === 'exact' ? queryExact : item.queryMatch === 'subset' ? querySubset : item.exact === false ? sectionMatch : pageMatch" (click)="close()">
+            <ion-icon [icon]="item.icon" aria-hidden="true" /> <span class="nav-label">{{ item.label }}</span>
+            @if (item.badge) { <span class="badge" aria-hidden="true">{{ item.badge }}</span> }
+          </a>
+        }
+      </div>
     }
   </nav>
 
   <div class="utilities">
-    @if (name()) { <p class="account" [title]="name()">{{ name() }}</p> }
+    @if (profile(); as path) {
+      <a class="account" [routerLink]="path" routerLinkActive="current" ariaCurrentWhenActive="page" title="Mi perfil"
+        [attr.aria-label]="'Mi perfil: ' + name()" (click)="close()">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="identity"><strong>{{ name() || 'Mi perfil' }}</strong><small>{{ role() }}</small></span>
+      </a>
+    }
     <div class="tools">
       <app-web-theme-button />
       <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="close(); exitDialog.open()">
-        <ion-icon [icon]="exit" aria-hidden="true" />
+        <ion-icon [icon]="icons.doorOutline" aria-hidden="true" />
       </button>
       @if (!compact()) {
         <button type="button" class="collapse-toggle" [attr.aria-expanded]="!collapsed()" [attr.aria-controls]="menuId()"
           [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'" (click)="toggleCollapsed()">
-          <ion-icon [icon]="collapsed() ? expand : shrink" aria-hidden="true" />
+          <ion-icon [icon]="collapsed() ? icons.chevronForwardOutline : icons.chevronBackOutline" aria-hidden="true" />
         </button>
       }
     </div>

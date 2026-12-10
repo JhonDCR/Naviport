@@ -1,13 +1,15 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { makeWidget, type Board } from '../../shared/paneles/board-layout';
-import { GerentePanelesPage } from './gerente-paneles.page';
+import { GerenteTablerosPage } from './gerente-tableros.page';
 
-describe('GerentePanelesPage', () => {
-  let fixture: ComponentFixture<GerentePanelesPage>;
+describe('GerenteTablerosPage', () => {
+  let fixture: ComponentFixture<GerenteTablerosPage>;
+  let query: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let navigate: ReturnType<typeof vi.fn>;
   let expire: ReturnType<typeof vi.fn>;
   let sessionSignal: ReturnType<typeof signal<{ accessToken: string; usuario: { nombre: string; correo: string; rol: string } } | null>>;
@@ -16,16 +18,18 @@ describe('GerentePanelesPage', () => {
   beforeEach(async () => {
     sessionSignal = signal<{ accessToken: string; usuario: { nombre: string; correo: string; rol: string } } | null>(null);
     expire = vi.fn(() => true);
+    query = new BehaviorSubject(convertToParamMap({}));
     navigate = vi.fn().mockResolvedValue(true);
 
     await TestBed.configureTestingModule({
-      imports: [GerentePanelesPage],
+      imports: [GerenteTablerosPage],
       providers: [
         { provide: WebSessionService, useValue: { session: sessionSignal.asReadonly(), expire } },
         { provide: Router, useValue: { navigate } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value } } },
       ],
     }).compileComponents();
-    fixture = TestBed.createComponent(GerentePanelesPage);
+    fixture = TestBed.createComponent(GerenteTablerosPage);
     fixture.detectChanges();
   });
 
@@ -41,16 +45,28 @@ describe('GerentePanelesPage', () => {
     expect(fixture.nativeElement.querySelector('app-board-grid')).toBeNull();
   });
 
-  it('muestra el tablero asignado con filtros y sin controles de edición', () => {
-    const board: Board = { id: 'assigned', name: 'Operación asignada', template: 'empty', widgets: [] };
+  it('muestra los tableros en tarjetas, avisa y abre uno con filtros y sin controles de edición', async () => {
+    const board: Board = { id: 'assigned', name: 'Operación asignada', template: 'empty', widgets: [makeWidget('kpi', 'trips')] };
     fixture.componentInstance.assignedBoards.set([board]);
     fixture.componentInstance.trips.set([]);
     fixture.detectChanges();
-
     expect(text()).toContain('Operación asignada');
+    expect(fixture.nativeElement.querySelector('app-board-grid')).toBeNull();
+
+    const notice = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    notice.showModal = vi.fn();
+    notice.close = vi.fn();
+    (fixture.nativeElement.querySelector('.card button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(notice.showModal).toHaveBeenCalledOnce();
+    expect(notice.textContent).toContain('el menú lateral se minimizará');
+    await fixture.componentInstance.view(false);
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { tablero: 'assigned' } }));
+
+    query.next(convertToParamMap({ tablero: 'assigned' }));
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('app-board-date-filter button[aria-haspopup="dialog"]').length).toBe(2);
     expect(fixture.nativeElement.querySelector('.tile-remove')).toBeNull();
-    expect(text()).toContain('Este tablero no contiene visualizaciones.');
 
     fixture.componentInstance.filters.range.set({ from: '2026-11-20', to: '2026-11-10' });
     fixture.detectChanges();
@@ -60,6 +76,7 @@ describe('GerentePanelesPage', () => {
   it('usa el mismo título que el editor y respeta la altura de cada visualización', () => {
     const group = { ...makeWidget('kpi', 'trips'), kpiVariant: 'group' as const, height: 'tall' as const };
     fixture.componentInstance.assignedBoards.set([{ id: 'b', name: 'KPI', template: 'empty', widgets: [group] }]);
+    query.next(convertToParamMap({ tablero: 'b' }));
     fixture.componentInstance.trips.set([]);
     fixture.detectChanges();
 
@@ -83,7 +100,7 @@ describe('GerentePanelesPage', () => {
 
     await vi.waitFor(() => expect(expire).toHaveBeenCalledWith('expired-token'));
     expect(navigate).toHaveBeenCalledWith(['/servicios'], {
-      queryParams: { acceso: 'login', destino: '/gerente/dashboard' },
+      queryParams: { acceso: 'login', destino: '/gerente/tableros' },
       replaceUrl: true,
     });
   });
@@ -106,7 +123,7 @@ describe('GerentePanelesPage', () => {
 
     await vi.waitFor(() => expect(expire).toHaveBeenCalledWith('expired-viajes-token'));
     expect(navigate).toHaveBeenCalledWith(['/servicios'], {
-      queryParams: { acceso: 'login', destino: '/gerente/dashboard' },
+      queryParams: { acceso: 'login', destino: '/gerente/tableros' },
       replaceUrl: true,
     });
   });

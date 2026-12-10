@@ -1,8 +1,8 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, type Signal, computed, input, linkedSignal, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { chevronBack, chevronForward } from 'ionicons/icons';
 
-/** Paginación del Cliente: rango visible y páginas cercanas. Con una sola página muestra únicamente el total. */
+/** Paginación de una lista: rango visible y páginas cercanas. Con una sola página muestra únicamente el total. */
 @Component({
   selector: 'app-paginas',
   imports: [IonIcon],
@@ -52,4 +52,10 @@ export class PaginasComponent {
     const shown = [...new Set([1, current - 1, current, current + 1, last])].filter(page => page >= 1 && page <= last);
     return shown.flatMap((page, index) => index && page - shown[index - 1] > 1 ? [0, page] : [page]);
   });
+}
+
+/** Divide `rows` en páginas; vuelve a la primera cuando cambia la cantidad de filas. */
+export function paginate<T>(rows: Signal<readonly T[]>, size: number) {
+  const page = linkedSignal({ source: () => rows().length, computation: () => 1 });
+  return { page, size, total: computed(() => rows().length), rows: computed(() => rows().slice((page() - 1) * size, page() * size)) };
 }

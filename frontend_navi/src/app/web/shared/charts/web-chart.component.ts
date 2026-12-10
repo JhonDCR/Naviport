@@ -18,6 +18,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
 import { kindLabels, type KpiVariant, type WidgetKind } from '../paneles/board-layout';
+import { tripStates } from '../paneles/board-data';
 import { downloadFile } from '../ui/download-file';
 import { DialogCloseComponent } from '../ui/dialog-close.component';
 
@@ -35,8 +36,12 @@ export interface ChartPoint {
   segments?: Record<string, number>;
   dimensions?: number[];
   secondary?: number | null;
+  /** Mes en curso: todavía suma datos, así que no se compara con los anteriores. */
+  partial?: boolean;
 }
 
+/** Los estados del viaje conservan su color en todas las gráficas. */
+const stateColors = new Map<string, string>(tripStates.map(({ label, color }) => [label, color]));
 const number = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
 const weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
@@ -49,6 +54,8 @@ const interchangeable: readonly (readonly WidgetKind[])[] = [['line', 'area'], [
 
 /** Espera tras el último cambio de tamaño antes de repintar una gráfica. */
 const resizeSettleMs = 90;
+/** Por debajo de este ancho la gráfica reduce sus márgenes, textos y leyenda. */
+const narrowWidthPx = 280;
 /** Repintados pendientes: uno por fotograma, para que un tablero con muchas gráficas no congele la página. */
 const repaints = new Set<() => void>();
 function queueRepaint(job: () => void): void {
@@ -97,18 +104,21 @@ export class WebChartComponent {
   });
   readonly amount = computed(() => this.total() ?? this.values().reduce((sum, point) => sum + point.value, 0));
   readonly comparison = computed(() => {
-    const points = this.values();
+    const points = this.values().filter(point => !point.partial);
     const previous = points.at(-2);
     const last = points.at(-1);
     if (!previous || !last || previous.value === 0) return '';
-    const change = 100 * (last.value - previous.value) / Math.abs(previous.value);
-    return `${change > 0 ? '+' : ''}${number.format(change)} % · ${last.label} frente a ${previous.label}`;
+    // Un porcentaje se compara en puntos: «−20 %» sobre otro porcentaje se presta a confusión.
+    const inPoints = this.unit() === '%';
+    const change = inPoints ? last.value - previous.value : 100 * (last.value - previous.value) / Math.abs(previous.value);
+    return `${change > 0 ? '+' : ''}${number.format(change)} ${inPoints ? 'puntos' : '%'} · ${last.label} frente a ${previous.label}`;
   });
   readonly targetMet = computed(() => this.target() !== null && this.amount() >= (this.target() ?? 0));
 
   private readonly plot = viewChild.required<ElementRef<HTMLDivElement>>('plot');
   private readonly chart = signal<EChartsType | null>(null);
   private readonly reducedMotion = signal(false);
+  private readonly narrow = signal(false);
   private readonly zone = inject(NgZone);
   private readonly theme = inject(WebTheme);
   private readonly destroy = inject(DestroyRef);
@@ -132,6 +142,7 @@ export class WebChartComponent {
       };
       const resize = new ResizeObserver(() => {
         if (this.kind() === 'kpi' || !element.clientWidth || !element.clientHeight) return;
+        this.narrow.set(element.clientWidth < narrowWidthPx);
         if (this.chart()) {
           clearTimeout(pendingResize);
           pendingResize = window.setTimeout(() => queueRepaint(repaint), resizeSettleMs);
@@ -186,6 +197,7 @@ export class WebChartComponent {
     const values = this.values();
     const chartValues = this.chartValues();
     const kind = this.activeKind();
+    const narrow = this.narrow();
     const dark = this.theme.dark();
     const style = getComputedStyle(this.plot().nativeElement);
     const ink = style.getPropertyValue('--g-ink').trim();
@@ -248,11 +260,15 @@ export class WebChartComponent {
       },
     };
     if (!values.length) return common;
-    const data = chartValues.map(point => ({ name: point.label, value: point.value }));
+    const data = chartValues.map(point => {
+      const color = stateColors.get(point.label);
+      return { name: point.label, value: point.value, ...(color ? { itemStyle: { color } } : {}) };
+    });
     if (kind === 'radar') {
       const maximum = Math.max(100, ...chartValues.map(point => point.dimensions?.[0] ?? 0));
       return { ...common,
-        radar: { radius: '54%', center: ['50%', '44%'], axisNameGap: 10, axisName: { color: muted, fontSize: 12 },
+        radar: { radius: narrow ? '38%' : '54%', center: ['50%', '44%'], axisNameGap: narrow ? 5 : 10, axisName: { color: muted, fontSize: narrow ? 10 : 12 },
+          splitArea: { show: false }, splitLine: { lineStyle: { color: line } }, axisLine: { lineStyle: { color: line } },
           indicator: radarLabels.map((name, index) => ({ name, max: index === 0 ? maximum : 100 })) },
         series: [{ type: 'radar', symbolSize: 4,
           data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
@@ -262,9 +278,9 @@ export class WebChartComponent {
       const gantt = kind === 'gantt';
       return { ...common, grid: { left: 16, right: 24, top: gantt ? 16 : 30, bottom: gantt ? 48 : 34, containLabel: true },
         xAxis: gantt ? { type: 'time', axisLabel: { color: muted, hideOverlap: true } }
-          : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: muted }, axisLabel: { color: muted, hideOverlap: true } },
+          : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: muted }, axisLabel: { color: muted, hideOverlap: true }, splitLine: { lineStyle: { color: theme.gridColor } } },
         yAxis: gantt ? { type: 'category', inverse: true, data: chartValues.map(point => point.label), axisLabel: { color: muted, width: 112, overflow: 'truncate' } }
-          : { type: 'value', name: 't', nameGap: 10, nameTextStyle: { color: muted }, axisLabel: { color: muted } },
+          : { type: 'value', name: 't', nameGap: 10, nameTextStyle: { color: muted }, axisLabel: { color: muted }, splitLine: { lineStyle: { color: theme.gridColor } } },
         dataZoom: gantt ? [{ type: 'slider', xAxisIndex: 0, height: 14, bottom: 4, filterMode: 'weakFilter' }] : [],
         series: gantt ? [{
           type: 'custom', encode: { x: [1, 2], y: 0 },
@@ -287,24 +303,27 @@ export class WebChartComponent {
       return {
         ...common,
         title: kind === 'donut' ? {
-          text: this.format(this.amount()), subtext: 'Total', left: 'center', top: '33%',
-          textStyle: { color: ink, fontSize: 19, fontWeight: 600, fontFamily: style.fontFamily },
+          text: this.format(this.amount()), subtext: 'Total', left: 'center', top: narrow ? '24%' : '34%',
+          textStyle: { color: ink, fontSize: narrow ? 14 : 19, fontWeight: 600, fontFamily: style.fontFamily },
           subtextStyle: { color: muted, fontSize: 12, fontFamily: style.fontFamily },
         } : undefined,
         legend: {
-          ...common.legend, show: true, bottom: 0, left: 'center',
+          ...common.legend, show: true, type: 'plain', bottom: 0, left: 'center', ...(narrow ? { itemGap: 5, textStyle: { color: muted, fontSize: 11 } } : {}),
+          formatter: (name) => {
+            const value = chartValues.find(point => point.label === name)?.value ?? 0;
+            const total = chartValues.reduce((sum, point) => sum + point.value, 0);
+            return total ? `${name} · ${number.format(Math.round(1000 * value / total) / 10)} %` : name;
+          },
         },
         series: [{
           type: 'pie',
-          center: ['50%', '42%'],
-          radius: kind === 'pie' ? '50%' : kind === 'rose' ? ['12%', '54%'] : ['42%', '58%'],
+          center: ['50%', narrow ? '31%' : '42%'],
+          radius: kind === 'pie' ? (narrow ? '54%' : '66%') : kind === 'rose' ? ['14%', narrow ? '54%' : '68%'] : narrow ? ['40%', '56%'] : ['52%', '70%'],
           roseType: kind === 'rose' ? 'radius' : undefined,
           avoidLabelOverlap: true,
           data, stillShowZeroSum: false,
-          label: { show: true, position: 'outside', alignTo: 'edge', edgeDistance: 12, formatter: '{b}\n{d}%', color: ink, fontSize: 11,
-            width: 84, overflow: 'truncate' },
-          labelLayout: { hideOverlap: true },
-          labelLine: { show: true, length: 8, length2: 6, lineStyle: { color: muted, width: 1 } },
+          // La leyenda ya da el nombre y el porcentaje: las etiquetas sobre el dibujo se encimaban en porciones pequeñas.
+          label: { show: false },
           itemStyle: { borderColor: surface, borderWidth: 1.5 },
           emphasis: { scale: false },
         }],
@@ -426,7 +445,7 @@ export class WebChartComponent {
       axisTick: { show: false }, axisLine: { show: true, lineStyle: { color: line } },
       axisLabel: {
         color: muted, fontSize: 12, hideOverlap: true, margin: 10,
-        width: horizontal ? 156 : 84, overflow: 'truncate' as const,
+        width: horizontal ? (narrow ? 96 : 156) : 84, overflow: 'truncate' as const,
       },
     };
     const numeric = {
@@ -444,7 +463,7 @@ export class WebChartComponent {
       ? segmentNames.map((name, index) => ({
         type: 'bar' as const, name, stack: 'total',
         data: chartValues.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0 })),
-        itemStyle: { color: theme.palette[index] },
+        itemStyle: { color: stateColors.get(name) ?? theme.palette[index] },
         label: { show: true, position: 'inside', fontSize: 11, color: '#fff', formatter: ({value}) => Number(value) ? compact.format(Number(value)) : '' },
         labelLayout: { hideOverlap: true },
       }))
@@ -470,7 +489,8 @@ export class WebChartComponent {
     const stackArea: LineSeriesOption[] = kind === 'stackedArea' ? segmentNames.map((name, index) => ({
       type: 'line', name, stack: 'total', showSymbol: false,
       data: chartValues.map(point => point.segments?.[name] ?? 0),
-      areaStyle: { color: theme.palette[index], opacity: .38 },
+      itemStyle: { color: stateColors.get(name) ?? theme.palette[index] },
+      areaStyle: { color: stateColors.get(name) ?? theme.palette[index], opacity: .38 },
     })) : [];
     if (isStacked) {
       // An invisible series anchors total labels on the extent of each visible stack.
@@ -482,7 +502,7 @@ export class WebChartComponent {
     return {
       ...common,
       grid: {
-        top: kind === 'dual' ? 36 : 30,
+        top: kind === 'dual' ? 36 : 22,
         bottom: 16 + (zoom ? 24 : 0) + (legend ? 26 : 0),
         left: 16,
         right: kind === 'dual' || horizontal ? 54 : 32,

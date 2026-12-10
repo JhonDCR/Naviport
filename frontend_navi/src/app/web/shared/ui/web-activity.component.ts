@@ -8,7 +8,8 @@ import { WebThemeHost } from './web-theme';
   selector: 'app-web-activity',
   imports: [IonIcon],
   hostDirectives: [WebThemeHost],
-  styleUrl: './web-chrome.scss',
+  // Estilos de toda la web, sin encapsular: el marco y las piezas comunes.
+  styleUrls: ['./web-chrome.scss', './web-components.scss'],
   encapsulation: ViewEncapsulation.None,
   template: `
     @if (startup()) {

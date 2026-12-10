@@ -114,7 +114,7 @@ describe('ReportWorkspaceComponent', () => {
       `${environment.webApiBaseUrl}/kpis/reportes?periodo=mes`,
       expect.objectContaining({ headers: { Authorization: 'Bearer manager-token' } }),
     );
-    expect(fixture.nativeElement.textContent).toContain('Margen operativo');
+    expect(fixture.nativeElement.textContent).toContain('Ganancia');
     expect(fixture.nativeElement.textContent).toContain('Guayaquil → Callao');
   });
 
@@ -156,8 +156,8 @@ describe('ReportWorkspaceComponent', () => {
     await fixture.componentInstance.downloadPdf();
     await fixture.componentInstance.downloadExcel();
 
-    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined, ['resumen', 'evolucion', 'rutas']);
-    expect(reportExport.createExcel).toHaveBeenCalledWith(reportData, 'Último mes', 2, undefined);
+    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Últimos 30 días', 2, ['resumen', 'evolucion', 'rutas']);
+    expect(reportExport.createExcel).toHaveBeenCalledWith(reportData, 'Últimos 30 días', 2);
     expect(click).toHaveBeenCalledTimes(2);
   });
 
@@ -190,7 +190,7 @@ describe('ReportWorkspaceComponent', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     await workspace.downloadPdf();
     expect(reportExport.createPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ periodo: 'rango' }), '01/11/2026 – 30/11/2026', 2, undefined, ['resumen'],
+      expect.objectContaining({ periodo: 'rango' }), '01/11/2026 – 30/11/2026', 2, ['resumen'],
     );
   });
 

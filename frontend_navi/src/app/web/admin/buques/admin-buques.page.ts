@@ -7,17 +7,19 @@ import { fleetSource } from '../../shared/operacion/operation-sources';
 @Component({
   selector: 'app-admin-buques',
   template: `
-    <app-fleet-summary [refreshKey]="summaryRefresh()" />
-    <app-operation-list [source]="source" [management]="management" role="admin" (mutated)="refreshSummary()" />
+    <app-fleet-summary #summary [refreshKey]="refreshed()" />
+    <app-operation-list [source]="source" [management]="management" role="admin" (refreshed)="refresh()">
+      <button listActions type="button" class="g-button g-button-secondary" [disabled]="summary.exporting()" (click)="summary.exportCsv()">{{ summary.exporting() ? 'Exportando…' : 'Exportar CSV' }}</button>
+    </app-operation-list>
   `,
   imports: [FleetSummaryComponent, OperationListComponent],
 })
 export class AdminBuquesPage {
   readonly management = shipEdit;
   readonly source = fleetSource;
-  readonly summaryRefresh = signal(0);
+  readonly refreshed = signal(0);
 
-  refreshSummary(): void {
-    this.summaryRefresh.update((value) => value + 1);
+  refresh(): void {
+    this.refreshed.update(count => count + 1);
   }
 }

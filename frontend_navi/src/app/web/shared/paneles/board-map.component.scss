@@ -4,13 +4,13 @@ app-board-map .board-map { height: calc(var(--widget-height, 208px) + 72px); bor
 app-board-map .leaflet-tile { filter: grayscale(1); }
 app-board-map .leaflet-tooltip {
   border: 1px solid var(--board-line);
-  border-radius: 0;
+  border-radius: 8px;
   background: var(--board-surface);
-  box-shadow: none;
+  box-shadow: var(--web-overlay-shadow);
   color: var(--board-ink);
-  font: 12px "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
 }
-app-board-map small { color: var(--board-muted); font: 12px "Segoe UI", system-ui, sans-serif; }
+app-board-map small { color: var(--board-muted); font-size: 12px; }
 app-board-map .map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -18,7 +18,7 @@ app-board-map .map-legend {
   margin: 8px 0;
   padding: 0;
   color: var(--board-ink);
-  font: 12px "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
   list-style: none;
 }
 app-board-map .map-legend li { display: inline-flex; align-items: center; gap: 6px; }

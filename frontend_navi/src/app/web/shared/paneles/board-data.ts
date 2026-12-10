@@ -9,6 +9,14 @@ export const tripStatusLabels = {
   retrasado: 'Retrasado',
 } as const;
 
+/** Estados del viaje en el orden del recorrido, con el color que los identifica en todas las gráficas. */
+export const tripStates: readonly { key: keyof typeof tripStatusLabels; label: string; color: string }[] = [
+  { key: 'programado', label: tripStatusLabels.programado, color: '#D9A400' },
+  { key: 'en_ruta', label: tripStatusLabels.en_ruta, color: '#118DFF' },
+  { key: 'retrasado', label: tripStatusLabels.retrasado, color: '#D64550' },
+  { key: 'finalizado', label: tripStatusLabels.finalizado, color: '#2F9E5B' },
+];
+
 export interface Trip {
   codigo: string;
   estado: keyof typeof tripStatusLabels;
@@ -38,6 +46,16 @@ function measurement(value?: number): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+/** Puntualidad de un viaje iniciado: llegó, o sigue navegando, dentro de lo previsto. `null` si aún no sale. */
+export function tripOnTime({ estado, fechas }: Trip, now = Date.now()): boolean | null {
+  if (estado === 'programado') return null;
+  if (estado === 'retrasado') return false;
+  const estimate = Date.parse(fechas?.llegadaEstimada ?? '');
+  if (estado === 'en_ruta') return !(estimate < now);
+  const actual = Date.parse(fechas?.llegadaReal ?? '');
+  return !(actual > estimate);
+}
+
 export function tripRow(trip: Trip) {
   const departureMs = Date.parse(trip.fechas?.salida ?? '');
   const date = Number.isFinite(departureMs) ? localDay.format(departureMs) : '';
@@ -48,20 +66,14 @@ export function tripRow(trip: Trip) {
   const vessel = trip.buqueId?.nombre || 'Buque por confirmar';
   const route = tripRoute(trip);
   const state = tripStatusLabels[trip.estado] ?? 'Por confirmar';
-  const ontime = trip.estado === 'programado'
-    ? null
-    : trip.estado === 'retrasado'
-      ? 0
-      : trip.estado === 'finalizado'
-        ? (Number.isFinite(actual) && Number.isFinite(estimate) ? Number(actual <= estimate) * 100 : 100)
-        : (Number.isFinite(estimate) && estimate < Date.now() ? 0 : 100);
+  const onTime = tripOnTime(trip);
   return {
     code: trip.codigo, vessel, date, route, state, status: trip.estado,
     departureMs, estimate,
     transitDays: Number.isFinite(actual) && actual >= departureMs ? (actual - departureMs) / dayMs : null,
     containers: measurement(trip.resumenCarga?.contenedores), tonnes,
     occupancy: capacity && tonnes !== null ? tonnes / capacity * 100 : null,
-    ontime,
+    ontime: onTime === null ? null : Number(onTime) * 100,
     arrived: Number.isFinite(actual) && trip.estado === 'finalizado',
     search: normalized([trip.codigo, vessel, route, state].join(' ')),
   };
@@ -156,6 +168,8 @@ interface Group {
   value: number;
   rows: TripRow[];
   dimensions?: number[];
+  /** Mes en curso, todavía incompleto. */
+  partial?: boolean;
 }
 
 function aggregate(rows: readonly TripRow[], metric: Metric): number {
@@ -222,8 +236,10 @@ export function widgetSeries(rows: readonly TripRow[], kind: Kind, metric: Metri
   } else if (['line', 'area', 'kpi', 'stackedArea', 'dual'].includes(kind)) {
     description = 'Por mes de salida';
     const months = grouped(eligible, ({ date }) => date.slice(0, 7));
-    groups = Array.from(months).sort(([a], [b]) => a.localeCompare(b)).map(([month, members]) =>
-      make(shortMonth.format(new Date(month + '-01T12:00:00Z')), members));
+    const currentMonth = localDay.format(Date.now()).slice(0, 7);
+    groups = Array.from(months).sort(([a], [b]) => a.localeCompare(b)).map(([month, members]) => ({
+      ...make(shortMonth.format(new Date(month + '-01T12:00:00Z')), members), ...(month >= currentMonth ? { partial: true } : {}),
+    }));
   } else {
     const byState = metric === 'states' || (kind === 'donut' && metric !== 'routes');
     description = byState ? 'Distribución por estado del viaje' : 'Distribución por ruta';

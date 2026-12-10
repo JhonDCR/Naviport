@@ -1,0 +1,78 @@
+<dialog #dialog class="web-dialog web-dialog-wide" aria-labelledby="carga-form-title" (cancel)="busy() ? $event.preventDefault() : undefined">
+  <app-dialog-close />
+  <form novalidate (submit)="$event.preventDefault(); submit()">
+    <h2 id="carga-form-title">{{ editing() ? 'Editar ' + editing()!.codigoContenedor : 'Nueva carga' }}</h2>
+    @let form = values();
+    <fieldset class="g-form" [disabled]="busy()">
+      <label class="g-control is-double">
+        Viaje
+        <select required (change)="set('viajeId', $any($event.target).value)">
+          <option value="" [selected]="!form.viajeId">Elegir viaje</option>
+          @for (option of viajes(); track option.id) { <option [value]="option.id" [selected]="form.viajeId === option.id">{{ option.label }}</option> }
+        </select>
+      </label>
+      <label class="g-control">
+        Contenedor
+        <input type="text" required [value]="form.codigoContenedor" (input)="set('codigoContenedor', $any($event.target).value)" placeholder="#CN-5510">
+      </label>
+      <label class="g-control is-double">
+        Cliente
+        <select required (change)="chooseClient($any($event.target).value)">
+          <option value="" [selected]="!form.clienteId && !otherClient()">Elegir cliente</option>
+          @for (option of clientes(); track option.id) { <option [value]="option.id" [selected]="!otherClient() && form.clienteId === option.id">{{ option.label }}</option> }
+          @if (!isAdmin()) { <option [value]="other" [selected]="otherClient()">Otro cliente…</option> }
+        </select>
+      </label>
+      <label class="g-control">
+        Tipo de carga
+        <select (change)="set('tipo', $any($event.target).value)">
+          @for (tipo of tipos; track tipo) { <option [value]="tipo" [selected]="form.tipo === tipo">{{ tipo }}</option> }
+        </select>
+      </label>
+      @if (otherClient()) {
+        <label class="g-control is-wide">
+          Identificador del cliente
+          <input type="text" required [value]="form.clienteId" (input)="set('clienteId', $any($event.target).value)" placeholder="24 caracteres; lo entrega Administración">
+        </label>
+      }
+      <label class="g-control">
+        Peso (t)
+        <input type="number" required min="0" step="0.01" [value]="form.pesoToneladas" (input)="set('pesoToneladas', $any($event.target).value)">
+      </label>
+      <label class="g-control">
+        Flete (USD)
+        <input type="number" min="0" step="0.01" [value]="form.valorFleteUSD" (input)="set('valorFleteUSD', $any($event.target).value)">
+      </label>
+      <label class="g-control">
+        Precinto
+        <input type="text" [value]="form.numeroPrecinto" (input)="set('numeroPrecinto', $any($event.target).value)" placeholder="#MSK-4409">
+      </label>
+      <label class="g-control">
+        Partida arancelaria
+        <input type="text" [value]="form.partidaArancelaria" (input)="set('partidaArancelaria', $any($event.target).value)" placeholder="8471.30.00.00">
+      </label>
+      @if (editing()) {
+        <label class="g-control">
+          Aduana
+          <select (change)="set('estadoAduana', $any($event.target).value)">
+            @for (state of aduana; track state[0]) { <option [value]="state[0]" [selected]="form.estadoAduana === state[0]">{{ state[1].label }}</option> }
+          </select>
+        </label>
+      } @else {
+        <label class="g-control">
+          Ubicación inicial (opcional)
+          <input type="text" [value]="form.ubicacionInicial" (input)="set('ubicacionInicial', $any($event.target).value)" placeholder="Terminal Yangshan">
+        </label>
+      }
+      <label class="g-control">
+        Cotización (opcional)
+        <input type="text" [value]="form.cotizacionId" (input)="set('cotizacionId', $any($event.target).value)" placeholder="Referencia">
+      </label>
+    </fieldset>
+    <p class="field-error" role="alert">{{ error() }}</p>
+    <footer>
+      <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Cancelar</button>
+      <button type="submit" class="g-button" [disabled]="busy()">{{ busy() ? 'Guardando…' : 'Guardar' }}</button>
+    </footer>
+  </form>
+</dialog>

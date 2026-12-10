@@ -33,7 +33,7 @@ describe('requireAdmin', () => {
     const result = await evaluateGuard();
 
     expect(result).toBeInstanceOf(UrlTree);
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/gerente/dashboard');
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/gerente/inicio');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
