@@ -1,0 +1,82 @@
+import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { SessionApi } from '../api/session-api';
+import { isRecord } from '../api/web-api';
+import { csvFile } from '../documentos/csv';
+import { downloadFile } from '../ui/download-file';
+import { formatNumber, formatTonnes } from '../ui/format';
+
+interface FleetSummaryData {
+  flotaTotal: number;
+  enTransito: number;
+  enPuerto: number;
+  enRetraso: number;
+  enMantenimiento: number;
+  inactivos: number;
+  capacidadNetaToneladas: number;
+}
+
+/** Situación de la flota en una franja de indicadores. */
+@Component({
+  selector: 'app-fleet-summary',
+  template: `
+    @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+    @if (summary() || !error()) {
+      @let fleet = summary();
+      <dl class="g-panel g-figures" aria-label="Resumen de flota" [attr.aria-busy]="!fleet">
+        <div><dt>Buques</dt><dd><strong>{{ number(fleet?.flotaTotal) }}</strong><span>{{ fleet ? tonnes(fleet.capacidadNetaToneladas) + ' de capacidad' : 'Consultando…' }}</span></dd></div>
+        <div><dt>En ruta</dt><dd><strong>{{ number(fleet?.enTransito) }}</strong></dd></div>
+        <div><dt>En puerto</dt><dd><strong>{{ number(fleet?.enPuerto) }}</strong></dd></div>
+        <div><dt>Con retraso</dt><dd><strong>{{ number(fleet?.enRetraso) }}</strong></dd></div>
+        <div><dt>En mantenimiento</dt><dd><strong>{{ number(fleet?.enMantenimiento) }}</strong>@if (fleet?.inactivos) { <span>{{ number(fleet?.inactivos) }} fuera de servicio</span> }</dd></div>
+      </dl>
+    }
+  `,
+  styles: ':host { display: block; --figures: 5; }',
+})
+export class FleetSummaryComponent {
+  private readonly api = inject(SessionApi);
+  private readonly lifetime = new AbortController();
+  /** Al cambiar, se vuelve a consultar. */
+  readonly refreshKey = input(0);
+  readonly number = (value?: number): string => value === undefined ? '—' : formatNumber(value);
+  readonly tonnes = formatTonnes;
+  readonly summary = signal<FleetSummaryData | null>(null);
+  readonly exporting = signal(false);
+  readonly error = signal('');
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    effect(() => {
+      this.refreshKey();
+      void this.load();
+    });
+  }
+
+  async exportCsv(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.error.set('');
+    try {
+      const data = await this.api.call('buques/exportar-csv', { signal: this.lifetime.signal });
+      if (!isRecord(data) || typeof data['csvContent'] !== 'string') throw new Error('CSV no válido');
+      const filename = typeof data['filename'] === 'string' && data['filename'] ? data['filename'] : 'naviport-flota-buques.csv';
+      downloadFile(csvFile(data['csvContent'], filename));
+    } catch {
+      if (!this.lifetime.signal.aborted) this.error.set('No se pudo exportar la flota.');
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  private async load(): Promise<void> {
+    const { signal } = this.lifetime;
+    try {
+      const data = await this.api.call('buques/resumen-flota', { signal });
+      if (!isRecord(data) || typeof data['flotaTotal'] !== 'number') throw new Error('Resumen no válido');
+      this.summary.set(data as unknown as FleetSummaryData);
+      this.error.set('');
+    } catch {
+      if (!signal.aborted) this.error.set('No se pudo consultar el resumen de flota.');
+    }
+  }
+}

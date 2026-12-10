@@ -1,0 +1,56 @@
+<section class="block" aria-labelledby="flota-equipos">
+  <div class="block-head">
+    <span class="block-kicker">Quién hace qué</span>
+    <h2 id="flota-equipos">Tres equipos, una misma base de datos</h2>
+    <p>Lo que Operación registra en el muelle lo ve Gerencia en sus indicadores; Administración mantiene los viajes, buques y usuarios de los que dependen ambos.</p>
+  </div>
+  <div class="teams">
+    @for (team of teams; track team.name) {
+      <article class="team" [attr.data-tone]="team.tone">
+        <header>
+          <ion-icon [icon]="team.icon" aria-hidden="true" />
+          <span><h3>{{ team.name }}</h3><small>{{ team.tool }}</small></span>
+        </header>
+        <p>{{ team.text }}</p>
+        <ul class="modules" role="list" [attr.aria-label]="'Módulos de ' + team.name">
+          @for (module of team.modules; track module) { <li>{{ module }}</li> }
+        </ul>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="block block-soft" aria-labelledby="flota-flujo">
+  <div class="block-head">
+    <span class="block-kicker">Ejemplo</span>
+    <h2 id="flota-flujo">Un viaje retrasado, de la alerta al cliente</h2>
+  </div>
+  <div class="swimlane">
+    @for (lane of lanes; track lane; let row = $index) {
+      <span class="lane-label" [style.grid-row]="row + 1" aria-hidden="true">{{ lane }}</span>
+    }
+    <ol class="steps" role="list">
+      @for (step of steps; track step.title; let i = $index) {
+        <li class="step" [style.grid-row]="step.lane + 1" [style.grid-column]="i + 2">
+          <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
+          <span><strong>{{ step.title }}</strong><small>{{ lanes[step.lane] }} · {{ step.text }}</small></span>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="flota-panel">
+  <div class="screen-split">
+    <div class="block-head">
+      <span class="block-kicker">Panel de Gerencia</span>
+      <h2 id="flota-panel">La operación en una pantalla</h2>
+      <p>Contenedores en tránsito, buques activos, ocupación y puntualidad arriba; carga mensual, estado de los viajes y arribos en riesgo debajo.</p>
+    </div>
+    <figure class="screen">
+      <img src="assets/web/panel-gerencia.webp" width="1440" height="900" loading="lazy" decoding="async"
+        alt="Resumen operativo de Gerencia con indicadores de contenedores en tránsito, buques activos, ocupación y puntualidad">
+      <figcaption>Captura del producto con datos de prueba.</figcaption>
+    </figure>
+  </div>
+</section>

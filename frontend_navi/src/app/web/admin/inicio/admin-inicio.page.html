@@ -1,0 +1,90 @@
+<header class="home-head">
+  <h1>{{ name() ? 'Hola, ' + name() : 'Inicio' }}</h1>
+  <p class="g-muted">Estado de la operación y accesos a las tareas frecuentes.</p>
+</header>
+
+<section aria-labelledby="status-title">
+  <div class="section-head">
+    <h2 id="status-title">Estado operativo</h2>
+    @if (trips().kind === 'error' || pendingQuotes().kind === 'error') {
+      <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
+    }
+  </div>
+  <div class="stats">
+    @let counts = tripCounts();
+    @if (trips().kind === 'loading') {
+      <app-web-skeleton class="stats-wide" label="Cargando viajes…" />
+    } @else if (!counts) {
+      <p class="g-panel stat-error stats-wide" role="alert">No se pudieron cargar los viajes.</p>
+    } @else {
+      <a class="g-panel stat" routerLink="/admin/viajes"><span>En ruta</span><strong>{{ counts.enRuta }}</strong></a>
+      <a class="g-panel stat" routerLink="/admin/viajes"><span>Programados</span><strong>{{ counts.programados }}</strong></a>
+      <a class="g-panel stat" routerLink="/admin/viajes" [attr.data-alert]="counts.retrasados > 0 || null">
+        <span>Retrasados</span><strong>{{ counts.retrasados }}</strong></a>
+    }
+    @let quotes = pendingQuotes();
+    @if (quotes.kind === 'loading') {
+      <app-web-skeleton label="Cargando cotizaciones…" />
+    } @else if (quotes.kind === 'error') {
+      <p class="g-panel stat-error" role="alert">Cotizaciones no disponibles.</p>
+    } @else {
+      <a class="g-panel stat" routerLink="/admin/cotizaciones" [attr.data-alert]="quotes.value > 0 || null">
+        <span>Cotizaciones pendientes</span><strong>{{ quotes.value }}</strong></a>
+    }
+  </div>
+</section>
+
+<div class="columns">
+  <section class="g-panel" aria-labelledby="attention-title">
+    <div class="section-head">
+      <h2 id="attention-title">Viajes que requieren atención</h2>
+      <a class="g-link" routerLink="/admin/viajes">Ver viajes</a>
+    </div>
+    @if (trips().kind === 'loading') {
+      <app-web-skeleton label="Cargando viajes…" />
+    } @else if (trips().kind === 'error') {
+      <p class="g-muted">Sin datos de viajes por ahora.</p>
+    } @else {
+      <ul class="attention">
+        @for (trip of attention(); track trip.code) {
+          <li>
+            <span class="g-status" data-tone="danger">{{ statusLabels.retrasado }}</span>
+            <div><strong>{{ trip.code }}</strong>&ngsp;<span class="g-muted">{{ trip.route }} · {{ trip.vessel }}</span></div>
+            <small class="g-muted">Llegada prevista: {{ trip.eta }}</small>
+          </li>
+        } @empty {
+          <li class="all-clear">No hay viajes retrasados.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="g-panel" aria-labelledby="boards-title">
+    <div class="section-head">
+      <h2 id="boards-title">Tableros</h2>
+      <a class="g-link" routerLink="/admin/tableros">Gestionar</a>
+    </div>
+    @if (boards.loadError()) {
+      <p class="g-muted">No se pudieron cargar los tableros.</p>
+    } @else if (!boards.layout()) {
+      <app-web-skeleton label="Cargando tableros…" />
+    } @else if (!boardSummary().total) {
+      <p class="g-muted">Aún no hay tableros para Gerencia.</p>
+      <a class="g-button" routerLink="/admin/tableros">Crear el primero</a>
+    } @else {
+      <p class="board-summary"><strong>{{ boardSummary().total }}</strong> tableros · <strong>{{ boardSummary().published }}</strong> publicados</p>
+    }
+  </section>
+</div>
+
+<section aria-labelledby="shortcuts-title">
+  <h2 id="shortcuts-title" class="section-title">Accesos rápidos</h2>
+  <nav class="shortcuts" aria-labelledby="shortcuts-title">
+    @for (item of shortcuts; track item.path) {
+      <a class="g-panel shortcut" [routerLink]="item.path">
+        <ion-icon [icon]="item.icon" aria-hidden="true" />
+        <span><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+      </a>
+    }
+  </nav>
+</section>

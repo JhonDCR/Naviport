@@ -1,0 +1,83 @@
+<section class="quote-workspace">
+  <div class="quote-toolbar">
+    <label>Estado de la solicitud
+      <select #statusFilter (change)="setFilter(statusFilter.value)" [disabled]="saving()">
+        <option value="" [selected]="!filter()">Todos</option>
+        @for (status of statuses; track status) {
+          <option [value]="status" [selected]="filter() === status">{{ labels[status] }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="exportCsv()" [disabled]="loading() || !visible().length">Exportar vista a CSV</button>
+    <button type="button" (click)="reload()" [disabled]="loading() || saving()">Actualizar</button>
+  </div>
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (error()) { <p class="failure" role="alert">{{ error() }}</p> }
+  @if (loading()) {
+    <app-web-skeleton label="Consultando cotizaciones…" />
+  } @else if (!quotes().length && error()) {
+    <button type="button" (click)="reload()">Reintentar</button>
+  } @else {
+    <ul class="quote-list">
+      @for (quote of visible(); track quote._id) {
+        <li class="quote-panel">
+          <header class="quote-heading">
+            <div><h2>{{ quote.origen }} → {{ quote.destino }}</h2>
+              <p>{{ quote.cantidad }} · Tipo {{ quote.tipo }} · {{ quote.createdAt | date:'dd/MM/yyyy':'-0500' }}</p>
+            </div>
+            <span class="state" [attr.data-status]="quote.estado">{{ labels[quote.estado] }}</span>
+          </header>
+          <p><strong>Cliente</strong> {{ quote.clienteNombre }}</p>
+          @if (quote.detalle) { <p>{{ quote.detalle }}</p> }
+          @if (quote.mensaje) {
+            <p><strong>Respuesta</strong> {{ quote.mensaje }}</p>
+            @if (quote.montoUSD !== undefined) {
+              <p><strong>Total cotizado</strong> {{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</p>
+            }
+          }
+          @if (quote.estado === 'aprobada') {
+            <p class="quote-process-state"><strong>Seguimiento:</strong> {{ quotePaymentStatus(quote) }}</p>
+          }
+          @if (quote.estado === 'aprobada') {
+            <div class="actions">
+              <a class="action-link" routerLink="/admin/cargas"
+                [queryParams]="{ cotizacionId: quote._id, clienteId: quote.clienteId, tipo: quote.tipo, monto: quote.montoUSD }">
+                Registrar carga
+              </a>
+            </div>
+          }
+          @if (quote.estado === 'pendiente') {
+            @if (decision(); as choice) {
+              @if (choice.id === quote._id) {
+                <form class="decision" #decisionForm (submit)="$event.preventDefault(); submitDecision(decisionForm)">
+                  <fieldset [disabled]="saving()">
+                    <legend>{{ choice.status === 'aprobada' ? 'Confirmar aprobación' : 'Confirmar rechazo' }}</legend>
+                    @if (choice.status === 'aprobada') {
+                      <label>Monto total propuesto (USD)<input name="monto" type="number" min="0.01" max="10000000" step="0.01" required>
+                        <span>El precio lo establece Administración; no se calcula automáticamente.</span>
+                      </label>
+                    }
+                    <label class="full">Mensaje para el cliente<textarea name="mensaje" maxlength="400" rows="3" required></textarea></label>
+                  </fieldset>
+                  @if (formError()) { <p class="failure" role="alert">{{ formError() }}</p> }
+                  <div class="actions">
+                    <button type="button" (click)="cancelDecision()" [disabled]="saving()">Cancelar</button>
+                    <button type="submit" class="primary" [disabled]="saving()">Confirmar y avisar</button>
+                  </div>
+                </form>
+              }
+            }
+            @if (decision()?.id !== quote._id) {
+              <div class="actions">
+                <button type="button" (click)="startDecision(quote._id, 'aprobada')" [disabled]="saving()">Aprobar</button>
+                <button type="button" (click)="startDecision(quote._id, 'rechazada')" [disabled]="saving()">Rechazar</button>
+              </div>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="quote-panel">No hay cotizaciones para este estado.</li>
+      }
+    </ul>
+  }
+</section>

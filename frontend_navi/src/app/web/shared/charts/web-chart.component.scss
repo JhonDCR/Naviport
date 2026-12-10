@@ -1,0 +1,100 @@
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  font-family: inherit;
+}
+
+// Alto base `--widget-height`; crece si el contenedor tiene espacio de sobra. `overflow: hidden` evita que el lienzo
+// de ECharts empuje la tarjeta (el tamaño lo decide el contenedor, no el contenido).
+.plot {
+  flex: 1 1 var(--widget-height, 208px);
+  width: 100%;
+  min-height: var(--widget-height, 208px);
+  overflow: hidden;
+}
+
+.kpi {
+  container-type: inline-size;
+  display: grid;
+  gap: 4px;
+}
+
+.kpi strong {
+  // El lienzo de tableros lo escala con la tarjeta (`--kpi-value-size`); fuera de él conserva este tamaño.
+  font-size: var(--kpi-value-size, clamp(18px, 14cqi, 36px));
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.1;
+}
+
+.kpi-unit { font-size: max(13px, .36em); font-weight: 400; letter-spacing: 0; }
+
+.kpi small {
+  color: var(--g-muted);
+  font-size: clamp(12px, 4.5cqi, 15px);
+  line-height: 1.4;
+}
+
+.kpi .trend-up { color: var(--board-status-success); }
+.kpi .trend-down { color: var(--board-status-danger); }
+
+.chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+// Los contenedores pueden suavizar las herramientas con estas variables (el lienzo de tableros lo hace).
+.chart-tools :is(button, select) {
+  min-height: 32px;
+  padding: 3px 7px;
+  border: 1px solid var(--chart-tools-border, var(--g-line));
+  border-radius: var(--chart-tools-radius, 6px);
+  background: var(--chart-tools-bg, var(--g-white));
+  color: var(--chart-tools-ink, inherit);
+  font: inherit;
+  font-size: 12px;
+}
+// En el lienzo de tableros aparecen al acercarse a la tarjeta; en pantallas táctiles quedan siempre a la vista.
+@media (hover: hover) {
+  // Flotan sobre la cabecera para no dejar una franja vacía bajo la gráfica.
+  :host-context(.tile) .chart-tools { position: absolute; z-index: 1; inset: auto 0 calc(100% + 4px) auto; max-width: 100%; margin: 0; border-radius: 8px; background: var(--board-surface); opacity: 0; transition: opacity 140ms ease-out; }
+  :host-context(.tile:is(:hover, :focus-within)) .chart-tools { opacity: 1; }
+}
+.chart-tools button { cursor: pointer; }
+.chart-tools button:hover { border-color: var(--web-link); color: var(--g-ink); }
+
+.data { font-size: 13px; }
+.data header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.data ul { margin: 12px 0 0; padding: 0; list-style: none; }
+
+.data button {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--g-line);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.data button span { overflow-wrap: anywhere; }
+.data button strong { min-width: 0; text-align: end; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.data header button { width: auto; }
+.data button:hover { text-decoration: underline; }
+.data button:focus-visible { outline: 2px solid var(--web-link); outline-offset: 2px; }
+
+.empty {
+  display: grid;
+  align-items: center;
+  min-height: 100px;
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 13px;
+}

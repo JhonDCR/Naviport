@@ -1,0 +1,43 @@
+<app-web-activity />
+<ion-content class="client-portal">
+  <header class="portal-bar">
+    <div class="portal-width portal-bar-inner">
+      <a class="portal-brand" routerLink="/portal-cliente" aria-label="NaviPort, ir al inicio">
+        <ion-icon [icon]="icons.boatOutline" aria-hidden="true" /><span>NaviPort</span>
+      </a>
+      <nav class="portal-nav" aria-label="Navegación principal">
+        @for (item of navigation; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="current" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.exact }">{{ item.label }}</a>
+        }
+      </nav>
+      <app-buscar-envio class="portal-search" />
+      <div class="portal-tools">
+        <a class="portal-tool" routerLink="/portal-cliente/notificaciones" routerLinkActive="current" ariaCurrentWhenActive="page" title="Avisos"
+          [attr.aria-label]="unread() ? 'Avisos, ' + unread() + ' sin leer' : 'Avisos'">
+          <ion-icon [icon]="icons.notificationsOutline" aria-hidden="true" />
+          @if (unread()) { <span class="portal-badge" aria-hidden="true"></span> }
+        </a>
+        <app-web-theme-button />
+        <a class="portal-tool" routerLink="/portal-cliente/perfil" routerLinkActive="current" ariaCurrentWhenActive="page" title="Mi perfil" aria-label="Mi perfil">
+          <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true" />
+        </a>
+        <button class="portal-tool" type="button" title="Cerrar sesión" aria-label="Cerrar sesión" (click)="exitDialog.open()">
+          <ion-icon [icon]="icons.doorOutline" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-width portal-main" tabindex="-1">
+    <div #view data-web-view><router-outlet (activate)="activeView.set($event)" /></div>
+  </main>
+
+  <nav class="portal-tabs" slot="fixed" aria-label="Navegación principal">
+    @for (item of navigation; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="current" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.exact }">
+        <ion-icon [icon]="item.icon" aria-hidden="true" />{{ item.label }}
+      </a>
+    }
+  </nav>
+</ion-content>
+<app-sign-out-dialog #exitDialog (confirmed)="signOut()" />

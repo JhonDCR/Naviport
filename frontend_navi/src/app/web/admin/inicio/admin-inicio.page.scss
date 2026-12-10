@@ -1,0 +1,65 @@
+:host { display: grid; gap: 28px; }
+
+.home-head h1 { margin: 0; font-size: var(--web-page-title); font-weight: 700; letter-spacing: -.04em; line-height: 1.12; }
+.home-head p { margin: 6px 0 0; }
+
+h2 { margin: 0; font-size: 1.02rem; font-weight: 600; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.section-title { margin-bottom: 12px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stats-wide { grid-column: span 3; }
+.stat {
+  display: grid;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--web-motion) ease-out;
+  span { color: var(--g-muted); font-size: .82rem; font-weight: 600; }
+  strong { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+}
+.stat:hover { border-color: var(--web-link); }
+.stat[data-alert] strong { color: var(--web-status-danger); }
+.stat-error { margin: 0; color: var(--web-status-danger); font-size: .88rem; }
+
+.columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+.attention { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.attention li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--g-line);
+  font-size: .88rem;
+}
+.attention li:first-child { border-top: 0; }
+.attention small { grid-column: 2; }
+.attention .all-clear { display: block; color: var(--web-status-success); font-weight: 600; }
+
+.board-summary { margin: 0; font-size: .95rem; }
+.board-summary strong { font-size: 1.3rem; }
+
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.shortcut {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--web-motion) ease-out, transform var(--web-motion) ease-out;
+  ion-icon { flex: none; padding: 8px; border-radius: var(--web-control-radius); background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: 1.1rem; }
+  span { display: grid; gap: 3px; }
+  small { color: var(--g-muted); font-size: .8rem; line-height: 1.4; }
+}
+.shortcut:hover { border-color: var(--web-link); transform: translateY(-1px); }
+
+@media (max-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .stats-wide { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut:hover { transform: none; }
+}

@@ -1,0 +1,68 @@
+@if (error()) {
+  <p class="grid-alert" role="alert">{{ error() }}
+    <button type="button" class="g-button g-button-secondary" (click)="retry.emit()">Reintentar</button></p>
+} @else if (filters().invalidRange()) {
+  <p class="grid-alert" role="alert">Corrige el rango de fechas para ver los datos.</p>
+}
+
+<div class="grid" [class.is-editable]="editable()" [class.is-receiving]="dropIndex() !== null"
+  (dragover)="onGridDragOver($event)" (dragleave)="onGridDragLeave($event)" (drop)="onGridDrop($event)" [attr.aria-label]="editable() ? 'Visualizaciones del tablero (Alt + flechas para mover, Alt + Mayús + flechas para cambiar el tamaño)' : 'Visualizaciones del tablero'">
+  @for (widget of ordered(); track widget.id; let index = $index) {
+    @let current = size(widget);
+    <article class="tile" [attr.data-widget]="widget.id" [attr.data-height]="current.height" [attr.data-kind]="widget.kind"
+      [attr.data-widget-background]="widget.background" [attr.data-width]="current.width" [class.tile--text]="widget.kind === 'text'"
+      [style.grid-column]="'span ' + current.width" [style.--rows]="heightRows[current.height]"
+      [class.is-selected]="selected() === widget.id" [class.is-moving]="moving()?.id === widget.id"
+      [class.is-resizing]="resizing()?.id === widget.id" [class.is-drop-before]="dropIndex() === index"
+      [attr.tabindex]="editable() ? 0 : null"
+      [attr.aria-label]="editable() ? label(widget) + (widget.kind === 'text' ? ': ' + widget.text : '') + '. Enter para editar, Supr para quitar, Alt + flechas para mover, Alt + Mayús + flechas para cambiar el tamaño' : null"
+      (click)="editable() && selectWidget.emit(widget.id)" (dblclick)="editable() && editWidget.emit(widget.id)"
+      (keydown)="onKeydown($event, widget, index)" (pointerdown)="startMove($event, widget)"
+      (dragover)="onDragOver($event, index)" (drop)="onDrop($event, index)">
+      @if (widget.kind === 'text') {
+        <p class="board-text" [attr.data-size]="widget.textSize ?? 'medium'" [attr.data-font]="widget.font ?? 'sans'"
+          [class.is-upper]="widget.uppercase" [style.color]="widget.color ?? null">{{ widget.text }}</p>
+      } @else {
+        <header class="tile-head">
+          <h3>{{ label(widget) }}</h3>
+          @if (subtitle(widget); as text) { <small>{{ text }}</small> }
+        </header>
+        <div class="tile-body">
+          @if (widget.kind === 'image') {
+            <app-board-widget [widget]="widget" [trips]="[]" />
+          } @else if (trips() === null) {
+            <app-web-skeleton label="Cargando datos…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
+          } @else if (error() || filters().invalidRange()) {
+            <p class="tile-empty">Datos no disponibles.</p>
+          } @else {
+            <app-board-widget [widget]="widget" [trips]="filteredTrips()" [from]="filters().range().from" [to]="filters().range().to"
+              (filterSelection)="filters().selection.set($event)" />
+          }
+        </div>
+      }
+      @if (editable()) {
+        <!-- Controles de edición superpuestos: la tarjeta conserva el mismo diseño que en la vista y en Gerencia. -->
+        <span class="tile-order" [title]="'Posición ' + (index + 1) + ' · arrastra para mover'">
+          <ion-icon class="tile-handle" [icon]="icons.handle" aria-hidden="true" />{{ index + 1 }}</span>
+        <button type="button" class="tile-edit" [attr.aria-label]="'Editar ' + label(widget)" title="Editar visualización"
+          (pointerdown)="$event.stopPropagation()" (click)="$event.stopPropagation(); editWidget.emit(widget.id)"><ion-icon [icon]="icons.edit" aria-hidden="true" /></button>
+        <span class="resize-handle resize-x" aria-hidden="true" title="Arrastra para cambiar el ancho"
+          (pointerdown)="startResize($event, widget, 'x')"></span>
+        @if (widget.kind !== 'text') {
+          <span class="resize-handle resize-y" aria-hidden="true" title="Arrastra para cambiar el alto"
+            (pointerdown)="startResize($event, widget, 'y')"></span>
+          <span class="resize-handle resize-xy" aria-hidden="true" title="Arrastra para cambiar ancho y alto"
+            (pointerdown)="startResize($event, widget, 'xy')"></span>
+        }
+        @if (resizing()?.id === widget.id) {
+          <span class="size-badge" aria-hidden="true">{{ current.width }} / 12 columnas@if (widget.kind !== 'text') { · {{ heightLabels[current.height] }} }</span>
+        }
+      }
+    </article>
+  } @empty {
+    <div class="grid-empty"><ng-content select="[boardEmpty]" /></div>
+  }
+  @if (dropIndex() === widgets().length && widgets().length) {
+    <div class="drop-end" aria-hidden="true">Soltar aquí para agregar al final</div>
+  }
+</div>

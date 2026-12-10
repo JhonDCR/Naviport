@@ -1,0 +1,89 @@
+// Catálogo con dibujo a escala, comparación y guía de lectura con un frente de contenedor acotado.
+.catalog .block-row { margin-bottom: 16px; }
+
+.catalog button, .comparison button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--web-control-height); padding: var(--web-control-padding);
+  border: 1px solid var(--ref-line); border-radius: var(--web-control-radius);
+  background: var(--navi-surface-card); color: inherit; font: inherit; font-size: var(--web-small); font-weight: 600;
+  cursor: pointer; transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+.catalog button:hover:not(:disabled), .comparison button:hover { border-color: var(--web-link); color: var(--web-link); }
+.catalog button[aria-pressed='true'] { border-color: var(--web-link); background: var(--navi-blue-soft-bg); color: var(--navi-text-principal); }
+.catalog button:disabled { background: var(--navi-bg-app); color: var(--navi-text-secundario); cursor: not-allowed; }
+
+.catalog-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--ref-line); border-radius: 12px; background: var(--navi-bg-app); }
+.catalog .catalog-filters button { min-height: 38px; border-color: transparent; background: none; }
+.catalog .catalog-filters button[aria-pressed='true'] { border-color: var(--ref-line); background: var(--navi-surface-card); box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
+.catalog-counts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; color: var(--navi-text-secundario); font-size: var(--web-small); }
+.catalog .comparison-shortcut { border-color: var(--web-link); color: var(--web-link); }
+
+// --- Tarjetas ------------------------------------------------------------------------------------------------
+.equipment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--web-gap); }
+.equipment-card {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: clamp(18px, 2.2vw, 24px);
+  border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.equipment-card:hover { box-shadow: var(--brand-shadow); }
+.equipment-card.picked { border-color: var(--web-link); box-shadow: 0 0 0 1px var(--web-link); }
+.equipment-top { display: flex; justify-content: space-between; align-items: center; }
+.family { padding: 4px 9px; border-radius: 6px; background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: var(--web-label); font-weight: 700; }
+.family[data-family='Refrigerado'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
+.family[data-family='Especial'] { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+.feet { color: var(--navi-text-secundario); font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.equipment-card > p { flex: 1; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+.drawing { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: end; gap: 14px; padding: 14px; border-radius: 10px; background: var(--navi-bg-app); }
+.door-frame { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 64px; border-bottom: 2px solid var(--navi-text-secundario); }
+.door { border: 2px solid var(--web-link); border-bottom: 0; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(90deg, transparent 0 5px, color-mix(in srgb, var(--web-link) 18%, transparent) 5px 6px); }
+.deck { width: 90%; height: 8px; border-radius: 2px; background: var(--brand-accent); }
+.length { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--navi-text-secundario) 18%, transparent); }
+.length-bar { display: block; height: 100%; border-radius: inherit; background: var(--web-link); }
+
+.equipment-measure { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.equipment-measure dt { color: var(--navi-text-secundario); font-size: var(--web-label); }
+.equipment-measure dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.equipment-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ref-line); }
+.equipment-actions a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--web-small); font-weight: 600; }
+
+// --- Comparación ---------------------------------------------------------------------------------------------
+.comparison .block-row { margin-bottom: clamp(20px, 3vw, 32px); }
+.comparison-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.reference-table { border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card); }
+.comparison-table { table-layout: fixed; font-size: var(--web-small); font-variant-numeric: tabular-nums; }
+.comparison-table :is(th, td) { padding: 14px 18px; }
+.comparison-table th:first-child { width: 27%; }
+.comparison-table td { overflow-wrap: anywhere; font-weight: 600; }
+.comparison-table tr:last-child :is(th, td) { border-bottom: 0; }
+.comparison-table small { display: block; margin-top: 3px; color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 400; }
+.comparison-empty { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.slot { display: grid; place-items: center; min-height: 88px; padding: 12px; border: 2px dashed var(--ref-line); border-radius: 14px; color: var(--navi-text-secundario); font-weight: 600; text-align: center; }
+.slot.filled { border-style: solid; border-color: var(--web-link); background: var(--navi-surface-card); color: var(--navi-text-principal); }
+.versus { justify-self: center; color: var(--navi-text-secundario); font-weight: 700; text-transform: uppercase; }
+.comparison-empty p { grid-column: 1 / -1; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+// --- Guía de lectura: frente acotado -------------------------------------------------------------------------
+.guide-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.front { display: grid; place-items: center; padding: 48px 40px 56px 72px; border-radius: 16px; background: var(--brand-navy); }
+.front-box { position: relative; display: grid; place-items: end center; width: min(100%, 300px); aspect-ratio: 2352 / 2395; border: 3px solid var(--brand-muted-on-navy); border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 14px, rgb(255 255 255 / 6%) 14px 16px); }
+.front-door { width: 96%; height: 95%; border: 2px solid var(--brand-accent); border-bottom: 0; }
+.dim { position: absolute; color: var(--brand-accent); font-size: var(--web-label); font-weight: 700; white-space: nowrap; }
+.dim-width { left: 2%; right: 2%; bottom: -30px; padding-top: 6px; border-top: 1px solid var(--brand-accent); text-align: center; }
+.dim-height { top: 5%; bottom: 0; left: -34px; padding-left: 6px; border-left: 1px solid var(--brand-accent); writing-mode: vertical-rl; rotate: 180deg; text-align: center; }
+.readings { display: grid; gap: 0; margin: 0 0 24px; border-top: 1px solid var(--ref-line); }
+.readings > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ref-line); }
+.readings dt { font-weight: 700; }
+.readings dd { margin: 0; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+@media (max-width: 900px) {
+  .guide-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .comparison-table :is(th, td) { padding: 10px 8px; font-size: .76rem; }
+  .readings > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .comparison-empty { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog button, .comparison button, .equipment-card { transition: none; }
+}

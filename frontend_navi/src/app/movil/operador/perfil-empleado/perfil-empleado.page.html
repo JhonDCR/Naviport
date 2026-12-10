@@ -1,0 +1,243 @@
+<section class="profile-hero">
+  <div class="avatar-large">
+    <span [attr.aria-label]="'Inicial de ' + operatorName">{{ operatorInitial }}</span>
+    <button
+      type="button"
+      class="edit-badge"
+      aria-label="Editar perfil de operador"
+      (click)="editProfileOpen.set(true)"
+    >
+      <ion-icon name="create-outline"></ion-icon>
+    </button>
+  </div>
+  <h1 class="profile-name">{{ operatorName }}</h1>
+  <p class="profile-email">{{ operatorEmail }}</p>
+</section>
+
+<div class="section-label">LABORAL</div>
+<ion-card class="navi-card menu-group">
+  <button type="button" class="menu-row" (click)="shiftHistoryOpen.set(true)">
+    <span class="row-icon"><ion-icon name="time-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Mi Turno Actual</strong><span>Horario asignado</span></span>
+    <ion-badge class="shift-badge">{{ currentShift() }}</ion-badge>
+  </button>
+  <div class="row-divider"></div>
+  <button type="button" class="menu-row" (click)="passwordModalOpen.set(true)">
+    <span class="row-icon"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Cambiar contraseña</strong><span>Actualiza tu clave de acceso</span></span>
+    <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+  </button>
+  <div class="row-divider"></div>
+  <button type="button" class="menu-row" (click)="scanHistoryOpen.set(true)">
+    <span class="row-icon"><ion-icon name="qr-code-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Historial de Escaneos</strong><span>Últimos códigos validados</span></span>
+    <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+  </button>
+</ion-card>
+
+<div class="section-label">PREFERENCIAS</div>
+<ion-card class="navi-card menu-group">
+  <div class="menu-row">
+    <span class="row-icon"><ion-icon name="notifications-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Preferencia de notificaciones</strong><span>Avisos en la app; el envío push aún no está configurado</span></span>
+    <ion-toggle
+      class="navi-toggle"
+      aria-label="Preferencia de notificaciones"
+      [checked]="pushEnabled()"
+      (ionChange)="togglePush($event)"
+    ></ion-toggle>
+  </div>
+  <div class="row-divider"></div>
+  <div class="menu-row">
+    <span class="row-icon"><ion-icon name="moon-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Modo oscuro</strong><span>Reduce brillo y mejora uso nocturno</span></span>
+    <ion-toggle
+      class="navi-toggle"
+      aria-label="Modo oscuro"
+      [checked]="darkMode()"
+      (ionChange)="toggleDarkMode($event)"
+    ></ion-toggle>
+  </div>
+</ion-card>
+
+<div class="section-label">SOPORTE INTERNO</div>
+<ion-card class="navi-card menu-group">
+  <button type="button" class="menu-row" (click)="openSupportModal('supervisor')">
+    <span class="row-icon"><ion-icon name="headset-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Contactar Supervisor</strong><span>Asistencia operativa y aduanera</span></span>
+    <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+  </button>
+  <div class="row-divider"></div>
+  <button type="button" class="menu-row" (click)="openSupportModal('fallo_app')">
+    <span class="row-icon is-danger"><ion-icon name="bug-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Reportar fallo de la App</strong><span>Incidencias técnicas en terminal</span></span>
+    <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+  </button>
+  <div class="row-divider"></div>
+  <button type="button" class="menu-row" (click)="openSupportTickets()">
+    <span class="row-icon"><ion-icon name="document-text-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Mis solicitudes</strong><span>Consulta estados y respuestas</span></span>
+    <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+  </button>
+</ion-card>
+
+<button type="button" class="logout-pill" (click)="logout()">Cerrar Sesión</button>
+
+<footer class="app-version">
+  <strong>NaviPort Mobile - v1.0</strong>
+  <span>Desarrollado por: Insaniza G3</span>
+</footer>
+
+<ion-modal [isOpen]="supportModalOpen()" (didDismiss)="supportModalOpen.set(false)">
+  <ng-template>
+    <div class="support-modal">
+      <div class="modal-head">
+        <h2>{{ supportType() === 'fallo_app' ? 'Reportar fallo de la App' : 'Contactar Supervisor' }}</h2>
+        <button type="button" class="close-btn" aria-label="Cerrar soporte" (click)="supportModalOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      <p class="support-destination">
+        Este formulario crea un ticket que recibirá {{ supportType() === 'fallo_app' ? 'Administración' : 'Gerencia' }}.
+      </p>
+      <ion-input
+        [attr.aria-label]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
+        [(ngModel)]="bugSubject"
+        [placeholder]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
+        class="modal-input"
+      ></ion-input>
+      <ion-textarea
+        [attr.aria-label]="supportType() === 'fallo_app' ? 'Descripción del fallo' : 'Descripción de la solicitud'"
+        [(ngModel)]="bugDescription"
+        [placeholder]="supportType() === 'fallo_app' ? 'Describe el problema de la aplicación...' : 'Describe tu solicitud al supervisor...'"
+        [rows]="5"
+        class="modal-textarea"
+      ></ion-textarea>
+      <ion-button expand="block" class="send-btn" [disabled]="sending()" (click)="sendReport()">
+        {{ sending() ? 'Enviando…' : 'Crear ticket' }}
+      </ion-button>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="supportTicketsOpen()" (didDismiss)="supportTicketsOpen.set(false)">
+  <ng-template>
+    <div class="support-modal tickets-modal">
+      <div class="modal-head">
+        <h2>Mis solicitudes</h2>
+        <button type="button" class="close-btn" aria-label="Cerrar mis solicitudes" (click)="supportTicketsOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      @if (loadingSupportTickets()) {
+        <p class="history-empty">Cargando tus tickets…</p>
+      } @else if (supportTicketsError()) {
+        <p class="ticket-error" role="alert">{{ supportTicketsError() }}</p>
+        <ion-button expand="block" class="send-btn" (click)="openSupportTickets()">Reintentar</ion-button>
+      } @else {
+        @for (ticket of supportTickets(); track ticket._id ?? ticket.codigo) {
+          <article class="support-ticket">
+            <div class="ticket-heading">
+              <strong>{{ ticket.codigo ?? ticket.asunto }}</strong>
+              <ion-badge [class.shift-active]="ticket.estado === 'resuelto'">
+                {{ ticketStateLabel(ticket.estado) }}
+              </ion-badge>
+            </div>
+            <span>{{ ticket.tipo === 'fallo_app' ? 'Fallo de la app' : 'Solicitud al supervisor' }}</span>
+            <span>{{ ticketDate(ticket.createdAt) }}</span>
+            <p>{{ ticket.asunto }}</p>
+            @if (ticket.respuesta) {
+              <div class="ticket-reply"><strong>Respuesta</strong><p>{{ ticket.respuesta }}</p></div>
+            }
+          </article>
+        } @empty {
+          <p class="history-empty">Todavía no has enviado solicitudes de soporte.</p>
+        }
+      }
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="editProfileOpen()" (didDismiss)="editProfileOpen.set(false)">
+  <ng-template>
+    <div class="support-modal">
+      <div class="modal-head">
+        <h2>Editar perfil</h2>
+        <button type="button" class="close-btn" aria-label="Cerrar edición de perfil" (click)="editProfileOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      <ion-input [(ngModel)]="operatorName" label="Nombre" labelPlacement="floating" class="modal-input"></ion-input>
+      <ion-input [value]="operatorEmail" label="Correo" labelPlacement="floating" [readonly]="true" class="modal-input"></ion-input>
+      <ion-button expand="block" class="send-btn" (click)="saveProfile()">Guardar perfil</ion-button>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="shiftHistoryOpen()" (didDismiss)="shiftHistoryOpen.set(false)">
+  <ng-template>
+    <div class="support-modal">
+      <div class="modal-head">
+        <h2>Historial de turnos</h2>
+        <button type="button" class="close-btn" aria-label="Cerrar historial de turnos" (click)="shiftHistoryOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      @for (shift of shiftHistory; track $index) {
+        <div class="history-row">
+          <span class="history-icon"><ion-icon name="time-outline"></ion-icon></span>
+          <div><strong>{{ shift.date }}</strong><span>{{ shift.hours }}</span></div>
+          <ion-badge [class.shift-active]="shift.status === 'Activo'">{{ shift.status }}</ion-badge>
+        </div>
+      } @empty {
+        <p class="history-empty">Todavía no hay turnos registrados.</p>
+      }
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="scanHistoryOpen()" (didDismiss)="scanHistoryOpen.set(false)">
+  <ng-template>
+    <div class="support-modal">
+      <div class="modal-head">
+        <h2>Historial de escaneos</h2>
+        <button type="button" class="close-btn" aria-label="Cerrar historial de escaneos" (click)="scanHistoryOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+      @for (scan of historyScans(); track scan.id) {
+        <div class="history-row">
+          @if (scan.image) {
+            <img
+              class="history-scan-image"
+              [src]="scan.image"
+              [alt]="'Foto de inspección de ' + scan.code"
+              (error)="onHistoryPhotoError(scan.id)"
+            />
+          } @else {
+            <span class="history-icon"><ion-icon name="qr-code-outline"></ion-icon></span>
+          }
+          <div><strong>{{ scan.code }}</strong><span>{{ scan.timeAgo }}</span></div>
+          <ion-badge [class.shift-active]="scan.status === 'OK'">{{ scan.status }}</ion-badge>
+        </div>
+      } @empty {
+        <p class="history-empty">Todavía no hay inspecciones registradas.</p>
+      }
+    </div>
+  </ng-template>
+</ion-modal>
+
+<app-change-password-modal
+  [isOpen]="passwordModalOpen()"
+  (isOpenChange)="passwordModalOpen.set($event)"
+  (notify)="showInfo($event)"
+/>
+
+<ion-toast
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="4000"
+  position="top"
+  color="primary"
+  (didDismiss)="toastMessage.set(null)"
+></ion-toast>

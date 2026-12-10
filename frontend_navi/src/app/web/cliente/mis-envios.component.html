@@ -1,0 +1,82 @@
+<header class="page-head">
+  <div>
+    <h1>Envíos</h1>
+  </div>
+  @if (visible().length) {
+    <button type="button" class="btn export" [disabled]="exporting()" (click)="exportExcel()"><ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />{{ exporting() ? 'Preparando…' : 'Descargar Excel' }}</button>
+  }
+</header>
+@if (exportError()) { <p class="alert export-error" data-tone="danger" role="alert">{{ exportError() }}</p> }
+
+@if (error()) {
+  <section class="card empty" role="alert">
+    <h2>No pudimos cargar tus envíos</h2>
+    <p>{{ error() }}</p>
+    <button class="btn btn-primary" type="button" (click)="retry.emit()">Reintentar</button>
+  </section>
+} @else if (loads() === null) {
+  <app-web-skeleton label="Cargando tus envíos…" />
+} @else if (!loads()?.length) {
+  <app-vacio heading="Aún no tienes envíos" [icon]="icons.cubeOutline">
+    <p>Solicita una cotización; cuando se confirme tu embarque aparecerá aquí.</p>
+    <a class="btn btn-primary" routerLink="/portal-cliente/cotizaciones" [queryParams]="{ nueva: 1 }">Solicitar cotización</a>
+  </app-vacio>
+} @else {
+  <div class="controls">
+    <div class="segments" role="group" aria-label="Estado del envío">
+      @for (option of options(); track option.value) {
+        <button type="button" [attr.aria-pressed]="filters().status === option.value" (click)="choose(option.value)">{{ option.label }} <small>{{ option.count }}</small></button>
+      }
+    </div>
+    <label class="search">
+      <ion-icon [icon]="icons.searchOutline" aria-hidden="true" />
+      <input #query type="search" [value]="filters().search" (input)="search(query.value)" aria-label="Buscar envío" placeholder="Buscar contenedor, buque o puerto">
+    </label>
+    <select #destination class="tool-input" aria-label="Destino" (change)="setDestination(destination.value)">
+      <option value="">Todos los destinos</option>
+      @for (port of destinations(); track port) { <option [value]="port" [selected]="filters().destination === port">{{ port }}</option> }
+    </select>
+    <select #order class="tool-input" aria-label="Ordenar por" (change)="setOrder(order.value)">
+      @for (item of orders; track item.value) { <option [value]="item.value" [selected]="filters().order === item.value">{{ item.label }}</option> }
+    </select>
+  </div>
+
+  @if (visible().length) {
+    <div class="card list">
+      <table role="table" aria-label="Tus envíos">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Contenedor</th>
+            <th scope="col" role="columnheader">Ruta</th>
+            <th scope="col" role="columnheader">Avance</th>
+            <th scope="col" role="columnheader">Llegada estimada</th>
+            <th scope="col" role="columnheader">Estado</th>
+            <td role="cell"></td>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          @for (load of pageRows(); track load.id) {
+            <tr role="row">
+              <th scope="row" role="rowheader">
+                {{ load.codigoContenedor }}
+                <small>{{ load.tipo }}</small>
+              </th>
+              <td role="cell" class="route">{{ load.route }} @if (load.vessel) { <small>{{ load.vessel }}</small> }</td>
+              <td role="cell" class="advance" [attr.data-tone]="load.tone">
+                @if (load.progress !== null) { <i role="img" [attr.aria-label]="(load.progress * 100 | number:'1.0-0') + ' % del viaje'" [style.--done.%]="load.progress * 100"></i> }
+              </td>
+              <td role="cell" class="arrival">{{ day(load.arrival) }} @if (load.note) { <small>{{ load.note }}</small> }</td>
+              <td role="cell" class="status"><span class="state" [attr.data-tone]="load.tone">{{ load.state }}</span></td>
+              <td role="cell" class="go"><a class="btn" [routerLink]="['/portal-cliente/envios', load.id]" [attr.aria-label]="'Ver detalles de ' + load.codigoContenedor">Ver detalles</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginas [page]="page()" [total]="visible().length" [size]="pageSize" unit="envíos" (pageChange)="goTo($event)" />
+  } @else {
+    <app-vacio heading="No hay envíos con esos filtros" [icon]="icons.searchOutline">
+      <button type="button" class="btn" (click)="clear()">Quitar filtros</button>
+    </app-vacio>
+  }
+}

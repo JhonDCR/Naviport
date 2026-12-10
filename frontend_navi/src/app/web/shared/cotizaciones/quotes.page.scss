@@ -1,0 +1,37 @@
+:host { display: block; color: var(--g-ink); }
+.quote-workspace { display: grid; gap: 14px; padding-block-end: 20px; }
+.quote-heading, .quote-toolbar, .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.quote-toolbar { padding: 12px 16px; border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--g-white); }
+.actions { justify-content: flex-start; margin-top: 12px; }
+.quote-heading div { min-width: 0; }
+h1, h2, p { margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; }
+p + p, .quote-heading + p { margin-top: 8px; }
+a { color: var(--web-link); }
+.quote-list { padding: 0; margin: 0; list-style: none; display: grid; border: 1px solid var(--web-line); border-radius: var(--web-card-radius); background: var(--g-white); overflow: hidden; }
+.quote-panel { padding: var(--web-card-padding); border-inline-start: 3px solid var(--web-status-info); }
+.quote-panel + .quote-panel { border-top: 1px solid var(--web-line); }
+.quote-panel:has(.state[data-status='pendiente']) { border-inline-start-color: var(--web-status-pending); }
+.quote-panel:has(.state[data-status='aprobada']) { border-inline-start-color: var(--web-status-success); }
+.quote-panel:has(.state[data-status='rechazada']) { border-inline-start-color: var(--web-status-danger); }
+fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0 14px; padding: 0; border: 0; min-width: 0; }
+label { display: grid; gap: 5px; font-size: var(--web-small); font-weight: 600; }
+label span { color: var(--g-muted); font-weight: 400; }
+.full { grid-column: 1 / -1; }
+button, input, select, textarea { box-sizing: border-box; min-width: 0; min-height: var(--web-control-height); padding: 7px 11px; border: 1px solid var(--web-line); border-radius: var(--web-control-radius); font: inherit; color: inherit; background: var(--g-white); }
+button { cursor: pointer; font-weight: 600; }
+.primary { background: var(--web-action); color: var(--web-ink-on-navy); border-color: var(--web-action); }
+.primary:hover:not(:disabled) { background: var(--web-action-hover); }
+button:disabled { opacity: .55; cursor: default; }
+.state { padding: 4px 8px; background: var(--web-status-pending-bg); color: var(--web-status-pending); border-radius: var(--web-control-radius); font-size: var(--web-label); font-weight: 600; }
+.state[data-status='aprobada'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
+.state[data-status='rechazada'] { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
+.failure { color: var(--web-status-danger); }
+.notice { padding: 10px 14px; border-inline-start: 3px solid var(--web-status-success); background: var(--web-status-success-bg); color: var(--web-status-success); }
+.quote-process-state { margin-top: 10px; padding: 9px 11px; border-radius: var(--web-control-radius); background: var(--web-status-info-bg); color: var(--web-status-info); font-size: var(--web-small); }
+.decision { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--web-line); }
+:user-invalid { border-color: var(--web-status-danger); }
+:is(a, button, input, select, textarea):focus-visible { outline: var(--web-focus); outline-offset: 2px; }
+.action-link { display: inline-flex; align-items: center; min-height: var(--web-control-height); padding: 7px 14px; border: 1px solid var(--web-action); border-radius: var(--web-control-radius); background: var(--web-action); color: var(--web-ink-on-navy); font-weight: 600; text-decoration: none; }
+.action-link:hover { background: var(--web-action-hover); }
+@media (max-width: 560px) { fieldset { grid-template-columns: minmax(0, 1fr); } .full { grid-column: auto; } }

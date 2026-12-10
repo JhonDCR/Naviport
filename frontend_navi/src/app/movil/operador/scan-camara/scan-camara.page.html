@@ -1,0 +1,230 @@
+<div class="scanner-shell">
+  <section class="camera-viewport">
+      @if (photoPreview()) {
+        <img [src]="photoPreview()" alt="Evidencia fotográfica del contenedor" class="camera-feed" />
+      } @else {
+        <div class="camera-placeholder">
+          <ion-icon name="camera-outline"></ion-icon>
+          <span>Fotografía la etiqueta para leer el código</span>
+        </div>
+      }
+      <div class="camera-vignette" aria-hidden="true"></div>
+      <input
+        #cameraInput
+        class="camera-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        (change)="onPhotoSelected($event)"
+      />
+      <input
+        #galleryInput
+        class="camera-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        (change)="onPhotoSelected($event)"
+      />
+
+      <button type="button" class="back-circle-btn" aria-label="Volver al inicio" (click)="goBack()">
+        <ion-icon name="arrow-back"></ion-icon>
+      </button>
+    </section>
+
+    <section class="scanner-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+
+      <div class="analysis-row">
+        <div class="analysis-spinner" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="14" class="spin-track" />
+            <circle cx="18" cy="18" r="14" class="spin-arc" [class.is-complete]="scanCaptured()" />
+          </svg>
+        </div>
+
+        <div class="analysis-copy">
+          <h1>
+            {{
+              scanCaptured()
+              ? 'Inspección registrada'
+              : ocrInProgress()
+                ? 'Leyendo código…'
+                : detectedCode()
+                ? 'Listo para inspeccionar'
+                : 'Fotografía el contenedor'
+            }}
+          </h1>
+          <p>La foto se analiza en el dispositivo. Confirma el código sugerido antes de guardar.</p>
+        </div>
+
+        <ion-badge class="manual-pill">
+          {{ ocrInProgress() ? 'Leyendo' : codeSource() === 'ocr' ? 'OCR' : 'En el dispositivo' }}
+        </ion-badge>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" class="manual-btn" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()">
+          <ion-icon name="keypad-outline"></ion-icon>
+          <span>Escribir código</span>
+        </button>
+
+        <button type="button" class="capture-btn" [disabled]="scanCaptured() || ocrInProgress() || scanning()" (click)="capturePhoto(cameraInput)">
+          <ion-icon name="camera-outline"></ion-icon>
+          <span>{{ photoPreview() ? 'Tomar otra foto' : 'Tomar foto' }}</span>
+        </button>
+      </div>
+      <button
+        type="button"
+        class="gallery-btn"
+        [disabled]="scanCaptured() || ocrInProgress() || scanning()"
+        (click)="selectPhoto(galleryInput)"
+      >
+        <ion-icon name="image-outline"></ion-icon>
+        Elegir de galería
+      </button>
+
+      @if (ocrInProgress()) {
+        <div class="ocr-progress" role="status" aria-live="polite">
+          <div class="ocr-progress-copy">
+            <span>{{ ocrStatus() }}</span>
+            <span>{{ ocrProgress() }}%</span>
+          </div>
+          <ion-progress-bar
+            class="ocr-progress-bar"
+            [value]="ocrProgress() / 100"
+            aria-label="Progreso de lectura óptica"
+          ></ion-progress-bar>
+        </div>
+      }
+
+      @if (detectedCode()) {
+        <div class="detected-code">
+          <label class="field-label" for="detected-container-code">
+            Código del contenedor · confirma la lectura
+          </label>
+          <ion-input
+            id="detected-container-code"
+            aria-label="Código del contenedor"
+            [value]="displayedCode()"
+            (ionInput)="updateDetectedCode($event.detail.value)"
+            [disabled]="scanCaptured()"
+            autocapitalize="characters"
+            autocomplete="off"
+            placeholder="Ej. CN-9823 o MSCU1234567"
+            class="detected-code-input"
+          ></ion-input>
+          @if (submitError()) {
+            <div class="submit-error-banner" role="alert">
+              <ion-icon name="warning-outline"></ion-icon>
+              <span>{{ submitError() }}</span>
+            </div>
+          }
+          @if (codeSource() === 'ocr') {
+            <span class="ocr-confidence">Lectura estimada: {{ ocrConfidence() }}%</span>
+          }
+          @if (ocrCandidates().length > 1) {
+            <div class="ocr-candidates" aria-label="Otros códigos detectados">
+              @for (candidate of ocrCandidates(); track candidate) {
+                <button
+                  type="button"
+                  [class.is-selected]="detectedCode() === '#' + candidate"
+                  (click)="selectOcrCandidate(candidate)"
+                >
+                  {{ candidate }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else if (ocrError()) {
+        <p class="ocr-error" role="status">{{ ocrError() }}</p>
+      }
+
+      <label class="field-label" for="inspection-state">Resultado de inspección</label>
+      <ion-select
+        id="inspection-state"
+        aria-label="Resultado de inspección"
+        [ngModel]="inspectionState()"
+        (ngModelChange)="inspectionState.set($event)"
+        interface="popover"
+        class="inspection-select"
+        [disabled]="scanCaptured()"
+      >
+        <ion-select-option value="ok">Sin anomalías</ion-select-option>
+        <ion-select-option value="sello_roto">Sello roto</ion-select-option>
+        <ion-select-option value="averia">Daño o avería</ion-select-option>
+      </ion-select>
+
+      <ion-textarea
+        aria-label="Observaciones de inspección"
+        [(ngModel)]="inspectionObservations"
+        [rows]="2"
+        [autoGrow]="true"
+        [disabled]="scanCaptured()"
+        placeholder="Observaciones opcionales (ej. daño en la puerta)"
+        class="inspection-notes"
+      ></ion-textarea>
+
+      <button
+        type="button"
+        class="save-inspection-btn"
+        [disabled]="!detectedCode() || scanning() || ocrInProgress() || scanCaptured()"
+        (click)="captureScan()"
+      >
+        {{ scanning() ? 'Registrando...' : scanCaptured() ? 'Inspección registrada' : 'Guardar inspección' }}
+      </button>
+
+      <p class="helper-caption">
+        El OCR solo sugiere el código: revísalo. Al guardar, el servidor confirma que exista una carga; los daños y sellos rotos generan una alerta.
+      </p>
+
+      @if (scanCaptured()) {
+        <div class="registered-card" role="status">
+          <strong>#{{ displayedCode() }} · {{ inspectionStateLabel }}</strong>
+          <span>Guardado en tu historial y en Rendimiento.</span>
+          @if (inspectionState() !== 'ok') {
+            <span>Para solicitar atención del gerente, registra también un incidente desde Inicio.</span>
+          }
+          <div class="registered-actions">
+            <button type="button" class="timeline-shortcut-btn" (click)="openTimelineForScanned()">
+              <ion-icon name="git-commit-outline"></ion-icon>
+              Registrar hito
+            </button>
+            <button type="button" (click)="startNextInspection()">Otra inspección</button>
+            <button type="button" (click)="goBack()">Volver a Inicio</button>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+
+  <ion-modal [isOpen]="manualModalOpen()" (didDismiss)="manualModalOpen.set(false)">
+    <ng-template>
+      <div class="manual-modal">
+        <div class="modal-head">
+          <h2>Ingreso Manual de Código</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar ingreso manual" (click)="manualModalOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        <p>Si la etiqueta no se lee bien, escribe el código. El servidor comprobará que corresponda a una carga registrada.</p>
+        <ion-input
+          aria-label="Código manual del contenedor"
+          [(ngModel)]="manualCodeInput"
+          placeholder="Ej. CN-9823, CN-7741 o CN-5102"
+          class="manual-input"
+        ></ion-input>
+        <ion-button expand="block" class="apply-manual-btn" (click)="applyManualCode()">
+          Confirmar Código
+        </ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2300"
+    position="top"
+    [color]="toastColor()"
+    (didDismiss)="toastMessage.set(null)"
+  ></ion-toast>

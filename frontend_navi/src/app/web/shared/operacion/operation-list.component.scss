@@ -1,0 +1,5 @@
+:host { display: block; min-width: 0; }
+
+.g-toolbar > .g-control { grid-auto-flow: column; align-items: center; font-weight: 500; }
+
+[aria-invalid='true'] { border-color: var(--web-status-danger); }

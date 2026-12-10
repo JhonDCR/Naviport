@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { brand } from '../ui/brand';
+import { isManifiesto, manifiestoTexto, type ManifiestoBL } from './manifiesto';
+import { manifiestoDocumento } from './manifiesto-pdf';
+
+const bl: ManifiestoBL = {
+  numeroDocumento: 'BL-CN-9823', fechaEmision: '2026-12-01T12:00:00Z', partidaArancelaria: '8471.30', estadoAduana: 'en_revision',
+  consignatario: { nombre: 'Ana', empresa: 'Gary Industries', ruc: '0992345678001', direccionLegal: 'Guayaquil' },
+  contenedor: { codigo: '#CN-9823', tipo: 'seco', pesoToneladas: 24.5, numeroPrecinto: 'N/A', valorFleteUSD: 1250 },
+  embarque: { codigo: 'V-1', buque: 'Maersk Horizon', origen: 'Shanghai (Puerto - CHN)', destino: 'Guayaquil (Puerto - ECU)' },
+  eventos: [
+    { estado: 'desembarque_en_puerto', fecha: '2026-12-02T12:00:00Z', ubicacion: 'Guayaquil', completado: false },
+    { estado: 'recogido', fecha: '2026-11-12T12:00:00Z', ubicacion: 'Suzhou', completado: true },
+  ],
+};
+
+describe('manifiesto', () => {
+  it('arma el PDF con el logo de la marca, los puertos y los movimientos en orden', () => {
+    const document = manifiestoDocumento(bl);
+    const body = JSON.stringify(document.content);
+
+    expect(JSON.stringify(document.header)).toContain(JSON.stringify(brand.logo).slice(1, -1));
+    for (const value of ['Shanghai', 'Guayaquil', 'Maersk Horizon', 'En revision', '24,5 t', 'Previsto']) expect(body).toContain(value);
+    expect(body.indexOf('Recogido')).toBeLessThan(body.indexOf('Desembarque en puerto'));
+    expect(body).not.toContain('N/A');
+  });
+
+  it('omite el recorrido y el historial si todavía no existen', () => {
+    const body = JSON.stringify(manifiestoDocumento({ ...bl, embarque: null, eventos: [] }).content);
+    expect(body).not.toContain('Puerto de origen');
+    expect(body).not.toContain('Historial');
+  });
+
+  it('conserva la descarga en texto', async () => {
+    const { blob, filename } = manifiestoTexto(bl);
+    expect(filename).toBe('BL-CN-9823.txt');
+    expect(await blob.text()).toContain('[PENDIENTE] desembarque_en_puerto');
+  });
+
+  it('rechaza respuestas incompletas', () => {
+    expect(isManifiesto(bl)).toBe(true);
+    expect(isManifiesto({ numeroDocumento: 'BL' })).toBe(false);
+  });
+});

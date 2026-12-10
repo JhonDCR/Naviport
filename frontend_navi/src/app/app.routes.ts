@@ -1,13 +1,110 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { environment } from '../environments/environment';
+import { movilRoutes } from './movil/movil.routes';
+import { requireManager } from './web/gerente/gerente.guard';
+import { gerenteRoutes } from './web/gerente/gerente.routes';
+import { requireAdmin } from './web/admin/admin.guard';
+import { adminRoutes } from './web/admin/admin.routes';
+
+export const isNative = Capacitor.isNativePlatform();
+const redirectToStart = isNative ? '/introduccion' : '/servicios';
+
+async function withNaviIcons<T>(view: Promise<T>): Promise<T> {
+  const [result, { registerNaviIcons }] = await Promise.all([view, import('./shared/icons')]);
+  registerNaviIcons();
+  return result;
+}
+
+const accessRoutes: Routes = isNative
+  ? movilRoutes
+  : [
+      {
+        path: 'login',
+        redirectTo: ({ queryParams }) => {
+          const destino = typeof queryParams['destino'] === 'string' && queryParams['destino']
+            ? queryParams['destino']
+            : undefined;
+          return inject(Router).createUrlTree(['/servicios'], {
+            queryParams: destino ? { acceso: 'login', destino } : { acceso: 'login' },
+          });
+        },
+        pathMatch: 'full',
+      },
+    ];
+
+const mobilePreviewRoutes: Routes = !isNative && !environment.production
+  ? [
+      ...movilRoutes.filter((route) => route.path !== 'login'),
+      {
+        path: 'login-movil',
+        loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
+      },
+    ]
+  : [];
 
 export const routes: Routes = [
   {
+    path: 'servicios',
+    title: 'NaviPort | Seguimiento de embarques',
+    loadComponent: () => import('./web/servicios/servicios.page').then((m) => m.ServiciosPage),
+  },
+  ...accessRoutes,
+  ...mobilePreviewRoutes,
+  ...(!isNative ? [
+    ...[
+      ['rutas-maritimas', 'Rutas marítimas'],
+      ['seguimiento-maritimo', 'Seguimiento de embarques'],
+      ['preparar-embarque', 'Cómo preparar la carga'],
+      ['operacion-de-flota', 'Operación de flota'],
+    ].map(([path, title]) => ({
+      path,
+      title: `NaviPort | ${title}`,
+      data: { seccion: path },
+      loadComponent: () => import('./web/referencia/guia.page').then((m) => m.GuiaPage),
+    })),
+    {
+      path: 'contenedores',
+      title: 'NaviPort | Contenedores y dimensiones',
+      loadComponent: () => import('./web/referencia/contenedores.page').then((m) => m.ContenedoresPage),
+    },
+    {
+      path: 'privacidad',
+      title: 'NaviPort | Aviso de privacidad',
+      loadComponent: () => import('./web/referencia/privacidad.page').then((m) => m.PrivacidadPage),
+    },
+    {
+      path: 'portal-cliente',
+      loadChildren: () => import('./web/cliente/cliente.routes').then((m) => m.clienteRoutes),
+    },
+  ] : []),
+  {
+    path: 'gerente',
+    canActivateChild: [requireManager],
+    loadComponent: () =>
+      withNaviIcons(import('./web/gerente/gerente-shell.component').then((m) => m.GerenteShellComponent)),
+    children: gerenteRoutes,
+  },
+  {
+    path: 'admin',
+    canActivateChild: [requireAdmin],
+    loadComponent: () =>
+      withNaviIcons(import('./web/admin/admin-shell.component').then((m) => m.AdminShellComponent)),
+    children: adminRoutes,
+  },
+  {
     path: 'home',
-    loadComponent: () => import('./home/home.page').then((m) => m.HomePage),
+    redirectTo: redirectToStart,
+    pathMatch: 'full',
   },
   {
     path: '',
-    redirectTo: 'home',
+    redirectTo: redirectToStart,
     pathMatch: 'full',
+  },
+  {
+    path: '**',
+    redirectTo: redirectToStart,
   },
 ];

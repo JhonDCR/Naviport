@@ -1,0 +1,79 @@
+<header class="g-page-head">
+  <div>
+    <h1>Cargas</h1>
+    @if (cargas(); as all) { <p>{{ summary(all) }}</p> }
+  </div>
+  <div class="g-actions">
+    <button type="button" class="g-icon-button" aria-label="Actualizar cargas" title="Actualizar" [disabled]="loading()" [attr.aria-busy]="loading()" (click)="load()">
+      <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
+    </button>
+    <button type="button" class="g-button" (click)="form().create()">Nueva carga</button>
+  </div>
+</header>
+
+@if (error() && cargas()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+
+@if (cargas()) {
+  <div class="g-toolbar" role="search" aria-label="Filtrar cargas">
+    <input type="search" aria-label="Buscar carga" placeholder="Buscar contenedor, cliente, buque o ruta" [value]="search()" (input)="search.set($any($event.target).value)">
+    <select aria-label="Ciudad de origen" (change)="setOrigin($any($event.target).value)">
+      <option value="" [selected]="!origin()">Desde cualquier origen</option>
+      @for (city of origins(); track city) { <option [value]="city" [selected]="origin() === city">Desde {{ city }}</option> }
+    </select>
+    <select aria-label="Ciudad de destino" (change)="destination.set($any($event.target).value)">
+      <option value="" [selected]="!destination()">Hacia cualquier destino</option>
+      @for (city of destinations(); track city) { <option [value]="city" [selected]="destination() === city">Hacia {{ city }}</option> }
+    </select>
+    @if (filtering()) { <button type="button" class="g-button g-button-secondary" (click)="clearFilters()">Limpiar filtros</button> }
+  </div>
+
+  @if (visible().length) {
+    <section class="g-panel g-list" aria-label="Listado de cargas">
+      <table class="g-records">
+        <thead>
+          <tr>
+            <th scope="col">Contenedor</th><th scope="col">Cliente</th><th scope="col">Viaje</th>
+            <th scope="col" class="g-number">Peso</th><th scope="col" class="g-number">Flete</th><th scope="col">Aduana</th><th scope="col" aria-label="Acciones"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (carga of pages.rows(); track carga._id) {
+            @let viaje = viajeTexto(carga.viajeId);
+            @let customs = estadoAduana(carga);
+            <tr>
+              <th scope="row"><button type="button" class="g-open" (click)="detail().open(carga)">{{ carga.codigoContenedor }}</button><small>{{ carga.tipo }}</small></th>
+              <td data-label="Cliente">{{ clienteNombre(carga) }}</td>
+              <td data-label="Viaje">{{ viaje.ruta || viaje.codigo }}<small>{{ viaje.ruta ? viaje.codigo : '' }}{{ viaje.buque ? ' · ' + viaje.buque : '' }}</small></td>
+              <td data-label="Peso" class="g-number">{{ tonnes(carga.pesoToneladas) }}</td>
+              <td data-label="Flete" class="g-number">{{ money(carga.valorFleteUSD) }}</td>
+              <td data-label="Aduana"><span class="g-status" [attr.data-tone]="customs.tone">{{ customs.label }}</span></td>
+              <td class="g-row-actions">
+                <button type="button" appAction="edit" [label]="'Editar ' + carga.codigoContenedor" (click)="form().edit(carga)"></button>
+                @if (isAdmin()) {
+                  <button type="button" appAction="delete" [label]="'Eliminar ' + carga.codigoContenedor" [disabled]="busy()" (click)="remove(carga)"></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-paginas [page]="pages.page()" [total]="pages.total()" [size]="pages.size" unit="cargas" (pageChange)="pages.page.set($event)" />
+    </section>
+  } @else {
+    <section class="g-panel g-empty">
+      <strong>{{ filtering() ? 'Ninguna carga coincide con los filtros' : 'Todavía no hay cargas' }}</strong>
+    </section>
+  }
+} @else if (error()) {
+  <section class="g-panel g-empty" role="alert">
+    <strong>{{ error() }}</strong>
+    <button type="button" class="g-button g-button-secondary" (click)="load()">Reintentar</button>
+  </section>
+} @else {
+  <app-web-skeleton label="Consultando cargas…" />
+}
+
+<app-carga-detalle (updated)="replace($event)" />
+<app-carga-form [viajes]="trips()" [clientes]="clients()" [isAdmin]="isAdmin()" (saved)="onSaved($event)" />
+<app-confirm-dialog />
+<app-web-toast [notice]="notice" />

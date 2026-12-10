@@ -1,0 +1,38 @@
+@if (store.loadError()) {
+  <app-tablero-estado estado="error" [message]="store.loadError()" (retry)="store.reload()" />
+} @else if (!store.layout()) {
+  <app-tablero-estado estado="loading" />
+} @else if (board(); as current) {
+  <header class="board-bar">
+    <a class="back" routerLink="/admin/tableros">← Tableros</a>
+    <h1 class="board-title">{{ current.name }}</h1>
+    <span class="status-badge" [attr.data-status]="status()">{{ statusLabels[status()] }}</span>
+    <div class="bar-actions">
+      <app-board-corners-button />
+      <button type="button" class="g-button g-button-secondary" [disabled]="!current.widgets.length" (click)="toggleFullscreen()">Pantalla completa</button>
+      <a appAction="edit" label="Editar tablero" [routerLink]="['/admin/tableros', current.id, 'editar']"></a>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    <app-board-filters [compact]="true" [filters]="filters" [trips]="data.trips() ?? []" />
+  </div>
+
+  <div #presentation class="canvas" [class.is-presenting]="presenting()">
+    @if (presenting()) {
+      <header class="presentation-head"><h2>{{ current.name }}</h2>
+        <button type="button" class="g-button g-button-secondary" (click)="toggleFullscreen()">Salir de pantalla completa</button></header>
+    }
+    <app-board-grid [widgets]="current.widgets" [trips]="data.trips()" [error]="data.error()" [filters]="filters"
+      (retry)="data.retry()">
+      <div boardEmpty class="empty-board">
+        <h2>Este tablero aún no tiene visualizaciones</h2>
+        <p>Pasa a edición para agregar visualizaciones.</p>
+        <a class="g-button" [routerLink]="['/admin/tableros', current.id, 'editar']">Editar tablero</a>
+      </div>
+    </app-board-grid>
+  </div>
+} @else {
+  <app-tablero-estado estado="missing" />
+}
+<app-web-toast [notice]="notice" />

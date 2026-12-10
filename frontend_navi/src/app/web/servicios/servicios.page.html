@@ -1,0 +1,152 @@
+<app-web-activity />
+<ion-content class="site" [fullscreen]="true">
+  <a class="skip-link" href="#inicio">Ir al contenido</a>
+
+  <app-web-header />
+
+  <main id="inicio" tabindex="-1">
+    <!-- Portada: bloque marino con el mensaje, las acciones y una vista de ejemplo del seguimiento. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner content-width">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Shanghái · Miami <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /> Guayaquil</p>
+          <h1 id="hero-title">Tu carga marítima, a la vista hasta Guayaquil</h1>
+          <p class="lead">Estado de cada contenedor, último movimiento y llegada estimada en un solo lugar, para quien envía y para el equipo que opera la flota.</p>
+          <div class="hero-actions">
+            @if (home(); as path) {
+              <a class="button primary-button" [routerLink]="path">Ir a mi panel <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+            } @else {
+              <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">
+                Acceder a NaviPort <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+              <a class="button on-navy-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+            }
+          </div>
+        </div>
+
+        <figure class="hero-visual">
+          <img
+            class="hero-photo"
+            src="assets/web/buque-portacontenedores.webp"
+            srcset="assets/web/buque-portacontenedores-compacta.webp 600w, assets/web/buque-portacontenedores.webp 1024w"
+            sizes="(max-width: 760px) calc(100vw - 32px), min(50vw, 680px)"
+            width="1024"
+            height="737"
+            fetchpriority="high"
+            alt="Vista aérea de un buque cargado de contenedores en mar abierto"
+          >
+          <!-- Ilustración de la ficha de un envío (datos de ejemplo, no de un cliente real). -->
+          <figcaption class="track-card" aria-label="Ejemplo de ficha de seguimiento">
+            <div class="track-head">
+              <span><small>Contenedor de ejemplo</small><strong>NVPU 482193-0</strong></span>
+              <span class="status-pill">En ruta</span>
+            </div>
+            <div class="track-route" aria-hidden="true">
+              <span>Shanghái</span>
+              <span class="track-bar"><span class="track-progress"></span></span>
+              <span>Guayaquil</span>
+            </div>
+            <dl class="track-facts">
+              <div><dt>Último evento</dt><dd>Zarpe registrado</dd></div>
+              <div><dt>Llegada</dt><dd>Estimada</dd></div>
+            </dl>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Etapas del viaje: fotos reales de cada etapa y el estado que el portal muestra en ella. -->
+    <section class="content-width section-space" aria-labelledby="journey-title">
+      <div class="section-row">
+        <div>
+          <span class="kicker">De punta a punta</span>
+          <h2 id="journey-title">Lo que pasa con tu contenedor y lo que ves en NaviPort</h2>
+        </div>
+        <a class="text-action" routerLink="/seguimiento-maritimo">Cómo leer cada estado <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+      </div>
+      <app-viaje-carousel />
+    </section>
+
+    <!-- Producto: capturas reales de los tres paneles, en un bloque marino. -->
+    <section class="product" aria-labelledby="roles-title">
+      <div class="content-width section-space">
+        <div class="section-row">
+          <div>
+            <span class="kicker">Plataforma</span>
+            <h2 id="roles-title">Un panel para cada equipo, con la misma cuenta</h2>
+          </div>
+          <p class="row-note">Capturas del producto con datos de prueba.</p>
+        </div>
+        <app-panel-showcase />
+      </div>
+    </section>
+
+    <!-- Herramientas públicas: rutas y guías como listas de acceso directo, sin tarjetas de relleno. -->
+    <section class="band" aria-labelledby="plan-title">
+      <div class="content-width section-space">
+        <div class="section-row">
+          <div>
+            <span class="kicker">Sin cuenta</span>
+            <h2 id="plan-title">Planifica antes de reservar</h2>
+          </div>
+        </div>
+        <div class="plan">
+          <div class="plan-col">
+            <h3 class="col-title">Rutas de referencia</h3>
+            <app-ruta-diagrama />
+            <a class="text-action" routerLink="/rutas-maritimas">Ver etapas de cada ruta <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+          </div>
+          <div class="plan-col">
+            <h3 class="col-title">Guías</h3>
+            <ul class="tool-list" role="list">
+              @for (task of tasks; track task.path) {
+                <li>
+                  <a [routerLink]="task.path">
+                    <ion-icon class="icon-tile" [icon]="task.icon" aria-hidden="true" />
+                    <span><strong>{{ task.title }}</strong><small>{{ task.text }}</small></span>
+                    <ion-icon class="tool-arrow" [icon]="icons.arrowForward" aria-hidden="true" />
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-width section-space split faq" aria-labelledby="questions-title">
+      <div class="section-head">
+        <span class="kicker">Ayuda</span>
+        <h2 id="questions-title">Preguntas frecuentes</h2>
+      </div>
+      <div class="questions">
+        @for (item of questions; track item.q) {
+          <details>
+            <summary>{{ item.q }} <ion-icon [icon]="icons.chevronDown" aria-hidden="true" /></summary>
+            <p>{{ item.a }}</p>
+          </details>
+        }
+      </div>
+    </section>
+
+    @if (!home()) {
+      <section class="closing" aria-labelledby="closing-title">
+        <div class="content-width closing-inner">
+          <div>
+            <h2 id="closing-title">¿Listo para seguir tu carga?</h2>
+            <p>Entra con tu cuenta o crea una para consultar tus embarques.</p>
+          </div>
+          <div class="closing-actions">
+            <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">Acceder</a>
+            <a class="button on-navy-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+
+  <app-web-footer [photoCredit]="true" />
+
+  @defer (when accessMode()) {
+    <app-acceso-web #access [mode]="accessMode()" (changeMode)="setAccessMode($event)" (closed)="setAccessMode(null)" />
+  }
+</ion-content>

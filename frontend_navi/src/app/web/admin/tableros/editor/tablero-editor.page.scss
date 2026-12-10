@@ -1,0 +1,179 @@
+@use '../tablero-page';
+
+// El editor decide cómo mostrar el inspector según su propio ancho, no el de la ventana.
+:host {
+  // Alto de la barra fija del tablero más un respiro (ver `scroll-margin-top` en board-grid).
+  --board-scroll-offset: 88px;
+  container: editor / inline-size;
+}
+
+.name-field { display: grid; flex: 1 1 14rem; min-width: 0; max-width: 28rem; }
+.board-name {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--web-control-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  transition: border-color var(--web-motion) ease-out;
+}
+.board-name:hover, .board-name:focus { border-color: var(--g-line); }
+.board-name[aria-invalid='true'] { border-color: var(--web-status-danger); }
+
+// Indicador único: guardado y estado de publicación (el destinatario va en el título emergente).
+.board-state { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--g-muted); font-size: .8rem; white-space: nowrap; }
+.save-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--web-status-success); }
+.board-state[data-state='pending'] .save-dot, .board-state[data-state='saving'] .save-dot { background: var(--web-status-pending); }
+.board-state[data-state='error'] { color: var(--web-status-danger); font-weight: 600; }
+.board-state[data-state='error'] .save-dot { background: var(--web-status-danger); }
+.publish-state { color: var(--web-status-info); font-weight: 600; }
+.publish-state[data-status='published'] { color: var(--web-status-success); }
+.publish-state[data-status='changed'] { color: var(--web-status-pending); }
+.link-button { padding: 0; border: 0; background: none; color: var(--g-blue); font: inherit; text-decoration: underline; cursor: pointer; }
+
+.board-bar .back, .bar-actions .g-button { display: inline-flex; align-items: center; gap: 6px; }
+.board-bar ion-icon { flex: none; font-size: 1rem; }
+.history-actions { display: inline-flex; padding: 2px; border: 1px solid var(--g-line); border-radius: var(--web-control-radius); }
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: calc(var(--web-control-radius) - 2px);
+  background: none;
+  color: var(--g-ink);
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.icon-action:hover:not(:disabled) { background: var(--g-bg); }
+.icon-action:disabled { color: var(--g-muted); opacity: .45; cursor: default; }
+.icon-action:focus-visible { outline: var(--web-focus); outline-offset: 1px; }
+
+// Fila de herramientas: una sola línea con Agregar, filtros compactos y contador.
+.toolbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 16px 0 18px;
+}
+.add-menu { position: relative; }
+.add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--web-action);
+  color: #fff;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.add-button ion-icon { font-size: 1.05rem; }
+.add-button:hover:not(:disabled) { background: var(--web-action-hover); }
+.add-button[aria-expanded='true'] { background: var(--web-action-hover); }
+.add-button:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
+.add-button:disabled { opacity: .5; cursor: not-allowed; }
+.catalog-popover { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; }
+.toolbar-divider { width: 1px; height: 22px; background: var(--g-line); }
+.toolbar-filters { flex: 1 1 auto; min-width: 0; }
+.widget-count { margin-inline-start: auto; color: var(--g-ink); font-size: .84rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.widget-count small { color: var(--g-muted); font-size: .76rem; font-weight: 500; }
+
+// Lienzo siempre a todo el ancho: las propiedades flotan encima y no lo reducen.
+.workspace { display: block; }
+.canvas { min-width: 0; }
+.inspector-panel {
+  position: fixed;
+  inset: 96px 24px auto auto;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 120px);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  box-shadow: var(--web-overlay-shadow);
+  animation: inspector-enter 160ms ease-out both;
+}
+.inspector-panel[data-side='left'] { inset: 96px auto auto 96px; }
+.inspector-panel > * { flex: 0 1 auto; min-height: 0; overflow: auto; }
+// En escritorio el panel no bloquea el lienzo: se sigue seleccionando, moviendo y redimensionando.
+.inspector-panel::backdrop { pointer-events: none; }
+
+// Estado vacío: ilustración ligera, accesos directos y enlace al catálogo completo.
+.empty-board {
+  gap: 12px;
+  padding: 56px 24px;
+  border: 1px dashed color-mix(in srgb, var(--board-line) 80%, var(--g-muted));
+  border-radius: 14px;
+  h2 { font-size: 1.15rem; font-weight: 650; letter-spacing: -.01em; }
+  p { max-width: 30rem; margin: 0 0 6px; line-height: 1.5; }
+}
+.empty-art { width: 120px; height: 72px; margin-bottom: 6px; fill: color-mix(in srgb, var(--board-series-1) 7%, transparent); stroke: color-mix(in srgb, var(--board-series-1) 55%, var(--board-line)); stroke-width: 1.5; }
+.empty-art path { fill: none; stroke: var(--board-series-1); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quick-start { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.quick-start button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: var(--g-white);
+  color: var(--g-ink);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease-out;
+}
+.quick-start button:hover { border-color: var(--board-series-1); }
+.quick-start svg { width: 26px; height: 17px; fill: none; stroke: var(--board-series-1); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes inspector-enter { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+
+// Pantallas estrechas: hoja inferior a todo el ancho con fondo atenuado.
+@media (max-width: 720px) {
+  .inspector-panel, .inspector-panel[data-side='left'] {
+    inset: auto 0 0;
+    max-width: none;
+    width: auto;
+    max-height: 78dvh;
+    border-radius: 16px 16px 0 0;
+    translate: none !important;
+    animation-name: sheet-enter;
+  }
+  .inspector-panel app-tablero-inspector { border-radius: 16px 16px 0 0; }
+  // Fondo atenuado: tocarlo cierra la hoja.
+  .inspector-panel::backdrop { background: rgb(15 23 42 / .18); pointer-events: auto; }
+}
+@keyframes sheet-enter { from { transform: translateY(100%); } }
+
+@container editor (max-width: 720px) {
+  // La barra fija ocupa varias líneas.
+  .workspace { --board-scroll-offset: 156px; }
+  .toolbar-divider { display: none; }
+  .widget-count { margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-panel { animation: none; }
+  .icon-action, .add-button, .quick-start button { transition: none; }
+}

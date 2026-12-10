@@ -1,0 +1,79 @@
+<div #presentation class="presentation" [class.is-presenting]="presenting()">
+@if (error()) {
+  <header class="g-page-head"><h1>Tableros</h1></header>
+  <section class="g-panel g-empty" role="alert">
+    <strong>{{ error() }}</strong>
+    <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
+  </section>
+} @else if (assignedBoards() === null) {
+  <header class="g-page-head"><h1>Tableros</h1></header>
+  <app-web-skeleton label="Cargando tableros asignados…" kind="chart" />
+} @else if (activeBoard(); as board) {
+  <header class="viewer-bar">
+    <button type="button" class="g-icon-button" aria-label="Volver a los tableros" title="Volver a los tableros" (click)="closeBoard()">
+      <ion-icon [icon]="icons.arrowBackOutline" aria-hidden="true" />
+    </button>
+    <h1>{{ board.name }}</h1>
+    <app-board-filters class="viewer-filters" [class.is-open]="filtersOpen()" [compact]="true" [filters]="filters" [trips]="trips() ?? []" />
+    <button type="button" class="g-icon-button filters-toggle" aria-label="Filtros" title="Filtros" [class.has-filters]="filters.active()"
+      [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+      <ion-icon [icon]="icons.funnelOutline" aria-hidden="true" />
+    </button>
+    <button type="button" class="g-icon-button" [attr.aria-label]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+      [title]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'" (click)="toggleFullscreen()">
+      <ion-icon [icon]="presenting() ? icons.contractOutline : icons.expandOutline" aria-hidden="true" />
+    </button>
+  </header>
+  @if (presentationError()) { <p class="g-alert" role="alert">{{ presentationError() }}</p> }
+  <app-board-grid [widgets]="board.widgets" [trips]="trips()" [error]="tripsError()" [filters]="filters" (retry)="reload()">
+    <div boardEmpty class="g-panel g-empty"><strong>Este tablero aún no tiene contenido</strong><p>Administración puede agregar sus gráficas.</p></div>
+  </app-board-grid>
+} @else {
+  <header class="g-page-head"><div><h1>Tableros</h1>@if (assignedBoards()!.length) { <p>Elige el que quieres ver</p> }</div></header>
+  @if (!assignedBoards()!.length) {
+    <section class="g-panel g-empty" role="status">
+      <h2>Aún no tienes tableros asignados</h2>
+      <p>Cuando Administración publique un tablero para ti, aparecerá aquí.</p>
+    </section>
+  } @else {
+    @if (assignedBoards()!.length > 1) {
+      <div class="g-toolbar" role="search" aria-label="Filtrar tableros">
+        <input #query type="search" aria-label="Buscar tablero" placeholder="Buscar tablero" [value]="search()" (input)="search.set(query.value)">
+        @if (templates().length > 1) {
+          <select aria-label="Tipo de tablero" (change)="template.set($any($event.target).value)">
+            <option value="" [selected]="!template()">Todos los tipos</option>
+            @for (kind of templates(); track kind) { <option [value]="kind" [selected]="template() === kind">{{ templateLabels[kind] }}</option> }
+          </select>
+        }
+        @if (filtering()) { <button type="button" class="g-button g-button-secondary" (click)="clearFilters()">Limpiar filtros</button> }
+      </div>
+    }
+    <ul class="cards" aria-label="Tableros">
+      @for (board of cards(); track board.id) {
+        <li class="g-panel card">
+          <div class="figure" aria-hidden="true">
+            @for (widget of board.widgets.slice(0, 6); track widget.id) {
+              <svg viewBox="0 0 48 30" [class.is-wide]="widget.width > 4"><path [attr.d]="visuals[widget.kind].miniature" /></svg>
+            } @empty { <span>Sin contenido</span> }
+          </div>
+          <h2>{{ board.name }}</h2>
+          <p class="g-muted">{{ plural(board.widgets.length, 'visualización', 'visualizaciones') }}</p>
+          <button type="button" class="g-button" [attr.aria-label]="'Ver el tablero ' + board.name" [disabled]="!board.widgets.length" (click)="askToView(board)">Ver tablero</button>
+        </li>
+      } @empty {
+        <li class="g-panel g-empty no-match"><strong>Ningún tablero coincide con los filtros</strong></li>
+      }
+    </ul>
+  }
+}
+</div>
+
+<dialog #notice class="web-dialog" aria-labelledby="view-title" aria-describedby="view-message">
+  <app-dialog-close />
+  <h2 id="view-title">{{ pending()?.name }}</h2>
+  <p id="view-message">Para que las gráficas se vean mejor, el menú lateral se minimizará. También puedes abrirlo en pantalla completa y salir con la tecla Esc.</p>
+  <footer>
+    <button type="button" class="g-button g-button-secondary" (click)="view(true)"><ion-icon [icon]="icons.expandOutline" aria-hidden="true" />Pantalla completa</button>
+    <button type="button" class="g-button" autofocus (click)="view(false)">Minimizar menú y ver</button>
+  </footer>
+</dialog>

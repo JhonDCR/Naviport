@@ -1,0 +1,45 @@
+<app-web-frame>
+  @let page = guide();
+  <header class="page-hero has-photo">
+    <div>
+      <span class="page-eyebrow">{{ page.group }}</span>
+      <h1>{{ page.title }}</h1>
+      <p class="page-lead">{{ page.intro }}</p>
+      <div class="page-actions">
+        <a class="reference-button primary" [routerLink]="page.action.path" [queryParams]="page.action.query">
+          {{ page.action.label }} <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+      </div>
+    </div>
+    <figure class="page-photo">
+      <img [src]="page.photo.src" [alt]="page.photo.alt" width="1280" height="800" fetchpriority="high" decoding="async">
+      <figcaption>
+        <span class="page-photo-fact"><small>{{ page.highlight.label }}</small>{{ page.highlight.text }}</span>
+        <a class="page-photo-credit" [href]="page.photo.url" target="_blank" rel="noopener">Foto: {{ page.photo.credit }} · Unsplash</a>
+      </figcaption>
+    </figure>
+  </header>
+
+  @switch (seccion()) {
+    @case ('rutas-maritimas') { <app-guia-rutas /> }
+    @case ('seguimiento-maritimo') { <app-guia-seguimiento /> }
+    @case ('preparar-embarque') { <app-guia-preparar /> }
+    @case ('operacion-de-flota') { <app-guia-flota /> }
+  }
+
+  <section class="guide-split" aria-labelledby="guide-questions">
+    <h2 id="guide-questions">Preguntas frecuentes</h2>
+    <div class="guide-faq">
+      @for (question of page.questions; track question.title) {
+        <details>
+          <summary>{{ question.title }} <ion-icon [icon]="icons.chevronDown" aria-hidden="true" /></summary>
+          <p>{{ question.text }}</p>
+        </details>
+      }
+    </div>
+  </section>
+
+  <a class="guide-next" [routerLink]="page.next.path">
+    <span><small>Siguiente guía</small>{{ page.next.label }}</span>
+    <ion-icon [icon]="icons.arrowForward" aria-hidden="true" />
+  </a>
+</app-web-frame>

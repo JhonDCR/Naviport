@@ -1,0 +1,101 @@
+<header class="page-head">
+  <div>
+    <h1>Hola{{ name() ? ', ' + name() : '' }}</h1>
+    <p>{{ summary() }}</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/portal-cliente/cotizaciones" [queryParams]="{ nueva: 1 }">
+    <ion-icon [icon]="icons.addOutline" aria-hidden="true" />Solicitar cotización
+  </a>
+</header>
+
+@if (warning()) { <p class="alert warning" data-tone="pending" role="status">{{ warning() }}</p> }
+
+@if (data().totalContenedores) {
+  <nav class="card figures" aria-label="Resumen">
+    @for (figure of figures(); track figure.label) {
+      <a [routerLink]="figure.link" [queryParams]="figure.query" [class.alert-figure]="figure.alert && figure.value"><span>{{ figure.label }}</span><strong>{{ figure.value }}</strong><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /></a>
+    }
+  </nav>
+}
+
+<div class="layout" [class.single]="!pending().length && !news().length">
+  <div class="column">
+    @if (slides().length) {
+      <section class="card carousel" aria-roledescription="carrusel" aria-label="Envíos en curso">
+        <ul #track class="slides" (scroll)="onScroll(track)">
+          @for (item of slides(); track item.id) {
+            <li [inert]="$index !== slide()" [attr.aria-label]="($index + 1) + ' de ' + slides().length">
+              <img [src]="photo(item.viaje)" alt="" width="900" height="600" decoding="async">
+              <div class="info">
+                <header>
+                  <div><p class="eyebrow">{{ item.note || 'Fecha por confirmar' }}</p><h2>{{ item.codigoContenedor }}</h2></div>
+                  <span class="state" [attr.data-tone]="tone(item.viaje)">{{ state(item.viaje) }}</span>
+                </header>
+                <app-ruta-envio [voyage]="item.viaje" [departs]="item.viaje.salida" [arrives]="item.viaje.llegadaEstimada" />
+                <footer>
+                  @if (item.viaje.buque !== 'N/A') { <span>{{ item.viaje.buque }}</span> }
+                  <a class="btn" [routerLink]="['/portal-cliente/envios', item.id]">Ver seguimiento</a>
+                </footer>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (slides().length > 1) {
+          <div class="pager">
+            <button type="button" aria-label="Envío anterior" [disabled]="slide() === 0" (click)="show(track, slide() - 1)"><ion-icon [icon]="icons.chevronBack" aria-hidden="true" /></button>
+            <span aria-live="polite">{{ slide() + 1 }} / {{ slides().length }}</span>
+            <button type="button" aria-label="Envío siguiente" [disabled]="slide() === slides().length - 1" (click)="show(track, slide() + 1)"><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /></button>
+          </div>
+        }
+      </section>
+    } @else {
+      <app-vacio [heading]="data().totalContenedores ? 'No tienes envíos en curso' : 'Aún no tienes envíos'" [icon]="icons.boatOutline">
+        <p>Solicita una cotización con tu ruta y el contenedor que necesitas; cuando se confirme, podrás seguirlo desde aquí.</p>
+        @if (data().totalContenedores) { <a class="btn" routerLink="/portal-cliente/envios">Ver envíos anteriores</a> }
+      </app-vacio>
+    }
+
+    @if (active().length > 1) {
+      <section class="card" aria-labelledby="active-title">
+        <header class="card-head"><h2 id="active-title">Calendario de llegadas</h2><a class="text-link" routerLink="/portal-cliente/envios" [queryParams]="{ estado: 'curso' }">{{ active().length > arrivals().length ? 'Ver los ' + active().length : 'Ver envíos' }}</a></header>
+        <app-llegadas [items]="arrivals()" />
+      </section>
+    }
+  </div>
+
+  @if (pending().length || news().length) {
+    <div class="column">
+      @if (pending().length) {
+        <section class="card" aria-labelledby="pending-title">
+          <header class="card-head"><h2 id="pending-title">Requiere tu atención</h2></header>
+          <ul class="rows">
+            @for (item of pending(); track item.key) {
+              <li>
+                <a class="row" [routerLink]="item.link" [queryParams]="item.query">
+                  <i class="dot" [attr.data-tone]="item.tone" aria-hidden="true"></i>
+                  <span class="row-main"><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
+                  <ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (news().length) {
+        <section class="card" aria-labelledby="news-title">
+          <header class="card-head"><h2 id="news-title">Novedades</h2><a class="text-link" routerLink="/portal-cliente/notificaciones">Ver todas</a></header>
+          <ul class="rows">
+            @for (notice of news(); track notice.id) {
+              <li>
+                <a class="row" [routerLink]="noticeLink(notice)">
+                <span class="row-main"><strong>{{ notice.titulo }}</strong><small>{{ notice.mensaje }}</small></span>
+                <time class="row-date">{{ day(notice.fecha) }}</time>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</div>

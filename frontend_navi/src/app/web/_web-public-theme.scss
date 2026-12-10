@@ -1,0 +1,40 @@
+@mixin tokens {
+  --web-width: min(calc(100% - clamp(32px, 7vw, 96px)), 1200px);
+  --web-section: clamp(32px, 5vw, 64px);
+  --web-gap: clamp(14px, 2vw, 20px);
+  --web-line: color-mix(in srgb, var(--navi-text-secundario) 25%, var(--navi-surface-card));
+  --web-title: clamp(1.95rem, 4.5vw, 3.8rem);
+  --web-heading: clamp(1.4rem, 2.8vw, 1.95rem);
+  --web-subheading: 1.05rem;
+  --web-small: 0.875rem;
+  --web-label: 0.75rem;
+  --web-copy-line: 1.6;
+  --web-heading-tracking: -0.04em;
+  --web-control-radius: 8px;
+  --web-card-radius: 12px;
+  --web-card-padding: clamp(16px, 2.5vw, 24px);
+  --web-panel-padding: clamp(22px, 4.5vw, 48px);
+  --web-control-height: 44px;
+  --web-control-padding: 8px 14px;
+  --web-icon-size: 1.125rem;
+  --web-icon-padding: 8px;
+  --web-focus: 2px solid var(--navi-color-primary);
+  --web-overlay-shadow: 0 12px 32px rgb(17 24 39 / 20%);
+  --web-status-success: #247a42;
+  --web-status-success-bg: #e8f5ec;
+  --web-status-danger: #b4232f;
+  --web-status-danger-bg: #fdecee;
+  --web-status-pending: #8a5700;
+  --web-status-pending-bg: #fff3d6;
+  --web-status-info: #0759c7;
+  --web-status-info-bg: #e8f1ff;
+  // Identidad de las páginas públicas: marino profundo para cabeceras y bloques clave, ámbar para estados.
+  --brand-navy: #0a1630;
+  --brand-navy-raised: #13244a;
+  --brand-on-navy: #f4f7fc;
+  --brand-muted-on-navy: #a9b8d1;
+  --brand-line-on-navy: rgb(255 255 255 / 12%);
+  --brand-accent: #ffb703;
+  --brand-accent-ink: #5c3d00;
+  --brand-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 10px 28px -14px rgb(15 23 42 / 22%);
+}
