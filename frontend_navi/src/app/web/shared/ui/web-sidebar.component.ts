@@ -14,6 +14,12 @@ export interface WebNavItem {
   exact?: boolean;
   query?: Params;
   queryMatch?: 'exact' | 'subset';
+  /** Título del grupo del menú; los ítems seguidos con el mismo título se muestran juntos. */
+  group?: string;
+  /** Pendientes del apartado; `0` u omitido no muestra marca. */
+  badge?: number;
+  /** En pantallas pequeñas también aparece en la barra superior. */
+  pinned?: boolean;
 }
 
 const collapsedKey = 'naviport.web-sidebar-collapsed';
@@ -52,11 +58,29 @@ export class WebSidebarComponent {
   /** Vuelve a la regla automática (o a la preferencia guardada) cada vez que cambia `autoCollapse`. */
   readonly collapsed = linkedSignal(() => this.autoCollapse() || this.preference());
   readonly name = computed(() => this.account.session()?.usuario.nombre.trim() || '');
-  readonly boat = boatOutline;
-  readonly menu = menuOutline;
-  readonly exit = doorOutline;
-  readonly expand = chevronForwardOutline;
-  readonly shrink = chevronBackOutline;
+  readonly initials = computed(() => this.name().split(/\s+/u).slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('') || 'N');
+  readonly role = computed(() => this.account.session()?.usuario.rol === 'admin' ? 'Administración' : 'Gerencia');
+  /** Ruta de «Mi perfil»: se abre desde el nombre de la cuenta. */
+  readonly profile = input('');
+  readonly icons = { boatOutline, chevronBackOutline, chevronForwardOutline, doorOutline, menuOutline };
+  readonly groups = computed(() => {
+    const groups: { label: string; items: WebNavItem[] }[] = [];
+    for (const item of this.items()) {
+      const label = item.group ?? '';
+      const last = groups.at(-1);
+      if (last?.label === label) last.items.push(item);
+      else groups.push({ label, items: [item] });
+    }
+    return groups;
+  });
+  readonly pinned = computed(() => this.items().filter(item => item.pinned));
+  /** Sección abierta, para la barra superior de pantallas pequeñas. */
+  readonly section = computed(() => {
+    const url = this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? this.router.url;
+    const path = url.split(/[?#]/u, 1)[0];
+    if (path === this.profile()) return 'Mi perfil';
+    return this.items().find(item => path === item.path || path.startsWith(item.path + '/'))?.label ?? '';
+  });
 
   constructor() {
     afterNextRender(() => {
@@ -78,6 +102,10 @@ export class WebSidebarComponent {
     if (this.autoCollapse()) return;
     this.preference.set(next);
     try { localStorage.setItem(collapsedKey, next ? '1' : '0'); } catch { /* Solo en memoria. */ }
+  }
+
+  describe(item: WebNavItem): string {
+    return item.badge ? `${item.label}, ${item.badge} ${item.badge === 1 ? 'pendiente' : 'pendientes'}` : item.label;
   }
 
   close(): void {

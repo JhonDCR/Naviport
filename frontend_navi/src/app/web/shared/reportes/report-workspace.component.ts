@@ -3,23 +3,28 @@ import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { documentTextOutline, downloadOutline, gridOutline, refreshOutline } from 'ionicons/icons';
+import { documentTextOutline, downloadOutline, gridOutline, linkOutline, refreshOutline } from 'ionicons/icons';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { readWebData, webRequest } from '../api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../charts/web-chart.component';
+import { formatMoney, formatNumber, formatPercent, plural } from '../ui/format';
+import { MenuComponent } from '../ui/menu.component';
+import { csvFile } from '../documentos/csv';
+import { copyText } from '../ui/copy-text';
 import { downloadFile } from '../ui/download-file';
-import { ReportExportService, pdfSections, type PdfSection, type ReportChartImage } from './report-export.service';
+import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
+import { ReportExportService, pdfSections, type PdfSection } from './report-export.service';
 import { ReportPreviewComponent } from './report-preview.component';
 import { isCsvReport, isReportData, isReportPeriod, validReportDate } from './report.models';
 import type { ReportData, ReportPeriod } from './report.models';
 import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from '../paneles/board-date-filter.component';
 
 const periods = [
-  { value: 'mes', label: 'Último mes' },
-  { value: 'trimestre', label: 'Último trimestre' },
+  { value: 'mes', label: 'Últimos 30 días' },
+  { value: 'trimestre', label: 'Últimos 90 días' },
   { value: 'anio', label: 'Último año' },
-  { value: 'rango', label: 'Rango personalizado' },
+  { value: 'rango', label: 'Elegir fechas' },
 ] as const;
 const metrics = [
   { key: 'ingresosUSD', label: 'Ingresos', unit: 'USD' },
@@ -30,7 +35,7 @@ const metrics = [
   selector: 'app-report-workspace',
   templateUrl: './report-workspace.component.html',
   styleUrl: './report-workspace.component.scss',
-  imports: [WebSkeletonComponent, DatePipe, IonIcon, WebChartComponent, ReportPreviewComponent, BoardDateFilterComponent],
+  imports: [WebSkeletonComponent, DatePipe, IonIcon, MenuComponent, WebChartComponent, ReportPreviewComponent, BoardDateFilterComponent, WebToastComponent],
 })
 export class ReportWorkspaceComponent {
   private readonly session = inject(WebSessionService);
@@ -41,7 +46,6 @@ export class ReportWorkspaceComponent {
   private readonly refreshRequest = signal(0);
   private readonly lifetime = new AbortController();
   private readonly preview = viewChild.required(ReportPreviewComponent);
-  private readonly trend = viewChild(WebChartComponent);
 
   readonly periods = periods;
   readonly pdfSections = pdfSections;
@@ -53,7 +57,7 @@ export class ReportWorkspaceComponent {
   readonly validDraft = computed(() => this.validRange(this.draftRange()));
   readonly rangePending = computed(() => this.period() === 'rango' && !this.validRange(this.appliedRange()));
   readonly metrics = metrics;
-  readonly icons = { documentTextOutline, downloadOutline, gridOutline, refreshOutline };
+  readonly icons = { documentTextOutline, downloadOutline, gridOutline, linkOutline, refreshOutline };
   readonly period = computed<ReportPeriod>(() => {
     const value = this.query().get('periodo') ?? '';
     return isReportPeriod(value) ? value : 'mes';
@@ -62,10 +66,11 @@ export class ReportWorkspaceComponent {
   readonly report = signal<ReportData | null>(null);
   readonly loading = signal(true);
   readonly exporting = signal<'csv' | 'pdf' | 'excel' | 'preview' | null>(null);
+  readonly canExport = computed(() => this.report() !== null && !this.loading() && this.exporting() === null);
   readonly error = signal('');
   readonly exportError = signal('');
   readonly shareUrl = signal('');
-  readonly shareMessage = signal('');
+  readonly notice = new TimedNotice();
   readonly updatedAt = signal<Date | null>(null);
   readonly chart = computed(() => {
     const report = this.report();
@@ -85,7 +90,7 @@ export class ReportWorkspaceComponent {
     if (!report) return '';
     const total = this.totalViajes();
     return total
-      ? `Puntualidad: ${this.formatPercent(report.puntualidad)} · ${this.formatNumber(total)} analizados`
+      ? `Puntualidad del periodo: ${formatPercent(report.puntualidad)} de ${plural(total, 'viaje', 'viajes')}`
       : 'Sin viajes para calcular puntualidad';
   });
   readonly periodLabel = computed(() => {
@@ -104,12 +109,9 @@ export class ReportWorkspaceComponent {
       : 'Sin evolución mensual disponible';
   });
 
-  private readonly numberFormat = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
-  private readonly currencyFormat = new Intl.NumberFormat('es-EC', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  });
+  readonly formatNumber = formatNumber;
+  readonly formatCurrency = formatMoney;
+  readonly formatPercent = formatPercent;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
@@ -122,7 +124,6 @@ export class ReportWorkspaceComponent {
       this.error.set('');
       this.exportError.set('');
       this.shareUrl.set('');
-      this.shareMessage.set('');
       this.updatedAt.set(null);
 
       if (account?.usuario.rol !== 'gerente' && account?.usuario.rol !== 'admin') {
@@ -168,14 +169,9 @@ export class ReportWorkspaceComponent {
     const url = new URL(window.location.href);
     url.hash = '';
     url.searchParams.set('periodo', this.period());
-    this.shareUrl.set('');
-    try {
-      await navigator.clipboard.writeText(url.href);
-      this.shareMessage.set('Enlace copiado.');
-    } catch {
-      this.shareUrl.set(url.href);
-      this.shareMessage.set('Selecciona y copia el enlace.');
-    }
+    const copied = await copyText(url.href);
+    this.shareUrl.set(copied ? '' : url.href);
+    if (copied) this.notice.show('Enlace copiado.');
   }
 
   setMetric(value: string): void {
@@ -185,18 +181,6 @@ export class ReportWorkspaceComponent {
 
   reload(): void {
     this.refreshRequest.update((revision) => revision + 1);
-  }
-
-  formatNumber(value: number): string {
-    return this.numberFormat.format(value);
-  }
-
-  formatCurrency(value: number): string {
-    return this.currencyFormat.format(value);
-  }
-
-  formatPercent(value: number): string {
-    return `${this.formatNumber(value)} %`;
   }
 
   async downloadCsv(): Promise<void> {
@@ -223,9 +207,9 @@ export class ReportWorkspaceComponent {
         throw new Error('Invalid CSV response');
       }
       if (!this.canDownload(account.accessToken)) return;
-      const blob = new Blob(['\uFEFF', csv.csvContent], { type: csv.mimeType });
       const filename = csv.filename.split(/[\\/]/u).at(-1) || `naviport-reporte-${this.period()}.csv`;
-      downloadFile({ blob, filename });
+      downloadFile(csvFile(csv.csvContent, filename));
+      this.notice.show('CSV descargado.');
     } catch {
       if (!this.lifetime.signal.aborted) this.exportError.set('No pudimos generar el CSV. Inténtalo de nuevo.');
     } finally {
@@ -255,11 +239,9 @@ export class ReportWorkspaceComponent {
     this.exporting.set(format);
     this.exportError.set('');
     try {
-      const image = this.trend()?.exportImage();
-      const chart: ReportChartImage | undefined = image ? { ...image, title: this.metric().label } : undefined;
       const details = [report, this.periodLabel(), this.totalViajes()] as const;
-      const file = format === 'excel' ? await this.reportExport.createExcel(...details, chart)
-        : await this.reportExport.createPdf(...details, chart, sections);
+      const file = format === 'excel' ? await this.reportExport.createExcel(...details)
+        : await this.reportExport.createPdf(...details, sections);
       if (!this.canDownload(account.accessToken)) return;
       if (format === 'preview') this.preview().open(file);
       else downloadFile(file);

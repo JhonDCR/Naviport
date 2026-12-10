@@ -1,0 +1,47 @@
+:host { display: block; }
+
+// Una sola fila para el nombre, los filtros y las acciones: el alto queda para las gráficas.
+.viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: clamp(-18px, -1.2vw, -8px) 0 12px; }
+.viewer-bar h1 { flex: 1 1 140px; min-width: 0; margin: 0; overflow: hidden; font-size: 1.1rem; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-bar .g-icon-button { flex: none; width: 36px; height: 36px; min-height: 0; }
+.viewer-bar .filters-toggle { display: none; }
+.filters-toggle.has-filters { border-color: var(--web-link); color: var(--web-link); }
+
+.presentation { min-width: 0; }
+.presentation.is-presenting { overflow: auto; padding: clamp(12px, 1.4vw, 24px); background: var(--board-canvas); }
+.is-presenting .viewer-bar { margin-top: 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: clamp(14px, 1.4vw, 20px); margin: 0; padding: 0; list-style: none; }
+.no-match { grid-column: 1 / -1; }
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  transition: border-color var(--web-motion) ease-out;
+}
+.card:hover { border-color: color-mix(in srgb, var(--web-link) 45%, var(--g-line)); }
+.card h2 { margin: 12px 4px 0; font-size: 1.05rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.card p { margin: 0 4px; font-size: .85rem; }
+.card .g-button { width: 100%; margin-top: 12px; }
+
+// Miniatura del tablero: sus primeras visualizaciones en el orden en que aparecen.
+.figure { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 56px; grid-auto-flow: dense; gap: 8px; align-content: center; min-height: 144px; padding: 12px; border-radius: var(--web-control-radius); background: var(--board-canvas); }
+.figure svg { width: 100%; height: 100%; padding: 10px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--g-white); fill: none; stroke: var(--web-link); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.figure .is-wide { grid-column: span 2; }
+.figure span { grid-column: 1 / -1; align-self: center; color: var(--g-muted); font-size: .85rem; text-align: center; }
+
+#view-title { overflow-wrap: anywhere; }
+.web-dialog p { margin-top: 8px; color: var(--g-muted); }
+.web-dialog footer { margin-top: 20px; }
+
+// Si no caben junto al nombre, los filtros bajan a su propia fila.
+@media (max-width: 1060px) { .viewer-filters { order: 1; width: 100%; } }
+// En el teléfono los filtros se despliegan a pedido, para que los datos queden primero.
+@media (max-width: 640px) {
+  .viewer-bar h1 { flex-basis: 0; }
+  .viewer-bar .g-icon-button { width: 40px; height: 40px; }
+  .viewer-bar .filters-toggle { display: grid; }
+  .viewer-filters:not(.is-open) { display: none; }
+}

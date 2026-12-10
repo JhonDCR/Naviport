@@ -34,7 +34,7 @@ export class AccesoWebPage implements OnDestroy {
   readonly changeMode = output<AccessMode>();
   readonly closed = output<void>();
   readonly session = this.webSession.session;
-  readonly managerDashboard = '/gerente/dashboard';
+  readonly managerDashboard = '/gerente/inicio';
   readonly demoPassword = 'naviport123';
   readonly demoAccounts: readonly DemoAccount[] = [
     { label: 'Cliente', role: 'Portal de envíos', email: 'contacto@garyindustries.com' },
@@ -175,7 +175,7 @@ export class AccesoWebPage implements OnDestroy {
       const role = data.usuario.rol;
       const destination = this.router.parseUrl(this.router.url).queryParamMap.get('destino') ?? '';
       const clientPage = /^\/portal-cliente(?:[/?#]|$)/.test(destination) ? destination : '/portal-cliente';
-      const managerPage = /^\/gerente(?:\/(?:dashboard|resumen-operativo|resumen|paneles|flota|viajes|cargas|mantenimientos|incidentes|alertas|cotizaciones|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
+      const managerPage = /^\/gerente(?:\/(?:inicio|tableros|dashboard|resumen-operativo|flota(?:\/mantenimientos)?|cargas|mantenimientos|incidentes|alertas|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : this.managerDashboard;
       const adminPage = /^\/admin(?:\/(?:inicio|tableros(?:\/[0-9a-f-]{36}(?:\/editar)?)?|overview|dashboard|resumen|paneles|constructor-paneles|buques|puertos|viajes|cargas|mantenimientos|incidentes|usuarios|cotizaciones|auditoria|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : '/admin';

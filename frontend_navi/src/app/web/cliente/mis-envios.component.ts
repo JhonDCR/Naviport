@@ -7,7 +7,7 @@ import { IonIcon } from '@ionic/angular';
 import { cubeOutline, downloadOutline, searchOutline } from 'ionicons/icons';
 import { WebSessionService } from '../acceso/web-session.service';
 import { downloadFile } from '../shared/ui/download-file';
-import { PaginasComponent } from './paginas.component';
+import { PaginasComponent } from '../shared/ui/paginas.component';
 import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentProgress, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb } from './envio';
 import { VacioComponent } from './vacio.component';
 

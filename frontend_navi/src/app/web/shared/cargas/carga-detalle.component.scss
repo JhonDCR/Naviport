@@ -1,0 +1,16 @@
+.events { display: grid; margin: 0; padding: 0; list-style: none; }
+
+.events li {
+  position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 0 0 18px 22px;
+
+  &:last-child { padding-bottom: 0; }
+  // Línea de tiempo: punto lleno si el evento ocurrió, vacío si falta.
+  &:not(.g-muted)::before { content: ''; position: absolute; z-index: 1; inset: 5px auto auto 0; width: 11px; height: 11px; border: 2px solid var(--web-link); border-radius: 50%; background: var(--web-link); }
+  &.is-pending::before { background: var(--g-white); }
+  &:not(:last-child)::after { content: ''; position: absolute; inset: 10px auto -5px 5px; width: 1px; background: var(--g-line); }
+  &.g-muted { padding-inline-start: 0; }
+  strong { font-size: .9rem; font-weight: 600; }
+  p { margin-top: 2px; color: var(--g-muted); font-size: .82rem; }
+}
+
+form { padding-top: 18px; border-top: 1px solid var(--g-line); }

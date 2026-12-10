@@ -18,7 +18,7 @@ import { tripRow, type Trip } from './board-data';
       <li><span class="map-dot state-finalizado"></span>Finalizado</li>
       <li><span class="map-dot state-retrasado"></span>Retrasado</li>
     </ul>
-    <small>Última posición registrada · © OpenStreetMap</small>
+    <small>Última posición registrada</small>
   `,
   styleUrl: './board-map.component.scss',
   encapsulation: ViewEncapsulation.None,

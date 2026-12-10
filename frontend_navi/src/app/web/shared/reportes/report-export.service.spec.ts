@@ -35,7 +35,7 @@ describe('ReportExportService', () => {
 
     expect(pdf.startsWith('%PDF-')).toBe(true);
     expect(pdf.match(/\/Type\s*\/Page\b/g)?.length).toBeGreaterThan(1);
-    const selected = await service.createPdf({ ...report, cargaPorRuta: routes }, 'Último mes', 144, undefined, ['resumen']);
+    const selected = await service.createPdf({ ...report, cargaPorRuta: routes }, 'Último mes', 144, ['resumen']);
     const summary = new TextDecoder().decode(await selected.blob.arrayBuffer());
     expect(summary.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   }, exportTimeoutMs);
@@ -52,8 +52,8 @@ describe('ReportExportService', () => {
       'Evolución mensual',
       'Carga por ruta',
     ]);
-    expect(workbook.getWorksheet('Resumen')?.getCell('B6').value).toBe(1800);
-    expect(workbook.getWorksheet('Evolución mensual')?.getCell('A6').value).toBe('Enero');
-    expect(workbook.getWorksheet('Carga por ruta')?.getCell('A6').value).toBe('Guayaquil → Callao');
+    expect(workbook.getWorksheet('Resumen')?.getCell('B7').value).toBe(1800);
+    expect(workbook.getWorksheet('Evolución mensual')?.getCell('A7').value).toBe('Enero 2026');
+    expect(workbook.getWorksheet('Carga por ruta')?.getCell('A7').value).toBe('Guayaquil → Callao');
   }, exportTimeoutMs);
 });

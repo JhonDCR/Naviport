@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { environment } from '../environments/environment';
 import { movilRoutes } from './movil/movil.routes';
 import { requireManager } from './web/gerente/gerente.guard';
+import { gerenteRoutes } from './web/gerente/gerente.routes';
 import { requireAdmin } from './web/admin/admin.guard';
 import { adminRoutes } from './web/admin/admin.routes';
 
@@ -83,82 +84,7 @@ export const routes: Routes = [
     canActivateChild: [requireManager],
     loadComponent: () =>
       withNaviIcons(import('./web/gerente/gerente-shell.component').then((m) => m.GerenteShellComponent)),
-    children: [
-      {
-        path: 'dashboard',
-        title: 'NaviPort | Tableros de gerencia',
-        loadComponent: () =>
-          import('./web/gerente/paneles/gerente-paneles.page').then(
-            (m) => m.GerentePanelesPage,
-          ),
-      },
-      {
-        path: 'resumen-operativo',
-        title: 'NaviPort | Resumen operativo',
-        loadComponent: () =>
-          import('./web/gerente/resumen/gerente-resumen.page').then(
-            (m) => m.GerenteResumenPage,
-          ),
-      },
-      {
-        path: 'flota',
-        title: 'NaviPort | Flota',
-        loadComponent: () =>
-          import('./web/gerente/flota/gerente-flota.page').then((m) => m.GerenteFlotaPage),
-      },
-      {
-        path: 'cargas',
-        title: 'NaviPort | Cargas y contenedores',
-        loadComponent: () =>
-          import('./web/shared/cargas/web-cargas.page').then((m) => m.WebCargasPage),
-      },
-      {
-        path: 'mantenimientos',
-        title: 'NaviPort | Mantenimientos',
-        loadComponent: () =>
-          import('./web/shared/mantenimientos/web-mantenimientos.page').then(
-            (m) => m.WebMantenimientosPage,
-          ),
-      },
-      {
-        path: 'incidentes',
-        title: 'NaviPort | Incidentes y operaciones',
-        loadComponent: () =>
-          import('./web/shared/incidentes/web-incidentes.page').then(
-            (m) => m.WebIncidentesPage,
-          ),
-      },
-      {
-        path: 'alertas',
-        title: 'NaviPort | Alertas',
-        loadComponent: () =>
-          import('./web/gerente/alertas/gerente-alertas.page').then((m) => m.GerenteAlertasPage),
-      },
-      {
-        path: 'reportes',
-        title: 'NaviPort | Reportes',
-        loadComponent: () =>
-          import('./web/gerente/reportes/gerente-reportes.page').then(
-            (m) => m.GerenteReportesPage,
-          ),
-      },
-      {
-        path: 'soporte',
-        title: 'NaviPort | Solicitudes de soporte',
-        loadComponent: () =>
-          import('./web/shared/soporte/support-inbox.page').then((m) => m.SupportInboxPage),
-      },
-      {
-        path: 'perfil',
-        title: 'NaviPort | Mi perfil',
-        loadComponent: () => import('./web/shared/perfil/profile.page').then((m) => m.ProfilePage),
-      },
-      {
-        path: '',
-        redirectTo: 'dashboard',
-        pathMatch: 'full',
-      },
-    ],
+    children: gerenteRoutes,
   },
   {
     path: 'admin',

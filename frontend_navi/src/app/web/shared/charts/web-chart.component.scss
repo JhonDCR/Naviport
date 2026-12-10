@@ -24,7 +24,6 @@
 }
 
 .kpi strong {
-  white-space: nowrap;
   // El lienzo de tableros lo escala con la tarjeta (`--kpi-value-size`); fuera de él conserva este tamaño.
   font-size: var(--kpi-value-size, clamp(18px, 14cqi, 36px));
   font-weight: 600;
@@ -49,11 +48,17 @@
   min-height: 32px;
   padding: 3px 7px;
   border: 1px solid var(--chart-tools-border, var(--g-line));
-  border-radius: var(--chart-tools-radius, 0);
+  border-radius: var(--chart-tools-radius, 6px);
   background: var(--chart-tools-bg, var(--g-white));
   color: var(--chart-tools-ink, inherit);
   font: inherit;
   font-size: 12px;
+}
+// En el lienzo de tableros aparecen al acercarse a la tarjeta; en pantallas táctiles quedan siempre a la vista.
+@media (hover: hover) {
+  // Flotan sobre la cabecera para no dejar una franja vacía bajo la gráfica.
+  :host-context(.tile) .chart-tools { position: absolute; z-index: 1; inset: auto 0 calc(100% + 4px) auto; max-width: 100%; margin: 0; border-radius: 8px; background: var(--board-surface); opacity: 0; transition: opacity 140ms ease-out; }
+  :host-context(.tile:is(:hover, :focus-within)) .chart-tools { opacity: 1; }
 }
 .chart-tools button { cursor: pointer; }
 .chart-tools button:hover { border-color: var(--web-link); color: var(--g-ink); }

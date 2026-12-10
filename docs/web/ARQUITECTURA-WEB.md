@@ -1,6 +1,6 @@
 # Arquitectura de la web NaviPort
 
-Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte del backend que usa. Para el Cliente, ver [CLIENTE-WEB.md](CLIENTE-WEB.md); para endpoints, [API_CONTRACT.md](../API_CONTRACT.md).
+Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte del backend que usa. Para el Cliente, ver [CLIENTE-WEB.md](CLIENTE-WEB.md); para el Gerente, [GERENTE-WEB.md](GERENTE-WEB.md); para endpoints, [API_CONTRACT.md](../API_CONTRACT.md).
 
 ## Stack
 
@@ -28,16 +28,17 @@ app/web/
     tableros/            TablerosStore, viajes (trips-resource), estados de página; lista/, vista/ y editor/
     buques/ puertos/ viajes/ usuarios/ auditoria/   páginas delgadas sobre shared/operacion
     reportes/
-  gerente/           shell, visor de tableros (paneles/), resumen, flota, alertas, reportes
+  gerente/           gerente.routes.ts, gerente-navigation.ts y shell; inicio/, alertas/, flota/, tableros/ (visor), reportes/
   cliente/           portal independiente (/portal-cliente)
   servicios/ referencia/   páginas públicas
   shared/
-    api/        cliente HTTP
+    api/        cliente HTTP; SessionApi (llamadas con sesión) y Records (lista con su estado de carga)
+    cargas/ incidentes/ mantenimientos/ soporte/   operación que comparten Admin y Gerencia
     charts/     WebChartComponent + tema
-    operacion/  listas CRUD de Admin (fuentes, formularios, lista)
+    operacion/  listas CRUD (fuentes, formularios, lista) y resumen de flota
     paneles/    modelo de tablero, API, filtros, lienzo (BoardGrid), visualización (BoardWidget), mapa
     reportes/ cotizaciones/ perfil/ documentos/
-    ui/         sidebar, tema, aviso (toast), esqueleto, actividad de navegación, estilos web-chrome.scss
+    ui/         sidebar, formatos (format.ts), confirmación, menú, paginación, tema, aviso (toast), esqueleto, actividad de navegación, estilos web-chrome.scss
 ```
 
 Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su carpeta.
@@ -45,7 +46,7 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 ## Sesión y autorización
 
 1. El acceso guarda `{ accessToken, usuario }` en `sessionStorage` por rol (`WebSessionService`).
-2. `requireWebRole(rol)` (en `canActivateChild` de `/admin`, `/gerente` y `/portal-cliente`) compara el rol local y lo confirma con `GET /auth/perfil`. La confirmación se recuerda 60 s por token para no esperar a la red en cada clic del menú. Una sesión de otro rol web vuelve al inicio de su propia área (`/admin/inicio`, `/gerente/dashboard` o `/portal-cliente`); sin sesión se pide el acceso con `destino`.
+2. `requireWebRole(rol)` (en `canActivateChild` de `/admin`, `/gerente` y `/portal-cliente`) compara el rol local y lo confirma con `GET /auth/perfil`. La confirmación se recuerda 60 s por token para no esperar a la red en cada clic del menú. Una sesión de otro rol web vuelve al inicio de su propia área (`/admin/inicio`, `/gerente/inicio` o `/portal-cliente`); sin sesión se pide el acceso con `destino`.
 3. Un 401 de cualquier endpoint expira la sesión y vuelve a `/servicios?acceso=login`.
 4. El backend autoriza cada endpoint con `JwtAuthGuard` + `RolesGuard`; ocultar controles en la web no es una medida de seguridad.
 
@@ -61,6 +62,19 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 | `/admin/viajes`, `buques`, `puertos`, `cargas`, `mantenimientos`, `incidentes`, `usuarios`, `cotizaciones`, `soporte`, `auditoria`, `reportes`, `perfil` | Operación y cuenta. Cargas, mantenimientos, incidentes y soporte son páginas de `shared/` que también usa Gerencia. |
 
 Las rutas con `data.ownHeading` dibujan su propio `h1`; el resto recibe el título del ítem de menú cuyo prefijo coincide.
+
+## Rutas de Gerencia
+
+| Ruta | Pantalla |
+|---|---|
+| `/gerente` → `/gerente/inicio` | Indicadores, «Requiere atención» (alertas, atrasos, incidentes y soporte en una sola lista), viajes en curso, mapa y tendencias. Se actualiza cada 60 s. |
+| `/gerente/alertas` | `alertas-web` (seguimiento) y `kpis/alertas-activas` unidas por referencia en `AlertasStore`. «Marcar resuelta» solo cierra el seguimiento; «Cerrar caso» (`DELETE`) además resuelve incidentes y devuelve el viaje a «En ruta», y lo explica antes de confirmar. |
+| `/gerente/flota`, `/gerente/flota/mantenimientos` | Buques (solo cambia su estado) y mantenimientos, en pestañas. |
+| `/gerente/tableros` | Tableros publicados en tarjetas; `?tablero=<id>` abre uno en lectura. |
+| `/gerente/cargas`, `incidentes`, `reportes`, `soporte`, `perfil` | Páginas de `shared/` que también usa Administración; eliminar es solo de Administración. |
+| `/gerente/dashboard`, `resumen-operativo`, `mantenimientos` | Redirecciones de rutas antiguas. |
+
+Gerencia no puede consultar `auth/usuarios`: al crear una carga elige entre los clientes de las cargas existentes o escribe el identificador.
 
 ## Tableros
 
@@ -103,11 +117,11 @@ TablerosStore (root)  ── GET/PUT /paneles/borradores ──▶  MongoDB pane
 - **Editor.** El lienzo ocupa siempre todo el ancho. «Agregar» abre un menú flotante. Clic en una tarjeta solo la selecciona; el botón ⋮ (solo en el editor), el doble clic o Enter abren las propiedades en un panel flotante en la capa superior nativa (`popover="manual"`, así no depende de los contenedores de la página): aparece del lado contrario a la tarjeta, se arrastra desde su cabecera y no reduce el lienzo; con el panel abierto, clic en otra tarjeta pasa a editarla. En pantallas de 720 px o menos es una hoja inferior con fondo atenuado. Esc cierra el menú, luego el panel y luego la selección. Cada tarjeta muestra su posición en una etiqueta sobre el borde (también es el asa), así el contenido se ve igual que en la vista y en Gerencia. Al entrar al editor el menú lateral se contrae a íconos (`data.editing` → `autoCollapse`) y se puede expandir.
 - **Lienzo.** `BoardGridComponent` es una cuadrícula de 12 columnas: la posición de cada visualización es su orden y su tamaño, `width` (2, 3, 4, 6, 8 o 12 columnas) y `height` (`compact`, `normal`, `tall`), lo único que admite el DTO (no hay coordenadas x/y). En edición se mueve agarrando el asa o el título (eventos de puntero: la tarjeta sigue al cursor, las demás se reacomodan en vivo con FLIP, la página se desplaza cerca de los bordes respetando la barra fija mediante `--board-scroll-offset`/`scroll-margin-top`, y al soltar se guarda en un paso de deshacer; también con el dedo) o con Alt + flechas; el arrastre HTML5 queda solo para soltar tipos desde el catálogo. Se redimensiona con las asas del borde derecho, inferior y la esquina (vista previa en vivo, ajuste al tamaño válido más cercano, un solo paso de deshacer) o con Alt + Mayús + flechas.
 - **Bordes.** «Bordes redondeados / rectos» (editor, vista y Gerencia) es una preferencia de este navegador (`BoardAppearance`, `localStorage`), no del tablero: el DTO no guarda estilo de borde y el backend no se modificó.
-- **Escala.** El alto es `heightRows[height]` × `--row-unit`, una fila que crece con el ancho del lienzo (`clamp(104px, 8cqi, 176px)`), así una tarjeta conserva su proporción en una portátil y en un monitor grande. `--row-unit` y `--widget-height` están registradas con `@property` para llegar en píxeles a gráficas, mapa e imagen. El número del KPI escala con el ancho y el alto de la tarjeta (`--kpi-value-size`); las gráficas ocupan el alto sobrante de su fila. Por debajo de 720 px de lienzo las tarjetas de 2 a 4 columnas pasan a media fila (solo queda el asa de alto) y por debajo de 520 px todas ocupan la fila completa. Todo depende del ancho del lienzo, no de la ventana: igual en editor, vista y visor de Gerencia.
+- **Escala.** El alto es `heightRows[height]` × `--row-unit`, una fila que crece con el ancho del lienzo (`clamp(104px, 8cqi, 176px)`), así una tarjeta conserva su proporción en una portátil y en un monitor grande. `--row-unit` y `--widget-height` están registradas con `@property` para llegar en píxeles a gráficas, mapa e imagen. El número del KPI escala con el ancho y el alto de la tarjeta (`--kpi-value-size`); las gráficas ocupan el alto sobrante de su fila. Por debajo de 900 px de lienzo las tablas ocupan la fila completa; por debajo de 720 px las tarjetas de 2 a 4 columnas pasan a media fila (solo queda el asa de alto) y por debajo de 520 px todas ocupan la fila completa, con gráficas más altas, salvo los KPI pequeños, que van de dos en dos. Todo depende del ancho del lienzo, no de la ventana: igual en editor, vista y visor de Gerencia.
 - **Imagen.** Una imagen nueva no se agrega hasta tener una URL HTTPS válida, porque el backend la valida.
 - **Datos.** Las visualizaciones de viajes usan `GET /viajes` y agregan en el navegador (`board-data.ts`); los KPI de flota, puertos, cargas, alertas, incidentes, cotizaciones e ingresos consultan su endpoint (`sourceValue`).
 - **Publicación.** Copia la versión actual como instantánea para un gerente (por correo) o para todos (`*`). Volver a publicar reemplaza la instantánea. Estado en la lista y el editor: *Borrador*, *Publicado* o *Cambios sin publicar* (la versión de trabajo difiere de la instantánea).
-- **Visor de Gerencia** (`/gerente/dashboard`): `GET /paneles/asignados`, selector de tablero en la cabecera, la misma fila compacta de filtros y el mismo `BoardGridComponent` en modo lectura.
+- **Visor de Gerencia** (`/gerente/tableros`): `GET /paneles/asignados`, tarjetas con miniatura, búsqueda y tipo. «Ver tablero» avisa que el menú se minimizará y ofrece pantalla completa; el tablero abierto queda en `?tablero=<id>` (el marco lo detecta y contrae el menú). Usa la misma fila compacta de filtros y el mismo `BoardGridComponent` en modo lectura.
 
 ### Persistencia en el backend
 
@@ -124,13 +138,16 @@ Al guardar borradores se retiran las publicaciones de tableros eliminados. `GET 
 
 ## Interfaz
 
-- **Tokens.** `_web-public-theme.scss` y `shared/ui/web-chrome.scss` (`--web-*`, `--g-*`, `--board-*`), con tema claro y oscuro. No repetir hexadecimales en las pantallas.
+- **Tokens.** `_web-public-theme.scss` y `shared/ui/web-chrome.scss` (las clases `g-*` y `web-dialog` están en `web-components.scss`) (`--web-*`, `--g-*`, `--board-*`), con tema claro y oscuro. No repetir hexadecimales en las pantallas.
 - **Lienzo de tableros.** Tarjetas con borde de 1 px, radio de 12 px y sombra ligera sobre fondo neutro; una sola paleta de gráficas.
-- **Ancho de trabajo.** `--web-workspace: clamp(1400px, 86vw, 1920px)`: 1400 px en portátiles y más ancho en monitores grandes; los formularios conservan su propio ancho de lectura. El menú lateral mide 224 px (72 px contraído; la preferencia se recuerda en el navegador) y se compacta en pantallas de poca altura.
+- **Ancho de trabajo.** `--web-workspace: clamp(1400px, 88vw, 2240px)`: 1400 px en portátiles y más ancho en monitores grandes; los formularios conservan su propio ancho de lectura. El menú lateral agrupa sus secciones y el nombre de la cuenta abre el perfil; mide 224 px (72 px contraído; la preferencia se recuerda en el navegador) y se compacta en pantallas de poca altura.
+- **Listas.** `g-toolbar` (búsqueda y filtros) y `g-records` dentro de `g-list`: tabla que pasa a tarjetas cuando su contenedor mide 860 px o menos (cada celda lleva `data-label`). El detalle se abre en un `web-drawer`; las páginas de 12 filas usan `paginate` + `app-paginas`.
+- **Formatos.** Números, moneda, fechas y hora de Ecuador salen de `shared/ui/format.ts`.
+- **Confirmación.** Eliminar, cerrar alertas y cambiar estados con consecuencias pasa por `app-confirm-dialog`.
 - **Clases comunes.** `g-button`, `g-button-secondary`, `g-control`, `g-panel`, `g-table`, `g-status[data-tone]`, `web-dialog`, `field-error`.
 - **Estados.** Cada vista cubre carga (`app-web-skeleton`), vacío con acción, error con «Reintentar» y aviso breve (`TimedNotice` + `app-web-toast`).
 - **Texto.** Título o etiqueta compacta (`kind: 'text'`, hasta 160 caracteres) con tamaño, mayúsculas, tipografía, color y opción «Sin fondo». Su alto depende del contenido; no consulta datos (conserva `metric: 'trips'` por compatibilidad).
 - **Ventanas.** Cada `<dialog>` lleva `app-dialog-close` como primer hijo (o `inline` en su cabecera). En `(cancel)` no se usa `busy() && …`: devolver `false` impide cerrar.
 - **Documentos.** Los PDF toman nombre, logo y colores de `shared/ui/brand.ts`; para cambiar el logo basta con reemplazar su SVG.
-- **Movimiento.** Transiciones de 120–180 ms con `ease-out` en opacidad y desplazamiento corto (entrada de vista, diálogos, menús, panel de propiedades, reordenación FLIP). El menú lateral cambia de ancho sin transición y las gráficas se reajustan una por cuadro tras 90 ms de calma, para que contraer o expandir no se trabe. Todas se desactivan con `prefers-reduced-motion: reduce` (además, `web-chrome.scss` anula cualquier transición o animación dentro de `.nav-web` con esa preferencia).
+- **Movimiento.** Transiciones de 120–180 ms con `ease-out` en opacidad y desplazamiento corto (entrada de vista, diálogos, menús, panel de propiedades, reordenación FLIP). El menú lateral cambia de ancho en 160 ms y las gráficas se reajustan una por cuadro tras 90 ms de calma, para que contraer o expandir no se trabe. Todas se desactivan con `prefers-reduced-motion: reduce` (además, `web-chrome.scss` anula cualquier transición o animación dentro de `.nav-web` con esa preferencia).
 - **Teclado.** Foco visible; en el editor, Enter abre el panel de una visualización, Supr la quita, Alt + flechas la mueve, Alt + Mayús + flechas cambia su tamaño, Ctrl+Z / Ctrl+Y deshacen y rehacen.

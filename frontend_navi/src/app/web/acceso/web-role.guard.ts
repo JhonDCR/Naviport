@@ -7,7 +7,7 @@ import { showWebStartup } from '../shared/ui/web-startup';
 type WebRole = 'admin' | 'gerente' | 'cliente';
 
 /** Inicio de cada área web: una sesión de otro rol vuelve a la suya en vez de ver el acceso de nuevo. */
-const roleHome: Record<WebRole, string> = { admin: '/admin/inicio', gerente: '/gerente/dashboard', cliente: '/portal-cliente' };
+const roleHome: Record<WebRole, string> = { admin: '/admin/inicio', gerente: '/gerente/inicio', cliente: '/portal-cliente' };
 const isWebRole = (role: unknown): role is WebRole => typeof role === 'string' && Object.hasOwn(roleHome, role);
 
 /** Ruta de inicio del área de un rol web, o `null` si el rol no tiene área web. */

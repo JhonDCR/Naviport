@@ -93,8 +93,8 @@ describe('OperationListComponent', () => {
     expect(fixture.componentInstance.editor()).toBeNull();
 
     const row = fixture.componentInstance.filtered()[0];
-    const mutatedSpy = vi.fn();
-    fixture.componentInstance.mutated.subscribe(mutatedSpy);
+    const refreshedSpy = vi.fn();
+    fixture.componentInstance.refreshed.subscribe(refreshedSpy);
 
     fixture.componentInstance.open('edit', row);
     expect(fixture.componentInstance.fields().map(field => field.key)).toEqual(['estado', 'estadoOperativo']);
@@ -110,7 +110,7 @@ describe('OperationListComponent', () => {
       estado: 'mantenimiento',
       estadoOperativo: 'mantenimiento',
     });
-    expect(mutatedSpy).toHaveBeenCalledTimes(1);
+    expect(refreshedSpy).toHaveBeenCalledTimes(1);
   });
 
   it('mantiene acciones completas de creación, edición y eliminación para admin', async () => {

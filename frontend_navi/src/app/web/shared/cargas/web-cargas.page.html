@@ -1,323 +1,79 @@
 <header class="g-page-head">
   <div>
-    <h1>Cargas y contenedores</h1>
-    <p>Registro operativo, timeline de eventos y manifiesto aduanero (BL) de contenedores.</p>
+    <h1>Cargas</h1>
+    @if (cargas(); as all) { <p>{{ summary(all) }}</p> }
   </div>
-  <button type="button" class="g-button g-button-primary" (click)="openCreate()">Nueva carga</button>
+  <div class="g-actions">
+    <button type="button" class="g-icon-button" aria-label="Actualizar cargas" title="Actualizar" [disabled]="loading()" [attr.aria-busy]="loading()" (click)="load()">
+      <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
+    </button>
+    <button type="button" class="g-button" (click)="form().create()">Nueva carga</button>
+  </div>
 </header>
 
-<section class="g-panel cargas-toolbar" aria-label="Filtros de cargas">
-  <label class="g-control">
-    Buscar contenedor, viaje o buque
-    <input type="search" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)"
-      placeholder="Ej. #CN-9823 o V-2026-014">
-  </label>
-  <label class="g-control">
-    Filtrar por viaje
-    <select [value]="viajeFilter()" (change)="viajeFilter.set($any($event.target).value)">
-      <option value="">Todos los viajes</option>
-      @for (viaje of viajes(); track viaje.id) {
-        <option [value]="viaje.id">{{ viaje.label }}</option>
-      }
+@if (error() && cargas()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+
+@if (cargas()) {
+  <div class="g-toolbar" role="search" aria-label="Filtrar cargas">
+    <input type="search" aria-label="Buscar carga" placeholder="Buscar contenedor, cliente, buque o ruta" [value]="search()" (input)="search.set($any($event.target).value)">
+    <select aria-label="Ciudad de origen" (change)="setOrigin($any($event.target).value)">
+      <option value="" [selected]="!origin()">Desde cualquier origen</option>
+      @for (city of origins(); track city) { <option [value]="city" [selected]="origin() === city">Desde {{ city }}</option> }
     </select>
-  </label>
-  <button type="button" class="g-button g-button-secondary" [disabled]="loading()" (click)="reload()">Actualizar</button>
-</section>
+    <select aria-label="Ciudad de destino" (change)="destination.set($any($event.target).value)">
+      <option value="" [selected]="!destination()">Hacia cualquier destino</option>
+      @for (city of destinations(); track city) { <option [value]="city" [selected]="destination() === city">Hacia {{ city }}</option> }
+    </select>
+    @if (filtering()) { <button type="button" class="g-button g-button-secondary" (click)="clearFilters()">Limpiar filtros</button> }
+  </div>
 
-@if (notice()) { <p class="cargas-notice" role="status">{{ notice() }}</p> }
-@if (error()) { <p class="cargas-error" role="alert">{{ error() }}</p> }
-
-@if (loading()) {
-  <app-web-skeleton label="Consultando cargas registradas…" />
-} @else if (!cargas().length) {
-  <section class="g-panel cargas-empty">
-    <p>No hay cargas que coincidan con los filtros actuales.</p>
-    <button type="button" class="g-button g-button-secondary" (click)="searchQuery.set(''); viajeFilter.set('')">Limpiar filtros</button>
-  </section>
-} @else {
-  <section class="g-panel cargas-table-wrap" aria-label="Listado de cargas">
-    <div class="cargas-scroll" tabindex="0" role="region" aria-label="Tabla de cargas">
-      <table>
+  @if (visible().length) {
+    <section class="g-panel g-list" aria-label="Listado de cargas">
+      <table class="g-records">
         <thead>
           <tr>
-            <th scope="col">Contenedor</th>
-            <th scope="col">Cliente</th>
-            <th scope="col">Viaje / Ruta</th>
-            <th scope="col">Tipo y peso</th>
-            <th scope="col">Flete</th>
-            <th scope="col">Aduana</th>
-            <th scope="col">Eventos</th>
-            <th scope="col">Acciones</th>
+            <th scope="col">Contenedor</th><th scope="col">Cliente</th><th scope="col">Viaje</th>
+            <th scope="col" class="g-number">Peso</th><th scope="col" class="g-number">Flete</th><th scope="col">Aduana</th><th scope="col" aria-label="Acciones"></th>
           </tr>
         </thead>
         <tbody>
-          @for (carga of cargas(); track carga._id) {
+          @for (carga of pages.rows(); track carga._id) {
+            @let viaje = viajeTexto(carga.viajeId);
+            @let customs = estadoAduana(carga);
             <tr>
-              <th scope="row">
-                <strong>{{ carga.codigoContenedor }}</strong>
-                @if (carga.numeroPrecinto) { <small class="cell-sub">Precinto {{ carga.numeroPrecinto }}</small> }
-                @if (carga.cotizacionId) { <small class="cell-sub">Cot. {{ carga.cotizacionId.slice(-8) }}</small> }
-              </th>
-              <td>{{ clienteLabel(carga) }}</td>
-              <td>{{ viajeLabel(carga) }}</td>
-              <td>{{ carga.tipo }} · {{ carga.pesoToneladas | number:'1.0-2' }} t</td>
-              <td>{{ (carga.valorFleteUSD ?? 0) | currency:'USD':'symbol':'1.2-2' }}</td>
-              <td>
-                <span class="g-status" [attr.data-tone]="carga.manifiestoAduanero?.estadoAduana === 'liberado' ? 'success' : carga.manifiestoAduanero?.estadoAduana === 'pendiente' ? 'pending' : 'info'">
-                  {{ carga.manifiestoAduanero?.estadoAduana ?? 'declarado' }}
-                </span>
-              </td>
-              <td>{{ carga.historialEventos?.length ?? 0 }} hitos</td>
-              <td class="row-actions">
-                <button type="button" appAction="edit" [label]="'Editar ' + carga.codigoContenedor" (click)="openEdit(carga)"></button>
-                <button type="button" (click)="openTimeline(carga)">Timeline</button>
-                <button type="button" (click)="openManifest(carga)">BL</button>
+              <th scope="row"><button type="button" class="g-open" (click)="detail().open(carga)">{{ carga.codigoContenedor }}</button><small>{{ carga.tipo }}</small></th>
+              <td data-label="Cliente">{{ clienteNombre(carga) }}</td>
+              <td data-label="Viaje">{{ viaje.ruta || viaje.codigo }}<small>{{ viaje.ruta ? viaje.codigo : '' }}{{ viaje.buque ? ' · ' + viaje.buque : '' }}</small></td>
+              <td data-label="Peso" class="g-number">{{ tonnes(carga.pesoToneladas) }}</td>
+              <td data-label="Flete" class="g-number">{{ money(carga.valorFleteUSD) }}</td>
+              <td data-label="Aduana"><span class="g-status" [attr.data-tone]="customs.tone">{{ customs.label }}</span></td>
+              <td class="g-row-actions">
+                <button type="button" appAction="edit" [label]="'Editar ' + carga.codigoContenedor" (click)="form().edit(carga)"></button>
                 @if (isAdmin()) {
-                  <button type="button" appAction="delete" [label]="'Eliminar ' + carga.codigoContenedor" (click)="openDelete(carga)"></button>
+                  <button type="button" appAction="delete" [label]="'Eliminar ' + carga.codigoContenedor" [disabled]="busy()" (click)="remove(carga)"></button>
                 }
               </td>
             </tr>
           }
         </tbody>
       </table>
-    </div>
+      <app-paginas [page]="pages.page()" [total]="pages.total()" [size]="pages.size" unit="cargas" (pageChange)="pages.page.set($event)" />
+    </section>
+  } @else {
+    <section class="g-panel g-empty">
+      <strong>{{ filtering() ? 'Ninguna carga coincide con los filtros' : 'Todavía no hay cargas' }}</strong>
+    </section>
+  }
+} @else if (error()) {
+  <section class="g-panel g-empty" role="alert">
+    <strong>{{ error() }}</strong>
+    <button type="button" class="g-button g-button-secondary" (click)="load()">Reintentar</button>
   </section>
+} @else {
+  <app-web-skeleton label="Consultando cargas…" />
 }
 
-<dialog #cargoDialog class="web-dialog" aria-labelledby="cargo-dialog-title" (close)="onCargoDialogClosed()" (cancel)="busy() ? $event.preventDefault() : undefined">
-  <app-dialog-close />
-  <form novalidate (submit)="$event.preventDefault(); submitCargo()">
-    <header class="dialog-head">
-      <h2 id="cargo-dialog-title">
-        @if (deletingCargo()) { Eliminar carga }
-        @else if (editingCargo()) { Editar carga }
-        @else { Nueva carga }
-      </h2>
-    </header>
-
-    @if (deletingCargo(); as target) {
-      <p class="dialog-confirm">
-        ¿Confirmas eliminar el contenedor <strong>{{ target.codigoContenedor }}</strong>?
-        Se descontará automáticamente del resumen de carga de su viaje.
-      </p>
-    } @else {
-      @let form = cargoForm();
-      <div class="dialog-grid">
-        <label class="g-control">
-          Viaje marítimo
-          <select [value]="form.viajeId" [disabled]="busy()" (change)="updateCargoField('viajeId', $any($event.target).value)" required>
-            <option value="">Seleccionar viaje</option>
-            @for (viaje of viajes(); track viaje.id) {
-              <option [value]="viaje.id" [selected]="form.viajeId === viaje.id">{{ viaje.label }}</option>
-            }
-          </select>
-        </label>
-
-        @if (isAdmin()) {
-          <label class="g-control">
-            Cliente propietario
-            <select [value]="form.clienteId" [disabled]="busy()" (change)="updateCargoField('clienteId', $any($event.target).value)" required>
-              <option value="">Seleccionar cliente</option>
-              @for (client of clientOptions(); track client.id) {
-                <option [value]="client.id" [selected]="form.clienteId === client.id">{{ client.label }}</option>
-              }
-            </select>
-          </label>
-        } @else {
-          <label class="g-control">
-            Cliente (conocidos o ID)
-            @if (clientOptions().length) {
-              <select [value]="form.clienteId" [disabled]="busy()" (change)="updateCargoField('clienteId', $any($event.target).value)">
-                <option value="">Elegir cliente conocido…</option>
-                @for (client of clientOptions(); track client.id) {
-                  <option [value]="client.id" [selected]="form.clienteId === client.id">{{ client.label }}</option>
-                }
-              </select>
-            }
-            <input type="text" [value]="form.clienteId" [disabled]="busy()"
-              (input)="updateCargoField('clienteId', $any($event.target).value)"
-              placeholder="ObjectId del cliente (24 hex)" required>
-          </label>
-        }
-
-        <label class="g-control">
-          Código de contenedor
-          <input type="text" [value]="form.codigoContenedor" [disabled]="busy()"
-            (input)="updateCargoField('codigoContenedor', $any($event.target).value)"
-            placeholder="#CN-5510" required minlength="3">
-        </label>
-
-        <label class="g-control">
-          Tipo de carga
-          <select [value]="form.tipo" [disabled]="busy()" (change)="updateCargoField('tipo', $any($event.target).value)">
-            <option value="Seco" [selected]="form.tipo === 'Seco'">Seco</option>
-            <option value="Refrigerado" [selected]="form.tipo === 'Refrigerado'">Refrigerado</option>
-          </select>
-        </label>
-
-        <label class="g-control">
-          Peso (toneladas)
-          <input type="number" min="0" step="0.01" [value]="form.pesoToneladas" [disabled]="busy()"
-            (input)="updateCargoField('pesoToneladas', $any($event.target).value)" required>
-        </label>
-
-        <label class="g-control">
-          Número de precinto
-          <input type="text" [value]="form.numeroPrecinto" [disabled]="busy()"
-            (input)="updateCargoField('numeroPrecinto', $any($event.target).value)" placeholder="#MSK-4409">
-        </label>
-
-        <label class="g-control">
-          Valor del flete (USD)
-          <input type="number" min="0" step="0.01" [value]="form.valorFleteUSD" [disabled]="busy()"
-            (input)="updateCargoField('valorFleteUSD', $any($event.target).value)">
-        </label>
-
-        <label class="g-control">
-          Partida arancelaria
-          <input type="text" [value]="form.partidaArancelaria" [disabled]="busy()"
-            (input)="updateCargoField('partidaArancelaria', $any($event.target).value)" placeholder="8471.30.00.00">
-        </label>
-
-        @if (editingCargo()) {
-          <label class="g-control">
-            Estado aduana
-            <select [value]="form.estadoAduana" [disabled]="busy()" (change)="updateCargoField('estadoAduana', $any($event.target).value)">
-              <option value="pendiente" [selected]="form.estadoAduana === 'pendiente'">Pendiente</option>
-              <option value="declarado" [selected]="form.estadoAduana === 'declarado'">Declarado</option>
-              <option value="liberado" [selected]="form.estadoAduana === 'liberado'">Liberado</option>
-            </select>
-          </label>
-        } @else {
-          <label class="g-control">
-            Ubicación inicial (opcional)
-            <input type="text" [value]="form.ubicacionInicial" [disabled]="busy()"
-              (input)="updateCargoField('ubicacionInicial', $any($event.target).value)" placeholder="Terminal Yangshan (CHN)">
-          </label>
-        }
-
-        <label class="g-control">
-          ID de cotización (opcional)
-          <input type="text" [value]="form.cotizacionId" [disabled]="busy()"
-            (input)="updateCargoField('cotizacionId', $any($event.target).value)" placeholder="Referencia de cotización">
-        </label>
-      </div>
-    }
-
-    @if (formError()) { <p class="cargas-error" role="alert">{{ formError() }}</p> }
-
-    <footer class="dialog-foot">
-      <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="closeCargoDialog()">Cancelar</button>
-      <button type="submit" class="g-button" [class.danger-submit]="!!deletingCargo()" [disabled]="busy()">
-        {{ busy() ? 'Procesando…' : deletingCargo() ? 'Confirmar eliminación' : 'Guardar' }}
-      </button>
-    </footer>
-  </form>
-</dialog>
-
-<dialog #eventsDialog class="web-dialog web-dialog-wide" aria-labelledby="events-dialog-title" (cancel)="busy() ? $event.preventDefault() : undefined">
-  <app-dialog-close />
-  @if (timelineCargo(); as carga) {
-    <div class="dialog-body">
-      <header class="dialog-head">
-        <div>
-          <h2 id="events-dialog-title">Timeline · {{ carga.codigoContenedor }}</h2>
-          <p class="g-muted">{{ viajeLabel(carga) }}</p>
-        </div>
-      </header>
-
-      <ol class="timeline-list">
-        @for (ev of carga.historialEventos ?? []; track $index) {
-          <li [class.editing]="editingEventIndex() === $index">
-            <div>
-              <strong>{{ ev.estado }}</strong>
-              <span class="g-status" [attr.data-tone]="ev.completado === false ? 'pending' : 'success'">
-                {{ ev.completado === false ? 'Pendiente' : 'Completado' }}
-              </span>
-              <p>{{ ev.ubicacion }} · {{ ev.fecha | date:'dd/MM/yyyy HH:mm':'-0500' }}</p>
-              @if (ev.descripcion) { <p class="g-muted">{{ ev.descripcion }}</p> }
-            </div>
-            <button type="button" appAction="edit" [label]="'Editar hito ' + ev.estado" [disabled]="busy()" (click)="startEditEvent($index, ev)"></button>
-          </li>
-        } @empty {
-          <li class="g-muted">No hay hitos registrados para este contenedor.</li>
-        }
-      </ol>
-
-      <form class="event-form" novalidate (submit)="$event.preventDefault(); submitEvent()">
-        <h3>{{ editingEventIndex() !== null ? 'Editar hito #' + (editingEventIndex()! + 1) : 'Agregar nuevo hito' }}</h3>
-        @let evForm = eventForm();
-        <div class="dialog-grid">
-          <label class="g-control">
-            Estado del hito
-            <input type="text" [value]="evForm.estado" [disabled]="busy()"
-              (input)="updateEventField('estado', $any($event.target).value)" placeholder="En aduana de destino" required>
-          </label>
-          <label class="g-control">
-            Ubicación
-            <input type="text" [value]="evForm.ubicacion" [disabled]="busy()"
-              (input)="updateEventField('ubicacion', $any($event.target).value)" placeholder="Puerto Marítimo de Guayaquil" required>
-          </label>
-          <label class="g-control">
-            Fecha y hora (UTC, opcional)
-            <input type="datetime-local" [value]="evForm.fecha" [disabled]="busy()"
-              (input)="updateEventField('fecha', $any($event.target).value)">
-          </label>
-          <label class="g-control checkbox-control">
-            <input type="checkbox" [checked]="evForm.completado" [disabled]="busy()"
-              (change)="updateEventField('completado', $any($event.target).checked)">
-            Hito completado
-          </label>
-          <label class="g-control full-span">
-            Descripción técnica (opcional)
-            <textarea rows="2" [value]="evForm.descripcion" [disabled]="busy()"
-              (input)="updateEventField('descripcion', $any($event.target).value)"></textarea>
-          </label>
-        </div>
-        @if (eventError()) { <p class="cargas-error" role="alert">{{ eventError() }}</p> }
-        <footer class="dialog-foot">
-          @if (editingEventIndex() !== null) {
-            <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="cancelEditEvent()">Cancelar edición</button>
-          }
-          <button type="submit" class="g-button" [disabled]="busy()">
-            {{ busy() ? 'Guardando…' : editingEventIndex() !== null ? 'Guardar cambios del hito' : 'Agregar hito' }}
-          </button>
-        </footer>
-      </form>
-    </div>
-  }
-</dialog>
-
-<dialog #manifestDialog class="web-dialog web-dialog-wide" aria-labelledby="manifest-dialog-title">
-  <app-dialog-close outside />
-  <div class="dialog-body">
-    <header class="dialog-head">
-      <h2 id="manifest-dialog-title">Manifiesto aduanero (BL)</h2>
-    </header>
-    @if (manifestLoading()) {
-      <app-web-skeleton label="Generando manifiesto aduanero…" />
-    } @else if (manifestError()) {
-      <p class="cargas-error" role="alert">{{ manifestError() }}</p>
-    } @else if (activeManifest(); as bl) {
-      <dl class="manifest-grid">
-        <div><dt>Documento BL</dt><dd>{{ bl.numeroDocumento }}</dd></div>
-        <div><dt>Fecha emisión</dt><dd>{{ bl.fechaEmision | date:'dd/MM/yyyy HH:mm':'-0500' }}</dd></div>
-        <div><dt>Partida arancelaria</dt><dd>{{ bl.partidaArancelaria }}</dd></div>
-        <div><dt>Estado aduana</dt><dd>{{ bl.estadoAduana }}</dd></div>
-        <div><dt>Consignatario</dt><dd>{{ bl.consignatario.nombre }} · {{ bl.consignatario.empresa }}</dd></div>
-        <div><dt>RUC / Dirección</dt><dd>{{ bl.consignatario.ruc }} · {{ bl.consignatario.direccionLegal }}</dd></div>
-        <div><dt>Contenedor</dt><dd>{{ bl.contenedor.codigo }} ({{ bl.contenedor.tipo }}, {{ bl.contenedor.pesoToneladas }} t)</dd></div>
-        <div><dt>Precinto / Flete</dt><dd>{{ bl.contenedor.numeroPrecinto }} · {{ bl.contenedor.valorFleteUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
-        @if (bl.embarque) {
-          <div><dt>Viaje / Buque</dt><dd>{{ bl.embarque.codigo }} · {{ bl.embarque.buque }}</dd></div>
-          <div><dt>Ruta</dt><dd>{{ bl.embarque.origen }} → {{ bl.embarque.destino }}</dd></div>
-        }
-      </dl>
-      <footer class="dialog-foot">
-        <button type="button" class="g-button g-button-secondary" (click)="closeManifest()">Cerrar</button>
-        <button type="button" class="g-button g-button-secondary" (click)="downloadManifest()">Descargar en texto</button>
-        <button type="button" class="g-button" [disabled]="pdfBusy()" (click)="downloadManifestPdf()">{{ pdfBusy() ? 'Preparando…' : 'Descargar PDF' }}</button>
-      </footer>
-    }
-  </div>
-</dialog>
+<app-carga-detalle (updated)="replace($event)" />
+<app-carga-form [viajes]="trips()" [clientes]="clients()" [isAdmin]="isAdmin()" (saved)="onSaved($event)" />
+<app-confirm-dialog />
+<app-web-toast [notice]="notice" />

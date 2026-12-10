@@ -11,7 +11,7 @@ import { DialogCloseComponent } from '../ui/dialog-close.component';
       <header>
         <h2 id="report-preview-title">Vista previa del PDF</h2>
         <div>
-          <button type="button" (click)="download()">Descargar PDF</button>
+          <button type="button" class="g-button" (click)="download()">Descargar PDF</button>
           <app-dialog-close inline outside />
         </div>
       </header>
@@ -24,8 +24,8 @@ import { DialogCloseComponent } from '../ui/dialog-close.component';
     .report-preview {
       box-sizing: border-box;
       width: min(960px, calc(100% - 24px)); height: min(820px, calc(100dvh - 24px));
-      max-width: none; max-height: none; padding: 0;
-      border: 1px solid var(--web-line); border-radius: var(--web-card-radius);
+      max-width: none; max-height: none; padding: 0; overflow: hidden;
+      border: 1px solid var(--web-line); border-radius: 16px;
       background: var(--g-white); color: var(--g-ink); box-shadow: var(--web-overlay-shadow);
     }
     .report-preview[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
@@ -34,12 +34,6 @@ import { DialogCloseComponent } from '../ui/dialog-close.component';
     header { justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--web-line); }
     h2 { margin: 0; font-size: var(--web-subheading); }
     iframe { width: 100%; height: 100%; border: 0; }
-    button {
-      min-height: var(--web-control-height); padding: var(--web-control-padding);
-      border: 1px solid var(--web-line); border-radius: var(--web-control-radius);
-      background: var(--g-white); color: var(--web-link); font: inherit; cursor: pointer;
-    }
-    button:hover { background: var(--g-bg); }
   `,
 })
 export class ReportPreviewComponent {

@@ -1,709 +1,140 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
+import { refreshOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
-import { isRecord, readWebData, webRequest } from '../api/web-api';
-import { manifiestoTexto, type ManifiestoBL } from '../documentos/manifiesto';
-import { manifiestoPdf } from '../documentos/manifiesto-pdf';
-import { downloadFile } from '../ui/download-file';
+import { Records } from '../api/records';
+import { ApiError, SessionApi } from '../api/session-api';
 import { ActionButtonComponent } from '../ui/action-button.component';
+import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
+import { formatMoney, formatTonnes, plural } from '../ui/format';
+import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
-import { DialogCloseComponent } from '../ui/dialog-close.component';
+import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
+import { CargaDetalleComponent } from './carga-detalle.component';
+import { CargaFormComponent } from './carga-form.component';
+import { ciudadesDe, clienteNombre, clientesDe, estadoAduana, filtrarCargas, opcionCliente, opcionViaje, viajeTexto, type Carga, type Opcion } from './carga';
 
-type TipoCarga = 'Seco' | 'Refrigerado';
-type EstadoAduana = 'pendiente' | 'declarado' | 'liberado';
-
-interface PopulatedUser {
-  _id?: string;
-  id?: string;
-  nombre?: string;
-  correo?: string;
-  rol?: string;
-}
-
-interface PopulatedViaje {
-  _id?: string;
-  id?: string;
-  codigo?: string;
-  estado?: string;
-  buqueId?: { nombre?: string } | string;
-  origenId?: { ciudad?: string; nombre?: string } | string;
-  destinoId?: { ciudad?: string; nombre?: string } | string;
-}
-
-interface TimelineEvent {
-  estado: string;
-  fecha: string;
-  ubicacion: string;
-  descripcion?: string;
-  completado?: boolean;
-}
-
-interface CargaItem {
-  _id: string;
-  codigoContenedor: string;
-  tipo: TipoCarga;
-  pesoToneladas: number;
-  numeroPrecinto?: string;
-  valorFleteUSD?: number;
-  cotizacionId?: string;
-  viajeId?: PopulatedViaje | string;
-  clienteId?: PopulatedUser | string;
-  manifiestoAduanero?: {
-    numeroDocumento?: string;
-    fechaEmision?: string;
-    partidaArancelaria?: string;
-    estadoAduana?: EstadoAduana;
-  };
-  historialEventos?: TimelineEvent[];
-}
-
-interface ClientOption {
-  id: string;
-  label: string;
-}
-
-interface ViajeOption {
-  id: string;
-  codigo: string;
-  label: string;
-}
-
-interface CargoFormState {
-  viajeId: string;
-  clienteId: string;
-  codigoContenedor: string;
-  tipo: TipoCarga;
-  pesoToneladas: string;
-  numeroPrecinto: string;
-  valorFleteUSD: string;
-  partidaArancelaria: string;
-  estadoAduana: EstadoAduana;
-  ubicacionInicial: string;
-  cotizacionId: string;
-}
-
-interface EventFormState {
-  estado: string;
-  ubicacion: string;
-  descripcion: string;
-  fecha: string;
-  completado: boolean;
-}
-
-function emptyCargoForm(): CargoFormState {
-  return {
-    viajeId: '',
-    clienteId: '',
-    codigoContenedor: '',
-    tipo: 'Seco',
-    pesoToneladas: '',
-    numeroPrecinto: '',
-    valorFleteUSD: '',
-    partidaArancelaria: '8471.30.00.00',
-    estadoAduana: 'declarado',
-    ubicacionInicial: '',
-    cotizacionId: '',
-  };
-}
-
-function emptyEventForm(): EventFormState {
-  return {
-    estado: '',
-    ubicacion: '',
-    descripcion: '',
-    fecha: '',
-    completado: true,
-  };
-}
-
-function extractId(ref: unknown): string {
-  if (typeof ref === 'string') return ref;
-  if (isRecord(ref)) {
-    if (typeof ref['_id'] === 'string') return ref['_id'];
-    if (typeof ref['id'] === 'string') return ref['id'];
-  }
-  return '';
-}
-
-function toDatetimeLocal(iso?: string): string {
-  if (!iso) return '';
-  const time = Date.parse(iso);
-  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 16) : '';
-}
-
-function normalizeCargoType(raw: string | null): TipoCarga {
-  return raw && raw.toLowerCase().includes('refrig') ? 'Refrigerado' : 'Seco';
-}
-
-function apiErrorMessage(payload: unknown, fallback: string): string {
-  if (!isRecord(payload)) return fallback;
-  const msg = payload['message'];
-  if (typeof msg === 'string' && msg.trim()) return msg;
-  if (Array.isArray(msg)) {
-    const joined = msg.filter((item): item is string => typeof item === 'string').join(' ');
-    if (joined) return joined;
-  }
-  return fallback;
-}
-
+/** Cargas de Administración y Gerencia. Solo Administración elimina. */
 @Component({
   selector: 'app-web-cargas',
-  imports: [ActionButtonComponent, CurrencyPipe, DatePipe, DecimalPipe, DialogCloseComponent, WebSkeletonComponent],
+  imports: [ActionButtonComponent, CargaDetalleComponent, CargaFormComponent, ConfirmDialogComponent, IonIcon, PaginasComponent, WebSkeletonComponent, WebToastComponent],
   templateUrl: './web-cargas.page.html',
-  styleUrl: './web-cargas.page.scss',
 })
 export class WebCargasPage {
-  private readonly sessions = inject(WebSessionService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly api = inject(SessionApi);
+  private readonly session = inject(WebSessionService).session;
   private readonly injector = inject(Injector);
-  private readonly destroy = inject(DestroyRef);
   private readonly lifetime = new AbortController();
+  private readonly confirm = viewChild.required(ConfirmDialogComponent);
+  readonly form = viewChild.required(CargaFormComponent);
+  readonly detail = viewChild.required(CargaDetalleComponent);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
-  private readonly cargoDialog = viewChild<ElementRef<HTMLDialogElement>>('cargoDialog');
-  private readonly eventsDialog = viewChild<ElementRef<HTMLDialogElement>>('eventsDialog');
-  private readonly manifestDialog = viewChild<ElementRef<HTMLDialogElement>>('manifestDialog');
+  readonly icons = { refreshOutline };
+  readonly viajeTexto = viajeTexto;
+  readonly clienteNombre = clienteNombre;
+  readonly estadoAduana = estadoAduana;
+  readonly tonnes = formatTonnes;
+  readonly money = formatMoney;
 
-  private readonly queryParams = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
-
-  private readonly reloadTrigger = signal(0);
-  private prefillApplied = '';
-
-  readonly session = this.sessions.session;
   readonly isAdmin = computed(() => this.session()?.usuario.rol === 'admin');
-  readonly cargas = signal<CargaItem[]>([]);
-  readonly viajes = signal<ViajeOption[]>([]);
-  readonly adminClients = signal<ClientOption[]>([]);
-
-  readonly searchQuery = signal('');
-  readonly viajeFilter = signal('');
-  readonly loading = signal(true);
+  private readonly records = new Records<Carga>('cargas', 'No se pudieron consultar las cargas');
+  readonly cargas = this.records.items;
+  readonly trips = signal<readonly Opcion[]>([]);
+  private readonly adminClients = signal<readonly Opcion[]>([]);
+  readonly clients = computed(() => this.isAdmin() ? this.adminClients() : clientesDe(this.cargas() ?? []));
+  readonly search = signal('');
+  readonly origin = signal('');
+  readonly destination = signal('');
+  readonly origins = computed(() => ciudadesDe(this.cargas() ?? [], 'origen'));
+  /** Solo destinos con cargas desde el origen elegido. */
+  readonly destinations = computed(() => ciudadesDe(filtrarCargas(this.cargas() ?? [], '', this.origin()), 'destino'));
+  readonly filtering = computed(() => !!(this.search().trim() || this.origin() || this.destination()));
+  readonly visible = computed(() => filtrarCargas(this.cargas() ?? [], this.search(), this.origin(), this.destination()));
+  readonly pages = paginate(this.visible, 12);
+  readonly loading = this.records.loading;
   readonly busy = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
-  readonly formError = signal('');
-
-  readonly editingCargo = signal<CargaItem | null>(null);
-  readonly cargoForm = signal<CargoFormState>(emptyCargoForm());
-  readonly deletingCargo = signal<CargaItem | null>(null);
-
-  readonly timelineCargo = signal<CargaItem | null>(null);
-  readonly editingEventIndex = signal<number | null>(null);
-  readonly eventForm = signal<EventFormState>(emptyEventForm());
-  readonly eventError = signal('');
-
-  readonly manifestLoading = signal(false);
-  readonly manifestError = signal('');
-  readonly pdfBusy = signal(false);
-  readonly activeManifest = signal<ManifiestoBL | null>(null);
-
-  readonly clientOptions = computed<ClientOption[]>(() => {
-    if (this.isAdmin()) return this.adminClients();
-    const map = new Map<string, string>();
-    for (const carga of this.cargas()) {
-      if (isRecord(carga.clienteId)) {
-        const id = extractId(carga.clienteId);
-        if (!id) continue;
-        const nombre = typeof carga.clienteId['nombre'] === 'string' ? carga.clienteId['nombre'] : id;
-        const correo = typeof carga.clienteId['correo'] === 'string' ? ` (${carga.clienteId['correo']})` : '';
-        map.set(id, `${nombre}${correo}`);
-      }
-    }
-    return [...map.entries()].map(([id, label]) => ({ id, label }));
-  });
+  readonly error = this.records.error;
+  readonly notice = new TimedNotice();
 
   constructor() {
-    this.destroy.onDestroy(() => this.lifetime.abort());
-
-    effect((onCleanup) => {
-      const account = this.session();
-      const role = account?.usuario.rol;
-      if (!account || (role !== 'admin' && role !== 'gerente')) {
-        this.viajes.set([]);
-        this.adminClients.set([]);
-        return;
-      }
-      const controller = new AbortController();
-      onCleanup(() => controller.abort());
-      void this.loadCatalogs(account.accessToken, role === 'admin', controller.signal);
-    });
-
-    effect((onCleanup) => {
-      const account = this.session();
-      const role = account?.usuario.rol;
-      const q = this.searchQuery().trim();
-      const viajeId = this.viajeFilter();
-      this.reloadTrigger();
-
-      if (!account || (role !== 'admin' && role !== 'gerente')) {
-        this.cargas.set([]);
-        this.loading.set(false);
-        this.error.set('Inicia sesión como administrador o gerente para gestionar cargas.');
-        return;
-      }
-
-      const controller = new AbortController();
-      onCleanup(() => controller.abort());
-      this.loading.set(true);
-      this.error.set('');
-      void this.loadCargas(account.accessToken, q, viajeId, controller.signal);
-    });
-
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    void this.load();
+    // Una cotización aprobada abre el formulario ya completo.
     effect(() => {
-      const params = this.queryParams();
+      const params = this.query();
       const cotizacionId = params.get('cotizacionId') ?? '';
       const clienteId = params.get('clienteId') ?? '';
-      const tipo = params.get('tipo');
-      const monto = params.get('monto') ?? '';
-      const key = `${cotizacionId}|${clienteId}|${tipo ?? ''}|${monto}`;
-      if ((!cotizacionId && !clienteId) || key === this.prefillApplied) return;
-      if (!this.session()) return;
-      this.prefillApplied = key;
-      this.openCreate({
-        cotizacionId,
-        clienteId,
-        tipo: normalizeCargoType(tipo),
-        valorFleteUSD: monto,
-      });
+      if (!cotizacionId && !clienteId) return;
+      afterNextRender(() => this.form().create({
+        cotizacionId, clienteId,
+        tipo: params.get('tipo')?.toLowerCase().includes('refrig') ? 'Refrigerado' : 'Seco',
+        valorFleteUSD: params.get('monto') ?? '',
+      }), { injector: this.injector });
     });
   }
 
-  reload(): void {
-    this.reloadTrigger.update((value) => value + 1);
+  summary(cargas: readonly Carga[]): string {
+    return `${plural(cargas.length, 'carga registrada', 'cargas registradas')} · ${formatTonnes(cargas.reduce((sum, carga) => sum + (carga.pesoToneladas || 0), 0))}`;
   }
 
-  viajeLabel(carga: CargaItem): string {
-    const v = carga.viajeId;
-    if (!v) return 'Sin viaje';
-    if (typeof v === 'string') return v;
-    const buque = isRecord(v.buqueId) && typeof v.buqueId['nombre'] === 'string' ? ` · ${v.buqueId['nombre']}` : '';
-    const origen = isRecord(v.origenId) && typeof v.origenId['ciudad'] === 'string' ? v.origenId['ciudad'] : '';
-    const destino = isRecord(v.destinoId) && typeof v.destinoId['ciudad'] === 'string' ? v.destinoId['ciudad'] : '';
-    const ruta = origen && destino ? ` (${origen} → ${destino})` : '';
-    return `${v.codigo ?? extractId(v)}${buque}${ruta}`;
+  clearFilters(): void {
+    this.search.set('');
+    this.origin.set('');
+    this.destination.set('');
   }
 
-  clienteLabel(carga: CargaItem): string {
-    const c = carga.clienteId;
-    if (!c) return 'Sin cliente';
-    if (typeof c === 'string') return c;
-    return c.nombre ?? c.correo ?? extractId(c);
+  setOrigin(city: string): void {
+    this.origin.set(city);
+    if (!this.destinations().includes(this.destination())) this.destination.set('');
   }
 
-  updateCargoField<K extends keyof CargoFormState>(key: K, value: CargoFormState[K]): void {
-    this.cargoForm.update((current) => ({ ...current, [key]: value }));
-    this.formError.set('');
+  async load(): Promise<void> {
+    if (this.loading()) return;
+    void this.loadCatalogs(this.lifetime.signal);
+    await this.records.load();
   }
 
-  updateEventField<K extends keyof EventFormState>(key: K, value: EventFormState[K]): void {
-    this.eventForm.update((current) => ({ ...current, [key]: value }));
-    this.eventError.set('');
+  replace(carga: Carga): void {
+    this.cargas.update(cargas => cargas?.map(item => item._id === carga._id ? carga : item) ?? null);
   }
 
-  openCreate(prefill?: Partial<CargoFormState>): void {
-    this.editingCargo.set(null);
-    this.deletingCargo.set(null);
-    this.formError.set('');
-    this.cargoForm.set({ ...emptyCargoForm(), ...prefill });
-    afterNextRender(() => this.cargoDialog()?.nativeElement.showModal(), { injector: this.injector });
+  onSaved(message: string): void {
+    this.notice.show(message);
+    void this.load();
   }
 
-  openEdit(carga: CargaItem): void {
-    this.editingCargo.set(carga);
-    this.deletingCargo.set(null);
-    this.formError.set('');
-    this.cargoForm.set({
-      viajeId: extractId(carga.viajeId),
-      clienteId: extractId(carga.clienteId),
-      codigoContenedor: carga.codigoContenedor,
-      tipo: carga.tipo,
-      pesoToneladas: String(carga.pesoToneladas ?? ''),
-      numeroPrecinto: carga.numeroPrecinto ?? '',
-      valorFleteUSD: carga.valorFleteUSD !== undefined ? String(carga.valorFleteUSD) : '',
-      partidaArancelaria: carga.manifiestoAduanero?.partidaArancelaria ?? '',
-      estadoAduana: carga.manifiestoAduanero?.estadoAduana ?? 'declarado',
-      ubicacionInicial: '',
-      cotizacionId: carga.cotizacionId ?? '',
+  async remove(carga: Carga): Promise<void> {
+    const accepted = await this.confirm().ask({
+      title: '¿Eliminar la carga?',
+      message: `Se eliminará el contenedor ${carga.codigoContenedor}. No se puede deshacer.`,
+      effects: ['Su peso se descuenta del resumen de carga del viaje.'],
+      accept: 'Eliminar carga', tone: 'danger',
     });
-    afterNextRender(() => this.cargoDialog()?.nativeElement.showModal(), { injector: this.injector });
-  }
-
-  openDelete(carga: CargaItem): void {
-    if (!this.isAdmin()) return;
-    this.deletingCargo.set(carga);
-    this.editingCargo.set(null);
-    this.formError.set('');
-    afterNextRender(() => this.cargoDialog()?.nativeElement.showModal(), { injector: this.injector });
-  }
-
-  closeCargoDialog(): void {
-    if (!this.busy()) this.cargoDialog()?.nativeElement.close();
-  }
-
-  onCargoDialogClosed(): void {
-    this.editingCargo.set(null);
-    this.deletingCargo.set(null);
-    this.formError.set('');
-  }
-
-  async submitCargo(): Promise<void> {
-    const account = this.session();
-    if (!account || this.busy()) return;
-
-    const toDelete = this.deletingCargo();
-    if (toDelete) {
-      await this.confirmDelete(toDelete, account.accessToken);
-      return;
-    }
-
-    const form = this.cargoForm();
-    const editing = this.editingCargo();
-    const codigoContenedor = form.codigoContenedor.trim();
-    const peso = Number(form.pesoToneladas);
-
-    if (!form.viajeId.trim()) {
-      this.formError.set('Selecciona un viaje marítimo.');
-      return;
-    }
-    if (!/^[a-f\d]{24}$/i.test(form.clienteId.trim())) {
-      this.formError.set('Indica un identificador de cliente válido (ObjectId de 24 caracteres).');
-      return;
-    }
-    if (codigoContenedor.length < 3) {
-      this.formError.set('El código del contenedor debe tener al menos 3 caracteres.');
-      return;
-    }
-    if (!Number.isFinite(peso) || peso < 0) {
-      this.formError.set('Ingresa un peso válido en toneladas.');
-      return;
-    }
-
-    const payload: Record<string, unknown> = {
-      viajeId: form.viajeId.trim(),
-      clienteId: form.clienteId.trim(),
-      codigoContenedor,
-      tipo: form.tipo,
-      pesoToneladas: peso,
-    };
-
-    if (form.numeroPrecinto.trim()) payload['numeroPrecinto'] = form.numeroPrecinto.trim();
-    if (form.valorFleteUSD.trim() !== '') {
-      const flete = Number(form.valorFleteUSD);
-      if (!Number.isFinite(flete) || flete < 0) {
-        this.formError.set('El valor del flete debe ser un número positivo.');
-        return;
-      }
-      payload['valorFleteUSD'] = flete;
-    }
-    if (form.partidaArancelaria.trim()) payload['partidaArancelaria'] = form.partidaArancelaria.trim();
-    if (form.cotizacionId.trim()) payload['cotizacionId'] = form.cotizacionId.trim();
-    if (editing) {
-      payload['estadoAduana'] = form.estadoAduana;
-    } else if (form.ubicacionInicial.trim()) {
-      payload['ubicacionInicial'] = form.ubicacionInicial.trim();
-    }
-
+    if (!accepted || this.busy()) return;
     this.busy.set(true);
-    this.formError.set('');
-    this.notice.set('');
+    this.error.set('');
     try {
-      const path = editing ? `cargas/${encodeURIComponent(editing._id)}` : 'cargas';
-      const response = await webRequest(path, {
-        token: account.accessToken,
-        method: editing ? 'PATCH' : 'POST',
-        body: payload,
-        signal: this.lifetime.signal,
-      });
-      if (response.status === 401) {
-        this.handleUnauthorized(account.accessToken);
-        return;
-      }
-      if (!response.ok) {
-        const errBody: unknown = await response.json().catch(() => null);
-        throw new Error(apiErrorMessage(errBody, 'No se pudo guardar la carga.'));
-      }
-      this.cargoDialog()?.nativeElement.close();
-      this.notice.set(editing ? 'Carga actualizada correctamente.' : 'Carga registrada correctamente.');
-      this.reload();
-    } catch (err) {
-      if (!this.lifetime.signal.aborted) {
-        this.formError.set(err instanceof Error ? err.message : 'No se pudo guardar la carga.');
-      }
+      await this.api.call(`cargas/${encodeURIComponent(carga._id)}`, { method: 'DELETE', signal: this.lifetime.signal });
+      this.notice.show(`Contenedor ${carga.codigoContenedor} eliminado.`);
+      await this.load();
+    } catch (error) {
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo eliminar la carga.');
     } finally {
       this.busy.set(false);
     }
   }
 
-  private async confirmDelete(carga: CargaItem, token: string): Promise<void> {
-    this.busy.set(true);
-    this.formError.set('');
-    this.notice.set('');
-    try {
-      const response = await webRequest(`cargas/${encodeURIComponent(carga._id)}`, {
-        token,
-        method: 'DELETE',
-        signal: this.lifetime.signal,
-      });
-      if (response.status === 401) {
-        this.handleUnauthorized(token);
-        return;
-      }
-      if (!response.ok) {
-        const errBody: unknown = await response.json().catch(() => null);
-        throw new Error(apiErrorMessage(errBody, 'No se pudo eliminar la carga.'));
-      }
-      this.cargoDialog()?.nativeElement.close();
-      this.notice.set(`Contenedor ${carga.codigoContenedor} eliminado.`);
-      this.reload();
-    } catch (err) {
-      if (!this.lifetime.signal.aborted) {
-        this.formError.set(err instanceof Error ? err.message : 'No se pudo eliminar la carga.');
-      }
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  openTimeline(carga: CargaItem): void {
-    this.timelineCargo.set(carga);
-    this.editingEventIndex.set(null);
-    this.eventForm.set(emptyEventForm());
-    this.eventError.set('');
-    afterNextRender(() => this.eventsDialog()?.nativeElement.showModal(), { injector: this.injector });
-  }
-
-  closeTimeline(): void {
-    if (!this.busy()) this.eventsDialog()?.nativeElement.close();
-  }
-
-  startEditEvent(index: number, ev: TimelineEvent): void {
-    this.editingEventIndex.set(index);
-    this.eventError.set('');
-    this.eventForm.set({
-      estado: ev.estado,
-      ubicacion: ev.ubicacion,
-      descripcion: ev.descripcion ?? '',
-      fecha: toDatetimeLocal(ev.fecha),
-      completado: ev.completado !== false,
-    });
-  }
-
-  cancelEditEvent(): void {
-    this.editingEventIndex.set(null);
-    this.eventForm.set(emptyEventForm());
-    this.eventError.set('');
-  }
-
-  async submitEvent(): Promise<void> {
-    const account = this.session();
-    const carga = this.timelineCargo();
-    if (!account || !carga || this.busy()) return;
-
-    const form = this.eventForm();
-    const estado = form.estado.trim();
-    const ubicacion = form.ubicacion.trim();
-    if (estado.length < 3 || ubicacion.length < 2) {
-      this.eventError.set('Indica un estado (mínimo 3 caracteres) y una ubicación (mínimo 2 caracteres).');
-      return;
-    }
-
-    const body: Record<string, unknown> = {
-      estado,
-      ubicacion,
-      completado: form.completado,
-    };
-    if (form.descripcion.trim()) body['descripcion'] = form.descripcion.trim();
-    if (form.fecha.trim()) {
-      const parsed = Date.parse(form.fecha + 'Z');
-      if (!Number.isFinite(parsed)) {
-        this.eventError.set('La fecha del evento no es válida.');
-        return;
-      }
-      body['fecha'] = new Date(parsed).toISOString();
-    }
-
-    const editIdx = this.editingEventIndex();
-    const isEdit = editIdx !== null;
-    const path = isEdit
-      ? `cargas/${encodeURIComponent(carga._id)}/eventos/${editIdx}`
-      : `cargas/${encodeURIComponent(carga._id)}/eventos`;
-
-    this.busy.set(true);
-    this.eventError.set('');
-    this.notice.set('');
-    try {
-      const response = await webRequest(path, {
-        token: account.accessToken,
-        method: isEdit ? 'PATCH' : 'POST',
-        body,
-        signal: this.lifetime.signal,
-      });
-      if (response.status === 401) {
-        this.handleUnauthorized(account.accessToken);
-        return;
-      }
-      if (!response.ok) {
-        const errBody: unknown = await response.json().catch(() => null);
-        throw new Error(apiErrorMessage(errBody, 'No se pudo registrar el evento.'));
-      }
-      const data = await readWebData(response);
-      const updatedEvents = isRecord(data)
-        ? (Array.isArray(data['historialEventos'])
-          ? (data['historialEventos'] as TimelineEvent[])
-          : Array.isArray(data['eventos'])
-            ? (data['eventos'] as TimelineEvent[])
-            : null)
-        : null;
-      if (updatedEvents) {
-        const refreshed: CargaItem = { ...carga, historialEventos: updatedEvents };
-        this.timelineCargo.set(refreshed);
-        this.cargas.update((list) => list.map((item) => (item._id === carga._id ? refreshed : item)));
-      } else {
-        this.reload();
-      }
-      this.editingEventIndex.set(null);
-      this.eventForm.set(emptyEventForm());
-      this.notice.set(isEdit ? 'Hito actualizado en el timeline.' : 'Nuevo hito agregado al timeline.');
-    } catch (err) {
-      if (!this.lifetime.signal.aborted) {
-        this.eventError.set(err instanceof Error ? err.message : 'No se pudo guardar el evento.');
-      }
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  async openManifest(carga: CargaItem): Promise<void> {
-    const account = this.session();
-    if (!account) return;
-    this.activeManifest.set(null);
-    this.manifestError.set('');
-    this.manifestLoading.set(true);
-    afterNextRender(() => this.manifestDialog()?.nativeElement.showModal(), { injector: this.injector });
-
-    try {
-      const response = await webRequest(`cargas/${encodeURIComponent(carga._id)}/manifiesto`, {
-        token: account.accessToken,
-        signal: this.lifetime.signal,
-      });
-      if (response.status === 401) {
-        this.handleUnauthorized(account.accessToken);
-        return;
-      }
-      if (!response.ok) throw new Error('No se pudo obtener el manifiesto aduanero.');
-      const data = await readWebData(response);
-      if (!isRecord(data)) throw new Error('Manifiesto no válido.');
-      this.activeManifest.set(data as unknown as ManifiestoBL);
-    } catch (err) {
-      if (!this.lifetime.signal.aborted) {
-        this.manifestError.set(err instanceof Error ? err.message : 'Error al consultar el manifiesto.');
-      }
-    } finally {
-      if (!this.lifetime.signal.aborted) this.manifestLoading.set(false);
-    }
-  }
-
-  closeManifest(): void {
-    this.manifestDialog()?.nativeElement.close();
-  }
-
-  downloadManifest(): void {
-    const manifest = this.activeManifest();
-    if (manifest) downloadFile(manifiestoTexto(manifest));
-  }
-
-  async downloadManifestPdf(): Promise<void> {
-    const manifest = this.activeManifest();
-    if (!manifest || this.pdfBusy()) return;
-    this.pdfBusy.set(true);
-    try {
-      const file = await manifiestoPdf(manifest);
-      downloadFile(file);
-    } catch {
-      this.manifestError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
-    } finally {
-      this.pdfBusy.set(false);
-    }
-  }
-
-  private async loadCatalogs(token: string, loadUsers: boolean, signal: AbortSignal): Promise<void> {
-    try {
-      const requests: [Promise<Response>, Promise<Response> | null] = [
-        webRequest('viajes', { token, signal }),
-        loadUsers ? webRequest('auth/usuarios', { token, signal }) : null,
-      ];
-      const [viajesRes, usersRes] = await Promise.all([requests[0], requests[1]]);
-      if (signal.aborted) return;
-
-      if (viajesRes.ok) {
-        const rawViajes = await readWebData(viajesRes);
-        if (Array.isArray(rawViajes)) {
-          const parsed = rawViajes.filter(isRecord).flatMap((v) => {
-            const id = extractId(v);
-            const codigo = typeof v['codigo'] === 'string' ? v['codigo'] : '';
-            if (!id || !codigo) return [];
-            const buque = isRecord(v['buqueId']) && typeof v['buqueId']['nombre'] === 'string' ? v['buqueId']['nombre'] : '';
-            const origen = isRecord(v['origenId']) && typeof v['origenId']['ciudad'] === 'string' ? v['origenId']['ciudad'] : '';
-            const destino = isRecord(v['destinoId']) && typeof v['destinoId']['ciudad'] === 'string' ? v['destinoId']['ciudad'] : '';
-            const extra = [buque, origen && destino ? `${origen} → ${destino}` : ''].filter(Boolean).join(' · ');
-            return [{ id, codigo, label: extra ? `${codigo} — ${extra}` : codigo }];
-          });
-          this.viajes.set(parsed);
-        }
-      }
-
-      if (usersRes?.ok) {
-        const rawUsers = await readWebData(usersRes);
-        if (Array.isArray(rawUsers)) {
-          const clients = rawUsers.filter(isRecord).flatMap((u) => {
-            if (u['rol'] !== 'cliente') return [];
-            const id = extractId(u);
-            const nombre = typeof u['nombre'] === 'string' ? u['nombre'] : '';
-            const correo = typeof u['correo'] === 'string' ? u['correo'] : '';
-            if (!id) return [];
-            return [{ id, label: correo ? `${nombre || id} (${correo})` : nombre || id }];
-          });
-          this.adminClients.set(clients);
-        }
-      }
-    } catch {
-      // Catalogs can be retried; non-blocking if table loads
-    }
-  }
-
-  private async loadCargas(token: string, q: string, viajeId: string, signal: AbortSignal): Promise<void> {
-    try {
-      const params = new URLSearchParams();
-      if (q) params.set('q', q);
-      if (viajeId) params.set('viajeId', viajeId);
-      const query = params.toString();
-      const response = await webRequest(query ? `cargas?${query}` : 'cargas', { token, signal });
-      if (signal.aborted) return;
-      if (response.status === 401) {
-        this.handleUnauthorized(token);
-        return;
-      }
-      if (!response.ok) throw new Error();
-      const data = await readWebData(response);
-      if (!Array.isArray(data)) throw new Error();
-      this.cargas.set(data as CargaItem[]);
-    } catch {
-      if (!signal.aborted) this.error.set('No pudimos consultar las cargas registradas.');
-    } finally {
-      if (!signal.aborted) this.loading.set(false);
-    }
-  }
-
-  private handleUnauthorized(token: string): void {
-    if (this.sessions.expire(token)) {
-      void this.router.navigate(['/servicios'], {
-        queryParams: { acceso: 'login', destino: this.router.url },
-        replaceUrl: true,
-      });
-    }
+  /** Listas del formulario; si fallan, la tabla sigue siendo útil. */
+  private async loadCatalogs(signal: AbortSignal): Promise<void> {
+    const [trips, users] = await Promise.allSettled([
+      this.api.list('viajes', signal),
+      this.isAdmin() ? this.api.list('auth/usuarios', signal) : [],
+    ]);
+    if (trips.status === 'fulfilled') this.trips.set(trips.value.map(opcionViaje));
+    if (users.status === 'fulfilled') this.adminClients.set(users.value.filter(user => user['rol'] === 'cliente').map(opcionCliente));
   }
 }

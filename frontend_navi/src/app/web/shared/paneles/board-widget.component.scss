@@ -5,7 +5,6 @@
   min-width: 0;
   color: inherit;
   font-variant-numeric: tabular-nums;
-  font-family: "Segoe UI", system-ui, sans-serif;
 }
 
 .chart-caption, .widget-empty, .pagination small, tbody small { color: var(--g-muted); }
@@ -17,13 +16,14 @@
 .table-tools label:first-child { flex: 1 1 10rem; min-width: 0; }
 button, input, select { color: inherit; font: inherit; }
 .table-tools :is(input, select), .detail-heading button, .pagination button {
+  font-size: 13px;
   box-sizing: border-box;
   min-height: 34px;
   min-width: 0;
   max-width: 100%;
   padding: 5px 8px;
   border: 1px solid var(--g-line);
-  border-radius: 2px;
+  border-radius: 6px;
   background: var(--g-white);
 }
 button { cursor: pointer; }
@@ -35,6 +35,7 @@ thead th { border-bottom: 1px solid var(--board-table-head); font-weight: 600; }
 thead button { padding: 4px 0; border: 0; background: transparent; font-weight: 600; }
 thead button:hover { text-decoration: underline; }
 tbody th { font-weight: 600; }
+tbody :is(th, td:has(.state-point)) { white-space: nowrap; }
 tbody small { display: block; font-weight: 400; }
 tbody tr:nth-child(even) { background: var(--board-table-stripe, #F8F8F8); }
 tfoot th, tfoot td { border-top: 1px solid var(--board-table-head); font-weight: 700; }
