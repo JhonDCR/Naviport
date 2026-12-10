@@ -115,5 +115,5 @@ El historial local de `develop` registra estos autores de Git. Los commits firma
 
 - [Arquitectura y datos](ARCHITECTURE.md) · [Flujo de los cuatro roles](docs/FLUJO_ROLES_DIAGRAMA.md) · [Cambios en MongoDB y Redis](docs/MONGODB_REDIS_CHANGELOG.md)
 - [Contrato de la API](docs/API_CONTRACT.md) · [Sistema de diseño](docs/DESIGN_SYSTEM.md) · [Diseño en Figma](https://www.figma.com/design/vu7SLGvtwRZf1CMBkQt0sA/NaviPort?node-id=33-1073)
-- Web: [Cliente](docs/web/CLIENTE-WEB.md) · [Gerente](docs/web/GERENTE-WEB.md) · [Arquitectura general, Administración y Gerencia](docs/web/ARQUITECTURA-WEB.md)
+- Web: [Cliente](docs/web/CLIENTE-WEB.md) · [Gerente](docs/web/GERENTE-WEB.md) · [Administrador](docs/web/ADMINISTRADOR-WEB.md) · [Arquitectura general](docs/web/ARQUITECTURA-WEB.md)
 - [Guía para contribuir](CONTRIBUTING.md)
