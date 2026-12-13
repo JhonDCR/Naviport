@@ -14,7 +14,7 @@ import { csvFile } from '../documentos/csv';
 import { copyText } from '../ui/copy-text';
 import { downloadFile } from '../ui/download-file';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
-import { ReportExportService, pdfSections, type PdfSection } from './report-export.service';
+import { ReportExportService } from './report-export.service';
 import { ReportPreviewComponent } from './report-preview.component';
 import { isCsvReport, isReportData, isReportPeriod, validReportDate } from './report.models';
 import type { ReportData, ReportPeriod } from './report.models';
@@ -48,8 +48,8 @@ export class ReportWorkspaceComponent {
   private readonly preview = viewChild.required(ReportPreviewComponent);
 
   readonly periods = periods;
-  readonly pdfSections = pdfSections;
-  readonly selectedSections = signal<readonly PdfSection[]>(pdfSections.map(item => item.id));
+  /** En Administración no se comparte el enlace: el reporte se exporta o se imprime. */
+  readonly admin = computed(() => this.session.session()?.usuario.rol === 'admin');
   readonly appliedRange = computed<BoardDateRange>(() => ({
     from: this.query().get('desde') ?? '', to: this.query().get('hasta') ?? '',
   }));
@@ -161,10 +161,6 @@ export class ReportWorkspaceComponent {
     });
   }
 
-  toggleSection(section: PdfSection, selected: boolean): void {
-    this.selectedSections.update(items => selected ? [...new Set([...items, section])] : items.filter(item => item !== section));
-  }
-
   async shareReport(): Promise<void> {
     const url = new URL(window.location.href);
     url.hash = '';
@@ -233,15 +229,14 @@ export class ReportWorkspaceComponent {
     const report = this.report();
     const account = this.session.session();
     if (!report || !account || this.exporting()) return;
-    const sections = this.selectedSections();
-    if (format !== 'excel' && !sections.length) return;
 
     this.exporting.set(format);
     this.exportError.set('');
     try {
-      const details = [report, this.periodLabel(), this.totalViajes()] as const;
+      // Siempre el reporte completo, con el nombre de quien lo genera.
+      const details = [report, this.periodLabel(), this.totalViajes(), account.usuario.nombre.trim()] as const;
       const file = format === 'excel' ? await this.reportExport.createExcel(...details)
-        : await this.reportExport.createPdf(...details, sections);
+        : await this.reportExport.createPdf(...details);
       if (!this.canDownload(account.accessToken)) return;
       if (format === 'preview') this.preview().open(file);
       else downloadFile(file);

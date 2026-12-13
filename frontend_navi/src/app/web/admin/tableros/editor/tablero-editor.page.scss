@@ -68,12 +68,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 38px;
   padding: 0 14px 0 11px;
   border: 0;
-  border-radius: 8px;
-  background: var(--web-action);
-  color: #fff;
+  border-radius: var(--web-control-radius);
+  background: var(--web-button);
+  color: var(--web-button-ink);
   font: inherit;
   font-size: .84rem;
   font-weight: 650;
@@ -81,8 +81,7 @@
   transition: background-color 120ms ease-out;
 }
 .add-button ion-icon { font-size: 1.05rem; }
-.add-button:hover:not(:disabled) { background: var(--web-action-hover); }
-.add-button[aria-expanded='true'] { background: var(--web-action-hover); }
+.add-button:hover:not(:disabled), .add-button[aria-expanded='true'] { background: var(--web-button-hover); }
 .add-button:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
 .add-button:disabled { opacity: .5; cursor: not-allowed; }
 .catalog-popover { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; }

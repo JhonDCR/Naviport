@@ -34,6 +34,17 @@ describe('board-api', () => {
     await expect(loadDrafts('token', new AbortController().signal)).rejects.toBeInstanceOf(BoardApiError);
   });
 
+  it('quita los textos y el fondo «Sin fondo» de versiones anteriores y cuenta los textos', async () => {
+    const legacyText = { ...storedWidget, id: 'w2', kind: 'text', metric: 'trips', text: 'Resumen', font: 'serif', width: 12 };
+    respond({ boards: [{ ...storedBoard, widgets: [{ ...storedWidget, background: 'none' }, legacyText] }], active: 'b1' });
+
+    const { layout, removedTexts } = await loadDrafts('token', new AbortController().signal);
+
+    expect(removedTexts).toBe(1);
+    expect(layout.boards[0].widgets.map(widget => widget.id)).toEqual(['w1']);
+    expect(layout.boards[0].widgets[0]).not.toHaveProperty('background');
+  });
+
   it('normaliza los tableros asignados y omite los inválidos', async () => {
     respond([storedBoard, { ...storedBoard, id: 'b2', template: 'otro' }]);
 

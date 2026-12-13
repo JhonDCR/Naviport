@@ -9,7 +9,7 @@ import { ActionButtonComponent } from '../ui/action-button.component';
 import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
-import { OperationSource, operationRows } from './operation-sources';
+import { OperationSource, operationRows, userNames } from './operation-sources';
 import { fieldError, fieldValue, operationPayload, relationError, type Field, type OperationEdit } from './operation-edit';
 import { DialogCloseComponent } from '../ui/dialog-close.component';
 
@@ -54,8 +54,14 @@ export class OperationListComponent {
       ? this.management()
       : undefined;
   });
-  readonly filter = signal('');
+  /** Filtro de estado; `?estado=` en la dirección lo preselecciona (p. ej. desde las cifras de Inicio). */
+  readonly filter = linkedSignal(() => {
+    const value = this.query().get('estado') ?? '';
+    return this.management()?.filter?.choices.some(([choice]) => choice === value) ? value : '';
+  });
   readonly customFilters = signal<Record<string, string>>({});
+  /** Filtros de fecha («Desde», «Hasta»), que se muestran juntos. */
+  readonly dateFilters = computed(() => (this.source().filters ?? []).filter(field => field.type));
   readonly editor = signal<Editor | null>(null);
   readonly values = signal<Record<string, string>>({});
   readonly initial = signal<Record<string, string>>({});
@@ -99,6 +105,14 @@ export class OperationListComponent {
 
   constructor() {
     this.destroy.onDestroy(() => this.lookupRequest?.abort());
+    // `?accion=nuevo` (desde Inicio) abre el formulario de alta cuando la lista ya cargó, y se quita de la dirección.
+    effect(() => {
+      if (this.query().get('accion') !== 'nuevo' || this.state().kind !== 'ready' || !this.admin()) return;
+      untracked(() => {
+        void this.router.navigate([], { relativeTo: this.route, queryParams: { accion: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.open('create');
+      });
+    });
     effect((onCleanup) => {
       const account = this.sessions.session();
       const source = this.source();
@@ -143,10 +157,16 @@ export class OperationListComponent {
   statusTone(value: string | number, column: number): 'success' | 'danger' | 'pending' | 'info' | null {
     if (column !== this.source().statusColumn) return null;
     const normalized = String(value).toLocaleLowerCase('es-EC');
-    if (/activo|finalizado|completado|aprobado/.test(normalized)) return 'success';
+    // Lo negativo va primero: «Inactivo» contiene «activo».
     if (/suspendido|inactivo|rechazado|retras/.test(normalized)) return 'danger';
+    if (/activo|finalizado|completado|aprobado/.test(normalized)) return 'success';
     if (/pendiente|programado|mantenimiento/.test(normalized)) return 'pending';
     return 'info';
+  }
+
+  /** Nombre del registro abierto en la ventana, para los mensajes de confirmación. */
+  editorName(): string {
+    return String(this.editor()?.row?.cells[0] ?? '');
   }
 
   isOwnAccount(row: RecordRow): boolean {
@@ -277,9 +297,22 @@ export class OperationListComponent {
     }
   }
 
+  /** Nombres de las cuentas; si la consulta falla, la lista se muestra con los identificadores. */
+  private async loadUsers(token: string, signal: AbortSignal): Promise<Map<string, string>> {
+    try {
+      const response = await webRequest('auth/usuarios', { token, signal });
+      return response.ok ? userNames(await readWebData(response)) : new Map();
+    } catch {
+      return new Map();
+    }
+  }
+
   private async load(source: OperationSource, token: string, signal: AbortSignal): Promise<ListState> {
     try {
-      const response = await webRequest(source.endpoint, { token, signal });
+      const [response, users] = await Promise.all([
+        webRequest(source.endpoint, { token, signal }),
+        source.users ? this.loadUsers(token, signal) : undefined,
+      ]);
       signal.throwIfAborted();
       if (response.status === 401 && this.sessions.expire(token)) {
         void this.router.navigate(['/servicios'], {
@@ -291,7 +324,7 @@ export class OperationListComponent {
         return { kind: 'error', message: 'Tu cuenta no tiene acceso a esta consulta.' };
       }
       if (!response.ok) throw new Error('API request failed');
-      return { kind: 'ready', rows: operationRows(await readWebData(response), source) };
+      return { kind: 'ready', rows: operationRows(await readWebData(response), source, users) };
     } catch {
       return { kind: 'error', message: 'No pudimos cargar los datos. Intenta de nuevo.' };
     }

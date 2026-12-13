@@ -1,7 +1,8 @@
 import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { SessionApi } from '../api/session-api';
 import { isRecord } from '../api/web-api';
-import { csvFile } from '../documentos/csv';
+import { csvTabla } from '../documentos/csv';
+import { generadoEl, tablaExcel } from '../documentos/tabla-excel';
 import { downloadFile } from '../ui/download-file';
 import { formatNumber, formatTonnes } from '../ui/format';
 
@@ -52,15 +53,27 @@ export class FleetSummaryComponent {
     });
   }
 
-  async exportCsv(): Promise<void> {
+  /** Flota en Excel con encabezado; el servicio la entrega como CSV. */
+  async exportExcel(): Promise<void> {
     if (this.exporting()) return;
     this.exporting.set(true);
     this.error.set('');
     try {
       const data = await this.api.call('buques/exportar-csv', { signal: this.lifetime.signal });
       if (!isRecord(data) || typeof data['csvContent'] !== 'string') throw new Error('CSV no válido');
-      const filename = typeof data['filename'] === 'string' && data['filename'] ? data['filename'] : 'naviport-flota-buques.csv';
-      downloadFile(csvFile(data['csvContent'], filename));
+      const { headers, rows } = csvTabla(data['csvContent']);
+      const fleet = this.summary();
+      downloadFile(await tablaExcel({
+        name: 'Flota',
+        title: 'Flota de buques',
+        context: [
+          ['Generado', generadoEl()],
+          ['Buques', fleet ? `${formatNumber(fleet.flotaTotal)} · ${formatTonnes(fleet.capacidadNetaToneladas)} de capacidad` : formatNumber(rows.length)],
+        ],
+        headers,
+        rows,
+        filename: `naviport-flota-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      }));
     } catch {
       if (!this.lifetime.signal.aborted) this.error.set('No se pudo exportar la flota.');
     } finally {

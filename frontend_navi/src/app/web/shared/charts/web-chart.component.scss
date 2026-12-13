@@ -11,9 +11,10 @@
 // Alto base `--widget-height`; crece si el contenedor tiene espacio de sobra. `overflow: hidden` evita que el lienzo
 // de ECharts empuje la tarjeta (el tamaño lo decide el contenedor, no el contenido).
 .plot {
-  flex: 1 1 var(--widget-height, 208px);
+  // En el lienzo de tableros la tarjeta fija el alto (`--plot-min-height: 0`) y la gráfica ocupa lo que queda.
+  flex: 1 1 var(--plot-basis, var(--widget-height, 208px));
   width: 100%;
-  min-height: var(--widget-height, 208px);
+  min-height: var(--plot-min-height, var(--widget-height, 208px));
   overflow: hidden;
 }
 

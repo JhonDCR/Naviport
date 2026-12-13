@@ -13,6 +13,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -26,6 +27,8 @@ const metrics = [...tripMetrics, ...sourceMetrics];
 const basicMetrics = metrics.slice(0, 3);
 const kpiVariants = ['card', 'trend', 'target', 'status', 'group'];
 const maxGroupMetrics = 3;
+/** Filas de la cuadrícula del lienzo que puede ocupar un tablero (40 widgets de la altura mayor caben de sobra). */
+const maxGridRow = 999;
 const specificMetrics: Record<string, string[]> = {
   image: ['trips'], map: ['trips'], gauge: ['occupancy', 'ontime'], funnel: basicMetrics, stacked: basicMetrics,
   pie: ['states', 'routes', ...basicMetrics], donut: ['states', 'routes', ...basicMetrics],
@@ -49,6 +52,9 @@ export class PanelWidgetDto {
   @IsOptional() @IsIn(['muted', 'accent']) background?: string;
   @IsInt() @IsIn([2, 3, 4, 6, 8, 12]) width: number;
   @IsIn(['compact', 'normal', 'tall']) height: string;
+  /** Columna (0–11) y fila de la esquina superior izquierda en el lienzo. Opcionales: sin ellas se ubica por orden. */
+  @IsOptional() @IsInt() @Min(0) @Max(11) x?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(maxGridRow) y?: number;
   @IsOptional() @IsIn(kpiVariants) kpiVariant?: string;
   @IsOptional() @IsNumber() @Min(0) target?: number | null;
   @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(maxGroupMetrics) @ArrayUnique()
@@ -79,6 +85,10 @@ export function validateLayout(layout: LayoutDto): void {
   for (const board of layout.boards) {
     if (board.widgets.some(widget => !(specificMetrics[widget.kind] ?? tripMetrics).includes(widget.metric))) {
       throw new BadRequestException('La métrica no es compatible con el widget');
+    }
+    if (board.widgets.some(widget => (widget.x === undefined) !== (widget.y === undefined)
+      || (widget.x !== undefined && widget.x + widget.width > 12))) {
+      throw new BadRequestException('La posición del widget no cabe en el lienzo');
     }
     if (board.widgets.some(widget => widget.kind === 'kpi'
       && widget.groupMetrics?.some(metric => !specificMetrics.kpi.includes(metric)))) {

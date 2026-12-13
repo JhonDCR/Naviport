@@ -28,6 +28,8 @@ describe('Configuración de paneles', () => {
           width: 3,
           height: 'normal',
           color: '#005cff',
+          x: 9,
+          y: 4,
         }],
       }],
     });
@@ -36,6 +38,18 @@ describe('Configuración de paneles', () => {
 
     expect(errors).toHaveLength(0);
     expect(() => validateLayout(layout)).not.toThrow();
+  });
+
+  it('rechaza posiciones que salen del lienzo o están incompletas', () => {
+    const widget = { id: '22222222-2222-4222-8222-222222222222', kind: 'bar', metric: 'trips', period: 'all', height: 'normal' };
+    const layout = (extra: object) => ({
+      active: '11111111-1111-4111-8111-111111111111',
+      boards: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Operación', template: 'operation', widgets: [{ ...widget, ...extra }] }],
+    }) as LayoutDto;
+
+    expect(() => validateLayout(layout({ width: 6, x: 8, y: 0 }))).toThrow('La posición del widget no cabe en el lienzo');
+    expect(() => validateLayout(layout({ width: 6, x: 0 }))).toThrow('La posición del widget no cabe en el lienzo');
+    expect(() => validateLayout(layout({ width: 6, x: 6, y: 3 }))).not.toThrow();
   });
 
   it('rechaza métricas no disponibles en el grupo de un KPI', () => {

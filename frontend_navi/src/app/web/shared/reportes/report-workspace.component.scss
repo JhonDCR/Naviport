@@ -5,11 +5,6 @@
 .report-range { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
 .report-range app-board-date-filter { margin: 0; }
 
-.pdf-sections { display: grid; gap: 2px; margin: 6px 0 0; padding: 10px 12px 6px; border: 0; border-top: 1px solid var(--g-line); font-size: .84rem; }
-.pdf-sections legend { float: left; padding: 0 0 4px; color: var(--g-muted); font-size: .78rem; }
-.pdf-sections label { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
-.pdf-sections input { width: 16px; height: 16px; margin: 0; accent-color: var(--web-action); }
-.pdf-sections p { color: var(--web-status-danger); }
 
 .share-message { margin-block: 0 8px; color: var(--g-muted); font-size: var(--web-small); }
 .share-url { width: min(100%, 480px); margin-bottom: 12px; padding: 8px; }

@@ -2,9 +2,9 @@ import { Component, computed, input, linkedSignal, output, signal } from '@angul
 import { IonIcon } from '@ionic/angular';
 import { closeOutline, trashOutline } from 'ionicons/icons';
 import {
-  backgroundLabels, defaultTargets, defaultText, fontLabels, heightLabels, kindLabels, kpiVariantLabels, maxGroupMetrics, maxTextLength,
-  metricLabels, metricsFor, periodLabels, targetFor, textSizeLabels, validImageUrl, validText, visualCatalog, widgetLabel, widths,
-  type BoardWidget, type KpiVariant, type TextFont, type TextSize, type WidgetBackground, type WidgetKind, type WidgetMetric, type WidgetPeriod,
+  backgroundLabels, defaultTargets, heightLabels, kindLabels, kpiVariantLabels, maxGroupMetrics,
+  metricLabels, metricsFor, periodLabels, targetFor, validImageUrl, visualCatalog, widgetLabel, widths,
+  type BoardWidget, type KpiVariant, type WidgetBackground, type WidgetKind, type WidgetMetric, type WidgetPeriod,
 } from '../../../shared/paneles/board-layout';
 
 type Tab = 'data' | 'style' | 'position';
@@ -12,7 +12,6 @@ const entries = <K extends string>(labels: Record<K, string>) =>
   (Object.keys(labels) as K[]).map(key => ({ key, label: labels[key] }));
 const find = <K extends string>(keys: readonly K[], value: string): K | undefined => keys.find(key => key === value);
 const kpiFields = ['kpiVariant', 'target', 'groupMetrics'] as const;
-const textFields = ['text', 'textSize', 'uppercase', 'font'] as const;
 const defaultColor = '#118dff';
 
 /** Convierte una visualización a otro tipo conservando la métrica si es compatible. */
@@ -27,13 +26,6 @@ export function convertWidget(widget: BoardWidget, kind: WidgetKind, imageUrl?: 
   } else {
     for (const field of kpiFields) delete next[field];
   }
-  if (kind === 'text') {
-    next.text = validText(widget.text) ? widget.text : defaultText;
-    next.height = 'compact';
-  } else {
-    for (const field of textFields) delete next[field];
-    if (next.background === 'none') delete next.background;
-  }
   return next;
 }
 
@@ -46,26 +38,20 @@ export function convertWidget(widget: BoardWidget, kind: WidgetKind, imageUrl?: 
 })
 export class TableroInspectorComponent {
   readonly widget = input.required<BoardWidget>();
-  readonly index = input.required<number>();
-  readonly count = input.required<number>();
   /** Visualización aún no agregada (imagen sin URL válida). */
   readonly isNew = input(false);
   readonly changed = output<BoardWidget>();
-  readonly moved = output<number>();
   readonly removed = output<void>();
   readonly closed = output<void>();
   readonly added = output<BoardWidget>();
 
-  readonly tabs = [{ key: 'data', label: 'Datos' }, { key: 'style', label: 'Estilo' }, { key: 'position', label: 'Posición' }] as const;
+  readonly tabs = [{ key: 'data', label: 'Datos' }, { key: 'style', label: 'Estilo' }, { key: 'position', label: 'Tamaño' }] as const;
   readonly tab = signal<Tab>('data');
   readonly icons = { close: closeOutline, remove: trashOutline };
   readonly kinds = entries(kindLabels);
   readonly periods = entries(periodLabels);
   readonly heights = entries(heightLabels);
   readonly kpiVariants = entries(kpiVariantLabels);
-  readonly textSizes = entries(textSizeLabels);
-  readonly fonts = entries(fontLabels);
-  readonly maxTextLength = maxTextLength;
   readonly widths = widths;
   readonly metricLabels = metricLabels;
   readonly groupOptions = metricsFor('kpi');
@@ -82,12 +68,7 @@ export class TableroInspectorComponent {
   });
   readonly target = computed(() => targetFor(this.widget()));
   readonly hasColor = computed(() => !['image', 'map', 'table'].includes(this.widget().kind));
-  readonly isText = computed(() => this.widget().kind === 'text');
-  /** «Sin fondo» solo se ofrece en textos: en gráficos dejaría la visualización sin límites visibles. */
-  readonly backgrounds = computed(() => entries(backgroundLabels).filter(item => item.key !== 'none' || this.isText()));
-  readonly textDraft = linkedSignal(() => this.widget().text ?? '');
-  readonly textError = computed(() => validText(this.textDraft()) ? '' : 'Escribe un texto de hasta 160 caracteres.');
-  readonly positions = computed(() => Array.from({ length: this.count() }, (_, index) => index));
+  readonly backgrounds = entries(backgroundLabels);
   /** Tipo elegido en el selector; para «Imagen» no se aplica hasta tener una URL válida. */
   readonly kindChoice = linkedSignal(() => this.widget().kind);
   readonly imageUrl = linkedSignal(() => this.widget().imageUrl ?? '');
@@ -163,26 +144,7 @@ export class TableroInspectorComponent {
   }
 
   setBackground(value: string): void {
-    this.emit({ background: find<WidgetBackground>(this.backgrounds().map(item => item.key), value) });
-  }
-
-  /** El texto se guarda mientras se escribe, pero solo si es válido; vacío no se guarda. */
-  setText(value: string): void {
-    this.textDraft.set(value);
-    if (validText(value) && value !== this.widget().text) this.emit({ text: value });
-  }
-
-  setTextSize(textSize: TextSize): void {
-    this.emit({ textSize: textSize === 'medium' ? undefined : textSize });
-  }
-
-  setUppercase(uppercase: boolean): void {
-    this.emit({ uppercase: uppercase || undefined });
-  }
-
-  setFont(value: string): void {
-    const font = find<TextFont>(this.fonts.map(item => item.key), value);
-    if (font) this.emit({ font: font === 'sans' ? undefined : font });
+    this.emit({ background: find<WidgetBackground>(this.backgrounds.map(item => item.key), value) });
   }
 
   setWidth(width: BoardWidget['width']): void {

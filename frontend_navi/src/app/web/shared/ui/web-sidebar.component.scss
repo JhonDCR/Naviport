@@ -85,7 +85,8 @@ nav a { font-size: .86rem; font-weight: 500; }
 
 // Escritorio: 224 px, o 72 px con solo íconos. Las gráficas esperan a que el ancho se asiente antes de repintarse.
 @media (min-width: 821px) {
-  :host { width: 224px; transition: width var(--web-motion) ease-out; }
+  :host { width: 224px; }
+  :host(.is-animating) { transition: width var(--web-motion) ease-out; }
   :host(.is-collapsed) { width: 72px; }
   .rail { overflow: hidden; }
   :host(.is-collapsed) {

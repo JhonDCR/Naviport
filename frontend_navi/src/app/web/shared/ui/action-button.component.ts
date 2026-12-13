@@ -11,15 +11,14 @@ import { createOutline, trashOutline } from 'ionicons/icons';
   host: { '[attr.data-action]': 'appAction()', '[attr.aria-label]': 'label()', '[attr.title]': 'label()' },
   styles: `
     :host {
-      --soft: #dcf3e4; --soft-ink: #17693a; --strong: #1a7f45;
+      --tone: var(--web-link);
       display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0;
-      border: 0; border-radius: 10px; background: var(--soft); color: var(--soft-ink); text-decoration: none; vertical-align: middle;
-      cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out;
+      border: 1px solid var(--g-line); border-radius: var(--web-control-radius, 10px); background: var(--g-white); color: var(--g-ink);
+      text-decoration: none; vertical-align: middle;
+      cursor: pointer; transition: border-color 160ms ease-out, color 160ms ease-out, background-color 160ms ease-out;
     }
-    :host([data-action='delete']) { --soft: #fde4e6; --soft-ink: #b4232f; --strong: #c62836; }
-    :host-context(.nav-web-dark) { --soft: #1c3f2e; --soft-ink: #86dfa9; }
-    :host-context(.nav-web-dark)[data-action='delete'] { --soft: #4a242b; --soft-ink: #ffa3ac; }
-    :host(:is(:hover, :focus-visible):not(:disabled)) { background: var(--strong); color: #fff; }
+    :host([data-action='delete']) { --tone: var(--web-status-danger); color: var(--web-status-danger); }
+    :host(:is(:hover, :focus-visible):not(:disabled)) { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 8%, var(--g-white)); color: var(--tone); }
     :host(:focus-visible) { outline: var(--web-focus); outline-offset: 2px; }
     :host(:disabled) { opacity: .45; cursor: not-allowed; }
     ion-icon { font-size: 1.15rem; pointer-events: none; }

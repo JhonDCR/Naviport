@@ -6,12 +6,9 @@ import { brand } from '../ui/brand';
 import type { DownloadableFile } from '../ui/download-file';
 import type { ReportData, ReportPeriod } from './report.models';
 
-export const pdfSections = [
-  { id: 'resumen', label: 'Resumen de resultados' },
-  { id: 'evolucion', label: 'Evolución mensual' },
-  { id: 'rutas', label: 'Carga por ruta' },
-] as const;
-export type PdfSection = typeof pdfSections[number]['id'];
+/** Qué contiene el documento, bajo el título del PDF. */
+const reportDescription = 'Incluye el resumen de ingresos, costos y ganancia, la evolución mensual y la carga transportada por ruta. '
+  + 'Los viajes se cuentan según su fecha de salida.';
 
 const { colors } = brand;
 const costColor = '#9fb0c6';
@@ -133,53 +130,44 @@ const excelPercent = '0.0%';
 @Injectable({ providedIn: 'root' })
 export class ReportExportService {
   async createPdf(
-    report: ReportData, periodLabel: string, totalViajes: number,
-    sections: readonly PdfSection[] = pdfSections.map(item => item.id),
+    report: ReportData, periodLabel: string, totalViajes: number, author = '',
   ): Promise<DownloadableFile> {
-    if (!sections.length) throw new Error('Selecciona al menos una sección del PDF.');
     const now = new Date();
     const { meses, total, toneladas, viajes } = figures(report);
     const rutas = report.cargaPorRuta;
     const content: Content[] = [
       { text: 'Reporte de resultados', style: 'title' },
-      { text: `${periodLabel} · viajes según su fecha de salida`, style: 'subtitle' },
+      { text: [periodLabel, author && `Generado por ${author}`, generatedFormat.format(now)].filter(Boolean).join(' · '), style: 'subtitle' },
+      { text: reportDescription, style: 'description' },
+      cards([
+        { label: 'Ingresos', value: shortMoneyFormat.format(report.ingresosUSD), hint: 'Por los viajes del periodo' },
+        { label: 'Costos operativos', value: shortMoneyFormat.format(report.costoOperativoUSD), hint: `${percent(ratio(report.costoOperativoUSD, report.ingresosUSD) * 100)} de los ingresos` },
+        { label: 'Ganancia', value: shortMoneyFormat.format(report.margenOperativoUSD), hint: `${percent(report.margenPorcentaje)} de los ingresos`, color: report.margenOperativoUSD < 0 ? negative : positive },
+      ]),
+      cards([
+        { label: 'Viajes del periodo', value: numberFormat.format(totalViajes), hint: `${numberFormat.format(report.viajesCompletados)} completados` },
+        { label: 'Carga transportada', value: `${numberFormat.format(toneladas)} t`, hint: `En ${rutas.length} ${rutas.length === 1 ? 'ruta' : 'rutas'}` },
+        { label: 'Puntualidad', value: totalViajes ? percent(report.puntualidad) : 'Sin datos', hint: totalViajes ? 'Viajes sin retraso' : 'Sin viajes en el periodo' },
+      ]),
     ];
-    if (sections.includes('resumen')) {
-      content.push(
-        cards([
-          { label: 'Ingresos', value: shortMoneyFormat.format(report.ingresosUSD), hint: 'Por los viajes del periodo' },
-          { label: 'Costos operativos', value: shortMoneyFormat.format(report.costoOperativoUSD), hint: `${percent(ratio(report.costoOperativoUSD, report.ingresosUSD) * 100)} de los ingresos` },
-          { label: 'Ganancia', value: shortMoneyFormat.format(report.margenOperativoUSD), hint: `${percent(report.margenPorcentaje)} de los ingresos`, color: report.margenOperativoUSD < 0 ? negative : positive },
-        ]),
-        cards([
-          { label: 'Viajes del periodo', value: numberFormat.format(totalViajes), hint: `${numberFormat.format(report.viajesCompletados)} completados` },
-          { label: 'Carga transportada', value: `${numberFormat.format(toneladas)} t`, hint: `En ${rutas.length} ${rutas.length === 1 ? 'ruta' : 'rutas'}` },
-          { label: 'Puntualidad', value: totalViajes ? percent(report.puntualidad) : 'Sin datos', hint: totalViajes ? 'Viajes sin retraso' : 'Sin viajes en el periodo' },
-        ]),
-      );
-    }
-    if (sections.includes('evolucion')) {
-      const row = (mes: Mes) => [mes.label, moneyFormat.format(mes.ingresos), moneyFormat.format(mes.costos), moneyFormat.format(mes.ganancia), percent(ratio(mes.ganancia, mes.ingresos) * 100)];
-      content.push({
-        unbreakable: true,
-        stack: meses.length
-          ? [...heading('Evolución mensual', evolutionNote), { columns: [legendItem('Ingresos', colors.primary), legendItem('Costos', costColor)] }, monthlyChart(meses)]
-          : heading('Evolución mensual', 'No hay datos mensuales disponibles.'),
-      });
-      if (meses.length) content.push(table(['Mes', 'Ingresos', 'Costos', 'Ganancia', 'Margen'], meses.map(row), row(total)));
-    }
-    if (sections.includes('rutas')) {
-      content.push(...heading('Carga por ruta', rutas.length ? `Toneladas y viajes · ${periodLabel}` : 'No hay carga por ruta en este periodo.'));
-      if (rutas.length) {
-        content.push(table(['Ruta', 'Toneladas', 'Parte del total', 'Viajes'],
-          // La fuente del PDF no incluye «→».
-          rutas.map(ruta => [ruta.ruta.replace('→', '–'), numberFormat.format(ruta.toneladas), percent(ratio(ruta.toneladas, toneladas) * 100), numberFormat.format(ruta.viajes)]),
-          ['Total', numberFormat.format(toneladas), toneladas ? '100 %' : '0 %', numberFormat.format(viajes)]));
-      }
+    const row = (mes: Mes) => [mes.label, moneyFormat.format(mes.ingresos), moneyFormat.format(mes.costos), moneyFormat.format(mes.ganancia), percent(ratio(mes.ganancia, mes.ingresos) * 100)];
+    content.push({
+      unbreakable: true,
+      stack: meses.length
+        ? [...heading('Evolución mensual', evolutionNote), { columns: [legendItem('Ingresos', colors.primary), legendItem('Costos', costColor)] }, monthlyChart(meses)]
+        : heading('Evolución mensual', 'No hay datos mensuales disponibles.'),
+    });
+    if (meses.length) content.push(table(['Mes', 'Ingresos', 'Costos', 'Ganancia', 'Margen'], meses.map(row), row(total)));
+    content.push(...heading('Carga por ruta', rutas.length ? `Toneladas y viajes · ${periodLabel}` : 'No hay carga por ruta en este periodo.'));
+    if (rutas.length) {
+      content.push(table(['Ruta', 'Toneladas', 'Parte del total', 'Viajes'],
+        // La fuente del PDF no incluye «→».
+        rutas.map(ruta => [ruta.ruta.replace('→', '–'), numberFormat.format(ruta.toneladas), percent(ratio(ruta.toneladas, toneladas) * 100), numberFormat.format(ruta.viajes)]),
+        ['Total', numberFormat.format(toneladas), toneladas ? '100 %' : '0 %', numberFormat.format(viajes)]));
     }
 
     const document: TDocumentDefinitions = {
-      info: { title: `${brand.name} · Reporte de resultados · ${periodLabel}`, author: brand.name, subject: 'Resultados de la operación naviera' },
+      info: { title: `${brand.name} · Reporte de resultados · ${periodLabel}`, author: author || brand.name, subject: 'Resultados de la operación naviera' },
       pageSize: 'A4',
       pageMargins: [pageMargin, 74, pageMargin, 56],
       // Un título de sección no se queda solo al final de la hoja.
@@ -200,7 +188,7 @@ export class ReportExportService {
       footer: (currentPage, pageCount) => ({
         margin: [pageMargin, 0, pageMargin, 24],
         columns: [
-          { text: `Generado el ${generatedFormat.format(now)}`, style: 'hint' },
+          { text: `Generado el ${generatedFormat.format(now)}${author ? ` por ${author}` : ''}`, style: 'hint' },
           { text: `Página ${currentPage} de ${pageCount}`, style: 'hint', alignment: 'right' },
         ],
       }),
@@ -210,7 +198,8 @@ export class ReportExportService {
         brand: { bold: true, color: colors.navy, fontSize: 11 },
         pageMeta: { color: colors.muted, fontSize: 8, bold: true },
         title: { bold: true, color: colors.navy, fontSize: 22, margin: [0, 0, 0, 3] },
-        subtitle: { color: colors.muted, fontSize: 9.5, margin: [0, 0, 0, 16] },
+        subtitle: { color: colors.muted, fontSize: 9.5, margin: [0, 0, 0, 6] },
+        description: { color: colors.ink, fontSize: 9, lineHeight: 1.3, margin: [0, 0, 0, 16] },
         section: { bold: true, color: colors.navy, fontSize: 13, margin: [0, 18, 0, 2] },
         sectionHint: { color: colors.muted, fontSize: 8.5, margin: [0, 0, 0, 10] },
         label: { color: colors.muted, fontSize: 8 },
@@ -221,11 +210,12 @@ export class ReportExportService {
     return { blob: await renderPdf(document), filename: filename(report.periodo, 'pdf', now) };
   }
 
-  async createExcel(report: ReportData, periodLabel: string, totalViajes: number): Promise<DownloadableFile> {
+  async createExcel(report: ReportData, periodLabel: string, totalViajes: number, author = ''): Promise<DownloadableFile> {
     const workbook = await crearLibro();
     const now = new Date();
     const { meses, total, toneladas, viajes } = figures(report);
-    const context = (detail: string) => [['Periodo', periodLabel], ['Generado', generatedFormat.format(now)], ['Contiene', detail]] as const;
+    const generated = author ? `${generatedFormat.format(now)} por ${author}` : generatedFormat.format(now);
+    const context = (detail: string) => [['Periodo', periodLabel], ['Generado', generated], ['Contiene', detail]] as const;
     const money = (title: string): Columna => ({ title, width: 20, align: 'right', format: usd });
 
     const summary: readonly (readonly [string, number | string, string, string?])[] = [

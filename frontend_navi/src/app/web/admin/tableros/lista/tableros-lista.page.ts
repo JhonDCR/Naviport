@@ -1,5 +1,5 @@
-import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActionButtonComponent } from '../../../shared/ui/action-button.component';
 import { WebSessionService } from '../../../acceso/web-session.service';
 import { normalized } from '../../../shared/paneles/board-data';
@@ -7,7 +7,7 @@ import type { Board } from '../../../shared/paneles/board-layout';
 import { WebSkeletonComponent } from '../../../shared/ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../../../shared/ui/web-toast.component';
 import { TableroNombreDialogComponent } from './tablero-nombre-dialog.component';
-import { boardStatusLabels, TablerosStore } from '../tableros.store';
+import { boardStatusLabels, TablerosStore, type BoardStatus } from '../tableros.store';
 import { DialogCloseComponent } from '../../../shared/ui/dialog-close.component';
 
 /** `/admin/tableros`: gestor de tableros en tarjetas con estado de publicación y acciones ver, editar y eliminar. */
@@ -28,19 +28,42 @@ export class TablerosListaPage {
   readonly statusLabels = boardStatusLabels;
   readonly notice = new TimedNotice();
   readonly query = signal('');
+  /** Filtro por estado de publicación; `all` muestra todos. */
+  readonly statusFilter = signal<'all' | BoardStatus>('all');
+  readonly statusOptions = computed(() => {
+    const boards = this.store.boards();
+    const count = (status: BoardStatus) => boards.filter(board => this.store.status(board) === status).length;
+    return [
+      { value: 'all' as const, label: 'Todos', count: boards.length },
+      { value: 'published' as const, label: 'Publicados', count: count('published') },
+      { value: 'changed' as const, label: 'Con cambios', count: count('changed') },
+      { value: 'draft' as const, label: 'Borradores', count: count('draft') },
+    ].filter(option => option.value === 'all' || option.count > 0);
+  });
   readonly openMenu = signal<string | null>(null);
   readonly pendingDelete = signal<Board | null>(null);
   readonly deleteBusy = signal(false);
   readonly deleteError = signal('');
   readonly rows = computed(() => {
     const query = normalized(this.query());
-    return this.store.boards().filter(board => !query || normalized(board.name).includes(query));
+    const status = this.statusFilter();
+    return this.store.boards().filter(board => (!query || normalized(board.name).includes(query))
+      && (status === 'all' || this.store.status(board) === status));
   });
 
   constructor() {
     effect(() => {
       this.sessions.session();
       this.store.ensureLoaded();
+    });
+    // `?accion=nuevo` (desde Inicio) abre «Nuevo tablero» en cuanto hay tableros cargados.
+    const route = inject(ActivatedRoute);
+    effect(() => {
+      if (!this.store.layout() || route.snapshot.queryParamMap.get('accion') !== 'nuevo') return;
+      untracked(() => {
+        void this.router.navigate([], { relativeTo: route, queryParams: { accion: null }, replaceUrl: true });
+        this.create();
+      });
     });
   }
 
@@ -55,6 +78,11 @@ export class TablerosListaPage {
     if (!id) return;
     this.openMenu.set(null);
     this.host.nativeElement.querySelector<HTMLElement>(`[data-menu="${id}"]`)?.focus();
+  }
+
+  clearFilters(): void {
+    this.query.set('');
+    this.statusFilter.set('all');
   }
 
   toggleMenu(id: string): void {

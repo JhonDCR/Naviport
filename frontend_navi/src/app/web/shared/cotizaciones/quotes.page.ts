@@ -2,11 +2,13 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
+import { refreshOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { downloadFile } from '../ui/download-file';
-import { quoteCsvCell } from './quote-share';
+import { generadoEl, tablaExcel } from '../documentos/tabla-excel';
 
 type Status = 'pendiente' | 'aprobada' | 'rechazada';
 type Decision = Exclude<Status, 'pendiente'>;
@@ -34,11 +36,12 @@ export interface Quote {
   createdAt: string;
 }
 const statusLabels: Record<Status, string> = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' };
+const plural: Record<Status, string> = { pendiente: 'Pendientes', aprobada: 'Aprobadas', rechazada: 'Rechazadas' };
 
 /** Cotizaciones de Administración y base del Cliente (`ClienteCotizacionesPage`), que aporta su propia plantilla. */
 @Component({
   selector: 'app-quotes-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink, WebSkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, IonIcon, RouterLink, WebSkeletonComponent],
   templateUrl: './quotes.page.html',
   styleUrl: './quotes.page.scss',
 })
@@ -67,6 +70,15 @@ export class QuotesPage {
   readonly quoteValid = signal(false);
   readonly labels = statusLabels;
   readonly statuses = ['pendiente', 'aprobada', 'rechazada'] as const;
+  readonly adminIcons = { refresh: refreshOutline };
+  /** Pestañas de estado con su cantidad; «Todas» al final. */
+  readonly filterOptions = computed(() => {
+    const quotes = this.quotes();
+    return [
+      ...this.statuses.map(status => ({ value: status, label: plural[status], count: quotes.filter(item => item.estado === status).length })),
+      { value: '' as const, label: 'Todas', count: quotes.length },
+    ];
+  });
   readonly visible = computed(() => this.quotes().filter(item => this.selectedId()
     ? item._id === this.selectedId() : !this.filter() || item.estado === this.filter()));
 
@@ -126,14 +138,36 @@ export class QuotesPage {
       : 'Esperando aceptación del cliente.';
   }
 
-  exportCsv(): void {
+  readonly exporting = signal(false);
+
+  /** Cotizaciones visibles en Excel, con título, filtro aplicado y fecha de generación. */
+  async exportExcel(): Promise<void> {
     const rows = this.visible();
-    if (this.client || !rows.length) return;
-    const fields = [['Cliente', 'Origen', 'Destino', 'Tipo', 'Cantidad', 'Estado', 'Total USD', 'Estado de pago', 'Fecha de solicitud'],
-      ...rows.map(item => [item.clienteNombre ?? '', item.origen, item.destino, item.tipo, item.cantidad,
-        this.labels[item.estado], item.montoUSD ?? '', item.pagoSimulado?.estado ?? 'sin intento', item.createdAt])];
-    const csv = fields.map(row => row.map(quoteCsvCell).join(',')).join('\r\n');
-    downloadFile({ blob: new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), filename: 'naviport-cotizaciones.csv' });
+    if (this.client || !rows.length || this.exporting()) return;
+    this.exporting.set(true);
+    const day = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', day: '2-digit', month: '2-digit', year: 'numeric' });
+    const payment = { aprobado: 'Pagado', rechazado: 'Pago rechazado' } as const;
+    const status = this.filter();
+    try {
+      downloadFile(await tablaExcel({
+        name: 'Cotizaciones',
+        title: 'Cotizaciones',
+        context: [['Generado', generadoEl()], ['Incluye', `${status ? plural[status] : 'Todas'} (${rows.length})`]],
+        headers: ['Cliente', 'Origen', 'Destino', 'Tipo', 'Cantidad', 'Estado', 'Total (USD)', 'Pago', 'Solicitada'],
+        rows: rows.map(item => [item.clienteNombre || 'Sin nombre', item.origen, item.destino,
+          item.tipo.charAt(0).toLocaleUpperCase('es') + item.tipo.slice(1), item.cantidad,
+          this.labels[item.estado], item.montoUSD ?? '', item.pagoSimulado ? payment[item.pagoSimulado.estado] : 'Sin intento',
+          day.format(new Date(item.createdAt))]),
+        filename: `naviport-cotizaciones-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      }));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  /** «pendientes», «aprobadas»…, para el estado vacío de la lista. */
+  plural(status: Status | ''): string {
+    return status ? plural[status].toLocaleLowerCase('es') : '';
   }
 
   setFilter(value: string): void {

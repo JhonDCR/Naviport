@@ -5,7 +5,7 @@ import { BoardApiError, loadDrafts, publishDraft, saveDrafts, type Publication }
 import { createBoard, type Board, type BoardLayout, type BoardTemplate, type BoardWidget } from '../../shared/paneles/board-layout';
 
 type SaveState = 'saved' | 'pending' | 'saving' | 'error';
-type BoardStatus = 'draft' | 'published' | 'changed';
+export type BoardStatus = 'draft' | 'published' | 'changed';
 
 export const boardStatusLabels: Record<BoardStatus, string> = {
   draft: 'Borrador',
@@ -48,6 +48,8 @@ export class TablerosStore {
   readonly layout = signal<BoardLayout | null>(null);
   readonly loadError = signal('');
   readonly saveState = signal<SaveState>('saved');
+  /** Textos heredados que se quitaron al cargar; se guardan sin ellos para que el servidor acepte los cambios. */
+  readonly removedTexts = signal(0);
   readonly publications = signal<ReadonlyMap<string, Publication>>(new Map());
   readonly boards = computed(() => this.layout()?.boards ?? []);
 
@@ -160,6 +162,7 @@ export class TablerosStore {
     this.owner = owner;
     this.layout.set(null);
     this.loadError.set('');
+    this.removedTexts.set(0);
     this.publications.set(new Map());
     this.saveState.set('saved');
     this.version = this.savedVersion = 0;
@@ -173,6 +176,11 @@ export class TablerosStore {
       if (controller.signal.aborted) return;
       this.layout.set(workspace.layout);
       this.publications.set(new Map(workspace.publications.map(item => [item.board.id, item])));
+      if (workspace.removedTexts) {
+        this.removedTexts.set(workspace.removedTexts);
+        this.version++;
+        void this.flush();
+      }
     } catch (error) {
       if (!controller.signal.aborted) this.loadError.set(this.handle(error, messages.load).message);
     } finally {

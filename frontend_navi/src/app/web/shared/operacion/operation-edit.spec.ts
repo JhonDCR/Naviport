@@ -26,14 +26,16 @@ describe('Formularios de operación', () => {
       .toEqual({ coordenadas: [-80.7, -1] });
   });
 
-  it('conserva las fechas sin cambios y convierte a ISO UTC solo las editadas', () => {
+  it('muestra las fechas en hora de Ecuador y envía solo las editadas, en UTC', () => {
     const fields = tripEdit.fields.filter(field => !field.createOnly);
     const original = Object.fromEntries(fields.map(field => [field.key, fieldValue(field, {
       fechas: { salida: '2026-12-01T08:17:31Z', llegadaEstimada: '2026-12-03T20:30:15Z' },
     })]));
     expect(operationPayload(fields, { ...original, fechaLlegadaEstimada: '2026-12-04T11:40' }, original))
-      .toEqual({ fechaLlegadaEstimada: '2026-12-04T11:40:00.000Z' });
+      .toEqual({ fechaLlegadaEstimada: '2026-12-04T16:40:00.000Z' });
+    expect(original['fechaSalida']).toBe('2026-12-01T03:17');
     expect(relationError({ ...original, fechaLlegadaEstimada: '2026-11-30T08:17' })).toContain('posterior');
+    expect(relationError({ ...original, fechaLlegadaEstimada: original['fechaSalida'] })).toContain('posterior');
   });
 
   it('permite eliminar viajes solo cuando resumenCarga.contenedores es 0', () => {
@@ -62,7 +64,7 @@ describe('Formularios de operación', () => {
       longitud: '-79.9',
       latitud: '-2.28',
     }, base)).toEqual({
-      fechaLlegadaReal: '2026-12-05T14:00:00.000Z',
+      fechaLlegadaReal: '2026-12-05T19:00:00.000Z',
       ingresosEstimadosUSD: 190000,
       costoOperativoUSD: 115000,
       coordenadas: [-79.9, -2.28],

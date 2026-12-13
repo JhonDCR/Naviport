@@ -54,6 +54,18 @@ export function csvLegible(content: string): string {
     .map(row => row.map(quote).join(';')).join('\r\n');
 }
 
+/** Tabla del CSV del servicio con encabezados legibles, números reales y fechas dd/mm/aaaa, para llevarla a Excel. */
+export function csvTabla(content: string): { headers: string[]; rows: (string | number)[][] } {
+  const [header = [], ...rows] = parse(content);
+  return {
+    headers: header.map(name => headers[name] ?? name),
+    rows: rows.map(row => header.map((name, index) => {
+      const value = row[index] ?? '';
+      return /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : cell(name, value);
+    })),
+  };
+}
+
 export function csvFile(content: string, filename: string): DownloadableFile {
   return { blob: new Blob(['﻿', csvLegible(content)], { type: 'text/csv;charset=utf-8' }), filename };
 }
