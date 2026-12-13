@@ -28,7 +28,8 @@ ion-icon { flex: none; font-size: var(--web-icon-size); }
   white-space: nowrap;
 }
 .brand { flex: none; padding: 0 6px; font-size: 1.14rem; font-weight: 700; }
-.brand ion-icon { padding: 8px; border-radius: var(--web-control-radius); background: var(--web-action); font-size: 1.2rem; }
+.brand { --logo-height: 44px; }
+.brand .logo-mark { display: none; }
 
 // El menú se desplaza por dentro: la marca y la cuenta quedan siempre a la vista.
 nav { flex: 1; display: grid; align-content: start; gap: 14px; min-height: 0; margin-inline: -4px; padding-inline: 4px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 24%) transparent; }
@@ -91,7 +92,8 @@ nav a { font-size: .86rem; font-weight: 500; }
   .rail { overflow: hidden; }
   :host(.is-collapsed) {
     .rail { padding-inline: 12px; }
-    :is(.brand > span, .nav-label, .identity, .group-label span) { display: none; }
+    :is(.brand .logo-full, .nav-label, .identity, .group-label span) { display: none; }
+    .brand .logo-mark { display: inline-flex; --logo-height: 34px; }
     :is(.brand, nav a, .account) { justify-content: center; padding-inline: 0; }
     .group-label { margin: 0 10px 6px; padding: 0; border-top: 1px solid rgb(255 255 255 / 17%); }
     .utilities { padding: 4px; }

@@ -1,8 +1,7 @@
 <header class="web-header public-header">
   <div class="header-inner">
     <a class="brand" routerLink="/servicios" (click)="open.set(null)" aria-label="NaviPort OceanTrack, inicio">
-      <ion-icon [icon]="icons.boatOutline" aria-hidden="true"></ion-icon>
-      <span>NaviPort <small>OceanTrack</small></span>
+      <app-naviport-logo />
     </a>
 
     <nav class="primary-nav" aria-label="Navegación principal" (pointerleave)="leave($event)" (focusout)="leaveFocus($event)">

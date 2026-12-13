@@ -14,8 +14,8 @@
 
 <aside #sidebar class="rail nav-web-theme-rail" [id]="menuId()" [attr.popover]="compact() ? 'auto' : null">
   <a class="brand" [routerLink]="home()" aria-label="NaviPort, ir al inicio" title="Inicio" (click)="close()">
-    <ion-icon [icon]="icons.boatOutline" aria-hidden="true" />
-    <span>NaviPort</span>
+    <app-naviport-logo class="logo-full" surface="dark" />
+    <app-naviport-logo class="logo-mark" variant="isotipo" surface="dark" />
   </a>
 
   <nav aria-label="Navegación principal">

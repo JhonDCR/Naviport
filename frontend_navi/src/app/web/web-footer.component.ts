@@ -1,14 +1,15 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NaviportLogoComponent } from './shared/ui/naviport-logo.component';
 
 /** Pie de las páginas públicas: marca y enlaces a las guías. */
 @Component({
   selector: 'app-web-footer',
-  imports: [RouterLink],
+  imports: [NaviportLogoComponent, RouterLink],
   template: `
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <a class="footer-brand" routerLink="/servicios">NaviPort · OceanTrack</a>
+        <a class="footer-brand" routerLink="/servicios" aria-label="NaviPort OceanTrack, inicio"><app-naviport-logo /></a>
         <nav class="footer-links" aria-label="Enlaces del pie de página">
           <a routerLink="/rutas-maritimas">Rutas</a>
           <a routerLink="/seguimiento-maritimo">Seguimiento</a>
@@ -35,7 +36,7 @@ import { RouterLink } from '@angular/router';
     a { color: inherit; text-underline-offset: 3px; transition: color 120ms ease-out; }
     a:hover { color: var(--web-link); }
     a:focus-visible { outline: var(--web-focus); outline-offset: 3px; }
-    .footer-brand { color: var(--navi-text-principal); font-weight: 600; text-decoration: none; }
+    .footer-brand { --logo-height: 36px; display: inline-flex; text-decoration: none; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
     @media (prefers-reduced-motion: reduce) { a { transition: none; } }
   `,
