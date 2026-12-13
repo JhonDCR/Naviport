@@ -54,18 +54,30 @@ export interface Publication {
 interface Workspace {
   layout: BoardLayout;
   publications: Publication[];
+  /** Textos de versiones anteriores que se quitaron al cargar (el backend no los admite). */
+  removedTexts: number;
 }
 
 /** Opcionales que MongoDB devuelve como `null` y el contrato trata como ausentes. `target: null` sí significa «sin meta». */
-const nullableOptionals = ['imageUrl', 'color', 'background', 'kpiVariant', 'groupMetrics', 'text', 'textSize', 'uppercase', 'font'] as const;
+const nullableOptionals = ['imageUrl', 'color', 'background', 'kpiVariant', 'groupMetrics', 'x', 'y'] as const;
+/** Campos de la visualización de texto, que ya no existe: se descartan al leer. */
+const legacyTextFields = ['text', 'textSize', 'uppercase', 'font'] as const;
 
-/** Normaliza un tablero almacenado y lo valida; devuelve `null` si no cumple el contrato. */
+/** Visualizaciones de texto de versiones anteriores dentro de un tablero almacenado. */
+function legacyTexts(value: unknown): number {
+  return isRecord(value) && Array.isArray(value['widgets'])
+    ? value['widgets'].filter(widget => isRecord(widget) && widget['kind'] === 'text').length : 0;
+}
+
+/** Normaliza un tablero almacenado y lo valida; devuelve `null` si no cumple el contrato. Quita los textos heredados. */
 function toBoard(value: unknown): Board | null {
   if (!isRecord(value) || !Array.isArray(value['widgets'])) return null;
-  const widgets = value['widgets'].map((widget: unknown) => {
+  const widgets = value['widgets'].filter(widget => !isRecord(widget) || widget['kind'] !== 'text').map((widget: unknown) => {
     if (!isRecord(widget)) return widget;
     const clean = { ...widget };
     for (const key of nullableOptionals) if (clean[key] === null) delete clean[key];
+    for (const key of legacyTextFields) delete clean[key];
+    if (clean['background'] === 'none') delete clean['background'];
     return clean;
   });
   const board = { ...value, widgets };
@@ -87,7 +99,8 @@ export async function loadDrafts(token: string, signal: AbortSignal): Promise<Wo
   const boards = data['boards'].map(toBoard);
   if (!boards.every(present)) invalid();
   const publications = Array.isArray(data['publications']) ? data['publications'].map(toPublication).filter(present) : [];
-  return { layout: { boards, active: data['active'] }, publications };
+  const removedTexts = data['boards'].reduce((total: number, board: unknown) => total + legacyTexts(board), 0);
+  return { layout: { boards, active: data['active'] }, publications, removedTexts };
 }
 
 export async function saveDrafts(token: string, layout: BoardLayout, signal?: AbortSignal): Promise<void> {

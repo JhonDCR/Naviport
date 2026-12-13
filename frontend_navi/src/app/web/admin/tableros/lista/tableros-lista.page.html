@@ -21,16 +21,29 @@
     <button type="button" class="g-button" (click)="create()">Crear tablero</button>
   </section>
 } @else {
-  @if (store.boards().length > 6) {
-    <label class="g-control search">Buscar tablero
-      <input #search type="search" [value]="query()" (input)="query.set(search.value)" placeholder="Nombre del tablero">
-    </label>
+  @if (store.removedTexts(); as removed) {
+    <p class="g-alert" data-tone="info" role="status">
+      Se {{ removed === 1 ? 'quitó 1 elemento' : 'quitaron ' + removed + ' elementos' }} de texto que ya no se admiten en los tableros.
+      Los tableros publicados conservan su versión hasta que vuelvas a publicarlos.</p>
+  }
+  @if (store.boards().length > 3) {
+    <div class="g-toolbar" role="search" aria-label="Filtrar tableros">
+      @if (statusOptions().length > 2) {
+        <div class="g-segments" role="group" aria-label="Estado de publicación">
+          @for (option of statusOptions(); track option.value) {
+            <button type="button" [attr.aria-pressed]="statusFilter() === option.value" (click)="statusFilter.set(option.value)">
+              {{ option.label }}<small>{{ option.count }}</small></button>
+          }
+        </div>
+      }
+      <input #search type="search" aria-label="Buscar tablero" placeholder="Buscar por nombre" [value]="query()" (input)="query.set(search.value)">
+    </div>
   }
 
   <ul class="board-cards" aria-label="Tableros">
-    @for (board of rows(); track board.id) {
+    @for (board of rows(); track board.id; let index = $index) {
       @let status = store.status(board);
-      <li class="board-card">
+      <li class="board-card" [style.--enter-delay]="(index < 12 ? index * 24 : 0) + 'ms'">
         <div class="card-head">
           <h2 class="card-title">{{ board.name }}</h2>
           <div class="row-menu">
@@ -59,8 +72,8 @@
       </li>
     } @empty {
       <li class="g-panel state no-match">
-        <p>No hay tableros que coincidan con «{{ query() }}».</p>
-        <button type="button" class="link-button" (click)="query.set('')">Limpiar búsqueda</button>
+        <p>Ningún tablero coincide con los filtros.</p>
+        <button type="button" class="link-button" (click)="clearFilters()">Limpiar filtros</button>
       </li>
     }
   </ul>

@@ -14,6 +14,8 @@ export interface Field {
   createOnly?: boolean;
   editOnly?: boolean;
   optional?: boolean;
+  /** Encabezado del grupo al que pertenece el campo en el formulario. */
+  group?: string;
   min?: number;
   max?: number;
 }
@@ -42,20 +44,20 @@ export const tripEdit: OperationEdit = {
     return containers === 0;
   },
   fields: [
-    { key: 'codigo', label: 'Código', min: 3, createOnly: true },
-    { key: 'buqueId', label: 'Buque', lookup: 'buques' },
-    { key: 'origenId', label: 'Puerto de origen', lookup: 'puertos' },
-    { key: 'destinoId', label: 'Puerto de destino', lookup: 'puertos' },
-    { key: 'fechaSalida', label: 'Salida (UTC)', type: 'datetime-local', path: ['fechas', 'salida'] },
-    { key: 'fechaLlegadaEstimada', label: 'Llegada estimada (UTC)', type: 'datetime-local', path: ['fechas', 'llegadaEstimada'] },
-    { key: 'fechaLlegadaReal', label: 'Llegada real (UTC)', type: 'datetime-local', path: ['fechas', 'llegadaReal'], optional: true, editOnly: true },
-    { key: 'estado', label: 'Estado', options: tripStates, initial: 'programado' },
-    { key: 'capitanAsignado', label: 'Capitán asignado', optional: true },
-    { key: 'velocidadNudos', label: 'Velocidad (nudos)', type: 'number', min: 0, optional: true },
-    { key: 'ingresosEstimadosUSD', label: 'Ingresos estimados (USD)', type: 'number', min: 0, path: ['finanzas', 'ingresosEstimadosUSD'], optional: true },
-    { key: 'costoOperativoUSD', label: 'Costo operativo (USD)', type: 'number', min: 0, path: ['finanzas', 'costoOperativoUSD'], optional: true },
-    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ultimaPosicion', 'coordinates', '0'], optional: true },
-    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ultimaPosicion', 'coordinates', '1'], optional: true },
+    { key: 'codigo', label: 'Código', min: 3, createOnly: true, group: 'Ruta' },
+    { key: 'buqueId', label: 'Buque', lookup: 'buques', group: 'Ruta' },
+    { key: 'estado', label: 'Estado', options: tripStates, initial: 'programado', group: 'Ruta' },
+    { key: 'origenId', label: 'Puerto de origen', lookup: 'puertos', group: 'Ruta' },
+    { key: 'destinoId', label: 'Puerto de destino', lookup: 'puertos', group: 'Ruta' },
+    { key: 'fechaSalida', label: 'Salida', type: 'datetime-local', path: ['fechas', 'salida'], group: 'Fechas (hora de Ecuador)' },
+    { key: 'fechaLlegadaEstimada', label: 'Llegada estimada', type: 'datetime-local', path: ['fechas', 'llegadaEstimada'], group: 'Fechas (hora de Ecuador)' },
+    { key: 'fechaLlegadaReal', label: 'Llegada real', type: 'datetime-local', path: ['fechas', 'llegadaReal'], optional: true, editOnly: true, group: 'Fechas (hora de Ecuador)' },
+    { key: 'capitanAsignado', label: 'Capitán asignado', optional: true, group: 'Operación' },
+    { key: 'velocidadNudos', label: 'Velocidad (nudos)', type: 'number', min: 0, optional: true, group: 'Operación' },
+    { key: 'ingresosEstimadosUSD', label: 'Ingresos estimados (USD)', type: 'number', min: 0, path: ['finanzas', 'ingresosEstimadosUSD'], optional: true, group: 'Operación' },
+    { key: 'costoOperativoUSD', label: 'Costo operativo (USD)', type: 'number', min: 0, path: ['finanzas', 'costoOperativoUSD'], optional: true, group: 'Operación' },
+    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ultimaPosicion', 'coordinates', '0'], optional: true, group: 'Última posición' },
+    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ultimaPosicion', 'coordinates', '1'], optional: true, group: 'Última posición' },
   ],
 };
 
@@ -104,6 +106,17 @@ export const accountEdit: OperationEdit = {
   ],
 };
 
+/** Ecuador continental está en UTC−5 todo el año (sin horario de verano). */
+const ecuadorOffsetMs = 5 * 3600_000;
+/** Instante ISO → valor de `datetime-local` en hora de Ecuador. */
+export function toEcuadorInput(time: number): string {
+  return new Date(time - ecuadorOffsetMs).toISOString().slice(0, 16);
+}
+/** Valor de `datetime-local` escrito en hora de Ecuador → instante en milisegundos. */
+export function fromEcuadorInput(value: string): number {
+  return Date.parse(value + ':00-05:00');
+}
+
 function pathValue(row: OperationRow, path: readonly string[]): unknown {
   return path.reduce<unknown>((value, key) => {
     if (Array.isArray(value)) return value[Number(key)];
@@ -117,7 +130,7 @@ export function fieldValue(field: Field, row?: OperationRow): string {
   if (field.lookup && isRecord(value)) return String(value['_id'] ?? value['id'] ?? '');
   if (field.type === 'datetime-local') {
     const time = typeof value === 'string' ? Date.parse(value) : NaN;
-    return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 16) : '';
+    return Number.isFinite(time) ? toEcuadorInput(time) : '';
   }
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
@@ -132,14 +145,14 @@ export function fieldError(field: Field, value: string): string {
     }
   } else if (value.length < (field.min ?? 0)) return `Escribe al menos ${field.min} caracteres.`;
   if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Escribe un correo válido.';
-  if (field.type === 'datetime-local' && !Number.isFinite(Date.parse(value + 'Z'))) return 'Indica una fecha válida.';
+  if (field.type === 'datetime-local' && !Number.isFinite(fromEcuadorInput(value))) return 'Indica una fecha válida.';
   return '';
 }
 
 export function relationError(values: Values): string {
   if (values['origenId'] && values['origenId'] === values['destinoId']) return 'Selecciona puertos de origen y destino distintos.';
-  if (values['fechaSalida'] && values['fechaLlegadaEstimada'] && values['fechaLlegadaEstimada'] < values['fechaSalida']) {
-    return 'La llegada estimada debe ser igual o posterior a la salida.';
+  if (values['fechaSalida'] && values['fechaLlegadaEstimada'] && values['fechaLlegadaEstimada'] <= values['fechaSalida']) {
+    return 'La llegada estimada debe ser posterior a la salida.';
   }
   const lon = (values['longitud'] ?? '').trim();
   const lat = (values['latitud'] ?? '').trim();
@@ -156,7 +169,7 @@ export function operationPayload(fields: readonly Field[], values: Values, origi
     const trimmed = field.type === 'password' ? value : value.trim();
     if (original?.[field.key] === value || (field.optional && !trimmed)) continue;
     if (field.type === 'number') result[field.key] = Number(trimmed);
-    else if (field.type === 'datetime-local') result[field.key] = new Date(trimmed + 'Z').toISOString();
+    else if (field.type === 'datetime-local') result[field.key] = new Date(fromEcuadorInput(trimmed)).toISOString();
     else result[field.key] = trimmed;
   }
   const lon = (values['longitud'] ?? '').trim();

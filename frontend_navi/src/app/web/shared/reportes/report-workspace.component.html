@@ -7,21 +7,16 @@
     <button type="button" class="g-icon-button" aria-label="Actualizar reporte" title="Actualizar" (click)="reload()" [disabled]="loading() || exporting() !== null" [attr.aria-busy]="loading()">
       <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
     </button>
-    <button type="button" class="g-button g-button-secondary" (click)="shareReport()" [disabled]="rangePending()"><ion-icon [icon]="icons.linkOutline" aria-hidden="true" />Copiar enlace</button>
-    <button type="button" class="g-button g-button-secondary" (click)="openPreview()" [disabled]="!canExport() || !selectedSections().length">
+    @if (!admin()) {
+      <button type="button" class="g-button g-button-secondary" (click)="shareReport()" [disabled]="rangePending()"><ion-icon [icon]="icons.linkOutline" aria-hidden="true" />Copiar enlace</button>
+    }
+    <button type="button" class="g-button g-button-secondary" (click)="openPreview()" [disabled]="!canExport()">
       {{ exporting() === 'preview' ? 'Preparando…' : 'Vista previa' }}
     </button>
     <app-menu [label]="exporting() && exporting() !== 'preview' ? 'Preparando…' : 'Exportar'">
-      <button type="button" (click)="downloadPdf()" [disabled]="!canExport() || !selectedSections().length"><ion-icon [icon]="icons.documentTextOutline" aria-hidden="true" />Documento PDF</button>
+      <button type="button" (click)="downloadPdf()" [disabled]="!canExport()"><ion-icon [icon]="icons.documentTextOutline" aria-hidden="true" />Documento PDF</button>
       <button type="button" (click)="downloadExcel()" [disabled]="!canExport()"><ion-icon [icon]="icons.gridOutline" aria-hidden="true" />Libro de Excel</button>
       <button type="button" (click)="downloadCsv()" [disabled]="!canExport()"><ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />Datos en CSV</button>
-      <fieldset class="pdf-sections" [disabled]="exporting() !== null">
-        <legend>Contenido del PDF</legend>
-        @for (section of pdfSections; track section.id) {
-          <label><input #included type="checkbox" [checked]="selectedSections().includes(section.id)" (change)="toggleSection(section.id, included.checked)"> {{ section.label }}</label>
-        }
-        @if (!selectedSections().length) { <p role="status">Elige al menos una sección.</p> }
-      </fieldset>
     </app-menu>
   </div>
 </header>

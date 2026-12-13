@@ -8,7 +8,6 @@
 .state h2 { margin: 0; font-size: 1.1rem; }
 .state p { margin: 0; }
 
-.search { max-width: 22rem; }
 
 .board-cards {
   display: grid;
@@ -30,7 +29,7 @@
   border-radius: var(--web-card-radius);
   background: var(--g-white);
   transition: border-color 140ms ease, transform 140ms ease;
-  animation: card-enter 180ms ease-out both;
+  animation: card-enter 200ms cubic-bezier(.2, .7, .3, 1) var(--enter-delay, 0ms) both;
 }
 .board-card:hover { border-color: color-mix(in srgb, var(--g-blue) 35%, var(--g-line)); transform: translateY(-1px); }
 
@@ -111,7 +110,7 @@
 .danger-button { border-color: var(--web-status-danger); background: var(--web-status-danger); }
 .danger-button:hover { background: color-mix(in srgb, var(--web-status-danger) 85%, black); }
 
-@keyframes card-enter { from { opacity: 0; transform: translateY(4px); } }
+@keyframes card-enter { from { opacity: 0; transform: translateY(6px); } }
 @keyframes menu-enter { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
   .board-card, .menu { animation: none; }

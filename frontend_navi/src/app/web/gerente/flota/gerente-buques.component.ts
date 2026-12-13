@@ -10,7 +10,7 @@ import { fleetSource } from '../../shared/operacion/operation-sources';
   template: `
     <app-fleet-summary #summary [refreshKey]="refreshed()" />
     <app-operation-list [source]="source" [management]="management" role="gerente" (refreshed)="refresh()">
-      <button listActions type="button" class="g-button g-button-secondary" [disabled]="summary.exporting()" (click)="summary.exportCsv()">{{ summary.exporting() ? 'Exportando…' : 'Exportar CSV' }}</button>
+      <button listActions type="button" class="g-button g-button-secondary" [disabled]="summary.exporting()" (click)="summary.exportExcel()">{{ summary.exporting() ? 'Exportando…' : 'Exportar Excel' }}</button>
     </app-operation-list>
   `,
   imports: [FleetSummaryComponent, OperationListComponent],

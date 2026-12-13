@@ -114,7 +114,5 @@ legend { margin-bottom: 6px; color: var(--g-muted); font-size: .74rem; font-weig
 }
 .danger:hover { text-decoration: underline; }
 
-.segmented.text-sizes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.segmented.text-sizes button { padding-inline: 4px; font-size: .78rem; }
 .check { display: flex; align-items: center; gap: 8px; font-size: .88rem; cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--web-link); }

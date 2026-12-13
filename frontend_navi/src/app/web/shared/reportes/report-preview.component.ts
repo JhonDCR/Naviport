@@ -11,12 +11,13 @@ import { DialogCloseComponent } from '../ui/dialog-close.component';
       <header>
         <h2 id="report-preview-title">Vista previa del PDF</h2>
         <div>
+          <button type="button" class="g-button g-button-secondary" (click)="print()">Imprimir</button>
           <button type="button" class="g-button" (click)="download()">Descargar PDF</button>
           <app-dialog-close inline outside />
         </div>
       </header>
       @if (preview(); as document) {
-        <iframe [src]="document" title="Reporte operativo de NaviPort"></iframe>
+        <iframe #frame [src]="document" title="Reporte operativo de NaviPort"></iframe>
       }
     </dialog>
   `,
@@ -39,6 +40,7 @@ import { DialogCloseComponent } from '../ui/dialog-close.component';
 export class ReportPreviewComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
   private document: DownloadableFile | null = null;
   private objectUrl: string | null = null;
   readonly preview = signal<SafeResourceUrl | null>(null);
@@ -57,6 +59,18 @@ export class ReportPreviewComponent {
 
   close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  /** Imprime el PDF tal como se ve; si el visor no lo permite, lo abre en una pestaña para imprimirlo allí. */
+  print(): void {
+    try {
+      const view = this.frame()?.nativeElement.contentWindow;
+      if (!view) throw new Error('Sin visor');
+      view.focus();
+      view.print();
+    } catch {
+      if (this.objectUrl) window.open(this.objectUrl, '_blank', 'noopener');
+    }
   }
 
   download(): void {

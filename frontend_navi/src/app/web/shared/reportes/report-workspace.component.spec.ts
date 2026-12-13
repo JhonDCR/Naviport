@@ -156,8 +156,8 @@ describe('ReportWorkspaceComponent', () => {
     await fixture.componentInstance.downloadPdf();
     await fixture.componentInstance.downloadExcel();
 
-    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Últimos 30 días', 2, ['resumen', 'evolucion', 'rutas']);
-    expect(reportExport.createExcel).toHaveBeenCalledWith(reportData, 'Últimos 30 días', 2);
+    expect(reportExport.createPdf).toHaveBeenCalledWith(reportData, 'Últimos 30 días', 2, 'Gerente');
+    expect(reportExport.createExcel).toHaveBeenCalledWith(reportData, 'Últimos 30 días', 2, 'Gerente');
     expect(click).toHaveBeenCalledTimes(2);
   });
 
@@ -173,7 +173,7 @@ describe('ReportWorkspaceComponent', () => {
     }));
   });
 
-  it('applies a complete range and forwards only the chosen sections to PDF', async () => {
+  it('applies a complete range and exports the full report for it', async () => {
     const workspace = fixture.componentInstance;
     workspace.setPeriod('rango');
     fixture.detectChanges();
@@ -183,14 +183,12 @@ describe('ReportWorkspaceComponent', () => {
     fixture.detectChanges();
     await vi.waitFor(() => expect(workspace.report()?.periodo).toBe('rango'));
     expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${environment.webApiBaseUrl}/kpis/reportes/rango?desde=2026-11-01&hasta=2026-11-30`);
-    workspace.toggleSection('evolucion', false);
-    workspace.toggleSection('rutas', false);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     await workspace.downloadPdf();
     expect(reportExport.createPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ periodo: 'rango' }), '01/11/2026 – 30/11/2026', 2, ['resumen'],
+      expect.objectContaining({ periodo: 'rango' }), '01/11/2026 – 30/11/2026', 2, 'Gerente',
     );
   });
 

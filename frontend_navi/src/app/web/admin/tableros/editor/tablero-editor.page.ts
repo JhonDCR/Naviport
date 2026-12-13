@@ -7,7 +7,8 @@ import { map } from 'rxjs';
 import { WebSessionService } from '../../../acceso/web-session.service';
 import { BoardCornersButtonComponent } from '../../../shared/paneles/board-appearance';
 import { BoardFilters, BoardFiltersComponent } from '../../../shared/paneles/board-filters.component';
-import { BoardGridComponent, type WidgetInsert, type WidgetMove, type WidgetResize } from '../../../shared/paneles/board-grid.component';
+import { BoardGridComponent, type WidgetInsert, type WidgetPlace } from '../../../shared/paneles/board-grid.component';
+import { placeAll, placeWidget, withCells } from '../../../shared/paneles/board-placement';
 import { boardNameError, makeWidget, maxBoardNameLength, maxBoardWidgets, metricsFor, visualCatalog, type BoardWidget, type WidgetKind } from '../../../shared/paneles/board-layout';
 import { TimedNotice, WebToastComponent } from '../../../shared/ui/web-toast.component';
 import { TableroEstadoComponent } from '../tablero-estado.component';
@@ -64,7 +65,7 @@ export class TableroEditorPage {
   /** Menú flotante «Agregar». */
   readonly catalogOpen = signal(false);
   /** Accesos directos del lienzo vacío. */
-  readonly quickStart = (['kpi', 'line', 'bar', 'table', 'text'] as const).map(kind => ({ kind, ...visualCatalog[kind] }));
+  readonly quickStart = (['kpi', 'line', 'bar', 'donut', 'table'] as const).map(kind => ({ kind, ...visualCatalog[kind] }));
   readonly filters = new BoardFilters();
   readonly notice = new TimedNotice();
   readonly maxNameLength = maxBoardNameLength;
@@ -79,7 +80,6 @@ export class TableroEditorPage {
   readonly editingId = signal<string | null>(null);
   readonly newWidget = signal<BoardWidget | null>(null);
   readonly editing = computed(() => this.newWidget() ?? this.widgets().find(widget => widget.id === this.editingId()) ?? null);
-  readonly editingIndex = computed(() => this.widgets().findIndex(widget => widget.id === this.editingId()));
   readonly placement = signal<PanelPlacement>({ side: 'right', x: 0, y: 0 });
 
   readonly nameDraft = linkedSignal(() => this.board()?.name ?? '');
@@ -131,11 +131,11 @@ export class TableroEditorPage {
     if (this.catalogOpen() && event.target instanceof Element && !event.target.closest('.add-menu')) this.catalogOpen.set(false);
   }
 
-  /** Agrega un tipo al final (clic en el catálogo) o en `index` (soltado sobre el lienzo). */
-  addWidget(kind: WidgetKind, index?: number): void {
+  /** Agrega un tipo debajo de todo (clic en el catálogo) o en el hueco donde se soltó sobre el lienzo. */
+  addWidget(kind: WidgetKind, cell?: { x: number; y: number }): void {
     this.catalogOpen.set(false);
     if (this.full()) { this.notice.show(`Un tablero admite hasta ${maxBoardWidgets} visualizaciones.`); return; }
-    const widget = makeWidget(kind, metricsFor(kind)[0]);
+    const widget = { ...makeWidget(kind, metricsFor(kind)[0]), ...cell };
     if (kind === 'image') {
       // La imagen necesita una URL válida antes de guardarse (el backend la valida).
       this.selectedId.set(null);
@@ -144,18 +144,20 @@ export class TableroEditorPage {
       this.newWidget.set(widget);
       return;
     }
-    this.insert(widget, index);
+    this.insert(widget);
   }
 
-  dropWidget({ kind, index }: WidgetInsert): void {
-    this.addWidget(kind, index);
+  dropWidget({ kind, x, y }: WidgetInsert): void {
+    this.addWidget(kind, { x, y });
   }
 
-  insert(widget: BoardWidget, index = this.widgets().length): void {
+  /** Sin posición, va debajo de todo; con ella, al hueco libre más cercano. Las demás no se mueven. */
+  insert(widget: BoardWidget): void {
     this.newWidget.set(null);
-    const widgets = [...this.widgets()];
-    widgets.splice(index, 0, widget);
-    this.commit(widgets);
+    const widgets = this.widgets();
+    this.commit(widget.x === undefined || widget.y === undefined
+      ? withCells([...widgets, widget])
+      : placeWidget(widgets, widget, { x: widget.x, y: widget.y }));
     this.selectedId.set(widget.id);
     requestAnimationFrame(() => {
       this.tile(widget.id)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -221,20 +223,17 @@ export class TableroEditorPage {
   patch(widget: BoardWidget): void {
     // Una visualización nueva que deja de ser imagen ya es válida y se agrega.
     if (this.newWidget()) { this.insert(widget); return; }
-    this.commit(this.widgets().map(item => item.id === widget.id ? widget : item));
+    // El inspector no cambia la posición: se queda en su celda actual o, si el nuevo tamaño ya no cabe ahí, en el
+    // hueco libre más cercano. Las demás no se mueven.
+    const cell = placeAll(this.widgets()).get(widget.id);
+    if (!cell) return;
+    this.commit(placeWidget(this.widgets(), widget, { x: Math.min(cell.x, 12 - widget.width), y: cell.y }));
   }
 
-  move({ id, to }: WidgetMove): void {
-    const widgets = [...this.widgets()];
-    const from = widgets.findIndex(widget => widget.id === id);
-    if (from < 0 || to < 0 || to >= widgets.length || from === to) return;
-    widgets.splice(to, 0, ...widgets.splice(from, 1));
-    this.commit(widgets);
-  }
-
-  /** Asas del lienzo o Alt + Mayús + flechas: un solo paso de historial por gesto. */
-  resize({ id, width, height }: WidgetResize): void {
-    this.commit(this.widgets().map(item => item.id === id ? { ...item, width, height } : item));
+  /** Mover o redimensionar en el lienzo: solo cambia esta tarjeta (un paso de historial por gesto). */
+  place({ id, x, y, width, height }: WidgetPlace): void {
+    const widget = this.widgets().find(item => item.id === id);
+    if (widget) this.commit(placeWidget(this.widgets(), { ...widget, width, height }, { x, y }));
   }
 
   remove(id: string): void {

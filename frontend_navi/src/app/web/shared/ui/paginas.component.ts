@@ -25,7 +25,7 @@ import { chevronBack, chevronForward } from 'ionicons/icons';
     nav { display: flex; align-items: center; gap: 2px; }
     button { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border: 0; border-radius: 9px; background: transparent; color: var(--g-ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 140ms, color 140ms; }
     button:hover:not(:disabled, [aria-current]) { background: color-mix(in srgb, var(--g-ink) 8%, transparent); }
-    button[aria-current] { background: var(--web-action); color: #fff; font-weight: 600; cursor: default; }
+    button[aria-current] { background: var(--web-button); color: var(--web-button-ink); font-weight: 600; cursor: default; }
     button:disabled { opacity: .35; cursor: default; }
     span { min-width: 22px; text-align: center; }
     @media (max-width: 560px) { :host { flex-direction: column; } }

@@ -61,10 +61,10 @@
     gap: 8px;
     min-height: var(--web-control-height);
     padding: 8px 12px;
-    border: 1px solid var(--web-action);
+    border: 1px solid var(--web-button);
     border-radius: var(--web-control-radius);
-    background: var(--web-action);
-    color: var(--web-ink-on-navy);
+    background: var(--web-button);
+    color: var(--web-button-ink);
     font: inherit;
     font-size: 0.83rem;
     font-weight: 600;
@@ -76,7 +76,8 @@
     ion-icon { flex: none; font-size: 1.1rem; }
 
     &:hover:not(:disabled) {
-      background: var(--web-action-hover);
+      border-color: var(--web-button-hover);
+      background: var(--web-button-hover);
     }
 
     &:disabled { opacity: .55; cursor: default; }

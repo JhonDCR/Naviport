@@ -7,6 +7,10 @@
   --web-action: #0054e6;
   --web-action-hover: #0045bd;
   --web-link: #004bc8;
+  // Botón principal de las áreas de trabajo: tinta sobria en lugar de azul de plantilla.
+  --web-button: #1c2a3e;
+  --web-button-hover: #2b3c55;
+  --web-button-ink: #f5f8fc;
   --web-warning-ink: #774800;
   --web-rail: #111827;
   --web-gutter: clamp(16px, 3vw, 40px);
@@ -62,6 +66,9 @@
     --web-status-info: #9ec1ff;
     --web-status-info-bg: #203b62;
     --web-link: #94baff;
+    --web-button: #dfe7f2;
+    --web-button-hover: #f3f6fa;
+    --web-button-ink: #101722;
     --web-warning-ink: #ffcf78;
     --segment-active: color-mix(in srgb, var(--g-ink) 16%, var(--g-white));
     --web-rail: #0b111b;
@@ -153,9 +160,10 @@
   progress { width: min(100%, 190px); height: 6px; accent-color: var(--navi-color-accent); }
 }
 
+// Solo opacidad: sin desplazamiento, la vista nueva no da un salto ni descoloca barras fijas o pegajosas.
 @keyframes nav-web-enter {
-  from { opacity: .55; transform: translateY(5px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: .4; }
+  to { opacity: 1; }
 }
 
 @keyframes nav-web-progress {

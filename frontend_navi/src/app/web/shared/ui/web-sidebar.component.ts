@@ -38,7 +38,7 @@ function readCollapsed(): boolean {
   imports: [IonIcon, RouterLink, RouterLinkActive, SignOutDialogComponent, WebThemeButtonComponent],
   templateUrl: './web-sidebar.component.html',
   styleUrl: './web-sidebar.component.scss',
-  host: { '[class.is-collapsed]': 'collapsed()' },
+  host: { '[class.is-collapsed]': 'collapsed()', '[class.is-animating]': 'animating()' },
 })
 export class WebSidebarComponent {
   private readonly account = inject(WebSessionService);
@@ -53,6 +53,9 @@ export class WebSidebarComponent {
   readonly home = input.required<string>();
   readonly menuId = input.required<string>();
   readonly compact = signal(false);
+  /** Solo el botón anima el ancho: el cambio automático al abrir el editor es inmediato, sin redibujar el lienzo en cada fotograma. */
+  readonly animating = signal(false);
+  private animationTimer?: ReturnType<typeof setTimeout>;
   readonly autoCollapse = input(false);
   private readonly preference = signal(readCollapsed());
   /** Vuelve a la regla automática (o a la preferencia guardada) cada vez que cambia `autoCollapse`. */
@@ -98,6 +101,9 @@ export class WebSidebarComponent {
   /** El cambio manual fuera del editor se recuerda como preferencia. */
   toggleCollapsed(): void {
     const next = !this.collapsed();
+    clearTimeout(this.animationTimer);
+    this.animating.set(true);
+    this.animationTimer = setTimeout(() => this.animating.set(false), 220);
     this.collapsed.set(next);
     if (this.autoCollapse()) return;
     this.preference.set(next);

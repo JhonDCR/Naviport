@@ -42,6 +42,7 @@ function isTicket(value: unknown): value is Ticket {
     && typeof value['prioridad'] === 'string';
 }
 
+const filterLabels: Record<TicketState, string> = { abierto: 'Abiertas', en_proceso: 'En proceso', resuelto: 'Resueltas', cerrado: 'Cerradas' };
 const states: Record<TicketState, { label: string; tone: string }> = {
   abierto: { label: 'Abierta', tone: 'danger' },
   en_proceso: { label: 'En proceso', tone: 'pending' },
@@ -83,6 +84,17 @@ export class SupportInboxPage {
     return this.tickets().filter(ticket => (state === 'todos' || ticket.estado === state)
       && (!query || [ticket.codigo, ticket.asunto, this.requester(ticket), ticket.codigoContenedor].some(value => value?.toLocaleLowerCase('es-EC').includes(query))));
   });
+  /** Pestañas de estado con su cantidad; solo aparecen los estados presentes. */
+  readonly filterOptions = computed(() => {
+    const tickets = this.tickets();
+    const count = (state: TicketState) => tickets.filter(ticket => ticket.estado === state).length;
+    return [
+      { value: 'todos' as const, label: 'Todas', count: tickets.length },
+      ...this.stateOptions.map(([value, state]) => ({ value: value as TicketState, label: filterLabels[value as TicketState], count: count(value as TicketState) }))
+        .filter(option => option.count > 0),
+    ];
+  });
+  readonly minReply = 5;
   readonly summary = computed(() => {
     const open = this.tickets().filter(ticket => !isDone(ticket)).length;
     return open ? plural(open, 'solicitud por atender', 'solicitudes por atender') : 'Todas las solicitudes están atendidas';

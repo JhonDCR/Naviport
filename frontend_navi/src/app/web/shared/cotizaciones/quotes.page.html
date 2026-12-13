@@ -1,82 +1,78 @@
 <section class="quote-workspace">
-  <div class="quote-toolbar">
-    <label>Estado de la solicitud
-      <select #statusFilter (change)="setFilter(statusFilter.value)" [disabled]="saving()">
-        <option value="" [selected]="!filter()">Todos</option>
-        @for (status of statuses; track status) {
-          <option [value]="status" [selected]="filter() === status">{{ labels[status] }}</option>
-        }
-      </select>
-    </label>
-    <button type="button" (click)="exportCsv()" [disabled]="loading() || !visible().length">Exportar vista a CSV</button>
-    <button type="button" (click)="reload()" [disabled]="loading() || saving()">Actualizar</button>
+  <div class="g-toolbar" role="search" aria-label="Filtrar cotizaciones">
+    <div class="g-segments" role="group" aria-label="Estado de la solicitud">
+      @for (option of filterOptions(); track option.value) {
+        <button type="button" [attr.aria-pressed]="filter() === option.value" [disabled]="saving()" (click)="setFilter(option.value)">
+          {{ option.label }}<small>{{ option.count }}</small></button>
+      }
+    </div>
+    <div class="g-actions">
+      <button type="button" class="g-icon-button" aria-label="Actualizar cotizaciones" title="Actualizar"
+        [disabled]="loading() || saving()" [attr.aria-busy]="loading()" (click)="reload()">
+        <ion-icon [icon]="adminIcons.refresh" aria-hidden="true" /></button>
+      <button type="button" class="g-button g-button-secondary" (click)="exportExcel()" [disabled]="loading() || exporting() || !visible().length">{{ exporting() ? 'Exportando…' : 'Exportar Excel' }}</button>
+    </div>
   </div>
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
-  @if (error()) { <p class="failure" role="alert">{{ error() }}</p> }
+  @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
   @if (loading()) {
     <app-web-skeleton label="Consultando cotizaciones…" />
   } @else if (!quotes().length && error()) {
-    <button type="button" (click)="reload()">Reintentar</button>
+    <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
   } @else {
-    <ul class="quote-list">
+    <ul class="quote-list" aria-label="Cotizaciones">
       @for (quote of visible(); track quote._id) {
-        <li class="quote-panel">
+        <li class="quote-panel" [attr.data-status]="quote.estado">
           <header class="quote-heading">
-            <div><h2>{{ quote.origen }} → {{ quote.destino }}</h2>
-              <p>{{ quote.cantidad }} · Tipo {{ quote.tipo }} · {{ quote.createdAt | date:'dd/MM/yyyy':'-0500' }}</p>
+            <div>
+              <h2>{{ quote.origen }} → {{ quote.destino }}</h2>
+              <p class="g-muted">{{ quote.clienteNombre ?? 'Cliente' }} · {{ quote.cantidad }} × tipo {{ quote.tipo }} · {{ quote.createdAt | date:'d MMM yyyy':'-0500' }}</p>
             </div>
-            <span class="state" [attr.data-status]="quote.estado">{{ labels[quote.estado] }}</span>
+            <span class="g-status" [attr.data-tone]="quote.estado === 'aprobada' ? 'success' : quote.estado === 'rechazada' ? 'danger' : 'pending'">{{ labels[quote.estado] }}</span>
           </header>
-          <p><strong>Cliente</strong> {{ quote.clienteNombre }}</p>
-          @if (quote.detalle) { <p>{{ quote.detalle }}</p> }
+          @if (quote.detalle) { <p class="detail">{{ quote.detalle }}</p> }
           @if (quote.mensaje) {
-            <p><strong>Respuesta</strong> {{ quote.mensaje }}</p>
-            @if (quote.montoUSD !== undefined) {
-              <p><strong>Total cotizado</strong> {{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</p>
-            }
-          }
-          @if (quote.estado === 'aprobada') {
-            <p class="quote-process-state"><strong>Seguimiento:</strong> {{ quotePaymentStatus(quote) }}</p>
+            <p class="answer"><strong>Respuesta:</strong> {{ quote.mensaje }}
+              @if (quote.montoUSD !== undefined) { · <strong>{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong> }</p>
           }
           @if (quote.estado === 'aprobada') {
             <div class="actions">
-              <a class="action-link" routerLink="/admin/cargas"
-                [queryParams]="{ cotizacionId: quote._id, clienteId: quote.clienteId, tipo: quote.tipo, monto: quote.montoUSD }">
-                Registrar carga
-              </a>
+              <span class="process">{{ quotePaymentStatus(quote) }}</span>
+              <a class="g-button g-button-secondary" routerLink="/admin/cargas"
+                [queryParams]="{ cotizacionId: quote._id, clienteId: quote.clienteId, tipo: quote.tipo, monto: quote.montoUSD }">Registrar carga</a>
             </div>
           }
           @if (quote.estado === 'pendiente') {
-            @if (decision(); as choice) {
-              @if (choice.id === quote._id) {
-                <form class="decision" #decisionForm (submit)="$event.preventDefault(); submitDecision(decisionForm)">
-                  <fieldset [disabled]="saving()">
-                    <legend>{{ choice.status === 'aprobada' ? 'Confirmar aprobación' : 'Confirmar rechazo' }}</legend>
-                    @if (choice.status === 'aprobada') {
-                      <label>Monto total propuesto (USD)<input name="monto" type="number" min="0.01" max="10000000" step="0.01" required>
-                        <span>El precio lo establece Administración; no se calcula automáticamente.</span>
-                      </label>
-                    }
-                    <label class="full">Mensaje para el cliente<textarea name="mensaje" maxlength="400" rows="3" required></textarea></label>
-                  </fieldset>
-                  @if (formError()) { <p class="failure" role="alert">{{ formError() }}</p> }
-                  <div class="actions">
-                    <button type="button" (click)="cancelDecision()" [disabled]="saving()">Cancelar</button>
-                    <button type="submit" class="primary" [disabled]="saving()">Confirmar y avisar</button>
-                  </div>
-                </form>
-              }
-            }
-            @if (decision()?.id !== quote._id) {
+            @if (decision()?.id === quote._id) {
+              @let choice = decision()!;
+              <form class="decision" #decisionForm (submit)="$event.preventDefault(); submitDecision(decisionForm)">
+                <fieldset [disabled]="saving()">
+                  <legend>{{ choice.status === 'aprobada' ? 'Aprobar y fijar el precio' : 'Rechazar la solicitud' }}</legend>
+                  @if (choice.status === 'aprobada') {
+                    <label class="g-control">Monto total (USD)
+                      <input name="monto" type="number" min="0.01" max="10000000" step="0.01" required>
+                      <span>Lo fija Administración; no se calcula automáticamente.</span>
+                    </label>
+                  }
+                  <label class="g-control full">Mensaje para el cliente<textarea name="mensaje" maxlength="400" rows="3" required></textarea></label>
+                </fieldset>
+                @if (formError()) { <p class="field-error" role="alert">{{ formError() }}</p> }
+                <div class="actions">
+                  <button type="button" class="g-button g-button-secondary" (click)="cancelDecision()" [disabled]="saving()">Cancelar</button>
+                  <button type="submit" class="g-button" [class.g-button-danger]="choice.status === 'rechazada'" [disabled]="saving()">
+                    {{ saving() ? 'Enviando…' : choice.status === 'aprobada' ? 'Aprobar y avisar' : 'Rechazar y avisar' }}</button>
+                </div>
+              </form>
+            } @else {
               <div class="actions">
-                <button type="button" (click)="startDecision(quote._id, 'aprobada')" [disabled]="saving()">Aprobar</button>
-                <button type="button" (click)="startDecision(quote._id, 'rechazada')" [disabled]="saving()">Rechazar</button>
+                <button type="button" class="g-button" (click)="startDecision(quote._id, 'aprobada')" [disabled]="saving()">Aprobar</button>
+                <button type="button" class="g-button g-button-secondary" (click)="startDecision(quote._id, 'rechazada')" [disabled]="saving()">Rechazar</button>
               </div>
             }
           }
         </li>
       } @empty {
-        <li class="quote-panel">No hay cotizaciones para este estado.</li>
+        <li class="quote-panel empty">No hay cotizaciones {{ plural(filter()) }}.</li>
       }
     </ul>
   }

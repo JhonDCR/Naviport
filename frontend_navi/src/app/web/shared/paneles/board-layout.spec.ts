@@ -47,23 +47,18 @@ describe('Plantillas y visualizaciones de tableros', () => {
     expect(widgetLabel(makeWidget('image', 'trips'))).toBe('Imagen');
   });
 
-  it('crea un texto compacto de ancho completo y lo valida como tablero', () => {
-    const text = makeWidget('text', 'trips');
-    expect(text).toMatchObject({ kind: 'text', text: 'Título', width: 12, height: 'compact' });
-    expect(metricsFor('text')).toEqual(['trips']);
-    expect(widgetLabel(text)).toBe('Texto');
-
-    const board = { id: 'b1', name: 'Tablero', template: 'empty', widgets: [text] };
+  it('no admite textos ni el fondo «Sin fondo», que el backend rechaza', () => {
+    const bar = makeWidget('bar', 'trips');
+    const board = { id: 'b1', name: 'Tablero', template: 'empty', widgets: [bar] };
     expect(isBoard(board)).toBe(true);
-    expect(isBoard({ ...board, widgets: [{ ...text, textSize: 'xlarge', uppercase: true, font: 'serif', background: 'none' }] })).toBe(true);
-    expect(isBoard({ ...board, widgets: [{ ...text, text: '  ' }] })).toBe(false);
-    expect(isBoard({ ...board, widgets: [{ ...text, font: 'comic' }] })).toBe(false);
+    expect(isBoard({ ...board, widgets: [{ ...bar, kind: 'text', text: 'Título' }] })).toBe(false);
+    expect(isBoard({ ...board, widgets: [{ ...bar, background: 'none' }] })).toBe(false);
   });
 
   it('cada tipo pertenece a una sola categoría del catálogo', () => {
     const categorized = (['kpi', 'trend', 'comparison', 'composition', 'operation', 'content'] as const).flatMap(kindsIn);
     expect([...categorized].sort()).toEqual([...widgetKinds].sort());
-    expect(kindsIn('content')).toEqual(['text', 'image']);
+    expect(kindsIn('content')).toEqual(['image']);
   });
 });
 
@@ -78,10 +73,10 @@ describe('tamaños del lienzo', () => {
   });
 
   it('ajusta el alto en píxeles al nivel más cercano según la fila del lienzo', () => {
-    expect(nearestHeight(60, 100)).toBe('compact');
-    expect(nearestHeight(210, 100)).toBe('normal');
-    expect(nearestHeight(300, 100)).toBe('tall');
-    expect(nearestHeight(300, 150)).toBe('normal');
+    expect(nearestHeight(150, 60, 16)).toBe('compact');
+    expect(nearestHeight(290, 60, 16)).toBe('normal');
+    expect(nearestHeight(460, 60, 16)).toBe('tall');
+    expect(nearestHeight(460, 100, 16)).toBe('normal');
   });
 
   it('avanza un paso por eje y se queda en los extremos', () => {

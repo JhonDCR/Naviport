@@ -53,7 +53,7 @@
     <section class="canvas" aria-label="Lienzo del tablero">
       <app-board-grid [widgets]="current.widgets" [trips]="data.trips()" [error]="data.error()" [filters]="filters"
         [editable]="true" [selected]="selectedId()" (selectWidget)="select($event)" (editWidget)="edit($event)" (removeWidget)="remove($event)"
-        (moveWidget)="move($event)" (resizeWidget)="resize($event)" (insertWidget)="dropWidget($event)" (retry)="data.retry()">
+        (placeWidget)="place($event)" (insertWidget)="dropWidget($event)" (retry)="data.retry()">
         <div boardEmpty class="empty-board">
           <svg class="empty-art" viewBox="0 0 120 72" aria-hidden="true" focusable="false">
             <rect x="2" y="2" width="36" height="20" rx="4" /><rect x="42" y="2" width="36" height="20" rx="4" /><rect x="82" y="2" width="36" height="20" rx="4" />
@@ -79,8 +79,8 @@
       <aside #inspectorPanel popover="manual" class="inspector-panel" aria-label="Propiedades de la visualización" [attr.data-side]="place.side"
         [style.translate]="place.x + 'px ' + place.y + 'px'" (pointerdown)="dragPanel($event)"
         (click)="$event.target === $event.currentTarget && closeInspector()">
-        <app-tablero-inspector [widget]="widget" [index]="editingIndex()" [count]="current.widgets.length"
-          [isNew]="!!newWidget()" (changed)="patch($event)" (added)="insert($event)" (moved)="move({ id: widget.id, to: $event })"
+        <app-tablero-inspector [widget]="widget"
+          [isNew]="!!newWidget()" (changed)="patch($event)" (added)="insert($event)"
           (removed)="remove(widget.id)" (closed)="closeInspector()" />
       </aside>
     }

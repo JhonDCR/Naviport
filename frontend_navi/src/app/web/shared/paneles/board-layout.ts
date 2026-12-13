@@ -5,7 +5,7 @@ export const visualCategories = {
   comparison: 'Comparación',
   composition: 'Composición',
   operation: 'Operación',
-  content: 'Texto e imagen',
+  content: 'Imagen',
 } as const;
 export type VisualCategory = keyof typeof visualCategories;
 
@@ -19,7 +19,6 @@ interface VisualKind {
 
 /** Registro único de tipos: agregar un tipo aquí lo incorpora al catálogo, al inspector y a la validación. */
 export const visualCatalog = {
-  text: { label: 'Texto', description: 'Título o etiqueta compacta', category: 'content', miniature: 'M8 6h32M24 6v19M18 25h12' },
   image: { label: 'Imagen', description: 'Imagen o logo por URL HTTPS', category: 'content', miniature: 'M4 4h40v22H4z M6 24l12-12 7 7 6-6 11 11' },
   kpi: { label: 'KPI', description: 'Valor frente a la meta', category: 'kpi', miniature: 'M3 3h42v25H3z M9 10h12m-12 10h19m6 0l3-4 3 4' },
   line: { label: 'Línea', description: 'Tendencia en el tiempo', category: 'trend', miniature: 'M3 4v21h42M6 21l9-8 9 4 9-10 10 3' },
@@ -73,22 +72,15 @@ export const kpiVariantLabels = {
 export type KpiVariant = keyof typeof kpiVariantLabels;
 export type WidgetPeriod = 'all' | '30' | '90';
 export const widths = [2, 3, 4, 6, 8, 12] as const;
-/** `none`: sin fondo ni borde (útil para títulos). */
-export const backgroundLabels = { muted: 'Suave', accent: 'Azul suave', none: 'Sin fondo' } as const;
+export const backgroundLabels = { muted: 'Suave', accent: 'Azul suave' } as const;
 export type WidgetBackground = keyof typeof backgroundLabels;
-export const textSizeLabels = { small: 'Pequeño', medium: 'Mediano', large: 'Grande', xlarge: 'Muy grande' } as const;
-export type TextSize = keyof typeof textSizeLabels;
-export const fontLabels = { sans: 'Sans (del sistema)', serif: 'Serif', mono: 'Monoespaciada' } as const;
-export type TextFont = keyof typeof fontLabels;
-export const maxTextLength = 160;
-export const defaultText = 'Título';
 export const heightLabels = { compact: 'Compacta', normal: 'Media', tall: 'Alta' } as const;
 type WidgetHeight = keyof typeof heightLabels;
 /**
- * Alto de cada nivel en «filas» del lienzo. La fila (`--row-unit` en el lienzo) crece con el ancho del lienzo,
- * así una tarjeta conserva su proporción en una portátil y en un monitor grande.
+ * Alto de cada nivel en franjas del lienzo (`--slot`, que crece con su ancho). Compacta es media tarjeta media y
+ * alta equivale a una media más una compacta: así dos tarjetas bajas se apilan junto a una alta sin dejar huecos.
  */
-export const heightRows: Record<WidgetHeight, number> = { compact: 1.15, normal: 2, tall: 3.45 };
+export const heightSlots: Record<WidgetHeight, number> = { compact: 2, normal: 4, tall: 6 };
 const heightOrder = Object.keys(heightLabels) as WidgetHeight[];
 
 /** Ancho válido (2, 3, 4, 6, 8 o 12 columnas) más cercano a un número de columnas arrastrado. */
@@ -96,10 +88,15 @@ export function nearestWidth(columns: number): BoardWidget['width'] {
   return widths.reduce((best, size) => Math.abs(size - columns) < Math.abs(best - columns) ? size : best);
 }
 
-/** Alto más cercano a una altura de contenido en píxeles, dada la fila actual del lienzo. */
-export function nearestHeight(pixels: number, rowUnit: number): WidgetHeight {
-  return heightOrder.reduce((best, height) =>
-    Math.abs(heightRows[height] * rowUnit - pixels) < Math.abs(heightRows[best] * rowUnit - pixels) ? height : best);
+/** Alto total de una tarjeta de `slots` franjas, con los espacios entre ellas. */
+export function slotsHeight(slots: number, slot: number, gap: number): number {
+  return slots * slot + (slots - 1) * gap;
+}
+
+/** Alto más cercano al alto total arrastrado de una tarjeta, dada la franja y el espacio actuales del lienzo. */
+export function nearestHeight(pixels: number, slot: number, gap = 0): WidgetHeight {
+  const distance = (height: WidgetHeight) => Math.abs(slotsHeight(heightSlots[height], slot, gap) - pixels);
+  return heightOrder.reduce((best, height) => distance(height) < distance(best) ? height : best);
 }
 
 /** Siguiente tamaño válido en un eje (teclado: Alt + Mayús + flechas); se queda en el extremo. */
@@ -129,11 +126,9 @@ export interface BoardWidget {
   kpiVariant?: KpiVariant;
   target?: number | null;
   groupMetrics?: WidgetMetric[];
-  /** Solo en `text`: contenido y presentación. */
-  text?: string;
-  textSize?: TextSize;
-  uppercase?: boolean;
-  font?: TextFont;
+  /** Columna (0–11) y fila de la esquina superior izquierda. Los tableros anteriores no las tienen. */
+  x?: number;
+  y?: number;
 }
 export interface Board {
   id: string;
@@ -154,14 +149,9 @@ export function validImageUrl(value?: string): boolean {
   } catch { return false; }
 }
 
-/** Texto de una visualización `text`: no vacío y de hasta 160 caracteres. */
-export function validText(value: unknown): value is string {
-  return typeof value === 'string' && !!value.trim() && value.length <= maxTextLength;
-}
-
 /** Título visible de una visualización: el mismo en editor, vista previa y visor de Gerencia. */
 export function widgetLabel(widget: BoardWidget): string {
-  if (widget.kind === 'image' || widget.kind === 'text') return kindLabels[widget.kind];
+  if (widget.kind === 'image') return kindLabels[widget.kind];
   if (widget.kind === 'kpi' && widget.kpiVariant === 'group') return kpiVariantLabels.group;
   return metricLabels[widget.metric];
 }
@@ -181,7 +171,7 @@ export function boardNameError(name: string, boards: readonly Board[], exceptId?
 }
 
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
-  if (kind === 'image' || kind === 'text' || kind === 'map') return ['trips'];
+  if (kind === 'image' || kind === 'map') return ['trips'];
   if (kind === 'gantt') return ['trips'];
   if (kind === 'radar') return ['routes'];
   if (kind === 'dual' || kind === 'scatter') return ['tonnes'];
@@ -199,7 +189,6 @@ export function makeWidget(kind: WidgetKind, metric: WidgetMetric, width: BoardW
     id: crypto.randomUUID(), kind, metric, width, period: 'all',
     height: kind === 'kpi' ? 'compact' : 'normal',
   };
-  if (kind === 'text') return { ...widget, width: 12, height: 'compact', text: defaultText };
   return kind === 'kpi'
     ? { ...widget, kpiVariant: 'trend', target: defaultTargets[metric] ?? null, groupMetrics: [metric] }
     : widget;
@@ -263,13 +252,12 @@ function isWidget(value: unknown): value is BoardWidget {
   const variant = value['kpiVariant'];
   const target = value['target'];
   const groupMetrics = value['groupMetrics'];
-  return typeof id === 'string' && id.length > 0
+  const { x, y } = value;
+  const cell = (x === undefined && y === undefined) || (typeof x === 'number' && typeof y === 'number'
+    && Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && typeof width === 'number' && x + width <= 12);
+  return cell && typeof id === 'string' && id.length > 0
     && (value['color'] === undefined || (typeof value['color'] === 'string' && /^#[0-9a-f]{6}$/i.test(value['color'])))
     && (value['background'] === undefined || keyOf(backgroundLabels, value['background']))
-    && (kind !== 'text' || validText(value['text']))
-    && (value['textSize'] === undefined || keyOf(textSizeLabels, value['textSize']))
-    && (value['uppercase'] === undefined || typeof value['uppercase'] === 'boolean')
-    && (value['font'] === undefined || keyOf(fontLabels, value['font']))
     && (kind !== 'image' || (typeof value['imageUrl'] === 'string' && validImageUrl(value['imageUrl'])))
     && keyOf(kindLabels, kind) && keyOf(metricLabels, metric) && metricsFor(kind).includes(metric)
     && keyOf(periodLabels, period) && keyOf(heightLabels, height) && widths.some((size) => size === width)
