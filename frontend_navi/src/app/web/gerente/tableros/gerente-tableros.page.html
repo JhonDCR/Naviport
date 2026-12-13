@@ -49,14 +49,15 @@
       </div>
     }
     <ul class="cards" aria-label="Tableros">
-      @for (board of cards(); track board.id) {
+      @for (card of cards(); track card.board.id) {
+        @let board = card.board;
         <li class="g-panel card">
           <div class="figure" aria-hidden="true">
-            @for (widget of board.widgets.slice(0, 6); track widget.id) {
+            @for (widget of card.preview; track widget.id) {
               <svg viewBox="0 0 48 30" [class.is-wide]="widget.width > 4"><path [attr.d]="visuals[widget.kind].miniature" /></svg>
             } @empty { <span>Sin contenido</span> }
           </div>
-          <h2>{{ board.name }}</h2>
+          <h2 [title]="board.name">{{ board.name }}</h2>
           <p class="g-muted">{{ plural(board.widgets.length, 'visualización', 'visualizaciones') }}</p>
           <button type="button" class="g-button" [attr.aria-label]="'Ver el tablero ' + board.name" [disabled]="!board.widgets.length" (click)="askToView(board)">Ver tablero</button>
         </li>

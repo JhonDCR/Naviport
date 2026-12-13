@@ -10,110 +10,74 @@
   <button type="button" class="icon-button" aria-label="Cerrar propiedades" (click)="closed.emit()"><ion-icon [icon]="icons.close" aria-hidden="true" /></button>
 </header>
 
-<div class="tabs" role="tablist" aria-label="Propiedades de la visualización">
-  @for (item of tabs; track item.key) {
-    <button type="button" role="tab" [attr.aria-selected]="tab() === item.key" [disabled]="isNew() && item.key !== 'data'"
-      (click)="tab.set(item.key)">{{ item.label }}</button>
+<div class="fields">
+  @if (!isNew()) {
+    <label class="g-control">Título
+      <input #titleInput type="text" [maxLength]="maxTitleLength" [placeholder]="defaultTitle()" [value]="current.title ?? ''"
+        aria-describedby="title-hint" (change)="setTitle(titleInput.value)" (keydown.enter)="titleInput.blur()">
+    </label>
+    <p id="title-hint" class="hint">Déjalo vacío para usar «{{ defaultTitle() }}». No cambia los datos.</p>
   }
-</div>
+  <label class="g-control">Tipo
+    <select #kind (change)="setKind(kind.value)">
+      @for (item of kinds; track item.key) { <option [value]="item.key" [selected]="item.key === kindChoice()">{{ item.label }}</option> }
+    </select>
+  </label>
 
-<div class="fields" role="tabpanel" aria-labelledby="inspector-title">
-  @switch (tab()) {
-    @case ('data') {
-      <label class="g-control">Tipo
-        <select #kind (change)="setKind(kind.value)">
-          @for (item of kinds; track item.key) { <option [value]="item.key" [selected]="item.key === kindChoice()">{{ item.label }}</option> }
-        </select>
-      </label>
-
-      @if (kindChoice() === 'image') {
-        <label class="g-control">URL de la imagen (HTTPS)
-          <input #url type="url" maxlength="2048" placeholder="https://…" [value]="imageUrl()" (input)="setImage(url.value)"
-            [attr.aria-invalid]="!!imageUrl() && !imageValid()" aria-describedby="image-hint">
-        </label>
-        <p id="image-hint" class="hint" [class.is-error]="!!imageUrl() && !imageValid()">
-          {{ imageUrl() && !imageValid() ? 'Introduce una URL que empiece por https://' : 'La imagen se carga desde su dirección pública.' }}</p>
-        @if (imagePending()) {
-          <button type="button" class="g-button" [disabled]="!imageValid()" (click)="applyImage()">
-            {{ isNew() ? 'Agregar imagen' : 'Convertir en imagen' }}</button>
-        }
-      } @else {
-        @if (current.kind === 'kpi') {
-          <label class="g-control">Presentación
-            <select #variant (change)="setVariant(variant.value)">
-              @for (item of kpiVariants; track item.key) {
-                <option [value]="item.key" [selected]="item.key === (current.kpiVariant ?? 'trend')">{{ item.label }}</option>
-              }
-            </select>
-          </label>
-        }
-        @if (isGroup()) {
-          <fieldset class="group">
-            <legend>Indicadores ({{ groupMetrics().length }}/{{ maxGroupMetrics }})</legend>
-            @for (metric of groupMetrics(); track $index; let index = $index) {
-              <div class="group-row">
-                <select #groupMetric [attr.aria-label]="'Indicador ' + (index + 1)" (change)="setGroupMetric(index, groupMetric.value)">
-                  @for (option of groupOptions; track option) {
-                    <option [value]="option" [selected]="option === metric">{{ metricLabels[option] }}</option>
-                  }
-                </select>
-                <button type="button" class="g-button g-button-secondary" [disabled]="groupMetrics().length <= 1"
-                  [attr.aria-label]="'Quitar ' + metricLabels[metric]" (click)="removeGroupMetric(metric)">Quitar</button>
-              </div>
-            }
-            <button type="button" class="g-button g-button-secondary" [disabled]="groupMetrics().length >= maxGroupMetrics"
-              (click)="addGroupMetric()">+ Indicador</button>
-          </fieldset>
-        } @else {
-          <label class="g-control">Dato
-            <select #metric (change)="setMetric(metric.value)" [disabled]="metrics().length < 2">
-              @for (option of metrics(); track option) { <option [value]="option" [selected]="option === current.metric">{{ metricLabels[option] }}</option> }
-            </select>
-          </label>
-        }
-        <label class="g-control">Periodo
-          <select #period (change)="setPeriod(period.value)">
-            @for (item of periods; track item.key) { <option [value]="item.key" [selected]="item.key === current.period">{{ item.label }}</option> }
-          </select>
-        </label>
-        @if (showTarget()) {
-          <label class="g-control">Meta
-            <input #targetInput type="number" min="0" step="any" [value]="target() ?? ''" (change)="setTarget(targetInput.value)">
-          </label>
-        }
-      }
+  @if (kindChoice() === 'image') {
+    <label class="g-control">URL de la imagen (HTTPS)
+      <input #url type="url" maxlength="2048" placeholder="https://…" [value]="imageUrl()" (input)="setImage(url.value)"
+        [attr.aria-invalid]="!!imageUrl() && !imageValid()" aria-describedby="image-hint">
+    </label>
+    <p id="image-hint" class="hint" [class.is-error]="!!imageUrl() && !imageValid()">
+      {{ imageUrl() && !imageValid() ? 'Introduce una URL que empiece por https://' : 'La imagen se carga desde su dirección pública.' }}</p>
+    @if (imagePending()) {
+      <button type="button" class="g-button" [disabled]="!imageValid()" (click)="applyImage()">
+        {{ isNew() ? 'Agregar imagen' : 'Convertir en imagen' }}</button>
     }
-    @case ('style') {
-      @if (hasColor()) {
-        <div class="color-row">
-          <label class="g-control">Color principal
-            <input #color type="color" [value]="current.color ?? defaultColor" (change)="setColor(color.value)">
-          </label>
-          <button type="button" class="g-button g-button-secondary" [disabled]="!current.color" (click)="setColor(undefined)">Color del tema</button>
-        </div>
-      }
-      <label class="g-control">Fondo
-        <select #background (change)="setBackground(background.value)">
-          <option value="" [selected]="!current.background">Del tema</option>
-          @for (item of backgrounds; track item.key) {
-            <option [value]="item.key" [selected]="current.background === item.key">{{ item.label }}</option>
+  } @else {
+    @if (current.kind === 'kpi') {
+      <label class="g-control">Presentación
+        <select #variant (change)="setVariant(variant.value)">
+          @for (item of kpiVariants; track item.key) {
+            <option [value]="item.key" [selected]="item.key === (current.kpiVariant ?? 'trend')">{{ item.label }}</option>
           }
         </select>
       </label>
     }
-    @case ('position') {
-      <fieldset class="segmented">
-        <legend>Ancho (columnas de 12)</legend>
-        @for (width of widths; track width) {
-          <button type="button" [attr.aria-pressed]="current.width === width" (click)="setWidth(width)">{{ width }}</button>
+    @if (isGroup()) {
+      <fieldset class="group">
+        <legend>Indicadores ({{ groupMetrics().length }}/{{ maxGroupMetrics }})</legend>
+        @for (metric of groupMetrics(); track $index; let index = $index) {
+          <div class="group-row">
+            <select #groupMetric [attr.aria-label]="'Indicador ' + (index + 1)" (change)="setGroupMetric(index, groupMetric.value)">
+              @for (option of groupOptions(); track option) {
+                <option [value]="option" [selected]="option === metric">{{ metricLabels[option] }}</option>
+              }
+            </select>
+            <button type="button" class="g-button g-button-secondary" [disabled]="groupMetrics().length <= 1"
+              [attr.aria-label]="'Quitar ' + metricLabels[metric]" (click)="removeGroupMetric(metric)">Quitar</button>
+          </div>
         }
+        <button type="button" class="g-button g-button-secondary" [disabled]="groupMetrics().length >= maxGroupMetrics"
+          (click)="addGroupMetric()">+ Indicador</button>
       </fieldset>
-      <label class="g-control">Alto
-        <select #height (change)="setHeight(height.value)">
-          @for (item of heights; track item.key) { <option [value]="item.key" [selected]="item.key === current.height">{{ item.label }}</option> }
+    } @else {
+      <label class="g-control">Dato
+        <select #metric (change)="setMetric(metric.value)" [disabled]="metrics().length < 2">
+          @for (option of metrics(); track option) { <option [value]="option" [selected]="option === current.metric">{{ metricLabels[option] }}</option> }
         </select>
       </label>
-      <p class="hint">En el lienzo, arrastra el título para mover la tarjeta a cualquier hueco y sus bordes para cambiar el tamaño. Las demás no se mueven.</p>
+    }
+    <label class="g-control">Periodo
+      <select #period (change)="setPeriod(period.value)">
+        @for (item of periods; track item.key) { <option [value]="item.key" [selected]="item.key === current.period">{{ item.label }}</option> }
+      </select>
+    </label>
+    @if (showTarget()) {
+      <label class="g-control">Meta
+        <input #targetInput type="number" min="0" step="any" [value]="target() ?? ''" (change)="setTarget(targetInput.value)">
+      </label>
     }
   }
 </div>

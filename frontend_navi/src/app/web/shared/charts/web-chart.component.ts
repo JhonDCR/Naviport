@@ -79,6 +79,8 @@ function drainRepaints(): void {
 export class WebChartComponent {
   readonly kind = input.required<string>();
   readonly seriesColor = input<string>();
+  /** Pinta cada barra, punto o tramo con un color distinto de la paleta (gráficas de una sola serie). */
+  readonly multicolor = input(false);
   readonly points = input.required<readonly ChartPoint[]>();
   readonly kpiVariant = input<KpiVariant>('trend');
   readonly target = input<number | null>(null);
@@ -208,6 +210,8 @@ export class WebChartComponent {
     const seriesColor = this.seriesColor();
     if (seriesColor) theme.palette[0] = seriesColor;
     const accent = theme.palette[0];
+    const multicolor = this.multicolor();
+    const paletteAt = (index: number) => theme.palette[index % theme.palette.length];
     const common: ChartOption = {
       animation: !this.reducedMotion(),
       animationDuration: theme.animationDuration,
@@ -292,10 +296,10 @@ export class WebChartComponent {
             const size = api.size?.([0, 1]);
             const height = Math.min(18, (Array.isArray(size) ? size[1] : 18) * 0.65);
             return { type: 'rect', shape: { x: start[0], y: start[1] - height / 2,
-              width: end[0] - start[0], height }, style: { fill: accent } };
+              width: end[0] - start[0], height }, style: { fill: multicolor ? paletteAt(Number(row)) : accent } };
           },
           clip: true,
-        }] : [{ type: 'scatter', symbolSize: 9,
+        }] : [{ type: 'scatter', symbolSize: 9, colorBy: multicolor ? 'data' : 'series',
           data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
       };
     }
@@ -471,7 +475,7 @@ export class WebChartComponent {
         type: 'bar' as const, data,
         barWidth: horizontal ? undefined : '60%',
         barMaxWidth: horizontal ? 34 : undefined,
-        itemStyle: { color: accent },
+        ...(multicolor ? { colorBy: 'data' as const } : { itemStyle: { color: accent } }),
         label: {
           show: true, position: horizontal ? 'right' as const : 'top' as const, color: ink, fontSize: 12,
           formatter: (params) => compact.format(Number(params.value)),

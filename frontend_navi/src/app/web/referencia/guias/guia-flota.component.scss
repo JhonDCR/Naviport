@@ -3,7 +3,7 @@
 
 .teams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--web-gap); }
 .team { --tone: var(--web-action); display: grid; align-content: start; gap: 14px; padding: clamp(20px, 2.5vw, 26px); border: 1px solid var(--ref-line); border-top: 3px solid var(--tone); border-radius: 14px; background: var(--navi-surface-card); }
-.team[data-tone='accent'] { --tone: var(--brand-accent); }
+.team[data-tone='accent'] { --tone: var(--brand-accent-strong); }
 .team[data-tone='success'] { --tone: var(--web-status-success); }
 .team header { display: flex; align-items: center; gap: 12px; }
 .team header ion-icon { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--navi-text-principal); font-size: 1.2rem; }
@@ -39,8 +39,9 @@
 .step { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 10px; margin: 12px 8px; padding: 12px 14px; border: 1px solid var(--ref-line); border-radius: 10px; background: var(--navi-surface-card); box-shadow: var(--brand-shadow); align-self: center; }
 .step strong { display: block; font-size: var(--web-small); }
 .step small { display: block; margin-top: 2px; color: var(--navi-text-secundario); font-size: var(--web-label); line-height: 1.45; }
-.step-number { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-navy); color: var(--brand-accent); font-size: .75rem; font-weight: 700; }
-.step:last-child { border-color: var(--brand-accent); }
+.step-number { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--web-action); color: #fff; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.step:last-child { border-color: var(--brand-accent-strong); }
+.step:last-child .step-number { background: var(--brand-accent-strong); color: var(--brand-on-accent-strong); }
 
 // --- Captura -------------------------------------------------------------------------------------------------
 .screen-split { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: clamp(24px, 4vw, 56px); align-items: center; }

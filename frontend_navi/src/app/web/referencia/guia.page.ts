@@ -6,6 +6,8 @@ import { GuiaFlotaComponent } from './guias/guia-flota.component';
 import { GuiaPrepararComponent } from './guias/guia-preparar.component';
 import { GuiaRutasComponent } from './guias/guia-rutas.component';
 import { GuiaSeguimientoComponent } from './guias/guia-seguimiento.component';
+import { ContenedorPlanoComponent } from './contenedor-plano.component';
+import { equipment } from './equipos';
 import { WebFrameComponent } from './web-frame.component';
 
 interface GuideEntry {
@@ -13,7 +15,9 @@ interface GuideEntry {
   title: string;
   intro: string;
   photo: { src: string; alt: string; credit: string; url: string };
-  /** Dato clave que acompaña a la foto de la cabecera. */
+  /** En las guías de contenedores, la cabecera muestra el plano de la puerta en lugar de la foto. */
+  plate?: boolean;
+  /** Dato clave que acompaña a la foto (o al plano) de la cabecera. */
   highlight: { label: string; text: string };
   questions: { title: string; text: string }[];
   action: { label: string; path: string; query?: Params };
@@ -58,6 +62,7 @@ const guides: Record<GuideSection, GuideEntry> = {
     intro: 'Mide tu bulto más grande y comprueba en qué contenedores entra por la puerta antes de reservar.',
     photo: { src: 'assets/web/patio-contenedores-frankfurt.webp', alt: 'Contenedores apilados en un patio de carga junto a un camión con remolque',
       credit: 'Bernd Dittrich', url: 'https://unsplash.com/photos/Xk1IfNnEhRA' },
+    plate: true,
     highlight: { label: 'Empieza por la puerta', text: 'Suele ser más pequeña que el interior.' },
     questions: [
       { title: '¿Qué pasa si el bulto cabe dentro pero no pasa por la puerta?', text: 'Consulta cómo se cargará la pieza antes de confirmar el equipo. El catálogo incluye opciones con acceso superior o abierto.' },
@@ -85,7 +90,7 @@ const guides: Record<GuideSection, GuideEntry> = {
 /** Las cuatro guías comparten cabecera con foto, preguntas y enlace a la siguiente; el cuerpo es propio de cada una. */
 @Component({
   selector: 'app-guia-web',
-  imports: [GuiaFlotaComponent, GuiaPrepararComponent, GuiaRutasComponent, GuiaSeguimientoComponent, IonIcon, RouterLink, WebFrameComponent],
+  imports: [ContenedorPlanoComponent, GuiaFlotaComponent, GuiaPrepararComponent, GuiaRutasComponent, GuiaSeguimientoComponent, IonIcon, RouterLink, WebFrameComponent],
   templateUrl: './guia.page.html',
   styleUrl: './guia.page.scss',
 })
@@ -93,4 +98,6 @@ export class GuiaPage {
   readonly seccion = input.required<GuideSection>();
   readonly guide = computed(() => guides[this.seccion()]);
   readonly icons = { arrowForward, chevronDown };
+  /** Equipo del plano de cabecera (estándar de 20 pies). */
+  readonly reference = equipment[0];
 }

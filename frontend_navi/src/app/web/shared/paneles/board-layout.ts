@@ -51,12 +51,18 @@ export const metricLabels = {
   trips: 'Viajes', tonnes: 'Carga movilizada', containers: 'Contenedores', ontime: 'Arribos a tiempo',
   occupancy: 'Ocupación por peso', routes: 'Rutas', states: 'Estado de los viajes',
   fleet: 'Buques registrados', ports: 'Puertos registrados', cargo: 'Cargas registradas',
-  alerts: 'Alertas activas', incidents: 'Incidentes registrados', quotes: 'Cotizaciones pendientes (Admin)',
+  alerts: 'Alertas activas', incidents: 'Incidentes registrados', quotes: 'Cotizaciones pendientes',
   revenue: 'Ingresos operativos',
 } as const;
 export type WidgetMetric = keyof typeof metricLabels;
 const sourceMetrics = ['fleet', 'ports', 'cargo', 'alerts', 'incidents', 'quotes', 'revenue'] as const;
 export type SourceMetric = typeof sourceMetrics[number];
+/**
+ * Datos que el editor ya no ofrece. «Cotizaciones» solo la puede leer Administración (`GET /cotizaciones`), así que
+ * Gerencia no la vería. Siguen siendo válidos para que los tableros guardados con ellos carguen igual.
+ */
+const retiredMetrics: readonly WidgetMetric[] = ['quotes'];
+
 export function isSourceMetric(metric: WidgetMetric): metric is SourceMetric {
   return sourceMetrics.some(item => item === metric);
 }
@@ -74,6 +80,13 @@ export type WidgetPeriod = 'all' | '30' | '90';
 export const widths = [2, 3, 4, 6, 8, 12] as const;
 export const backgroundLabels = { muted: 'Suave', accent: 'Azul suave' } as const;
 export type WidgetBackground = keyof typeof backgroundLabels;
+/** Capas de fondo del mapa. «Gris» es la apariencia original y la que se usa si no se elige otra. */
+export const mapStyleLabels = { gray: 'Gris', standard: 'Estándar', dark: 'Oscuro', topo: 'Relieve', satellite: 'Satélite' } as const;
+export type MapStyle = keyof typeof mapStyleLabels;
+/** Visualizaciones de una sola serie que pueden pintar cada elemento con un color distinto. */
+export const multicolorKinds: readonly WidgetKind[] = ['bar', 'scatter', 'gantt'];
+/** Límite del backend (`PanelWidgetDto.title`). */
+export const maxWidgetTitleLength = 60;
 export const heightLabels = { compact: 'Compacta', normal: 'Media', tall: 'Alta' } as const;
 type WidgetHeight = keyof typeof heightLabels;
 /**
@@ -109,14 +122,20 @@ export function stepSize(widget: Pick<BoardWidget, 'width' | 'height'>, axis: 'w
 }
 export const periodLabels = { all: 'Todo el intervalo', '30': 'Últimos 30 días', '90': 'Últimos 90 días' } as const;
 export const templateLabels = {
-  operation: 'Operación', fleet: 'Flota', commercial: 'Comercial', executive: 'Ejecutivo',
+  operation: 'Operación', fleet: 'Flota y mantenimiento', commercial: 'Comercial', executive: 'Dirección',
   capacity: 'Capacidad', routes: 'Rutas', empty: 'En blanco',
 } as const;
 export type BoardTemplate = keyof typeof templateLabels;
 export interface BoardWidget {
   id: string;
   imageUrl?: string;
+  /** Título propio; vacío o ausente usa el nombre de la métrica. */
+  title?: string;
   color?: string;
+  /** «multi»: un color de la paleta por elemento. Sustituye a `color`. */
+  palette?: 'multi';
+  /** Solo en mapas: capa de fondo inicial. */
+  mapStyle?: MapStyle;
   background?: WidgetBackground;
   kind: WidgetKind;
   metric: WidgetMetric;
@@ -151,6 +170,11 @@ export function validImageUrl(value?: string): boolean {
 
 /** Título visible de una visualización: el mismo en editor, vista previa y visor de Gerencia. */
 export function widgetLabel(widget: BoardWidget): string {
+  return widget.title?.trim() || defaultWidgetLabel(widget);
+}
+
+/** Título que corresponde a la métrica, usado cuando la visualización no tiene uno propio. */
+export function defaultWidgetLabel(widget: BoardWidget): string {
   if (widget.kind === 'image') return kindLabels[widget.kind];
   if (widget.kind === 'kpi' && widget.kpiVariant === 'group') return kpiVariantLabels.group;
   return metricLabels[widget.metric];
@@ -168,6 +192,11 @@ export function boardNameError(name: string, boards: readonly Board[], exceptId?
   const key = value.toLocaleLowerCase('es');
   return boards.some(board => board.id !== exceptId && board.name.toLocaleLowerCase('es') === key)
     ? 'Ya existe un tablero con ese nombre.' : '';
+}
+
+/** Datos que se pueden elegir para un tipo. `keep` conserva los ya elegidos aunque estén retirados. */
+export function selectableMetrics(kind: WidgetKind, keep: readonly WidgetMetric[] = []): WidgetMetric[] {
+  return metricsFor(kind).filter(metric => !retiredMetrics.includes(metric) || keep.includes(metric));
 }
 
 export function metricsFor(kind: WidgetKind): WidgetMetric[] {
@@ -198,45 +227,65 @@ export function targetFor(widget: Pick<BoardWidget, 'metric' | 'target'>): numbe
   return widget.target === undefined ? defaultTargets[widget.metric] ?? null : widget.target;
 }
 
+/** Visualización en una celda fija del lienzo (columna `x`, fila `y`); opcionalmente con otro alto. */
+function at(widget: BoardWidget, x: number, y: number, height?: WidgetHeight): BoardWidget {
+  return { ...widget, ...(height ? { height } : {}), x, y };
+}
+
+/**
+ * Plantillas con diseño cerrado: indicadores clave arriba, las gráficas principales en el centro y el detalle abajo.
+ * Filas: los KPI ocupan 2 (compactos), las gráficas 4 (medias) o 6 (altas).
+ */
 export function createBoard(template: BoardTemplate, name: string): Board {
   let widgets: BoardWidget[];
   switch (template) {
     case 'operation':
       widgets = [
-        makeWidget('kpi', 'containers', 3), makeWidget('kpi', 'tonnes', 3),
-        makeWidget('kpi', 'occupancy', 3), makeWidget('kpi', 'ontime', 3),
-        makeWidget('area', 'tonnes', 8), makeWidget('donut', 'states', 4),
-        makeWidget('bar', 'routes', 6), makeWidget('table', 'trips', 6),
+        at(makeWidget('kpi', 'containers', 3), 0, 0), at(makeWidget('kpi', 'tonnes', 3), 3, 0),
+        at(makeWidget('kpi', 'occupancy', 3), 6, 0), at(makeWidget('kpi', 'ontime', 3), 9, 0),
+        at(makeWidget('area', 'tonnes', 8), 0, 2), at(makeWidget('donut', 'states', 4), 8, 2),
+        at(makeWidget('bar', 'routes', 6), 0, 6), at(makeWidget('table', 'trips', 6), 6, 6),
       ];
       break;
-    case 'capacity':
-      widgets = [makeWidget('gauge', 'occupancy', 4), makeWidget('area', 'tonnes', 8), makeWidget('table', 'containers', 12)];
-      break;
     case 'fleet':
+      // Flota y mantenimiento: disponibilidad, alertas y dónde está cada buque.
       widgets = [
-        makeWidget('kpi', 'fleet', 3), makeWidget('kpi', 'alerts', 3),
-        makeWidget('kpi', 'incidents', 3), makeWidget('kpi', 'ontime', 3),
-        makeWidget('map', 'trips', 8), makeWidget('radar', 'routes', 4),
-        makeWidget('gantt', 'trips', 12),
+        at(makeWidget('kpi', 'fleet', 3), 0, 0), at(makeWidget('kpi', 'alerts', 3), 3, 0),
+        at(makeWidget('kpi', 'incidents', 3), 6, 0), at(makeWidget('kpi', 'ontime', 3), 9, 0),
+        at(makeWidget('map', 'trips', 8), 0, 2, 'tall'), at(makeWidget('gauge', 'occupancy', 4), 8, 2),
+        at(makeWidget('kpi', 'trips', 4), 8, 6),
+        at(makeWidget('gantt', 'trips', 12), 0, 8),
       ];
       break;
     case 'commercial':
+      // Comercial: demanda, ingresos y las rutas que más venden.
       widgets = [
-        makeWidget('kpi', 'quotes', 4), makeWidget('kpi', 'revenue', 4),
-        makeWidget('kpi', 'cargo', 4), makeWidget('area', 'revenue', 8),
-        makeWidget('rose', 'routes', 4),
+        at(makeWidget('kpi', 'trips', 4), 0, 0), at(makeWidget('kpi', 'revenue', 4), 4, 0),
+        at(makeWidget('kpi', 'cargo', 4), 8, 0),
+        at(makeWidget('area', 'revenue', 8), 0, 2), at(makeWidget('rose', 'routes', 4), 8, 2),
+        at(makeWidget('bar', 'routes', 6), 0, 6), at(makeWidget('table', 'routes', 6), 6, 6),
       ];
       break;
     case 'executive':
+      // Dirección: resultado, servicio y uso de la capacidad de un vistazo.
       widgets = [
-        makeWidget('kpi', 'revenue', 3), makeWidget('kpi', 'ontime', 3),
-        makeWidget('kpi', 'occupancy', 3), makeWidget('kpi', 'trips', 3),
-        makeWidget('dual', 'tonnes', 8), makeWidget('donut', 'states', 4),
-        makeWidget('stackedArea', 'containers', 12),
+        at(makeWidget('kpi', 'revenue', 3), 0, 0), at(makeWidget('kpi', 'ontime', 3), 3, 0),
+        at(makeWidget('kpi', 'occupancy', 3), 6, 0), at(makeWidget('kpi', 'trips', 3), 9, 0),
+        at(makeWidget('dual', 'tonnes', 8), 0, 2), at(makeWidget('donut', 'states', 4), 8, 2),
+        at(makeWidget('stackedArea', 'containers', 8), 0, 6), at(makeWidget('gauge', 'ontime', 4), 8, 6),
+      ];
+      break;
+    case 'capacity':
+      widgets = [
+        at(makeWidget('gauge', 'occupancy', 4), 0, 0), at(makeWidget('area', 'tonnes', 8), 4, 0),
+        at(makeWidget('table', 'containers', 12), 0, 4),
       ];
       break;
     case 'routes':
-      widgets = [makeWidget('bar', 'routes', 6), makeWidget('heatmap', 'trips', 6), makeWidget('table', 'routes', 12)];
+      widgets = [
+        at(makeWidget('bar', 'routes', 6), 0, 0), at(makeWidget('heatmap', 'trips', 6), 6, 0),
+        at(makeWidget('table', 'routes', 12), 0, 4),
+      ];
       break;
     case 'empty': widgets = []; break;
   }
@@ -258,6 +307,9 @@ function isWidget(value: unknown): value is BoardWidget {
   return cell && typeof id === 'string' && id.length > 0
     && (value['color'] === undefined || (typeof value['color'] === 'string' && /^#[0-9a-f]{6}$/i.test(value['color'])))
     && (value['background'] === undefined || keyOf(backgroundLabels, value['background']))
+    && (value['title'] === undefined || (typeof value['title'] === 'string' && value['title'].length <= maxWidgetTitleLength))
+    && (value['palette'] === undefined || value['palette'] === 'multi')
+    && (value['mapStyle'] === undefined || keyOf(mapStyleLabels, value['mapStyle']))
     && (kind !== 'image' || (typeof value['imageUrl'] === 'string' && validImageUrl(value['imageUrl'])))
     && keyOf(kindLabels, kind) && keyOf(metricLabels, metric) && metricsFor(kind).includes(metric)
     && keyOf(periodLabels, period) && keyOf(heightLabels, height) && widths.some((size) => size === width)

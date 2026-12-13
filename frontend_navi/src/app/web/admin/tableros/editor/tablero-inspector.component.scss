@@ -45,30 +45,9 @@
 }
 .icon-button:hover { background: var(--g-bg); color: var(--g-ink); }
 
-// Pestañas como control segmentado.
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--g-bg); }
-.tabs button {
-  height: 30px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--g-muted);
-  font: inherit;
-  font-size: .8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color var(--web-motion) ease-out, background-color var(--web-motion) ease-out;
-}
-.tabs button:hover:not(:disabled) { color: var(--g-ink); }
-.tabs button[aria-selected='true'] { background: var(--g-white); color: var(--g-ink); box-shadow: 0 1px 2px rgb(15 23 42 / .12); }
-.tabs button:disabled { opacity: .45; cursor: default; }
-
 .fields { display: grid; align-content: start; gap: 16px; overflow: auto; margin-inline: -4px; padding-inline: 4px; }
 .fields .g-control { gap: 6px; color: var(--g-muted); font-size: .74rem; font-weight: 600; letter-spacing: .01em; }
 .fields .g-control :is(input, select) { border-radius: 8px; color: var(--g-ink); font-size: .86rem; font-weight: 500; }
-.color-row { display: flex; align-items: end; gap: 8px; }
-.color-row .g-control { flex: 1; }
-.color-row input[type='color'] { padding: 2px 4px; }
 
 fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: 6px; color: var(--g-muted); font-size: .74rem; font-weight: 600; }
@@ -82,21 +61,6 @@ legend { margin-bottom: 6px; color: var(--g-muted); font-size: .74rem; font-weig
   color: inherit;
   font: inherit;
 }
-
-.segmented { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
-.segmented legend { grid-column: 1 / -1; }
-.segmented button {
-  min-height: 34px;
-  border: 1px solid var(--g-line);
-  margin-inline-start: -1px;
-  background: var(--g-white);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.segmented button:first-of-type { border-radius: 8px 0 0 8px; }
-.segmented button:last-of-type { border-radius: 0 8px 8px 0; }
-.segmented button[aria-pressed='true'] { position: relative; border-color: var(--web-link); background: var(--navi-blue-soft-bg); font-weight: 600; }
 
 .inspector-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--g-line); }
 .danger {
@@ -114,5 +78,3 @@ legend { margin-bottom: 6px; color: var(--g-muted); font-size: .74rem; font-weig
 }
 .danger:hover { text-decoration: underline; }
 
-.check { display: flex; align-items: center; gap: 8px; font-size: .88rem; cursor: pointer; }
-.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--web-link); }

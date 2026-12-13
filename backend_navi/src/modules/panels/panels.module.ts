@@ -6,7 +6,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { randomUUID } from 'node:crypto';
 import { Model, Schema } from 'mongoose';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -21,7 +20,6 @@ import { LayoutDto, PanelDto, PublicationDto, validateLayout } from './panels.dt
 interface Publication { board: PanelDto; recipientId: string }
 interface Workspace { owner: string; layout?: LayoutDto; publications: Publication[] }
 const modelName = 'WebPanelWorkspace';
-const exampleOwner = 'naviport:example';
 const publicationSchema = new Schema<Publication>({
   board: { type: Schema.Types.Mixed, required: true },
   recipientId: { type: String, required: true },
@@ -42,19 +40,6 @@ export class PanelsService implements OnModuleInit {
 
   async onModuleInit() {
     await this.workspaces.init();
-    const board: PanelDto = {
-      id: randomUUID(), name: 'Resumen de operación', template: 'operation',
-      widgets: [
-        { kind: 'kpi', metric: 'containers', width: 4 },
-        { kind: 'kpi', metric: 'tonnes', width: 4 },
-        { kind: 'kpi', metric: 'ontime', width: 4 },
-        { kind: 'area', metric: 'tonnes', width: 8 },
-        { kind: 'donut', metric: 'states', width: 4 },
-      ].map(widget => ({ ...widget, id: randomUUID(), period: 'all', color: '#005cff', height: 'normal' })),
-    };
-    await this.workspaces.updateOne({ owner: exampleOwner }, {
-      $setOnInsert: { publications: [{ board, recipientId: '*' }] },
-    }, { upsert: true });
   }
 
   /** Borradores del administrador y, por tablero, la última instantánea publicada con su destinatario (ID o `*`). */

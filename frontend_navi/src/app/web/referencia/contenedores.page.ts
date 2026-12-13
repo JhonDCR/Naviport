@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { arrowForward, checkmarkOutline, closeOutline, openOutline } from 'ionicons/icons';
 import { Equipment, equipment, equipmentSource, Family, measure } from './equipos';
+import { ContenedorPlanoComponent, meters } from './contenedor-plano.component';
 import { WebFrameComponent } from './web-frame.component';
 
 const filters: readonly { id: Family | 'Todos'; label: string }[] = [
@@ -12,15 +13,12 @@ const filters: readonly { id: Family | 'Todos'; label: string }[] = [
   { id: 'Especial', label: 'Especiales' },
 ];
 
-/** Alto máximo del catálogo (High Cube), para dibujar todas las puertas a la misma escala. */
-const tallest = 2700;
-const longest = 12032;
 
 @Component({
   selector: 'app-contenedores',
   templateUrl: './contenedores.page.html',
   styleUrl: './contenedores.page.scss',
-  imports: [IonIcon, RouterLink, WebFrameComponent],
+  imports: [ContenedorPlanoComponent, IonIcon, RouterLink, WebFrameComponent],
 })
 export class ContenedoresPage {
   readonly provider = equipmentSource;
@@ -28,20 +26,19 @@ export class ContenedoresPage {
   readonly filters = filters;
   readonly measure = measure;
   readonly total = equipment.length;
+  /** Lámina de la cabecera: el más corto y el más alto del catálogo, a la misma escala. */
+  readonly lineup = [equipment[0], equipment[2]];
+  /** Equipo de la lámina «Cómo leer las medidas». */
+  readonly reference = equipment[0];
   readonly family = signal<Family | 'Todos'>('Todos');
   readonly selected = signal<readonly Equipment[]>([]);
   readonly visible = computed(() => equipment.filter((item) =>
     this.family() === 'Todos' || item.family === this.family(),
   ));
 
-  /** Largo del equipo respecto al de 40 pies, en porcentaje, para la barra de escala. */
-  lengthShare(item: Equipment): number {
-    return Math.round((item.interior[0] / longest) * 100);
-  }
-
-  /** Ancho y alto de la puerta como porcentaje del alto mayor del catálogo. */
-  doorBox(item: Equipment): { width: number; height: number } | null {
-    return item.door ? { width: (item.door[0] / tallest) * 100, height: (item.door[1] / tallest) * 100 } : null;
+  /** Medidas en metros para las tarjetas: [2340, 2292] → «2,34 × 2,29 m». */
+  inMeters(values: readonly (number | undefined)[]): string {
+    return values.filter((value): value is number => value !== undefined).map((value) => meters(value).slice(0, -2)).join(' × ') + ' m';
   }
 
   toggle(item: Equipment): void {

@@ -5,7 +5,7 @@ import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { makeWidget, type Board } from '../../shared/paneles/board-layout';
-import { GerenteTablerosPage } from './gerente-tableros.page';
+import { boardPreview, GerenteTablerosPage } from './gerente-tableros.page';
 
 describe('GerenteTablerosPage', () => {
   let fixture: ComponentFixture<GerenteTablerosPage>;
@@ -126,5 +126,14 @@ describe('GerenteTablerosPage', () => {
       queryParams: { acceso: 'login', destino: '/gerente/tableros' },
       replaceUrl: true,
     });
+  });
+});
+
+describe('boardPreview', () => {
+  it('toma solo las visualizaciones que caben en dos filas de la miniatura', () => {
+    const widgets = [makeWidget('kpi', 'trips', 3), makeWidget('area', 'tonnes', 8), makeWidget('kpi', 'tonnes', 3),
+      makeWidget('bar', 'routes', 6), makeWidget('donut', 'states', 6), makeWidget('kpi', 'ontime', 3)];
+    const board: Board = { id: 'b', name: 'Operación', template: 'operation', widgets };
+    expect(boardPreview(board)).toEqual(widgets.slice(0, 5));
   });
 });

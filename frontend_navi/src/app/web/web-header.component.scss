@@ -73,14 +73,16 @@
 .public-header .nav-panel a > ion-icon:first-child { background: var(--navi-blue-soft-bg); }
 
 
-.account-actions { gap: 8px; flex-shrink: 0; }
+// Acciones de cuenta: Acceder (principal), Registrarse y el tema, a la misma altura y con la misma separación.
+.account-actions { gap: 8px; flex-shrink: 0; --theme-button-width: var(--web-control-height); --theme-button-height: var(--web-control-height); }
 .account { border: 1px solid transparent; border-radius: 7px; }
 .account ion-icon { flex: none; font-size: var(--web-icon-size); }
 .public-header .account { min-height: var(--web-control-height); padding: var(--web-control-padding); font-size: var(--web-small); border-radius: var(--web-control-radius); }
+@media (min-width: 481px) { .public-header .account.primary { padding-inline: 18px; } }
 .public-header .icon-only { display: inline-grid; place-items: center; width: 40px; min-height: 40px; padding: 0; background: transparent; color: inherit; }
 .icon-only:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .icon-only ion-icon { font-size: 1.25rem; }
-.primary { background: var(--web-action); color: var(--web-ink-on-navy); }
+.primary { background: var(--web-action); color: var(--web-ink-on-navy); box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--web-action) 70%, transparent); }
 .primary:hover { background: var(--web-action-hover); }
 .secondary { background: var(--navi-surface-card); border-color: var(--web-line, var(--navi-progress-track)); }
 .secondary:hover { color: var(--web-link); border-color: currentColor; }

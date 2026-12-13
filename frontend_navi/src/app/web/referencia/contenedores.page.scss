@@ -1,4 +1,11 @@
-// Catálogo con dibujo a escala, comparación y guía de lectura con un frente de contenedor acotado.
+// Catálogo con plano técnico por equipo, comparación y guía de lectura con el frente de puerta abierta acotado.
+
+// La lámina base (.plate) vive en el marco de las páginas públicas.
+.hero-plate { display: grid; gap: 6px; padding: clamp(16px, 2.4vw, 24px); box-shadow: var(--brand-shadow); }
+.plate-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #e1e5ea; color: #5b6470; font-size: var(--web-label); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.plate-row { display: grid; gap: 2px; padding-top: 8px; }
+.plate-name { color: #111418; font-size: var(--web-small); font-weight: 650; }
+
 .catalog .block-row { margin-bottom: 16px; }
 
 .catalog button, .comparison button {
@@ -21,8 +28,9 @@
 // --- Tarjetas ------------------------------------------------------------------------------------------------
 .equipment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--web-gap); }
 .equipment-card {
-  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: clamp(18px, 2.2vw, 24px);
-  border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card);
+  --card-pad: clamp(18px, 2.2vw, 24px);
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: var(--card-pad);
+  overflow: hidden; border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card);
   transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
 .equipment-card:hover { box-shadow: var(--brand-shadow); }
@@ -34,12 +42,7 @@
 .feet { color: var(--navi-text-secundario); font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .equipment-card > p { flex: 1; color: var(--navi-text-secundario); font-size: var(--web-small); }
 
-.drawing { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: end; gap: 14px; padding: 14px; border-radius: 10px; background: var(--navi-bg-app); }
-.door-frame { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 64px; border-bottom: 2px solid var(--navi-text-secundario); }
-.door { border: 2px solid var(--web-link); border-bottom: 0; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(90deg, transparent 0 5px, color-mix(in srgb, var(--web-link) 18%, transparent) 5px 6px); }
-.deck { width: 90%; height: 8px; border-radius: 2px; background: var(--brand-accent); }
-.length { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--navi-text-secundario) 18%, transparent); }
-.length-bar { display: block; height: 100%; border-radius: inherit; background: var(--web-link); }
+.equipment-plate { margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) 6px; padding: 14px 12px 6px; border-width: 0 0 1px; border-radius: 0; }
 
 .equipment-measure { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
 .equipment-measure dt { color: var(--navi-text-secundario); font-size: var(--web-label); }
@@ -65,12 +68,8 @@
 
 // --- Guía de lectura: frente acotado -------------------------------------------------------------------------
 .guide-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
-.front { display: grid; place-items: center; padding: 48px 40px 56px 72px; border-radius: 16px; background: var(--brand-navy); }
-.front-box { position: relative; display: grid; place-items: end center; width: min(100%, 300px); aspect-ratio: 2352 / 2395; border: 3px solid var(--brand-muted-on-navy); border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 14px, rgb(255 255 255 / 6%) 14px 16px); }
-.front-door { width: 96%; height: 95%; border: 2px solid var(--brand-accent); border-bottom: 0; }
-.dim { position: absolute; color: var(--brand-accent); font-size: var(--web-label); font-weight: 700; white-space: nowrap; }
-.dim-width { left: 2%; right: 2%; bottom: -30px; padding-top: 6px; border-top: 1px solid var(--brand-accent); text-align: center; }
-.dim-height { top: 5%; bottom: 0; left: -34px; padding-left: 6px; border-left: 1px solid var(--brand-accent); writing-mode: vertical-rl; rotate: 180deg; text-align: center; }
+.front { display: grid; gap: 8px; padding: clamp(16px, 3vw, 28px); }
+.front figcaption { color: #5b6470; font-size: var(--web-label); font-weight: 600; text-align: center; }
 .readings { display: grid; gap: 0; margin: 0 0 24px; border-top: 1px solid var(--ref-line); }
 .readings > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ref-line); }
 .readings dt { font-weight: 700; }

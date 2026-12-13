@@ -5,297 +5,260 @@
   --access-ink: var(--navi-text-principal);
   --access-muted: var(--navi-text-secundario);
   --access-night: var(--navi-navbar-dark);
-  --access-height: 544px;
+  // Alto fijo, el de «Crear cuenta» (el modo con más campos): los dos modos y sus errores ocupan exactamente lo mismo.
+  --access-height: 552px;
+  --access-danger: var(--web-status-danger, #b4232f);
+  --access-button: var(--web-button, #1c2a3e);
+  --access-button-hover: var(--web-button-hover, #2b3c55);
+  --access-button-ink: var(--web-button-ink, #f5f8fc);
   --access-line: var(--web-line);
 }
 
 .access-dialog {
-  width: min(calc(100% - 40px), 780px);
+  width: min(calc(100% - 32px), 720px);
   max-width: none;
-  block-size: min(var(--access-height), calc(100dvh - 40px));
+  block-size: min(var(--access-height), calc(100dvh - 32px));
   max-height: none;
   margin: auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--access-line);
-  border-radius: var(--navi-radius-container);
+  border: 0;
+  border-radius: 14px;
   background: var(--access-white);
   color: var(--access-ink);
-  box-shadow: var(--web-overlay-shadow);
+  box-shadow: 0 24px 60px rgb(8 15 30 / .28);
 
   &::backdrop {
     background: color-mix(in srgb, var(--access-night) 70%, transparent);
   }
+
+  &[open], &[open]::backdrop { animation: access-fade 160ms ease-out both; }
 }
 
+// Dos columnas: fotografía a la izquierda y formulario a la derecha. Al cambiar de modo nada se mueve ni se anima.
 .access-layout {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   block-size: 100%;
 }
 
-.access-visual {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  background: var(--access-night);
-  color: var(--web-ink-on-navy);
-
-  img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: cover;
-  }
-}
-
-.visual-caption { padding: 18px 22px; }
-
-.visual-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.3rem;
-  font-weight: 700;
-}
-
-.visual-caption p {
-  margin: 6px 0 0;
-  font-size: var(--web-small);
-  line-height: var(--web-copy-line);
+// La foto acompaña el alto del formulario sin imponer el suyo.
+.access-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 0;
+  min-block-size: 100%;
+  object-fit: cover;
+  object-position: 30% 50%;
 }
 
 .access-form-area {
-  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 20px clamp(16px, 3.2vw, 34px);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  padding: 26px 32px 16px;
+  overflow: hidden auto;
 }
 
 .close-button,
 .icon-button {
   display: grid;
   place-items: center;
-  width: var(--web-control-height);
-  height: var(--web-control-height);
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: var(--web-control-radius);
   background: transparent;
   color: var(--access-muted);
-  font-size: var(--web-icon-size);
+  font-size: 1.15rem;
   cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
 
-  &:hover {
-    background: var(--navi-bg-app);
-    color: var(--access-ink);
-  }
+  &:hover { background: var(--navi-bg-app); color: var(--access-ink); }
 }
 
-.close-button {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
+.close-button { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
+
+
+// El formulario se centra en el alto fijo; el pie de acceso de prueba queda abajo.
+.form-body { margin-block: auto; padding-block-end: 12px; }
+
+.form-body h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.25;
 }
 
-.form-header {
-  margin: 0 24px 14px 0;
-
-  h2 {
-    margin: 0;
-    font-size: var(--web-heading);
-    font-weight: 700;
-    letter-spacing: var(--web-heading-tracking);
-    line-height: 1.18;
-  }
-
-  p {
-    overflow-wrap: anywhere;
-    margin: 6px 0 0;
-    color: var(--access-muted);
-    font-size: var(--web-small);
-    line-height: var(--web-copy-line);
-  }
-}
-
-.form-divider {
+// Espacio fijo para la descripción o el aviso: un error no empuja el formulario.
+.form-lead {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-block: 10px;
-  color: var(--access-muted);
-  font-size: var(--web-label);
+  align-items: flex-start;
+  block-size: 40px;
+  margin: 4px 0 8px;
 
-  &::before,
-  &::after {
-    flex: 1;
-    border-top: 1px solid var(--access-line);
-    content: '';
+  > p:not(.access-alert) {
+    overflow-wrap: anywhere;
+    margin: 0;
+    color: var(--access-muted);
+    font-size: .86rem;
+    line-height: 1.5;
   }
 }
 
-form {
-  display: grid;
-  gap: 6px;
-}
-
-.identity-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-
-  &.is-registration {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  }
-}
+form { display: grid; gap: 8px; }
 
 .form-field label {
   display: block;
-  margin-bottom: 5px;
-  font-size: var(--web-label);
+  margin-bottom: 6px;
+  font-size: .8rem;
   font-weight: 600;
 }
 
 .field-control {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: var(--web-control-height);
-  padding-inline: 10px;
+  gap: 10px;
+  min-height: 42px;
+  padding-inline: 12px 4px;
   border: 1px solid var(--access-line);
   border-radius: var(--web-control-radius);
+  background: var(--access-white);
   color: var(--access-muted);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 
-  ion-icon {
-    flex: none;
-  }
+  ion-icon { flex: none; font-size: 1.05rem; }
 
   &:focus-within {
     border-color: var(--access-blue);
-    outline: 1px solid var(--access-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--access-blue) 16%, transparent);
   }
+
+  &:has(input[aria-invalid='true']) {
+    border-color: var(--access-danger);
+    color: var(--access-danger);
+  }
+  &:has(input[aria-invalid='true']):focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--access-danger) 14%, transparent); }
 
   input {
     flex: 1;
     width: 100%;
     min-width: 0;
-    min-height: 42px;
+    min-height: 40px;
     padding: 6px 0;
     border: 0;
     outline: 0;
     background: transparent;
     color: var(--access-ink);
     font: inherit;
-    font-size: var(--web-small);
+    font-size: .9rem;
   }
+  input::placeholder { color: color-mix(in srgb, var(--access-muted) 70%, transparent); }
 }
 
-.submit-button {
-  width: 100%;
-  min-height: var(--web-control-height);
-  padding: var(--web-control-padding);
-  border: 0;
-  border-radius: var(--web-control-radius);
-  background: var(--web-action);
-  color: var(--web-ink-on-navy);
-  font: inherit;
-  font-size: var(--web-small);
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--web-action-hover);
-  }
-
-  &:disabled {
-    background: var(--navi-bg-app);
-    color: var(--access-muted);
-    cursor: wait;
-  }
-}
-
-.demo-access {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--access-line);
-}
-
-.demo-access-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+// Línea reservada bajo cada campo: el aviso aparece sin cambiar el alto.
+.field-message {
+  overflow: hidden;
+  block-size: 1.15rem;
+  margin: 4px 0 0;
   color: var(--access-muted);
-  font-size: var(--web-label);
+  font-size: .78rem;
+  line-height: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
-  span:first-child {
-    color: var(--access-ink);
-    font-weight: 600;
-  }
+  &.is-error { color: var(--access-danger); font-weight: 500; }
 }
 
-.demo-account-list {
-  display: grid;
-  gap: 6px;
-}
-
-.demo-account {
-  display: flex;
+.submit-button,
+.secondary-button {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  padding: 9px 11px;
-  border: 1px solid var(--access-line);
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--access-button);
   border-radius: var(--web-control-radius);
-  background: var(--access-white);
-  color: var(--access-ink);
-  text-align: left;
+  background: var(--access-button);
+  color: var(--access-button-ink);
   font: inherit;
-  cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
-
-  &:hover:not(:disabled) {
-    border-color: var(--access-blue);
-    background: color-mix(in srgb, var(--access-blue) 6%, var(--access-white));
-  }
-
-  &:disabled {
-    opacity: .6;
-    cursor: wait;
-  }
-}
-
-.demo-account-main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-
-  strong { font-size: var(--web-small); }
-  small { overflow: hidden; color: var(--access-muted); font-size: var(--web-label); text-overflow: ellipsis; white-space: nowrap; }
-}
-
-.demo-account-arrow {
-  flex: none;
-  color: var(--access-blue);
-  font-size: 1.1rem;
-}
-
-.text-link {
-  color: var(--access-blue);
-  font: inherit;
+  font-size: .9rem;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+
+  &:hover:not(:disabled) { border-color: var(--access-button-hover); background: var(--access-button-hover); }
+  &:disabled { opacity: .7; cursor: wait; }
+}
+.submit-button { margin-top: 4px; }
+.secondary-button { border-color: var(--access-line); background: transparent; color: var(--access-ink); }
+.secondary-button:hover:not(:disabled) { border-color: var(--access-ink); background: var(--navi-bg-app); }
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: access-spin 700ms linear infinite;
 }
 
-button.text-link {
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+.access-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  inline-size: 100%;
+  max-block-size: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-radius: var(--web-control-radius);
+  background: var(--web-status-danger-bg, #fde4e6);
+  color: var(--access-danger);
+  font-size: .82rem;
+  line-height: 1.4;
+  animation: access-fade 180ms ease-out both;
+
+  ion-icon { flex: none; margin-top: 1px; font-size: 1rem; }
+  &.is-ok { background: var(--navi-good-bg); color: var(--navi-good-text); }
+}
+
+.account-actions { display: grid; gap: 10px; margin-top: 8px; }
+.account-note { margin: 0; color: var(--access-muted); font-size: .88rem; line-height: 1.5; }
+
+// Única forma de cambiar de modo: una línea bajo el botón principal.
+.mode-switch {
+  margin: 14px 0 0;
+  color: var(--access-muted);
+  font-size: .84rem;
+  text-align: center;
+
+  button {
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: var(--access-blue);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { text-decoration: underline; }
+  button:disabled { opacity: .6; cursor: wait; }
+}
+
+// Pie con el acceso de prueba: separado del formulario para poder retirarlo sin tocar nada más.
+.access-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--access-line);
 }
 
 a:focus-visible,
@@ -304,70 +267,21 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-.switch-mode,
-.field-message,
-.login-message,
-.account-note {
-  margin: 6px 0 0;
-  font-size: var(--web-small);
-  line-height: var(--web-copy-line);
+@keyframes access-fade { from { opacity: 0; } }
+@keyframes access-spin { to { transform: rotate(360deg); } }
+
+// Pantallas estrechas: una columna con una franja de foto arriba; sin desplazamiento lateral.
+@media (max-width: 720px) {
+  .access-dialog { --access-height: 648px; width: min(calc(100% - 24px), 440px); block-size: min(var(--access-height), calc(100dvh - 24px)); }
+  .access-layout { display: flex; flex-direction: column; }
+  .form-body { margin-block: 0 auto; }
+  .access-photo { flex: none; block-size: 84px; min-block-size: 0; object-position: 50% 42%; }
+  .access-form-area { padding: 16px 18px 12px; }
+  // Sobre la foto: círculo oscuro para que la X se lea.
+  .close-button { inset-block-start: 10px; inset-inline-end: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgb(8 15 30 / .55); color: #fff; }
+  .close-button:hover { background: rgb(8 15 30 / .75); color: #fff; }
 }
 
-.field-message {
-  min-block-size: 1lh;
-  margin-block: 2px 0;
-  overflow-wrap: anywhere;
-}
-
-.field-control:has(input[aria-invalid='true']):not(:focus-within) {
-  border-color: var(--access-amber);
-}
-
-.switch-mode {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0 10px;
-  margin-top: 8px;
-  color: var(--access-muted);
-}
-
-.login-message {
-  margin: 0 0 10px;
-  padding: 8px 11px;
-  border-left: 3px solid var(--access-amber);
-  background: var(--navi-warning-bg);
-}
-
-.login-message[role='status'] { border-left-color: var(--navi-good-text); background: var(--navi-good-bg); }
-
-.account-button {
-  margin-block: 18px 10px;
-}
-
-.manager-entry {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-@media (max-width: 680px) {
-  .access-dialog {
-    width: calc(100% - 24px);
-    block-size: min(var(--access-height), calc(100dvh - 24px));
-  }
-
-  .access-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .access-visual {
-    display: none;
-  }
-}
-
-@media (max-width: 420px) {
-  .identity-fields.is-registration { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .access-dialog[open], .access-dialog[open]::backdrop, .access-alert { animation: none; }
 }

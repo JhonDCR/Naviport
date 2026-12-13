@@ -13,6 +13,20 @@ import { plural } from '../../shared/ui/format';
 import { DialogCloseComponent } from '../../shared/ui/dialog-close.component';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 
+/** Celdas de la miniatura: dos filas de cuatro. Una visualización ancha ocupa dos. */
+const previewCells = 8;
+
+/** Primeras visualizaciones que caben en la miniatura, para que todas las tarjetas tengan el mismo alto. */
+export function boardPreview(board: Board): Board['widgets'] {
+  let used = 0;
+  return board.widgets.filter(widget => {
+    const span = widget.width > 4 ? 2 : 1;
+    if (used + span > previewCells) return false;
+    used += span;
+    return true;
+  });
+}
+
 const messages = {
   boards: 'No se pudieron cargar tus tableros.',
   trips: 'No se pudieron cargar los datos de viajes.',
@@ -25,6 +39,8 @@ const messages = {
   templateUrl: './gerente-tableros.page.html',
   styleUrl: './gerente-tableros.page.scss',
   imports: [IonIcon, BoardFiltersComponent, BoardGridComponent, DialogCloseComponent, WebSkeletonComponent],
+  // Con un tablero abierto la página ocupa todo el ancho, como la vista de Administración.
+  host: { '[class.is-viewing]': '!!activeBoard()' },
 })
 export class GerenteTablerosPage {
   private readonly sessions = inject(WebSessionService);
@@ -57,7 +73,9 @@ export class GerenteTablerosPage {
   readonly filtering = computed(() => !!(this.search().trim() || this.template()));
   readonly cards = computed(() => {
     const query = this.search().trim().toLocaleLowerCase('es-EC');
-    return (this.assignedBoards() ?? []).filter(board => board.name.toLocaleLowerCase('es-EC').includes(query) && (!this.template() || board.template === this.template()));
+    return (this.assignedBoards() ?? [])
+      .filter(board => board.name.toLocaleLowerCase('es-EC').includes(query) && (!this.template() || board.template === this.template()))
+      .map(board => ({ board, preview: boardPreview(board) }));
   });
 
   constructor() {

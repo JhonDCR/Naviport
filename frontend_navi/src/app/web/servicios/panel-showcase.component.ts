@@ -13,7 +13,7 @@ interface Panel {
 }
 
 /**
- * Capturas reales de los tres paneles (datos de la base de prueba) dentro de un marco de navegador.
+ * Capturas actuales de los tres paneles (datos de la base de prueba) dentro de un marco de navegador claro.
  * Las pestañas cambian la vista con un fundido breve; sin animación si el sistema pide movimiento reducido.
  */
 @Component({
@@ -56,25 +56,25 @@ interface Panel {
   styles: `
     :host { display: block; }
     .showcase { display: grid; grid-template-columns: minmax(260px, .62fr) minmax(0, 1.5fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
-    .tabs { display: grid; gap: 4px; padding: 5px; border: 1px solid var(--brand-line-on-navy); border-radius: 12px; background: rgb(255 255 255 / 4%); }
+    .tabs { display: grid; gap: 4px; padding: 5px; border: 1px solid var(--web-line); border-radius: 12px; background: var(--navi-surface-card); }
     .tab {
       display: flex; align-items: center; gap: 10px;
       min-height: 46px; padding: 8px 14px; border: 0; border-radius: 8px; background: none;
-      color: var(--brand-muted-on-navy); font: inherit; font-size: var(--web-small); font-weight: 650; cursor: pointer;
+      color: var(--navi-text-secundario); font: inherit; font-size: var(--web-small); font-weight: 650; cursor: pointer;
       transition: background-color 140ms ease-out, color 140ms ease-out;
     }
-    .tab:hover { color: var(--brand-on-navy); }
-    .tab[aria-selected='true'] { background: var(--brand-on-navy); color: var(--brand-navy); }
-    .tab:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+    .tab:hover { color: var(--navi-text-principal); }
+    .tab[aria-selected='true'] { background: var(--navi-blue-soft-bg); color: var(--web-link); }
+    .tab:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
     .points { display: grid; gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; }
-    .points li { display: flex; gap: 12px; color: var(--brand-on-navy); line-height: 1.45; }
-    .points ion-icon { flex: none; margin-top: 2px; padding: 3px; border-radius: 50%; background: rgb(255 183 3 / 16%); color: var(--brand-accent); font-size: .85rem; }
+    .points li { display: flex; gap: 12px; color: var(--navi-text-principal); line-height: 1.45; }
+    .points ion-icon { flex: none; margin-top: 2px; padding: 3px; border-radius: 50%; background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: .85rem; }
 
-    .window { overflow: hidden; border: 1px solid var(--brand-line-on-navy); border-radius: 12px; background: #0e1a33; box-shadow: 0 40px 80px -40px rgb(0 0 0 / 80%); }
-    .window-bar { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--brand-line-on-navy); }
+    .window { overflow: hidden; border: 1px solid var(--web-line); border-radius: 12px; background: var(--navi-surface-card); box-shadow: 0 32px 64px -40px rgb(11 27 46 / 50%); }
+    .window-bar { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--web-line); background: var(--navi-surface-card); }
     .dots { display: flex; gap: 6px; }
-    .dots i { width: 9px; height: 9px; border-radius: 50%; background: rgb(255 255 255 / 18%); }
-    .address { flex: 1; max-width: 360px; padding: 4px 12px; border-radius: 6px; background: rgb(255 255 255 / 6%); color: var(--brand-muted-on-navy); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--web-line); }
+    .address { flex: 1; max-width: 360px; padding: 4px 12px; border-radius: 6px; background: var(--navi-bg-app); color: var(--navi-text-secundario); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .screens { display: grid; }
     .screens img { grid-area: 1 / 1; width: 100%; height: auto; opacity: 0; transition: opacity 160ms ease-out; }
     .screens img.is-active { opacity: 1; }
@@ -90,14 +90,14 @@ export class PanelShowcaseComponent {
 
   readonly panels: readonly Panel[] = [
     { id: 'cliente', role: 'Cliente', icon: boatOutline, address: '/portal-cliente', image: 'assets/web/panel-cliente.webp',
-      alt: 'Inicio de Cliente: envío destacado en ruta de Shanghái a Guayaquil, otros envíos en curso, pendientes y novedades',
-      points: ['Envíos en curso, retrasos y cotizaciones por responder', 'Envío destacado con estado y llegada estimada', 'Historial de cada contenedor y avisos de cambios'] },
+      alt: 'Inicio de Cliente: totales de envíos, envío destacado de Shanghái a Guayaquil, calendario de llegadas y asuntos que requieren atención',
+      points: ['Envíos en curso, con retraso y entregados de un vistazo', 'Envío destacado con avance y llegada prevista', 'Calendario de llegadas, novedades y cotizaciones por aceptar'] },
     { id: 'gerencia', role: 'Gerencia', icon: barChartOutline, address: '/gerente/inicio', image: 'assets/web/panel-gerencia.webp',
-      alt: 'Resumen operativo de Gerencia con contenedores en tránsito, buques activos, ocupación, puntualidad y carga mensual',
-      points: ['Contenedores en tránsito, buques activos y puntualidad', 'Carga mensual y estado de todos los viajes', 'Arribos en riesgo y alertas operativas'] },
+      alt: 'Inicio de Gerencia con viajes en curso, puntualidad, buques activos, ocupación, asuntos que requieren atención y viajes con atraso',
+      points: ['Viajes en curso, puntualidad, buques activos y ocupación', 'Viajes con atraso y asuntos que requieren atención', 'Posición de los buques, estado de los viajes y tableros'] },
     { id: 'administracion', role: 'Administración', icon: settingsOutline, address: '/admin/inicio', image: 'assets/web/panel-administracion.webp',
-      alt: 'Inicio de Administración con viajes en ruta, programados y retrasados, viajes que requieren atención y accesos rápidos',
-      points: ['Viajes retrasados y cotizaciones pendientes primero', 'Buques, puertos, viajes, cargas y mantenimientos', 'Usuarios, roles y tableros publicados para Gerencia'] },
+      alt: 'Inicio de Administración con asuntos que requieren atención, viajes en ruta, programados y retrasados, tableros para Gerencia y llegadas pendientes',
+      points: ['Viajes retrasados, cotizaciones y soporte por atender primero', 'Viajes, buques, puertos, cargas y mantenimientos', 'Usuarios, roles y tableros publicados para Gerencia'] },
   ];
 
   onKey(event: KeyboardEvent): void {

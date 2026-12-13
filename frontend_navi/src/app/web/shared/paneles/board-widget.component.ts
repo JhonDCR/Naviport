@@ -1,6 +1,9 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { validImageUrl, isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceMetric } from './board-layout';
-import { normalized, periodRows, printNumber, rowValue, sourceValue, states, tripRow, unitFor, widgetSeries, type SourceValue, type Trip, type TripRow } from './board-data';
+import {
+  normalized, periodRows, printNumber, rowValue, SourceDeniedError, sourceValue, states, tripRow, unitFor, widgetSeries,
+  type SourceValue, type Trip, type TripRow,
+} from './board-data';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { NgTemplateOutlet } from '@angular/common';
@@ -11,7 +14,8 @@ import { DialogCloseComponent } from '../ui/dialog-close.component';
 type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
 const pageSize = 5;
 const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base' });
-type SourceState = { value: SourceValue } | { error: string };
+/** `denied`: la cuenta no tiene permiso; se informa sin ofrecer reintentar. */
+type SourceState = { value: SourceValue } | { error: string; denied: boolean };
 
 @Component({
   selector: 'app-board-widget',
@@ -58,7 +62,8 @@ export class BoardWidgetComponent {
       return { metric, value: null, unit: '', note: result && 'error' in result ? result.error : 'Cargando…' };
     });
   });
-  readonly sourceGroupError = computed(() => Object.values(this.sources()).some(result => 'error' in result));
+  /** Solo los fallos que pueden resolverse al reintentar; la falta de permiso no cuenta. */
+  readonly sourceGroupError = computed(() => Object.values(this.sources()).some(result => 'error' in result && !result.denied));
 
   constructor() {
     effect(onCleanup => {
@@ -76,7 +81,9 @@ export class BoardWidgetComponent {
         };
         void sourceValue(metric, token, this.from(), this.to(), widget.period).then(
           value => update({ value }),
-          (error: unknown) => update({ error: error instanceof Error ? error.message : 'Fuente no disponible.' }),
+          (error: unknown) => update({
+            error: error instanceof Error ? error.message : 'Fuente no disponible.', denied: error instanceof SourceDeniedError,
+          }),
         );
       }
     });

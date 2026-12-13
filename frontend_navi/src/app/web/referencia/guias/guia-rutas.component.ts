@@ -37,28 +37,31 @@ import { RutaDiagramaComponent } from '../ruta-diagrama.component';
   styles: `
     :host { display: block; }
     .scheme-note { margin-top: 14px; color: var(--navi-text-secundario); font-size: var(--web-label); }
-    .legs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); margin: 0; padding: 0; list-style: none; }
-    // Línea que une los tres puntos, detrás de los números.
-    .legs::before { content: ''; position: absolute; top: 19px; left: 20px; right: calc((100% - 2 * clamp(20px, 3vw, 40px)) / 3 - 20px); height: 2px; background: repeating-linear-gradient(90deg, var(--web-link) 0 8px, transparent 8px 14px); opacity: .5; }
-    .legs li { position: relative; display: grid; align-content: start; gap: 10px; }
-    .leg-mark {
-      display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px;
-      border: 2px solid var(--web-link); border-radius: 50%; background: var(--navi-bg-app);
-      color: var(--web-link); font-weight: 700;
+    // Pasos como tarjetas numeradas; una línea fina las une en escritorio.
+    .legs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--web-gap); margin: 0; padding: 0; list-style: none; }
+    .legs::before { content: ''; position: absolute; z-index: 0; top: 39px; left: 40px; right: 40px; border-top: 2px dashed color-mix(in srgb, var(--web-link) 45%, transparent); }
+    .legs li {
+      position: relative; z-index: 1; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px;
+      padding: clamp(18px, 2.2vw, 24px); border: 1px solid var(--web-line); border-radius: 14px;
+      background: var(--navi-surface-card); box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
     }
-    .legs li:last-child .leg-mark { border-color: var(--brand-accent); background: var(--brand-navy); color: var(--brand-accent); }
+    .leg-mark {
+      display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 4px;
+      border-radius: 50%; background: var(--web-action); color: #fff;
+      font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 5px var(--navi-surface-card);
+    }
+    .legs li:last-child .leg-mark { background: var(--brand-accent-strong); color: var(--brand-on-accent-strong); }
     .legs p { color: var(--navi-text-secundario); font-size: var(--web-small); }
     .leg-where {
-      justify-self: start; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--web-line); border-radius: 8px;
-      background: var(--navi-surface-card); font-size: var(--web-label); font-weight: 650; text-decoration: none;
+      display: inline-flex; align-items: center; justify-self: start; margin-top: 6px; padding: 7px 12px;
+      border: 1px solid var(--web-line); border-radius: 8px; background: var(--navi-bg-app);
+      font-size: var(--web-label); font-weight: 650; text-decoration: none;
       transition: border-color 140ms ease-out;
     }
     .leg-where:hover { border-color: var(--web-link); }
-    @media (max-width: 760px) {
+    @media (max-width: 860px) {
       .legs { grid-template-columns: minmax(0, 1fr); }
-      .legs::before { top: 20px; bottom: 20px; left: 19px; right: auto; width: 2px; height: auto; background: repeating-linear-gradient(180deg, var(--web-link) 0 8px, transparent 8px 14px); }
-      .legs li { padding-left: 60px; }
-      .leg-mark { position: absolute; left: 0; top: 0; }
+      .legs::before { top: 40px; bottom: 40px; left: 39px; right: auto; border-top: 0; border-left: 2px dashed color-mix(in srgb, var(--web-link) 45%, transparent); }
     }
     @media (prefers-reduced-motion: reduce) { .leg-where { transition: none; } }
   `,
