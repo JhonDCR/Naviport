@@ -59,7 +59,7 @@ interface Workspace {
 }
 
 /** Opcionales que MongoDB devuelve como `null` y el contrato trata como ausentes. `target: null` sí significa «sin meta». */
-const nullableOptionals = ['imageUrl', 'color', 'background', 'kpiVariant', 'groupMetrics', 'x', 'y'] as const;
+const nullableOptionals = ['imageUrl', 'title', 'color', 'palette', 'mapStyle', 'background', 'kpiVariant', 'groupMetrics', 'x', 'y'] as const;
 /** Campos de la visualización de texto, que ya no existe: se descartan al leer. */
 const legacyTextFields = ['text', 'textSize', 'uppercase', 'font'] as const;
 

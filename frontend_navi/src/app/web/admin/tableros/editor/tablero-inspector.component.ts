@@ -1,18 +1,16 @@
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { closeOutline, trashOutline } from 'ionicons/icons';
 import {
-  backgroundLabels, defaultTargets, heightLabels, kindLabels, kpiVariantLabels, maxGroupMetrics,
-  metricLabels, metricsFor, periodLabels, targetFor, validImageUrl, visualCatalog, widgetLabel, widths,
-  type BoardWidget, type KpiVariant, type WidgetBackground, type WidgetKind, type WidgetMetric, type WidgetPeriod,
+  defaultTargets, defaultWidgetLabel, kindLabels, kpiVariantLabels, maxGroupMetrics, maxWidgetTitleLength,
+  metricLabels, metricsFor, multicolorKinds, selectableMetrics, periodLabels, targetFor, validImageUrl, visualCatalog, widgetLabel,
+  type BoardWidget, type KpiVariant, type WidgetKind, type WidgetMetric, type WidgetPeriod,
 } from '../../../shared/paneles/board-layout';
 
-type Tab = 'data' | 'style' | 'position';
 const entries = <K extends string>(labels: Record<K, string>) =>
   (Object.keys(labels) as K[]).map(key => ({ key, label: labels[key] }));
 const find = <K extends string>(keys: readonly K[], value: string): K | undefined => keys.find(key => key === value);
 const kpiFields = ['kpiVariant', 'target', 'groupMetrics'] as const;
-const defaultColor = '#118dff';
 
 /** Convierte una visualización a otro tipo conservando la métrica si es compatible. */
 export function convertWidget(widget: BoardWidget, kind: WidgetKind, imageUrl?: string): BoardWidget {
@@ -26,6 +24,8 @@ export function convertWidget(widget: BoardWidget, kind: WidgetKind, imageUrl?: 
   } else {
     for (const field of kpiFields) delete next[field];
   }
+  if (!multicolorKinds.includes(kind)) delete next.palette;
+  if (kind !== 'map') delete next.mapStyle;
   return next;
 }
 
@@ -45,30 +45,25 @@ export class TableroInspectorComponent {
   readonly closed = output<void>();
   readonly added = output<BoardWidget>();
 
-  readonly tabs = [{ key: 'data', label: 'Datos' }, { key: 'style', label: 'Estilo' }, { key: 'position', label: 'Tamaño' }] as const;
-  readonly tab = signal<Tab>('data');
   readonly icons = { close: closeOutline, remove: trashOutline };
   readonly kinds = entries(kindLabels);
   readonly periods = entries(periodLabels);
-  readonly heights = entries(heightLabels);
   readonly kpiVariants = entries(kpiVariantLabels);
-  readonly widths = widths;
   readonly metricLabels = metricLabels;
-  readonly groupOptions = metricsFor('kpi');
   readonly maxGroupMetrics = maxGroupMetrics;
-  readonly defaultColor = defaultColor;
   readonly title = computed(() => widgetLabel(this.widget()));
+  readonly defaultTitle = computed(() => defaultWidgetLabel(this.widget()));
+  readonly maxTitleLength = maxWidgetTitleLength;
   readonly visual = computed(() => visualCatalog[this.widget().kind]);
-  readonly metrics = computed(() => metricsFor(this.widget().kind));
+  readonly metrics = computed(() => selectableMetrics(this.widget().kind, [this.widget().metric]));
   readonly isGroup = computed(() => this.widget().kind === 'kpi' && this.widget().kpiVariant === 'group');
   readonly groupMetrics = computed(() => this.widget().groupMetrics?.length ? this.widget().groupMetrics! : [this.widget().metric]);
+  readonly groupOptions = computed(() => selectableMetrics('kpi', this.groupMetrics()));
   readonly showTarget = computed(() => {
     const widget = this.widget();
     return widget.kind === 'gauge' || (widget.kind === 'kpi' && (widget.kpiVariant === 'target' || widget.kpiVariant === 'status'));
   });
   readonly target = computed(() => targetFor(this.widget()));
-  readonly hasColor = computed(() => !['image', 'map', 'table'].includes(this.widget().kind));
-  readonly backgrounds = entries(backgroundLabels);
   /** Tipo elegido en el selector; para «Imagen» no se aplica hasta tener una URL válida. */
   readonly kindChoice = linkedSignal(() => this.widget().kind);
   readonly imageUrl = linkedSignal(() => this.widget().imageUrl ?? '');
@@ -121,7 +116,7 @@ export class TableroInspectorComponent {
   }
 
   setGroupMetric(index: number, value: string): void {
-    const metric = find(this.groupOptions, value);
+    const metric = find(this.groupOptions(), value);
     const current = [...this.groupMetrics()];
     if (!metric || current.some((item, position) => position !== index && item === metric)) return;
     current[index] = metric;
@@ -130,7 +125,7 @@ export class TableroInspectorComponent {
 
   addGroupMetric(): void {
     const current = this.groupMetrics();
-    const next = this.groupOptions.find(metric => !current.includes(metric));
+    const next = this.groupOptions().find(metric => !current.includes(metric));
     if (next && current.length < maxGroupMetrics) this.emit({ groupMetrics: [...current, next] });
   }
 
@@ -139,20 +134,8 @@ export class TableroInspectorComponent {
     if (current.length > 1) this.emit({ groupMetrics: current.filter(item => item !== metric) });
   }
 
-  setColor(value: string | undefined): void {
-    this.emit({ color: value });
-  }
-
-  setBackground(value: string): void {
-    this.emit({ background: find<WidgetBackground>(this.backgrounds.map(item => item.key), value) });
-  }
-
-  setWidth(width: BoardWidget['width']): void {
-    this.emit({ width });
-  }
-
-  setHeight(value: string): void {
-    const height = find(this.heights.map(item => item.key), value);
-    if (height) this.emit({ height });
+  setTitle(value: string): void {
+    const title = value.trim().slice(0, maxWidgetTitleLength);
+    if (title !== (this.widget().title ?? '')) this.emit({ title: title || undefined });
   }
 }

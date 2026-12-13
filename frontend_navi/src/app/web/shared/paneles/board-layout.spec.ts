@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boardNameError, createBoard, isBoard, isSourceMetric, kindsIn, makeWidget, maxBoardNameLength, metricsFor, nearestHeight, nearestWidth, stepSize, targetFor, widgetKinds, widgetLabel } from './board-layout';
+import { placeAll } from './board-placement';
+import { boardNameError, createBoard, isBoard, isSourceMetric, kindsIn, makeWidget, maxBoardNameLength, metricsFor, nearestHeight, nearestWidth, stepSize, targetFor, selectableMetrics, widgetKinds, widgetLabel } from './board-layout';
 
 describe('Plantillas y visualizaciones de tableros', () => {
   it('crea tableros con visualizaciones válidas para las plantillas predefinidas y vacío para empty', () => {
@@ -11,6 +12,18 @@ describe('Plantillas y visualizaciones de tableros', () => {
 
     const empty = createBoard('empty', 'En blanco');
     expect(empty.widgets).toEqual([]);
+  });
+
+  it('las plantillas traen un diseño fijo sin choques ni salidas del lienzo', () => {
+    for (const template of ['operation', 'fleet', 'commercial', 'executive', 'capacity', 'routes'] as const) {
+      const board = createBoard(template, template);
+      expect(isBoard(board)).toBe(true);
+      expect(board.widgets.every(widget => widget.x !== undefined && widget.y !== undefined)).toBe(true);
+      expect([...placeAll(board.widgets).entries()].every(([id, cell]) => {
+        const widget = board.widgets.find(item => item.id === id);
+        return cell.x === widget?.x && cell.y === widget.y;
+      })).toBe(true);
+    }
   });
 
   it('inicializa KPI con variante de tendencia y meta por defecto cuando aplica', () => {
@@ -45,6 +58,26 @@ describe('Plantillas y visualizaciones de tableros', () => {
     expect(widgetLabel(makeWidget('bar', 'tonnes'))).toBe('Carga movilizada');
     expect(widgetLabel({ ...makeWidget('kpi', 'trips'), kpiVariant: 'group' })).toBe('Grupo de tarjetas');
     expect(widgetLabel(makeWidget('image', 'trips'))).toBe('Imagen');
+  });
+
+  it('no ofrece «Cotizaciones» al elegir datos, pero conserva la ya elegida y la sigue aceptando', () => {
+    expect(selectableMetrics('kpi')).not.toContain('quotes');
+    expect(selectableMetrics('kpi', ['quotes'])).toContain('quotes');
+    expect(isBoard({ id: 'b1', name: 'Tablero', template: 'empty', widgets: [makeWidget('kpi', 'quotes')] })).toBe(true);
+  });
+
+  it('usa el título propio y vuelve al de la métrica si queda vacío', () => {
+    expect(widgetLabel({ ...makeWidget('bar', 'tonnes'), title: 'Carga por mes' })).toBe('Carga por mes');
+    expect(widgetLabel({ ...makeWidget('bar', 'tonnes'), title: '  ' })).toBe('Carga movilizada');
+  });
+
+  it('admite título, paleta y capa de mapa con los valores del backend', () => {
+    const map = makeWidget('map', 'trips');
+    const board = { id: 'b1', name: 'Tablero', template: 'empty', widgets: [{ ...map, title: 'Flota', mapStyle: 'satellite' }] };
+    expect(isBoard(board)).toBe(true);
+    expect(isBoard({ ...board, widgets: [{ ...map, mapStyle: 'night' }] })).toBe(false);
+    expect(isBoard({ ...board, widgets: [{ ...map, palette: 'rainbow' }] })).toBe(false);
+    expect(isBoard({ ...board, widgets: [{ ...map, title: 'x'.repeat(61) }] })).toBe(false);
   });
 
   it('no admite textos ni el fondo «Sin fondo», que el backend rechaza', () => {

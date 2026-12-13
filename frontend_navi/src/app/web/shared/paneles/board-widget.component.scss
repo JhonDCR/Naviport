@@ -10,6 +10,22 @@
 .chart-caption, .widget-empty, .pagination small, tbody small { color: var(--g-muted); }
 .chart-caption, .widget-empty { margin: 0 0 8px; font-size: 13px; }
 .widget-empty { padding-block: 24px; }
+// Fuente sin permiso para el rol: aviso neutro que ocupa el cuerpo de la tarjeta, sin botón de reintentar.
+.widget-restricted {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px dashed var(--board-line, var(--g-line));
+  border-radius: 8px;
+  color: var(--g-muted);
+  text-align: center;
+}
+.widget-restricted strong { color: var(--g-ink); font-size: 13px; font-weight: 600; }
+.widget-restricted small { font-size: 12px; line-height: 1.4; }
 .table-tools, .detail-heading, .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .detail-heading { justify-content: space-between; margin-bottom: 12px; }
 .table-tools label { display: grid; gap: 3px; max-width: 100%; font-size: 13px; font-weight: 600; }

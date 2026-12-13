@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
-import { keyOutline, logoGoogle, personOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import { keyOutline, personOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 import { WebFrameComponent } from './web-frame.component';
 
 /** Aviso de privacidad: resumen en tres puntos, índice fijo en escritorio y secciones numeradas. */
@@ -50,10 +50,6 @@ import { WebFrameComponent } from './web-frame.component';
                 <dt><ion-icon [icon]="icons.key" aria-hidden="true" />Registro con correo</dt>
                 <dd>Se solicita tu nombre y correo. Al iniciar sesión, el servidor verifica tu contraseña con el resumen guardado durante el registro.</dd>
               </div>
-              <div>
-                <dt><ion-icon [icon]="icons.google" aria-hidden="true" />Acceso con Google</dt>
-                <dd>Cuando la opción está habilitada y la eliges, NaviPort verifica tu identidad y usa tu identificador de Google, nombre y correo verificado para asociar la cuenta.</dd>
-              </div>
             </dl>
           </section>
           <section id="policy-use" aria-labelledby="policy-use-title">
@@ -76,9 +72,9 @@ import { WebFrameComponent } from './web-frame.component';
   `,
 })
 export class PrivacidadPage {
-  readonly icons = { key: keyOutline, google: logoGoogle, shield: shieldCheckmarkOutline };
+  readonly icons = { key: keyOutline, shield: shieldCheckmarkOutline };
   readonly summary = [
-    { icon: personOutline, title: 'Lo justo para tu cuenta. ', text: 'Nombre y correo, o tu identidad de Google si eliges esa opción.' },
+    { icon: personOutline, title: 'Lo justo para tu cuenta. ', text: 'Solo tu nombre y tu correo.' },
     { icon: keyOutline, title: 'Contraseña protegida. ', text: 'Se guarda solo un resumen; nunca la contraseña en texto plano.' },
     { icon: shieldCheckmarkOutline, title: 'Tú decides. ', text: 'Pide acceso, corrección o eliminación de tus datos cuando quieras.' },
   ];

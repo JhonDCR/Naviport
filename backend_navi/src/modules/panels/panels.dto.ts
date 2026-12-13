@@ -48,7 +48,13 @@ export class PanelWidgetDto {
   @MaxLength(2048) imageUrl?: string;
   @IsIn(metrics) metric: string;
   @IsIn(['all', '30', '90']) period: string;
+  /** Título propio del widget; sin él se muestra el nombre de la métrica. */
+  @IsOptional() @IsString() @MaxLength(60) title?: string;
   @IsOptional() @Matches(/^#[0-9a-f]{6}$/i) color?: string;
+  /** `multi`: un color por elemento de la gráfica. */
+  @IsOptional() @IsIn(['multi']) palette?: string;
+  /** Capa de fondo del mapa. */
+  @IsOptional() @IsIn(['gray', 'standard', 'dark', 'topo', 'satellite']) mapStyle?: string;
   @IsOptional() @IsIn(['muted', 'accent']) background?: string;
   @IsInt() @IsIn([2, 3, 4, 6, 8, 12]) width: number;
   @IsIn(['compact', 'normal', 'tall']) height: string;

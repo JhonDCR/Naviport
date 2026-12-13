@@ -103,13 +103,18 @@ const sourceEndpoints = {
   incidents: 'incidentes', quotes: 'cotizaciones',
 };
 
+/** La cuenta no tiene permiso para la fuente (403): reintentar no cambia el resultado. */
+export class SourceDeniedError extends Error {
+  constructor() { super('Solo Administración puede consultar este dato.'); }
+}
+
 const inFlight = new Map<string, Promise<unknown>>();
 function readSource(path: string, token: string): Promise<unknown> {
   const key = JSON.stringify([token, path]);
   const existing = inFlight.get(key);
   if (existing) return existing;
   const pending = webRequest(path, { token }).then(response => {
-    if (response.status === 403) throw new Error('Tu cuenta no tiene acceso a esta fuente.');
+    if (response.status === 403) throw new SourceDeniedError();
     if (!response.ok) throw new Error('No se pudo consultar la fuente.');
     return readWebData(response);
   }).finally(() => inFlight.delete(key));

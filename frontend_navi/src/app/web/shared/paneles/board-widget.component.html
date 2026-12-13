@@ -5,7 +5,7 @@
     <p class="widget-empty">{{ failedImage() ? 'No se pudo cargar la imagen.' : 'Introduce una URL HTTPS válida.' }}</p>
   }
 } @else if (widget().kind === 'map') {
-  @if (mapTrips().length) { <app-board-map [trips]="mapTrips()" (selectTrip)="selectTrip($event)" /> }
+  @if (mapTrips().length) { <app-board-map [trips]="mapTrips()" [mapStyle]="widget().mapStyle ?? 'gray'" (selectTrip)="selectTrip($event)" /> }
   @else { <p class="widget-empty">Sin datos para este filtro.</p> }
 } @else if (widget().kind === 'kpi' && kpiVariant() === 'group') {
   <div class="kpi-group">
@@ -21,11 +21,18 @@
 } @else if (external()) {
   @if (source(); as result) {
     @if ('error' in result) {
-      <p class="widget-empty" role="alert">{{ result.error }}</p>
-      <button class="g-button g-button-secondary" type="button" (click)="retrySource.set(retrySource() + 1)">Reintentar</button>
+      @if (result.denied) {
+        <div class="widget-restricted" role="note">
+          <strong>No disponible para tu rol</strong>
+          <small>{{ result.error }}</small>
+        </div>
+      } @else {
+        <p class="widget-empty" role="alert">{{ result.error }}</p>
+        <button class="g-button g-button-secondary" type="button" (click)="retrySource.set(retrySource() + 1)">Reintentar</button>
+      }
     } @else {
       <p class="chart-caption">{{ result.value.scope }}</p>
-      <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color"
+      <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [multicolor]="widget().palette === 'multi'"
         [points]="result.value.points"
         [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" [showTools]="true" />
     }
@@ -35,7 +42,7 @@
 } @else if (series().total === null || (widget().kind !== 'kpi' && !points().length)) {
   <p class="widget-empty">Sin datos para este filtro.</p>
 } @else {
-  <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [points]="points()" [total]="series().total"
+  <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [multicolor]="widget().palette === 'multi'" [points]="points()" [total]="series().total"
     [unit]="series().unit" [kpiVariant]="kpiVariant()" [target]="target()" [showTools]="true"
     (selectPoint)="select($event)" />
 }

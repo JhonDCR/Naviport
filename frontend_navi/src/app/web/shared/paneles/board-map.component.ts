@@ -1,11 +1,31 @@
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, input, NgZone, output, signal, viewChild, ViewEncapsulation } from '@angular/core';
-import type { Map as LeafletMap } from 'leaflet';
+import { afterRenderEffect, Component, DestroyRef, effect, ElementRef, inject, input, linkedSignal, NgZone, output, signal, viewChild, ViewEncapsulation } from '@angular/core';
+import type { Map as LeafletMap, TileLayer } from 'leaflet';
 import { tripRow, type Trip } from './board-data';
+import { mapStyleLabels, type MapStyle } from './board-layout';
+
+type Leaflet = typeof import('leaflet');
+const osm = { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap', maxZoom: 18 };
+/** Capas públicas sin clave. «Gris» es OpenStreetMap con filtro (ver la hoja de estilos). */
+const tileSources: Record<MapStyle, { url: string; attribution: string; maxZoom: number }> = {
+  gray: osm,
+  standard: osm,
+  dark: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', attribution: '© Esri', maxZoom: 16 },
+  topo: { url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap · © OpenTopoMap', maxZoom: 17 },
+  satellite: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: '© Esri, Maxar, Earthstar Geographics', maxZoom: 18,
+  },
+};
 
 @Component({
   selector: 'app-board-map',
   template: `
-    <div #map class="board-map" role="img" aria-label="Mapa de las últimas posiciones registradas de los buques"></div>
+    <div class="map-frame">
+      <div #map class="board-map" role="img" aria-label="Mapa de las últimas posiciones registradas de los buques"></div>
+      <select #layerInput class="map-layer" aria-label="Tipo de mapa" title="Tipo de mapa" (change)="selectLayer(layerInput.value)">
+        @for (item of layers; track item.key) { <option [value]="item.key" [selected]="item.key === layer()">{{ item.label }}</option> }
+      </select>
+    </div>
     @if (error()) {
       <p class="map-error" role="alert">
         {{ error() }}
@@ -22,9 +42,14 @@ import { tripRow, type Trip } from './board-data';
   `,
   styleUrl: './board-map.component.scss',
   encapsulation: ViewEncapsulation.None,
+  host: { '[attr.data-layer]': 'layer()' },
 })
 export class BoardMapComponent {
   readonly trips = input.required<readonly Trip[]>();
+  /** Capa inicial guardada en el widget; quien lo ve puede cambiarla sin tocar el tablero. */
+  readonly mapStyle = input<MapStyle>('gray');
+  readonly layer = linkedSignal(() => this.mapStyle());
+  readonly layers = (Object.keys(mapStyleLabels) as MapStyle[]).map(key => ({ key, label: mapStyleLabels[key] }));
   readonly selectTrip = output<string>();
   private readonly element = viewChild.required<ElementRef<HTMLElement>>('map');
   private readonly destroy = inject(DestroyRef);
@@ -32,6 +57,8 @@ export class BoardMapComponent {
   private readonly retryRequest = signal(0);
   readonly error = signal('');
   private map?: LeafletMap;
+  private leaflet?: Leaflet;
+  private tiles?: TileLayer;
   private resizeObserver?: ResizeObserver;
   private generation = 0;
 
@@ -41,6 +68,13 @@ export class BoardMapComponent {
       this.resizeObserver?.disconnect();
       this.map?.remove();
       this.map = undefined;
+    });
+    // Cambia solo la capa de fondo: los marcadores, la leyenda y el encuadre se conservan.
+    effect(() => {
+      const layer = this.layer();
+      if (!this.map || !this.leaflet) return;
+      this.tiles?.remove();
+      this.tiles = this.tileLayer(this.leaflet, layer).addTo(this.map);
     });
     afterRenderEffect(() => {
       this.retryRequest();
@@ -52,6 +86,7 @@ export class BoardMapComponent {
       this.error.set('');
       void import('leaflet').then(L => {
         if (generation !== this.generation) return;
+        this.leaflet = L;
         const element = this.element().nativeElement;
         const bounds = L.latLngBounds([]);
         const fit = (map: LeafletMap) => {
@@ -70,9 +105,7 @@ export class BoardMapComponent {
           try {
             const map = L.map(element, { scrollWheelZoom: false }).setView([0, -30], 2);
             this.map = map;
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              attribution: '© OpenStreetMap', maxZoom: 18,
-            }).addTo(map);
+            this.tiles = this.tileLayer(L, this.layer()).addTo(map);
             const style = getComputedStyle(element);
             const colors: Record<Trip['estado'], string> = {
               en_ruta: style.getPropertyValue('--board-series-1').trim(),
@@ -120,6 +153,16 @@ export class BoardMapComponent {
         }
       });
     });
+  }
+
+  selectLayer(value: string): void {
+    const layer = this.layers.find(item => item.key === value)?.key;
+    if (layer) this.layer.set(layer);
+  }
+
+  private tileLayer(L: Leaflet, layer: MapStyle): TileLayer {
+    const { url, ...options } = tileSources[layer];
+    return L.tileLayer(url, options);
   }
 
   retry(): void {

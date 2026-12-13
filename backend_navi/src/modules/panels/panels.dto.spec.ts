@@ -28,8 +28,18 @@ describe('Configuración de paneles', () => {
           width: 3,
           height: 'normal',
           color: '#005cff',
+          title: 'Rutas con más viajes',
+          palette: 'multi',
           x: 9,
           y: 4,
+        }, {
+          id: '44444444-4444-4444-8444-444444444444',
+          kind: 'map',
+          metric: 'trips',
+          period: 'all',
+          width: 6,
+          height: 'tall',
+          mapStyle: 'satellite',
         }],
       }],
     });
