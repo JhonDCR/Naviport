@@ -10,9 +10,6 @@
         [attr.aria-label]="stage.title"
       >
         <img [src]="stage.src" [alt]="stage.alt" width="1280" height="800" [attr.loading]="i === 0 ? null : 'lazy'" decoding="async" draggable="false">
-        <figcaption>
-          <a [href]="stage.creditUrl" target="_blank" rel="noopener" [attr.tabindex]="i === index() ? null : -1">Foto: {{ stage.credit }} · Unsplash</a>
-        </figcaption>
       </figure>
     }
 

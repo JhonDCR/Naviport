@@ -8,13 +8,14 @@
         <a class="reference-button primary" routerLink="/preparar-embarque">Probar con mis medidas <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
       </div>
     </div>
-    <figure class="page-photo">
-      <img src="assets/web/retiro-camiones-manila.webp" width="1280" height="800" fetchpriority="high" decoding="async"
-        alt="Camiones con contenedores circulando frente a pilas de contenedores en una terminal">
-      <figcaption>
-        <span class="page-photo-fact"><small>Catálogo</small>6 equipos · secos, refrigerados y especiales</span>
-        <a class="page-photo-credit" href="https://unsplash.com/photos/w0U2ckN9wig" target="_blank" rel="noopener">Foto: PortCalls Asia · Unsplash</a>
-      </figcaption>
+    <figure class="plate hero-plate">
+      <figcaption class="plate-head"><span>Vista lateral · misma escala</span><span>Medidas interiores</span></figcaption>
+      @for (item of lineup; track item.id) {
+        <div class="plate-row">
+          <span class="plate-name">{{ item.title }}</span>
+          <app-contenedor-plano [equipment]="item" [compact]="true" />
+        </div>
+      }
     </figure>
   </header>
 
@@ -43,8 +44,8 @@
     <div class="equipment-grid">
       @for (item of visible(); track item.id) {
         @let picked = picks.includes(item);
-        @let door = doorBox(item);
         <article class="equipment-card" [class.picked]="picked">
+          <div class="plate equipment-plate"><app-contenedor-plano [equipment]="item" /></div>
           <div class="equipment-top">
             <span class="family" [attr.data-family]="item.family">{{ item.family }}</span>
             <span class="feet">{{ item.feet }}'</span>
@@ -52,21 +53,9 @@
           <h3>{{ item.title }}</h3>
           <p>{{ item.use }}</p>
 
-          <!-- Dibujo a escala: puerta frente al alto mayor del catálogo y largo frente al de 40 pies. -->
-          <div class="drawing" aria-hidden="true">
-            <span class="door-frame">
-              @if (door) {
-                <span class="door" [style.width.%]="door.width" [style.height.%]="door.height"></span>
-              } @else {
-                <span class="deck"></span>
-              }
-            </span>
-            <span class="length"><span class="length-bar" [style.width.%]="lengthShare(item)"></span></span>
-          </div>
-
           <dl class="equipment-measure">
-            <div><dt>{{ item.door ? 'Puerta' : 'Acceso' }}</dt><dd>{{ item.door ? measure(item.door) : 'Abierto' }}</dd></div>
-            <div><dt>{{ item.volume ? 'Volumen' : 'Plataforma' }}</dt><dd>{{ item.volume ? (item.volume + ' m³') : measure(item.interior) }}</dd></div>
+            <div><dt>{{ item.door ? 'Puerta' : 'Acceso' }}</dt><dd>{{ item.door ? inMeters(item.door) : 'Abierto' }}</dd></div>
+            <div><dt>{{ item.volume ? 'Volumen' : 'Plataforma' }}</dt><dd>{{ item.volume ? (item.volume + ' m³') : inMeters(item.interior) }}</dd></div>
           </dl>
           <div class="equipment-actions">
             <a [href]="provider + item.id + '.html'" target="_blank" rel="noopener noreferrer"
@@ -132,13 +121,10 @@
 
   <section class="block" aria-labelledby="catalog-guide-title">
     <div class="guide-layout">
-      <div class="front" aria-hidden="true">
-        <span class="front-box">
-          <span class="front-door"></span>
-          <span class="dim dim-width">Ancho de puerta</span>
-          <span class="dim dim-height">Alto de puerta</span>
-        </span>
-      </div>
+      <figure class="plate front">
+        <app-contenedor-plano [equipment]="reference" view="front" />
+        <figcaption>{{ reference.title }} · medidas de la ficha técnica</figcaption>
+      </figure>
       <div>
         <div class="block-head">
           <span class="block-kicker">Antes de elegir</span>

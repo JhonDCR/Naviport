@@ -1,4 +1,4 @@
-// Página de entrada: portada y cierre marinos, carrusel de etapas, capturas del producto y listas de acceso directo.
+// Página de entrada: portada clara con foto, carrusel de etapas, capturas del producto, rutas y guías, y un cierre sobrio.
 .site {
   --background: var(--navi-surface-card);
   --ink: var(--navi-text-principal);
@@ -49,17 +49,16 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
   text-decoration: none;
   transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
-.primary-button { background: var(--web-action); color: #fff; box-shadow: 0 6px 16px -8px rgb(0 84 230 / 60%); }
+.primary-button { background: var(--web-action); color: #fff; box-shadow: 0 6px 16px -8px rgb(0 84 230 / 50%); }
 .primary-button:hover { background: var(--web-action-hover); }
 .primary-button ion-icon { transition: translate 140ms ease-out; }
 .primary-button:hover ion-icon { translate: 2px 0; }
-.on-navy-button { border-color: var(--brand-line-on-navy); background: rgb(255 255 255 / 6%); color: var(--brand-on-navy); }
-.on-navy-button:hover { border-color: rgb(255 255 255 / 40%); background: rgb(255 255 255 / 10%); }
+.secondary-button { border-color: var(--line); background: var(--navi-surface-card); color: var(--ink); }
+.secondary-button:hover { border-color: var(--brand); color: var(--brand); }
 .text-action { margin-top: 18px; color: var(--brand); text-underline-offset: 4px; }
 
 // --- Portada -----------------------------------------------------------------------------------------------
-.hero { background: var(--brand-navy); color: var(--brand-on-navy); }
-.hero a:focus-visible { outline-color: var(--brand-accent); }
+.hero { border-bottom: 1px solid var(--line); background: var(--brand-hero); color: var(--ink); }
 .hero-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
@@ -73,14 +72,15 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
   gap: 8px;
   margin-bottom: 22px;
   padding: 6px 14px 6px 10px;
-  border: 1px solid var(--brand-line-on-navy);
+  border: 1px solid var(--line);
   border-radius: 99px;
-  color: var(--brand-muted-on-navy);
+  background: var(--navi-surface-card);
+  color: var(--muted);
   font-size: var(--web-label);
   font-weight: 600;
 }
-.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-accent); }
-.eyebrow ion-icon { color: var(--brand-accent); }
+.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-accent-strong); box-shadow: 0 0 0 3px var(--brand-accent-soft); }
+.eyebrow ion-icon { color: var(--brand-accent-strong); }
 .hero h1 {
   max-width: 17ch;
   font-size: clamp(2.3rem, 1.4rem + 2.7vw, 3.8rem);
@@ -89,7 +89,7 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
   line-height: 1.03;
   text-wrap: balance;
 }
-.lead { max-width: 46ch; margin-top: 22px; color: var(--brand-muted-on-navy); font-size: clamp(1rem, .95rem + .3vw, 1.18rem); line-height: 1.6; }
+.lead { max-width: 46ch; margin-top: 22px; color: var(--muted); font-size: clamp(1rem, .95rem + .3vw, 1.18rem); line-height: 1.6; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
 .hero-visual { position: relative; margin: 0; }
@@ -99,9 +99,9 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
   height: auto;
   aspect-ratio: 5 / 4;
   max-height: 540px;
-  border: 1px solid var(--brand-line-on-navy);
   border-radius: 18px;
   object-fit: cover;
+  box-shadow: 0 30px 60px -36px rgb(11 27 46 / 50%);
 }
 // Ficha de ejemplo: superficie clara sobre la foto, como se ve en el portal.
 .track-card {
@@ -116,22 +116,22 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
   border-radius: 14px;
   background: var(--navi-surface-card);
   color: var(--ink);
-  box-shadow: 0 24px 48px -20px rgb(0 0 0 / 55%);
+  box-shadow: 0 24px 48px -24px rgb(11 27 46 / 40%);
 }
 .track-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .track-head small { display: block; color: var(--muted); font-size: var(--web-label); }
 .track-head strong { display: block; margin-top: 2px; font-size: 1rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.status-pill { padding: 4px 10px; border-radius: 99px; background: var(--brand-accent); color: var(--brand-accent-ink); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.status-pill { padding: 4px 10px; border-radius: 99px; background: var(--brand-status-route); color: var(--brand-accent-ink); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .track-route { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: var(--web-label); font-weight: 600; }
 .track-bar { position: relative; height: 6px; border-radius: 99px; background: var(--soft); }
 .track-progress { position: absolute; inset: 0 38% 0 0; border-radius: inherit; background: var(--web-action); }
-.track-progress::after { content: ''; position: absolute; top: 50%; right: -6px; width: 12px; height: 12px; border: 3px solid var(--navi-surface-card); border-radius: 50%; background: var(--brand-accent); translate: 0 -50%; }
+.track-progress::after { content: ''; position: absolute; top: 50%; right: -6px; width: 12px; height: 12px; border: 3px solid var(--navi-surface-card); border-radius: 50%; background: var(--brand-accent-strong); translate: 0 -50%; }
 .track-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .track-facts dt { color: var(--muted); font-size: var(--web-label); }
 .track-facts dd { margin: 2px 0 0; font-size: var(--web-small); font-weight: 650; }
 
 // --- Planificación: rutas y guías en dos columnas de listas --------------------------------------------------
-.band { border-block: 1px solid var(--line); background: var(--soft); }
+.band { border-top: 1px solid var(--line); }
 .plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); }
 .col-title { margin-bottom: 14px; color: var(--muted); font-size: var(--web-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .tool-list { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--navi-surface-card); list-style: none; }
@@ -146,9 +146,8 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
 .tool-list li:last-child a { border-radius: 0 0 14px 14px; }
 
 // --- Producto: bloque marino con las capturas ----------------------------------------------------------------
-.product { background: var(--brand-navy); color: var(--brand-on-navy); }
-.product .kicker { color: var(--brand-accent); }
-.product .row-note { color: var(--brand-muted-on-navy); font-size: var(--web-small); }
+.product { border-top: 1px solid var(--line); background: var(--soft); }
+.product .row-note { color: var(--muted); font-size: var(--web-small); }
 .plan-col .text-action { margin-top: 14px; }
 
 // --- Preguntas ---------------------------------------------------------------------------------------------
@@ -171,12 +170,10 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
 .questions p { max-width: 65ch; padding-bottom: 18px; color: var(--muted); font-size: var(--web-small); line-height: var(--web-copy-line); }
 
 // --- Cierre ------------------------------------------------------------------------------------------------
-.closing { position: relative; background: var(--brand-navy); color: var(--brand-on-navy); }
-.closing::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--brand-accent); }
+.closing { position: relative; border-top: 1px solid var(--line); background: var(--brand-hero); color: var(--ink); }
 .closing-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; padding-block: clamp(40px, 5vw, 72px); }
-.closing p { margin-top: 10px; color: var(--brand-muted-on-navy); }
+.closing p { margin-top: 10px; color: var(--muted); }
 .closing-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.closing a:focus-visible { outline-color: var(--brand-accent); }
 
 // --- Tamaños -----------------------------------------------------------------------------------------------
 @media (max-width: 980px) {

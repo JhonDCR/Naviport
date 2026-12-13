@@ -10,13 +10,19 @@
           {{ page.action.label }} <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
       </div>
     </div>
-    <figure class="page-photo">
-      <img [src]="page.photo.src" [alt]="page.photo.alt" width="1280" height="800" fetchpriority="high" decoding="async">
-      <figcaption>
-        <span class="page-photo-fact"><small>{{ page.highlight.label }}</small>{{ page.highlight.text }}</span>
-        <a class="page-photo-credit" [href]="page.photo.url" target="_blank" rel="noopener">Foto: {{ page.photo.credit }} · Unsplash</a>
-      </figcaption>
-    </figure>
+    @if (page.plate) {
+      <figure class="plate page-plate">
+        <app-contenedor-plano [equipment]="reference" view="front" />
+        <figcaption><small>{{ page.highlight.label }}</small>{{ page.highlight.text }}</figcaption>
+      </figure>
+    } @else {
+      <figure class="page-photo">
+        <img [src]="page.photo.src" [alt]="page.photo.alt" width="1280" height="800" fetchpriority="high" decoding="async">
+        <figcaption>
+          <span class="page-photo-fact"><small>{{ page.highlight.label }}</small>{{ page.highlight.text }}</span>
+        </figcaption>
+      </figure>
+    }
   </header>
 
   @switch (seccion()) {

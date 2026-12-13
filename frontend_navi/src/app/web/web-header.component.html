@@ -28,19 +28,17 @@
 
     <div class="account-actions">
       @if (!session()) {
+        <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">Acceder</a>
         <a class="account secondary" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }" (click)="open.set(null)">Registrarse</a>
-      }
-      <app-web-theme-button />
-      @if (session()) {
+      } @else {
         <a class="account icon-only" [routerLink]="profilePath()" (click)="open.set(null)" aria-label="Mi perfil" title="Mi perfil">
           <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true"></ion-icon>
         </a>
         <button class="account icon-only" type="button" (click)="open.set(null); exitDialog.open()" aria-label="Cerrar sesión" title="Cerrar sesión">
           <ion-icon [icon]="icons.doorOutline" aria-hidden="true"></ion-icon>
         </button>
-      } @else {
-        <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">Acceder</a>
       }
+      <app-web-theme-button />
     </div>
   </div>
 </header>

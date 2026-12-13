@@ -35,21 +35,24 @@
   justify-content: space-between;
   gap: 16px;
   margin-top: clamp(16px, 3vw, 32px);
-  padding: clamp(18px, 3vw, 28px);
+  padding: clamp(20px, 3vw, 28px) clamp(20px, 3vw, 32px);
   border: 1px solid var(--ref-line);
-  border-radius: var(--web-card-radius);
-  border-color: transparent;
-  background: var(--brand-navy);
-  color: var(--brand-on-navy) !important;
-  font-size: 1.1rem;
+  border-radius: 14px;
+  background: var(--brand-hero);
+  color: var(--navi-text-principal) !important;
+  font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem);
   font-weight: 650;
+  letter-spacing: -.01em;
   text-decoration: none;
-  transition: border-color 140ms ease-out;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
-.guide-next small { display: block; margin-bottom: 4px; color: var(--brand-accent); font-size: var(--web-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.guide-next ion-icon { flex: none; color: var(--brand-accent); font-size: 1.3rem; transition: translate 140ms ease-out; }
-.guide-next:hover { border-color: var(--brand-accent); }
-.guide-next:hover ion-icon { translate: 3px 0; }
+.guide-next small { display: block; margin-bottom: 6px; color: var(--web-link); font-size: var(--web-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.guide-next ion-icon {
+  flex: none; padding: 12px; border-radius: 50%; background: var(--web-action);
+  color: #fff; font-size: 1.2rem; transition: translate 140ms ease-out, background-color 140ms ease-out;
+}
+.guide-next:hover { border-color: var(--web-link); box-shadow: var(--brand-shadow); }
+.guide-next:hover ion-icon { translate: 3px 0; background: var(--web-action-hover); }
 
 @media (max-width: 760px) {
   .guide-split { grid-template-columns: minmax(0, 1fr); }

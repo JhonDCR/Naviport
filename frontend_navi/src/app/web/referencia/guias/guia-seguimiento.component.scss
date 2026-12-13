@@ -3,7 +3,7 @@
 
 .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 [data-tone='scheduled'] { background: var(--web-status-info-bg); color: var(--web-status-info); }
-[data-tone='route'] { background: var(--brand-accent); color: var(--brand-accent-ink); }
+[data-tone='route'] { background: var(--brand-status-route); color: var(--brand-accent-ink); }
 [data-tone='late'] { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
 [data-tone='port'] { background: var(--navi-blue-soft-bg); color: var(--web-link); }
 [data-tone='done'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
@@ -12,8 +12,8 @@
 // Marcadores numerados que enlazan la ficha con la explicación.
 .mark {
   display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--brand-navy); color: var(--brand-accent); font-size: .72rem; font-style: normal; font-weight: 700;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-accent) 30%, transparent);
+  background: var(--web-action); color: #fff; font-size: .72rem; font-style: normal; font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 // --- Ficha ---------------------------------------------------------------------------------------------------
@@ -58,7 +58,7 @@
 .code-part { display: grid; align-content: start; gap: 6px; padding: 22px; }
 .code-part + .code-part { border-inline-start: 1px dashed var(--ref-line); }
 .code-value { margin-bottom: 8px; padding-bottom: 12px; border-bottom: 3px solid var(--web-link); font-size: clamp(1.8rem, 1.2rem + 2vw, 2.8rem); font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; line-height: 1; }
-.code-part:last-child .code-value { border-bottom-color: var(--brand-accent); }
+.code-part:last-child .code-value { border-bottom-color: var(--brand-accent-strong); }
 .code-part p { color: var(--navi-text-secundario); font-size: var(--web-small); }
 
 @media (max-width: 900px) {

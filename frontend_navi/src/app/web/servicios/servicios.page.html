@@ -5,7 +5,7 @@
   <app-web-header />
 
   <main id="inicio" tabindex="-1">
-    <!-- Portada: bloque marino con el mensaje, las acciones y una vista de ejemplo del seguimiento. -->
+    <!-- Portada: banda clara con el mensaje, las acciones y una vista de ejemplo del seguimiento. -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-inner content-width">
         <div class="hero-copy">
@@ -18,7 +18,7 @@
             } @else {
               <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">
                 Acceder a NaviPort <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
-              <a class="button on-navy-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+              <a class="button secondary-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
             }
           </div>
         </div>
@@ -66,7 +66,7 @@
       <app-viaje-carousel />
     </section>
 
-    <!-- Producto: capturas reales de los tres paneles, en un bloque marino. -->
+    <!-- Producto: capturas actuales de los tres paneles, en una banda gris clara. -->
     <section class="product" aria-labelledby="roles-title">
       <div class="content-width section-space">
         <div class="section-row">
@@ -137,14 +137,14 @@
           </div>
           <div class="closing-actions">
             <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">Acceder</a>
-            <a class="button on-navy-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+            <a class="button secondary-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
           </div>
         </div>
       </section>
     }
   </main>
 
-  <app-web-footer [photoCredit]="true" />
+  <app-web-footer />
 
   @defer (when accessMode()) {
     <app-acceso-web #access [mode]="accessMode()" (changeMode)="setAccessMode($event)" (closed)="setAccessMode(null)" />

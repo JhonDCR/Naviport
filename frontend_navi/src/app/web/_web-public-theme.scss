@@ -28,13 +28,20 @@
   --web-status-pending-bg: #fff3d6;
   --web-status-info: #0759c7;
   --web-status-info-bg: #e8f1ff;
-  // Identidad de las páginas públicas: marino profundo para cabeceras y bloques clave, ámbar para estados.
-  --brand-navy: #0a1630;
-  --brand-navy-raised: #13244a;
-  --brand-on-navy: #f4f7fc;
-  --brand-muted-on-navy: #a9b8d1;
+  // Identidad de las páginas públicas: azul océano profundo, blancos limpios y un único acento cian acero,
+  // claro sobre el marino (--brand-accent) y más oscuro sobre superficies claras (--brand-accent-strong).
+  --brand-navy: #0b1b2e;
+  --brand-navy-raised: #12273f;
+  --brand-on-navy: #f3f7fb;
+  --brand-muted-on-navy: #a6b7ca;
   --brand-line-on-navy: rgb(255 255 255 / 12%);
-  --brand-accent: #ffb703;
-  --brand-accent-ink: #5c3d00;
+  --brand-accent: #6cc7dd;
+  --brand-accent-soft: rgb(108 199 221 / 16%);
+  --brand-accent-strong: #0f6f8a;
+  --brand-on-accent-strong: #fff;
+  --brand-accent-ink: #063646;
+  --brand-status-route: #dff2f7;
+  // Superficie de cabeceras y bandas destacadas: gris azulado muy claro, sin bloques oscuros pesados.
+  --brand-hero: linear-gradient(180deg, color-mix(in srgb, var(--navi-blue-soft-bg) 45%, var(--navi-bg-app)), var(--navi-bg-app));
   --brand-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 10px 28px -14px rgb(15 23 42 / 22%);
 }
