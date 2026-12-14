@@ -1,8 +1,9 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { IsActiveMatchOptions, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { boatOutline, chevronBackOutline, chevronForwardOutline, menuOutline } from 'ionicons/icons';
+import { chevronBackOutline, chevronForwardOutline, menuOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
+import { NaviportLogoComponent } from './naviport-logo.component';
 import { SignOutDialogComponent } from './sign-out-dialog.component';
 import { doorOutline } from './web-icons';
 import { WebThemeButtonComponent } from './web-theme-button.component';
@@ -35,7 +36,7 @@ function readCollapsed(): boolean {
  */
 @Component({
   selector: 'app-web-sidebar',
-  imports: [IonIcon, RouterLink, RouterLinkActive, SignOutDialogComponent, WebThemeButtonComponent],
+  imports: [IonIcon, NaviportLogoComponent, RouterLink, RouterLinkActive, SignOutDialogComponent, WebThemeButtonComponent],
   templateUrl: './web-sidebar.component.html',
   styleUrl: './web-sidebar.component.scss',
   host: { '[class.is-collapsed]': 'collapsed()', '[class.is-animating]': 'animating()' },
@@ -65,7 +66,7 @@ export class WebSidebarComponent {
   readonly role = computed(() => this.account.session()?.usuario.rol === 'admin' ? 'Administración' : 'Gerencia');
   /** Ruta de «Mi perfil»: se abre desde el nombre de la cuenta. */
   readonly profile = input('');
-  readonly icons = { boatOutline, chevronBackOutline, chevronForwardOutline, doorOutline, menuOutline };
+  readonly icons = { chevronBackOutline, chevronForwardOutline, doorOutline, menuOutline };
   readonly groups = computed(() => {
     const groups: { label: string; items: WebNavItem[] }[] = [];
     for (const item of this.items()) {

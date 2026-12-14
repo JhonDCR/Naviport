@@ -10,6 +10,7 @@ El panel del Gerente es el área web donde Gerencia vigila la operación, atiend
 |---|---|---|
 | Inicio | `/gerente/inicio` | Ver cómo va la operación y qué necesita atención. |
 | Alertas | `/gerente/alertas` | Atender y cerrar retrasos, averías, incidentes y mantenimientos vencidos. |
+| Mapa en vivo | `/gerente/mapa` | Seguir la flota en el mapa, ver telemetría y ETA, simular la navegación y marcar alertas o puntos de control. |
 | Cargas | `/gerente/cargas` | Buscar, crear y editar contenedores, y registrar sus eventos. |
 | Flota | `/gerente/flota` | Consultar los buques y cambiar su estado. |
 | Mantenimientos | `/gerente/flota/mantenimientos` | Dar seguimiento a los trabajos de cada buque. |
@@ -52,6 +53,21 @@ La lista se filtra por pendientes, resueltas o todas. En pantallas amplias, el e
 | Cerrar caso | También cambia lo que la causó: resuelve sus incidentes y, si el viaje estaba retrasado, lo devuelve a «En ruta». Antes de confirmar se explica cada efecto. |
 
 Fuera de esta pantalla, un aviso emergente anuncia las alertas nuevas, con sonido opcional. La búsqueda de novedades se repite cada 30 segundos. Si otra persona cambia una alerta al mismo tiempo, la lista se actualiza y se avisa.
+
+### Mapa en vivo
+
+Ocupa toda la pantalla: a la izquierda un panel con la flota, los puntos y los eventos; a la derecha el mapa (MapLibre). Está pensado para supervisar: abre en la pestaña «Flota». Se explica en detalle en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#mapa-geoespacial).
+
+- **Indicadores.** Arriba del panel: En tránsito, Demorados, Desviados y Desvíos 24 h. Los tres primeros filtran la flota (otro clic quita el filtro); «Desvíos 24 h» abre «Eventos» filtrado por desvíos.
+- **Flota.** Buques de los viajes activos (programados, en ruta y retrasados) con buscador y filtros por estado. Los desviados y demorados aparecen primero, con un aviso de cuántos requieren atención. Al elegir uno, el mapa vuela hasta él y se abre su telemetría: IMO, MMSI, origen → destino, avance, velocidad en nudos, rumbo, posición, distancia restante, ETA y contenedores (plegables si son muchos).
+- **Mapa.** Base Claro (gris neutro con nombres), Calles (callejero con nombres de vías y zonas portuarias) o Satélite (con nombres de lugares). «Carta náutica» superpone OpenSeaMap; 2D/3D inclina la vista; «Medir» suma tramos con cada clic (puntos intermedios), muestra el acumulado en cada vértice y el total en km y millas náuticas, y trae «Deshacer punto» y «Limpiar»; «Flota» vuelve a encuadrar el corredor Shanghái – Miami – Guayaquil; «Enfoque» pone el mapa a pantalla completa con el panel plegado (se reabre con «Flota» y se sale con Esc). La barra ocupa solo el hueco libre entre el panel, los controles del mapa y la ficha abierta: si falta sitio, los botones quedan en icono y saltan de línea en vez de cortarse. Los nombres de los puntos (`CNSHA`, `USMIA`…) aparecen según el zoom y, si se tapan, se queda el de mayor prioridad.
+- **Rutas.** Tramo recorrido continuo y del color del estado; tramo pendiente discontinuo. El buque seleccionado resalta su ruta en azul (recorrido sólido, pendiente discontinuo con flechas de sentido) y las demás pasan a segundo plano. El grosor crece con el zoom y todas las líneas llevan borde blanco para leerse también sobre satélite.
+- **Capas.** El recuadro «Capas» (abajo a la izquierda) muestra u oculta con un clic Geocercas, Rutas, Recorrido, Puntos y puertos, y Mapa de calor, y trae la simbología. En portátiles empieza plegado.
+- **Mapa de calor.** Dos modos: **Incidencias** (cruces de geocerca y desvíos de los últimos 30 días, más los buques demorados o desviados; si hay menos de 8 eventos reales se suman las zonas de alerta y control, y el recuadro lo indica) y **Actividad** (posición de la flota, sus corredores y los puertos). Gerencia abre en Incidencias.
+- **Eventos.** Filtros Todos, Desvíos, Geocercas y Cambios. Al pulsar un evento con ubicación, el mapa se centra en él y lo señala con un pulso y su descripción.
+- **Dibujar.** Círculo, triángulo y pentágono con un solo punto: se pulsa en el centro y se arrastra para darle tamaño (al soltar queda fijada); si se suelta sin arrastrar, la figura sigue al puntero hasta el siguiente clic, y el campo «Radio (km)» con «Fijar figura» permite dar un tamaño exacto. El polígono libre se dibuja con un clic por vértice y se cierra con doble clic, Enter o sobre el primer vértice; Retroceso deshace el último vértice y Esc cancela. Cada figura muestra su área y perímetro calculados con Turf; su etiqueta cuelga bajo la figura y se oculta si choca con otra. La lista separa nombre, área, perímetro y radio y permite centrarla, eliminarla, «Deshacer figura» y «Limpiar todo». «Usar como geocerca» abre el formulario de una zona de alerta: el círculo usa su radio (máximo 500 km) y las demás figuras se guardan como zona poligonal. Las figuras se recuerdan en este navegador.
+- **Simulador.** Reproducir/pausar a 1x, 5x o 20x (1x = 1 hora simulada por segundo); se puede plegar. Cada cruce de geocerca muestra un aviso y queda en «Eventos». «Simular desvío» aparta el buque 85 km de su ruta para mostrar la alerta de desvío. El selector de carga (Normal, Alta · 300, Estrés · 1.500) añade buques virtuales generados en memoria y dibujados en una sola capa del mapa; una banda avisa que es una simulación, muestra los fps del navegador y trae «Volver a normal». No se guardan ni se envían a la API.
+- **Puntos.** «Marcar alerta» (barra del mapa o pestaña Puntos) activa la edición: un clic en el mapa abre el formulario (nombre, UN/LOCODE, tipo, coordenadas, radio de geocerca o zona poligonal, imagen del lugar y notas). La imagen se elige entre ilustraciones locales (puerto, terminal, canal, faro, boya, tormenta) o «Según el tipo», y aparece en el formulario y en la ficha del punto junto con el código, las coordenadas y el área de la zona. Gerencia crea, mueve y edita **puntos de control** y **zonas de alerta**; los puertos y waypoints se ven, pero los administra Administración. Lo que se guarda aparece también en el mapa de Administración.
 
 ### Cargas
 
@@ -166,7 +182,7 @@ Tres puntos de partida para hacer cambios:
 - **Aspecto general:** `shared/ui/web-chrome.scss` (colores y marco) y `shared/ui/web-components.scss` (botones, listas, ventanas). También afectan a Administración.
 - **Diferencias por rol:** las páginas comunes preguntan por `isAdmin()` antes de mostrar una acción exclusiva.
 
-Está hecho con Angular 22 (componentes independientes y signals) e Ionic 9. Las gráficas usan ECharts; el mapa, Leaflet; y los documentos, pdfmake y ExcelJS, que solo se descargan cuando hacen falta. El funcionamiento interno de los tableros está en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#tableros).
+Está hecho con Angular 22 (componentes independientes y signals) e Ionic 9. Las gráficas usan ECharts; el mapa de los tableros, Leaflet; el mapa en vivo, MapLibre; y los documentos, pdfmake y ExcelJS, que solo se descargan cuando hacen falta. El funcionamiento interno de los tableros está en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#tableros).
 
 ## Datos del backend
 

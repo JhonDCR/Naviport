@@ -2,9 +2,10 @@ import { Component, ElementRef, ViewEncapsulation, afterNextRender, afterRenderE
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
-import { boatOutline, cubeOutline, documentTextOutline, headsetOutline, homeOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
+import { cubeOutline, documentTextOutline, headsetOutline, homeOutline, notificationsOutline, personCircleOutline } from 'ionicons/icons';
 import { WebSessionService } from '../acceso/web-session.service';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
+import { NaviportLogoComponent } from '../shared/ui/naviport-logo.component';
 import { SignOutDialogComponent } from '../shared/ui/sign-out-dialog.component';
 import { doorOutline } from '../shared/ui/web-icons';
 import { WebThemeButtonComponent } from '../shared/ui/web-theme-button.component';
@@ -37,7 +38,7 @@ function inPortal(path: string): boolean {
  */
 @Component({
   selector: 'app-portal-cliente-shell',
-  imports: [BuscarEnvioComponent, IonContent, IonIcon, RouterLink, RouterLinkActive, RouterOutlet, SignOutDialogComponent, WebActivityComponent, WebThemeButtonComponent],
+  imports: [BuscarEnvioComponent, IonContent, IonIcon, NaviportLogoComponent, RouterLink, RouterLinkActive, RouterOutlet, SignOutDialogComponent, WebActivityComponent, WebThemeButtonComponent],
   hostDirectives: [WebThemeHost],
   templateUrl: './portal-cliente-shell.component.html',
   styleUrl: './portal-cliente-shell.component.scss',
@@ -55,7 +56,7 @@ export class PortalClienteShellComponent {
   readonly activeView = signal<Partial<Pick<ClientePage, 'ready'>> | null>(null);
   readonly unread = this.notices.count;
   readonly navigation = navigation;
-  readonly icons = { boatOutline, doorOutline, notificationsOutline, personCircleOutline };
+  readonly icons = { doorOutline, notificationsOutline, personCircleOutline };
 
   constructor() {
     afterNextRender(() => {

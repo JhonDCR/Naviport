@@ -1,4 +1,14 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  OnDestroy,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -17,6 +27,8 @@ import { NaviportApiService } from '../../../core/naviport-api.service';
 import { CameraNativeService } from '../../../core/native/camera-native.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { ContainerOcrService } from './container-ocr.service';
+import { ApiCargaBusqueda, ContainerSummary, summarizeContainer } from './container-lookup';
+import { cameraErrorMessage, LiveCameraService } from './live-camera.service';
 
 type InspectionState = 'ok' | 'sello_roto' | 'averia';
 
@@ -24,6 +36,7 @@ type InspectionState = 'ok' | 'sello_roto' | 'averia';
   selector: 'app-scan-camara',
   templateUrl: './scan-camara.page.html',
   styleUrls: ['./scan-camara.page.scss'],
+  providers: [LiveCameraService],
   imports: [
     FormsModule,
     IonBadge,
@@ -44,6 +57,12 @@ export class ScanCamaraPage implements OnDestroy {
   private readonly ocr = inject(ContainerOcrService);
   private readonly cameraNative = inject(CameraNativeService);
   private readonly haptics = inject(HapticsNativeService);
+  readonly camera = inject(LiveCameraService);
+  private readonly liveVideo = viewChild<ElementRef<HTMLVideoElement>>('liveVideo');
+  readonly cameraErrorText = computed(() => {
+    const kind = this.camera.error();
+    return kind ? cameraErrorMessage(kind) : '';
+  });
 
   readonly detectedCode = signal('');
   readonly displayedCode = computed(() => this.detectedCode().replace(/^#/, ''));
@@ -64,9 +83,46 @@ export class ScanCamaraPage implements OnDestroy {
   readonly inspectionState = signal<InspectionState>('ok');
   readonly submitError = signal<string | null>(null);
 
+  /** Contenedor encontrado para el código leído: ruta, estado y llegada antes de guardar la inspección. */
+  readonly containerSummary = signal<ContainerSummary | null>(null);
+  readonly lookupState = signal<'idle' | 'loading' | 'found' | 'missing' | 'offline'>('idle');
+
   manualCodeInput = '';
   inspectionObservations = '';
   private destroyed = false;
+  private lookupTimer?: ReturnType<typeof setTimeout>;
+  private lookupSequence = 0;
+  /** La cámara se pausa al ocultar la app y se reanuda al volver. */
+  private resumeCameraOnVisible = false;
+
+  constructor() {
+    // Busca la carga cuando el código deja de cambiar (al escribirlo a mano llega letra por letra).
+    effect(() => {
+      const code = this.displayedCode();
+      clearTimeout(this.lookupTimer);
+      const sequence = ++this.lookupSequence;
+      this.containerSummary.set(null);
+      if (code.length < 4) {
+        this.lookupState.set('idle');
+        return;
+      }
+      this.lookupState.set('loading');
+      this.lookupTimer = setTimeout(() => void this.lookupContainer(code, sequence), 450);
+    });
+  }
+
+  private async lookupContainer(code: string, sequence: number): Promise<void> {
+    try {
+      const results = await this.api.get<ApiCargaBusqueda[]>(`/cargas?q=${encodeURIComponent(code)}`);
+      if (sequence !== this.lookupSequence || this.destroyed) return;
+      const summary = summarizeContainer(Array.isArray(results) ? results : [], code);
+      this.containerSummary.set(summary);
+      this.lookupState.set(summary ? 'found' : 'missing');
+    } catch {
+      // Sin conexión la inspección puede prepararse igual; el servidor valida al guardar.
+      if (sequence === this.lookupSequence && !this.destroyed) this.lookupState.set('offline');
+    }
+  }
 
   get inspectionStateLabel(): string {
     switch (this.inspectionState()) {
@@ -81,8 +137,58 @@ export class ScanCamaraPage implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.camera.stop();
+    clearTimeout(this.lookupTimer);
     this.releasePhotoPreview();
     void this.ocr.terminate();
+  }
+
+  ionViewWillLeave(): void {
+    this.camera.stop();
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (document.hidden) {
+      this.resumeCameraOnVisible = this.camera.active();
+      this.camera.stop();
+    } else if (this.resumeCameraOnVisible) {
+      this.resumeCameraOnVisible = false;
+      void this.startLiveCamera();
+    }
+  }
+
+  /** El permiso de cámara se pide aquí, al activarla, y no al abrir la app. */
+  async startLiveCamera(): Promise<void> {
+    const video = this.liveVideo()?.nativeElement;
+    if (!video || this.camera.starting() || this.ocrInProgress() || this.scanCaptured()) return;
+    if (await this.camera.start(video)) void this.haptics.impactLight();
+  }
+
+  async switchCamera(): Promise<void> {
+    const video = this.liveVideo()?.nativeElement;
+    if (video && !this.camera.starting()) await this.camera.switchCamera(video);
+  }
+
+  async toggleTorch(): Promise<void> {
+    if (!(await this.camera.toggleTorch())) this.showError('La linterna no está disponible en esta cámara.');
+  }
+
+  closeLiveCamera(): void {
+    this.camera.stop();
+  }
+
+  /** Congela el fotograma actual, apaga la cámara y lo pasa al OCR. */
+  async readFromLiveCamera(): Promise<void> {
+    if (this.ocrInProgress() || this.scanning()) return;
+    const file = await this.camera.captureFrame();
+    this.camera.stop();
+    if (!file) {
+      this.showError('No se pudo capturar la imagen. Inténtalo de nuevo.');
+      return;
+    }
+    void this.haptics.impactLight();
+    this.processPhoto(file);
   }
 
   goBack(): void {
@@ -133,6 +239,7 @@ export class ScanCamaraPage implements OnDestroy {
       if (input) input.value = '';
       return;
     }
+    this.camera.error.set(null);
     this.releasePhotoPreview();
     this.photoFile.set(file);
     this.photoPreview.set(URL.createObjectURL(file));
@@ -241,6 +348,7 @@ export class ScanCamaraPage implements OnDestroy {
   applyManualCode(): void {
     const clean = this.manualCodeInput.trim().toUpperCase().replace(/^#/, '');
     if (clean) {
+      this.camera.stop();
       this.detectedCode.set(`#${clean}`);
       this.codeSource.set('manual');
       this.scanCaptured.set(false);

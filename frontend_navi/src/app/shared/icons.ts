@@ -3,6 +3,7 @@ import {
   add,
   addOutline,
   addCircleOutline,
+  alertCircleOutline,
   analyticsOutline,
   arrowBack,
   arrowForward,
@@ -16,6 +17,7 @@ import {
   calendarOutline,
   camera,
   cameraOutline,
+  cameraReverseOutline,
   cardOutline,
   checkmark,
   checkmarkCircle,
@@ -71,6 +73,8 @@ import {
   trendingUpOutline,
   warning,
   warningOutline,
+  flash,
+  flashOffOutline,
 } from 'ionicons/icons';
 
 export function registerNaviIcons(): void {
@@ -137,6 +141,10 @@ export function registerNaviIcons(): void {
     'refresh-outline': refreshOutline,
     'receipt-outline': receiptOutline,
     'scan-outline': scanOutline,
+    'alert-circle-outline': alertCircleOutline,
+    'camera-reverse-outline': cameraReverseOutline,
+    flash,
+    'flash-off-outline': flashOffOutline,
     'search-outline': searchOutline,
     'share-social-outline': shareSocialOutline,
     'shield-checkmark-outline': shieldCheckmarkOutline,

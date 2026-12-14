@@ -1,6 +1,6 @@
 import {
   boatOutline, compassOutline, constructOutline, cubeOutline, documentTextOutline, gridOutline, headsetOutline, homeOutline,
-  listOutline, locationOutline, peopleOutline, statsChartOutline, warningOutline,
+  listOutline, locationOutline, mapOutline, peopleOutline, statsChartOutline, warningOutline,
 } from 'ionicons/icons';
 import type { WebNavItem } from '../shared/ui/web-sidebar.component';
 
@@ -12,6 +12,7 @@ export const adminNavItems: readonly WebNavItem[] = [
   { label: 'Inicio', icon: homeOutline, path: adminHomePath },
   { group: 'Análisis', label: 'Tableros', icon: gridOutline, path: adminBoardsPath, exact: false },
   { group: 'Análisis', label: 'Reportes', icon: statsChartOutline, path: '/admin/reportes' },
+  { group: 'Operación', label: 'Mapa y geocercas', icon: mapOutline, path: '/admin/mapa' },
   { group: 'Operación', label: 'Viajes', icon: compassOutline, path: '/admin/viajes' },
   { group: 'Operación', label: 'Buques', icon: boatOutline, path: '/admin/buques' },
   { group: 'Operación', label: 'Puertos', icon: locationOutline, path: '/admin/puertos' },

@@ -69,6 +69,12 @@ export const adminRoutes: Routes = [
     loadComponent: () => import('../shared/incidentes/web-incidentes.page').then(m => m.WebIncidentesPage),
   },
   {
+    path: 'mapa',
+    title: 'NaviPort | Mapa y geocercas',
+    data: { mode: 'admin', ownHeading: true },
+    loadComponent: () => import('../shared/geo/geo-mapa.page').then(m => m.GeoMapaPage),
+  },
+  {
     path: 'buques',
     title: 'NaviPort | Buques',
     loadComponent: () => import('./buques/admin-buques.page').then(m => m.AdminBuquesPage),

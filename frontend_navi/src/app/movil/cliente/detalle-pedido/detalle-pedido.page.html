@@ -5,6 +5,20 @@
 @if (shipment(); as shipmentData) {
 <div class="detail-shell">
   <section class="route-map-hero">
+    @if (route(); as routePoints) {
+      @if (!mapUnavailable()) {
+        <app-ruta-mapa
+          [route]="routePoints"
+          [progress]="shipmentData.progress"
+          [position]="shipmentData.position"
+          [vessel]="shipmentData.vessel"
+          [origin]="shipmentData.originCity"
+          [destination]="shipmentData.destinationCity"
+          (unavailable)="mapUnavailable.set(true)"
+        />
+      }
+    }
+    @if (!route() || mapUnavailable()) {
       <div class="ocean-backdrop" aria-hidden="true">
         <svg viewBox="0 0 400 260" class="route-svg" preserveAspectRatio="xMidYMid slice">
           <defs>
@@ -46,10 +60,13 @@
         </svg>
       </div>
 
+    }
+
       <button type="button" class="back-circle-btn" aria-label="Volver" (click)="goBack()">
         <ion-icon name="arrow-back"></ion-icon>
       </button>
 
+      @if (!route() || mapUnavailable()) {
       <div class="ship-marker-float">
         <div class="pin-halo">
           <div class="pin-core">
@@ -61,6 +78,12 @@
           <span class="amber-dot"></span>
         </div>
       </div>
+      } @else {
+        <div class="vessel-float-pill map-vessel-pill">
+          <span>{{ shipmentData.vessel }}</span>
+          <span class="amber-dot"></span>
+        </div>
+      }
     </section>
 
     <section class="detail-sheet">
@@ -87,11 +110,11 @@
 
           <div class="ports-summary">
             <div>
-              <strong>{{ shipmentData.originCity }},</strong>
+              <strong>{{ shipmentData.originCity }}</strong>
               <span>{{ shipmentData.originCode }}</span>
             </div>
             <div class="is-right">
-              <strong>{{ shipmentData.destinationCity }},</strong>
+              <strong>{{ shipmentData.destinationCity }}</strong>
               <span>{{ shipmentData.destinationCode }}</span>
             </div>
           </div>

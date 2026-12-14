@@ -1,14 +1,51 @@
 <div class="scanner-shell">
   <section class="camera-viewport">
-      @if (photoPreview()) {
-        <img [src]="photoPreview()" alt="Evidencia fotográfica del contenedor" class="camera-feed" />
-      } @else {
-        <div class="camera-placeholder">
-          <ion-icon name="camera-outline"></ion-icon>
-          <span>Fotografía la etiqueta para leer el código</span>
-        </div>
+      <!-- Siempre en el DOM: la cámara en vivo necesita el elemento antes de pedir el permiso. -->
+      <video
+        #liveVideo
+        class="camera-feed live-feed"
+        [class.is-visible]="camera.active()"
+        playsinline
+        muted
+        autoplay
+        aria-label="Vista de la cámara en vivo"
+      ></video>
+      @if (!camera.active()) {
+        @if (camera.starting()) {
+          <div class="camera-placeholder" role="status">
+            <span class="camera-spinner" aria-hidden="true"></span>
+            <span>Abriendo la cámara…</span>
+          </div>
+        } @else if (cameraErrorText()) {
+          <div class="camera-placeholder camera-error" role="alert">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ cameraErrorText() }}</span>
+            <div class="camera-error-actions">
+              <button type="button" (click)="startLiveCamera()">Reintentar</button>
+              <button type="button" (click)="capturePhoto(cameraInput)">Tomar foto</button>
+            </div>
+          </div>
+        } @else if (photoPreview()) {
+          <img [src]="photoPreview()" alt="Evidencia fotográfica del contenedor" class="camera-feed" />
+        } @else {
+          <div class="camera-placeholder">
+            <ion-icon name="camera-outline"></ion-icon>
+            <span>Activa la cámara y encuadra la etiqueta</span>
+          </div>
+        }
       }
       <div class="camera-vignette" aria-hidden="true"></div>
+      @if (!scanCaptured() && !cameraErrorText()) {
+        <!-- Visor de encuadre: guía para alinear los dígitos del contenedor. -->
+        <div class="scan-frame" aria-hidden="true">
+          <span class="corner is-tl"></span><span class="corner is-tr"></span>
+          <span class="corner is-bl"></span><span class="corner is-br"></span>
+          @if (ocrInProgress()) { <span class="scan-line"></span> }
+        </div>
+        <p class="scan-guide">
+          {{ ocrInProgress() ? 'Analizando imagen… Inspección óptica de contenedor' : 'Mantén la cámara firme y alineada a los dígitos en fondo liso' }}
+        </p>
+      }
       <input
         #cameraInput
         class="camera-input"
@@ -28,6 +65,31 @@
       <button type="button" class="back-circle-btn" aria-label="Volver al inicio" (click)="goBack()">
         <ion-icon name="arrow-back"></ion-icon>
       </button>
+
+      @if (camera.active()) {
+        <div class="camera-controls">
+          <button type="button" class="camera-control" aria-label="Cerrar cámara" (click)="closeLiveCamera()">
+            <ion-icon name="close"></ion-icon>
+          </button>
+          @if (camera.canSwitch()) {
+            <button type="button" class="camera-control" aria-label="Cambiar de cámara" (click)="switchCamera()">
+              <ion-icon name="camera-reverse-outline"></ion-icon>
+            </button>
+          }
+          @if (camera.torchSupported()) {
+            <button
+              type="button"
+              class="camera-control"
+              [class.is-on]="camera.torchOn()"
+              [attr.aria-pressed]="camera.torchOn()"
+              aria-label="Linterna"
+              (click)="toggleTorch()"
+            >
+              <ion-icon [name]="camera.torchOn() ? 'flash' : 'flash-off-outline'"></ion-icon>
+            </button>
+          }
+        </div>
+      }
     </section>
 
     <section class="scanner-sheet">
@@ -48,16 +110,18 @@
               ? 'Inspección registrada'
               : ocrInProgress()
                 ? 'Leyendo código…'
+                : camera.active()
+                ? 'Encuadra el código'
                 : detectedCode()
                 ? 'Listo para inspeccionar'
-                : 'Fotografía el contenedor'
+                : 'Escanea el contenedor'
             }}
           </h1>
           <p>La foto se analiza en el dispositivo. Confirma el código sugerido antes de guardar.</p>
         </div>
 
         <ion-badge class="manual-pill">
-          {{ ocrInProgress() ? 'Leyendo' : codeSource() === 'ocr' ? 'OCR' : 'En el dispositivo' }}
+          {{ ocrInProgress() ? 'Leyendo' : camera.active() ? 'En vivo' : codeSource() === 'ocr' ? 'OCR' : 'En el dispositivo' }}
         </ion-badge>
       </div>
 
@@ -67,10 +131,22 @@
           <span>Escribir código</span>
         </button>
 
-        <button type="button" class="capture-btn" [disabled]="scanCaptured() || ocrInProgress() || scanning()" (click)="capturePhoto(cameraInput)">
-          <ion-icon name="camera-outline"></ion-icon>
-          <span>{{ photoPreview() ? 'Tomar otra foto' : 'Tomar foto' }}</span>
-        </button>
+        @if (camera.active()) {
+          <button type="button" class="capture-btn" [disabled]="ocrInProgress() || scanning()" (click)="readFromLiveCamera()">
+            <ion-icon name="scan-outline"></ion-icon>
+            <span>Leer código</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="capture-btn"
+            [disabled]="scanCaptured() || ocrInProgress() || scanning() || camera.starting()"
+            (click)="startLiveCamera()"
+          >
+            <ion-icon name="camera-outline"></ion-icon>
+            <span>{{ photoPreview() ? 'Escanear de nuevo' : 'Activar cámara' }}</span>
+          </button>
+        }
       </div>
       <button
         type="button"
@@ -119,7 +195,30 @@
             </div>
           }
           @if (codeSource() === 'ocr') {
-            <span class="ocr-confidence">Lectura estimada: {{ ocrConfidence() }}%</span>
+            <span class="ocr-confidence">Confianza IA · {{ ocrConfidence() }}%</span>
+          }
+          @switch (lookupState()) {
+            @case ('loading') {
+              <p class="container-lookup is-muted" role="status">Buscando el contenedor…</p>
+            }
+            @case ('found') {
+              @if (containerSummary(); as summary) {
+                <div class="container-lookup-card" role="status">
+                  <div class="lookup-head">
+                    <strong>{{ summary.code }}</strong>
+                    <span>{{ summary.status }}</span>
+                  </div>
+                  <span class="lookup-route"><ion-icon name="boat-outline" aria-hidden="true"></ion-icon>{{ summary.vessel }} · {{ summary.route }}</span>
+                  <span class="lookup-meta">{{ summary.cargo }} · {{ summary.eta }}</span>
+                </div>
+              }
+            }
+            @case ('missing') {
+              <p class="container-lookup is-warning" role="status">No hay una carga registrada con este código. Revisa la lectura antes de guardar.</p>
+            }
+            @case ('offline') {
+              <p class="container-lookup is-muted" role="status">Sin conexión para consultar la carga; el servidor la validará al guardar.</p>
+            }
           }
           @if (ocrCandidates().length > 1) {
             <div class="ocr-candidates" aria-label="Otros códigos detectados">

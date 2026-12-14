@@ -60,4 +60,33 @@ describe('mapApiShipment', () => {
     expect(mapped.etaText.startsWith('Demorado (')).toBe(true);
     expect(mapped.etaText.startsWith('0 días')).toBe(false);
   });
+
+  it('calcula el avance con la regla del backend cuando el detalle no trae progreso', () => {
+    const now = Date.parse('2026-12-10T00:00:00.000Z');
+    const shipment = mapApiShipment({
+      id: '9',
+      codigoContenedor: '#C9',
+      viaje: {
+        estado: 'en_ruta',
+        fechas: { salida: '2026-12-01T00:00:00.000Z', llegadaEstimada: '2026-12-21T00:00:00.000Z' },
+        ultimaPosicion: { coordinates: [-110.5, 8.2] },
+      },
+    }, now);
+    expect(shipment.progress).toBe(0.45);
+    expect(shipment.position).toEqual([-110.5, 8.2]);
+    expect(mapApiShipment({ id: '10', codigoContenedor: '#C10', viaje: { estado: 'en_ruta', progreso: 0.3 } }, now).progress).toBe(0.3);
+  });
+
+  it('no muestra «0 días» cuando la llegada prevista ya pasó y el viaje sigue abierto', () => {
+    const now = Date.parse('2026-12-14T00:00:00.000Z');
+    const shipment = mapApiShipment({
+      id: '11',
+      codigoContenedor: '#C11',
+      viaje: { estado: 'en_ruta', diasRestantes: 0, fechas: { salida: '2026-11-15T00:00:00.000Z', llegadaEstimada: '2026-12-02T00:00:00.000Z' } },
+    }, now);
+    expect(shipment.arrivalOverdue).toBe(true);
+    expect(shipment.progress).toBe(0.95);
+    expect(shipment.etaText).toMatch(/por confirmar/);
+    expect(shipment.etaText).not.toMatch(/0 días/);
+  });
 });
