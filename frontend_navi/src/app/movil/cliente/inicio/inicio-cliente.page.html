@@ -104,7 +104,7 @@
         </div>
         <ion-badge class="kpi-mini-pill is-amber">{{ shipment.destinationCode }}</ion-badge>
       </div>
-      <strong class="kpi-value">{{ nextArrivalDays() }} días</strong>
+      <strong class="kpi-value">{{ shipment.arrivalOverdue && nextArrivalDays() === 0 ? 'Vencido' : nextArrivalDays() + (nextArrivalDays() === 1 ? ' día' : ' días') }}</strong>
       <h2 class="kpi-title">Próximo Arribo</h2>
       <p class="kpi-sub">{{ shipment.destinationTerminal }}</p>
     </ion-card-content>

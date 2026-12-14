@@ -36,6 +36,9 @@
   justify-content: center;
   font-size: 15px;
   cursor: pointer;
+
+  // Área táctil de 44 px alrededor del distintivo de 30 px.
+  &::after { position: absolute; inset: -7px; content: ''; }
 }
 
 .profile-name {

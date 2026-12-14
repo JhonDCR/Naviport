@@ -19,6 +19,7 @@ export interface ApiShipment {
     estado?: string;
     diasRestantes?: number;
     progreso?: number;
+    ultimaPosicion?: { coordinates?: number[] } | null;
   } | null;
   eventos?: Array<{
     estado?: string;
@@ -39,6 +40,31 @@ function dateLabel(value: Date | null): string {
   return value
     ? new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short' }).format(value)
     : 'Sin fecha';
+}
+
+/**
+ * Avance del viaje. La lista (`/cargas/mis-cargas`) ya lo trae; el detalle (`/cargas/:id`) no, así que se calcula con
+ * la misma regla del backend: fracción del tiempo previsto transcurrida, con tope de 95 % hasta que el viaje finaliza.
+ */
+function voyageProgress(
+  reported: number | undefined,
+  delivered: boolean,
+  departure: Date | null,
+  arrival: Date | null,
+  now: number,
+): number {
+  if (delivered) return 1;
+  if (typeof reported === 'number' && Number.isFinite(reported)) return Math.max(0, Math.min(1, reported));
+  if (!departure || !arrival || arrival.getTime() <= departure.getTime()) return 0;
+  const elapsed = (now - departure.getTime()) / (arrival.getTime() - departure.getTime());
+  return Number(Math.max(0, Math.min(0.95, elapsed)).toFixed(2));
+}
+
+function lastPosition(voyage: ApiShipment['viaje']): [number, number] | null {
+  const coordinates = voyage?.ultimaPosicion?.coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+  const [lng, lat] = coordinates;
+  return typeof lng === 'number' && typeof lat === 'number' ? [lng, lat] : null;
 }
 
 function splitPort(value?: string): { city: string; terminal: string; code: string } {
@@ -109,7 +135,7 @@ function mapTimeline(
   return timeline;
 }
 
-export function mapApiShipment(shipment: ApiShipment): MobileShipment {
+export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileShipment {
   const voyage = shipment.viaje;
   const origin = splitPort(voyage?.origen);
   const destination = splitPort(voyage?.destino);
@@ -127,11 +153,13 @@ export function mapApiShipment(shipment: ApiShipment): MobileShipment {
           : rawStatus.includes('program') || rawStatus.includes('planific')
             ? 'PROGRAMADO'
             : 'EN RUTA';
-  const progress = Math.max(0, Math.min(1, Number(voyage?.progreso ?? (status === 'ENTREGADO' ? 1 : 0))));
+  const progress = voyageProgress(voyage?.progreso, status === 'ENTREGADO', departure, arrival, now);
   const remainingDays = Math.max(0, Number(voyage?.diasRestantes ?? 0));
   const isDelayedPastEta =
     status === 'RETRASADO' &&
-    (remainingDays === 0 || (arrival !== null && arrival.getTime() < Date.now()));
+    (remainingDays === 0 || (arrival !== null && arrival.getTime() < now));
+  // La fecha prevista ya pasó, pero el viaje no se ha cerrado: «0 días» sería engañoso.
+  const arrivalOverdue = status !== 'ENTREGADO' && !isDelayedPastEta && arrival !== null && arrival.getTime() < now;
   const stageLabel = lastEvent?.estado
     || (status === 'ENTREGADO'
       ? 'Entrega completada'
@@ -155,21 +183,27 @@ export function mapApiShipment(shipment: ApiShipment): MobileShipment {
     destinationTerminal: destination.terminal,
     destinationCode: destination.code,
     progress,
+    position: lastPosition(voyage),
+    arrivalOverdue,
     departureDate: dateLabel(departure),
     arrivalDate: dateLabel(arrival),
     etaText: status === 'ENTREGADO'
       ? `Entregado (${dateLabel(arrival)})`
       : isDelayedPastEta
         ? `Demorado (${dateLabel(arrival)})`
-        : arrival
-          ? `${remainingDays} días (${dateLabel(arrival)})`
-          : 'Fecha por confirmar',
+        : arrivalOverdue
+          ? `Prevista el ${dateLabel(arrival)}, por confirmar`
+          : arrival
+            ? `${remainingDays} ${remainingDays === 1 ? 'día' : 'días'} (${dateLabel(arrival)})`
+            : 'Fecha por confirmar',
     etaSummary: status === 'ENTREGADO'
       ? 'Entrega completada'
       : isDelayedPastEta
         ? `Demorado (${dateLabel(arrival)})`
-        : arrival
-          ? `Arribo estimado: ${dateLabel(arrival)}`
+        : arrivalOverdue
+          ? `Por confirmar (${dateLabel(arrival)})`
+          : arrival
+            ? `Arribo estimado: ${dateLabel(arrival)}`
           : 'Arribo por confirmar',
     stageLabel,
     containersCount: 1,

@@ -31,6 +31,12 @@ export const gerenteRoutes: Routes = [
     ],
   },
   {
+    path: 'mapa',
+    title: 'NaviPort | Mapa en vivo',
+    data: { mode: 'gerente' },
+    loadComponent: () => import('../shared/geo/geo-mapa.page').then(m => m.GeoMapaPage),
+  },
+  {
     path: 'incidentes',
     title: 'NaviPort | Incidentes y operaciones',
     loadComponent: () => import('../shared/incidentes/web-incidentes.page').then(m => m.WebIncidentesPage),

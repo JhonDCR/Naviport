@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonBadge,
@@ -13,12 +13,14 @@ import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api
 import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { rutaDeReferencia } from '../../../web/shared/geo/geo-math';
+import { RutaMapaComponent } from './ruta-mapa.component';
 
 @Component({
   selector: 'app-detalle-pedido',
   templateUrl: './detalle-pedido.page.html',
   styleUrls: ['./detalle-pedido.page.scss'],
-  imports: [IonBadge, IonCard, IonCardContent, IonProgressBar, IonIcon, IonToast],
+  imports: [IonBadge, IonCard, IonCardContent, IonProgressBar, IonIcon, IonToast, RutaMapaComponent],
 })
 export class DetallePedidoPage {
   private readonly router = inject(Router);
@@ -32,6 +34,12 @@ export class DetallePedidoPage {
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly creatingManifest = signal(false);
+  /** Ruta marítima real para las rutas conocidas (Shanghái, Miami ↔ Guayaquil); si no, se muestra la ilustración. */
+  readonly route = computed(() => {
+    const shipment = this.shipment();
+    return shipment ? rutaDeReferencia(shipment.originCity, shipment.destinationCity)?.puntos ?? null : null;
+  });
+  readonly mapUnavailable = signal(false);
   private requestSequence = 0;
 
   constructor() {

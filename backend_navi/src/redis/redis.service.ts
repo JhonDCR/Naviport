@@ -49,6 +49,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     { data: TurnoActivoRedisData; expiresAt: number }
   >();
   private memoryWebAlertCursor = '0-0';
+  private readonly memoryShipPositions = new Map<string, string>();
 
   constructor(private readonly configService: ConfigService) {
     const host = this.configService.get<string>('REDIS_HOST', 'localhost');
@@ -649,6 +650,85 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         this.memoryActiveShifts.delete(key);
       },
       () => this.client.del(key),
+    );
+  }
+
+  // ========================================================
+  // 8. Geoespacial: caché de consultas (geo:*) y última posición en vivo de cada viaje (geo:flota:posiciones, Hash)
+  // ========================================================
+  async obtenerCacheGeo<T>(key: string): Promise<T | null> {
+    return this.executeRead(
+      'obtenerCacheGeo',
+      async () => this.safeJsonParse<T>(await this.client.get(key), key),
+      () => {
+        const cached = this.memoryCache.get(key);
+        if (cached && cached.expiresAt > Date.now()) {
+          return this.safeJsonParse<T>(cached.value, key);
+        }
+        this.memoryCache.delete(key);
+        return null;
+      },
+    );
+  }
+
+  async guardarCacheGeo<T>(key: string, data: T, ttlSeconds = 300): Promise<void> {
+    const serialized = JSON.stringify(data);
+    await this.executeWrite(
+      'guardarCacheGeo',
+      () => {
+        this.memoryCache.set(key, { value: serialized, expiresAt: Date.now() + ttlSeconds * 1000 });
+      },
+      () => this.client.setex(key, ttlSeconds, serialized),
+    );
+  }
+
+  async invalidarCacheGeo(...keys: string[]): Promise<void> {
+    if (!keys.length) return;
+    await this.executeWrite(
+      'invalidarCacheGeo',
+      () => {
+        for (const key of keys) this.memoryCache.delete(key);
+      },
+      () => this.client.del(...keys),
+    );
+  }
+
+  async guardarPosicionBuque(viajeId: string, posicion: Record<string, unknown>): Promise<void> {
+    const key = 'geo:flota:posiciones';
+    const serialized = JSON.stringify(posicion);
+    await this.executeWrite(
+      'guardarPosicionBuque',
+      () => {
+        this.memoryShipPositions.set(viajeId, serialized);
+      },
+      () => this.client.hset(key, viajeId, serialized),
+    );
+  }
+
+  async obtenerPosicionesBuques(): Promise<Array<Record<string, unknown>>> {
+    const key = 'geo:flota:posiciones';
+    const parse = (values: Iterable<string>) => {
+      const result: Array<Record<string, unknown>> = [];
+      for (const raw of values) {
+        const entry = this.safeJsonParse<Record<string, unknown>>(raw, key);
+        if (entry) result.push(entry);
+      }
+      return result;
+    };
+    return this.executeRead(
+      'obtenerPosicionesBuques',
+      async () => parse(Object.values(await this.client.hgetall(key))),
+      () => parse(this.memoryShipPositions.values()),
+    );
+  }
+
+  async limpiarPosicionesBuques(): Promise<void> {
+    await this.executeWrite(
+      'limpiarPosicionesBuques',
+      () => {
+        this.memoryShipPositions.clear();
+      },
+      () => this.client.del('geo:flota:posiciones'),
     );
   }
 }

@@ -17,6 +17,10 @@ export interface MobileShipment {
   destinationTerminal: string;
   destinationCode: string;
   progress: number;
+  /** Última posición reportada del buque [lng, lat]; `null` si el viaje aún no la tiene. */
+  position: [number, number] | null;
+  /** La llegada prevista ya pasó y el viaje sigue abierto. */
+  arrivalOverdue: boolean;
   departureDate: string;
   arrivalDate: string;
   etaText: string;

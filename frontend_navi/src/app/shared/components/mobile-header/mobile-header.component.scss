@@ -1,4 +1,5 @@
 .shift-toggle-pill {
+  position: relative;
   border: none;
   background: transparent;
   padding: 0;
@@ -19,4 +20,7 @@
       background: var(--navi-color-accent);
     }
   }
+
+  // El indicador es pequeño: se amplía el área táctil sin cambiar su aspecto.
+  &::after { position: absolute; inset: -14px -8px; content: ''; }
 }

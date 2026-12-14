@@ -83,6 +83,14 @@
   box-shadow: 0 4px 10px rgba(255, 183, 3, 0.45);
 }
 
+// Sobre el mapa real, el nombre del buque va arriba a la derecha, junto al botón de volver.
+.map-vessel-pill {
+  position: absolute;
+  z-index: 3;
+  top: 30px;
+  right: 20px;
+}
+
 .vessel-float-pill {
   display: inline-flex;
   align-items: center;

@@ -10,6 +10,7 @@ Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte d
 | Ionic Angular 9 | `ion-content` en los shells, `ion-icon` e `ionicons`. Los controles de formulario son HTML nativo con las clases `g-*`. |
 | ECharts 6 (API modular) | Única fachada de gráficas: `shared/charts/web-chart.component.ts`; inicializa al tener tamaño visible. |
 | Leaflet | Mapa de viajes (`shared/paneles/board-map.component.ts`). |
+| MapLibre GL JS + Turf (módulos `@turf/*`) | Mapa geoespacial 2D/3D (`shared/geo/`). Sin claves de API: teselas de Esri (Light Gray Canvas con su capa de nombres, World Street Map, World Imagery con World Boundaries and Places) y OpenSeaMap. |
 | pdfmake, ExcelJS | Exportación de reportes; se cargan bajo demanda. |
 | `fetch` | Todas las llamadas pasan por `shared/api/web-api.ts` (`webRequest`, `readWebData`). Tiempo límite: 10 s. |
 
@@ -59,6 +60,7 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 | `/admin/tableros/:id` | `TableroVistaPage`: tablero en lectura con filtros y pantalla completa. |
 | `/admin/tableros/:id/editar` | `TableroEditorPage`: barra del tablero, fila de herramientas (Agregar, filtros compactos, bordes, contador), lienzo y panel flotante de propiedades. Al salir guarda lo pendiente (`canDeactivate`). |
 | `/admin/constructor-paneles`, `/admin/overview` | Redirecciones de rutas antiguas. |
+| `/admin/mapa` | `GeoMapaPage` en modo administración (`data.mode: 'admin'`, `ownHeading`). Ver [Mapa geoespacial](#mapa-geoespacial). |
 | `/admin/viajes`, `buques`, `puertos`, `cargas`, `mantenimientos`, `incidentes`, `usuarios`, `cotizaciones`, `soporte`, `auditoria`, `reportes`, `perfil` | Operación y cuenta. Cargas, mantenimientos, incidentes y soporte son páginas de `shared/` que también usa Gerencia. |
 
 Las rutas con `data.ownHeading` dibujan su propio `h1`; el resto recibe el título del ítem de menú cuyo prefijo coincide.
@@ -69,12 +71,46 @@ Las rutas con `data.ownHeading` dibujan su propio `h1`; el resto recibe el títu
 |---|---|
 | `/gerente` → `/gerente/inicio` | Indicadores, «Requiere atención» (alertas, atrasos, incidentes y soporte en una sola lista), viajes en curso, mapa y tendencias. Se actualiza cada 60 s. |
 | `/gerente/alertas` | `alertas-web` (seguimiento) y `kpis/alertas-activas` unidas por referencia en `AlertasStore`. «Marcar resuelta» solo cierra el seguimiento; «Cerrar caso» (`DELETE`) además resuelve incidentes y devuelve el viaje a «En ruta», y lo explica antes de confirmar. |
+| `/gerente/mapa` | `GeoMapaPage` en modo gerencia. Ver [Mapa geoespacial](#mapa-geoespacial). |
 | `/gerente/flota`, `/gerente/flota/mantenimientos` | Buques (solo cambia su estado) y mantenimientos, en pestañas. |
 | `/gerente/tableros` | Tableros publicados en tarjetas; `?tablero=<id>` abre uno en lectura. |
 | `/gerente/cargas`, `incidentes`, `reportes`, `soporte`, `perfil` | Páginas de `shared/` que también usa Administración; eliminar es solo de Administración. |
 | `/gerente/dashboard`, `resumen-operativo`, `mantenimientos` | Redirecciones de rutas antiguas. |
 
 Gerencia no puede consultar `auth/usuarios`: al crear una carga elige entre los clientes de las cargas existentes o escribe el identificador.
+
+## Mapa geoespacial
+
+Código en `shared/geo/`; backend en `backend_navi/src/modules/geo/`.
+
+| Archivo | Responsabilidad |
+|---|---|
+| `geo.models.ts` | Tipos, etiquetas, puntos de respaldo y rutas de referencia (Shanghái → Guayaquil por el Pacífico; Miami → Guayaquil por el Paso de los Vientos y Panamá). |
+| `geo-math.ts` | Cálculo con Turf: ruta entre puertos (referencia, vía Canal de Panamá entre Caribe y Pacífico, u ortodrómica), posición y rumbo sobre la ruta, estela y tramo pendiente, desvío, geocercas y ETA. |
+| `geo-dibujo.ts` | Figuras con Turf: círculo, triángulo y pentágono regulares (`anilloRegular`, a partir de un centro y un radio), ancla de la etiqueta bajo la figura (`anclaEtiqueta`), validación del polígono libre (mínimo 3 vértices, sin lados cruzados con `kinks`), área, perímetro y centroide, normalización de longitudes para guardar la zona, punto dentro de zona (`booleanPointInPolygon`) y tramos de la medición. |
+| `geo-carga.ts` | Simulación de carga: rutas precalculadas (distancias acumuladas e interpolación por búsqueda binaria, sin Turf por paso), flota virtual reproducible con semilla y su GeoJSON para una única capa `circle`. Niveles Normal, Alta (300) y Estrés (1.500). |
+| `geo-lugares.ts` | Imágenes locales de los puntos (`assets/geo/lugares/*.svg`) y la imagen por defecto de cada tipo. |
+| `geo-calor.ts` | Puntos ponderados del mapa de calor: modo Incidencias (eventos de `GET /geo/calor` o, sin conexión, los del panel; buques demorados o desviados; zonas de alerta y control si hay menos de 8 eventos reales) y modo Actividad (flota, muestras de ruta cada 250 km, posiciones de Redis y puertos). |
+| `geo.service.ts` | Llamadas a la API y respaldo local. |
+| `geo-mapa.page.*` | Pantalla: panel con indicadores por rol, mapa, capas, telemetría, formulario de puntos y simulador. |
+| `geo-mapa.global.scss` | Estilos de los marcadores que MapLibre crea fuera de la plantilla, de la leyenda de capas, los indicadores y el pulso de eventos, y adaptación a pantallas medianas (≤ 1280 px) y estrechas (≤ 900 px). Se carga en `angular.json`, junto a `maplibre-gl.css`; así el SCSS del componente queda dentro de su presupuesto. |
+
+**Datos.** La flota sale de `GET /viajes` (sin los finalizados) y los contenedores de `GET /cargas`. Puntos y geocercas viven en la colección `geo_puntos` (índice `2dsphere`); el catálogo `puertos` se muestra solo en lectura. Endpoints (`/geo`, Gerente y Administrador):
+
+| Endpoint | Uso |
+|---|---|
+| `GET /geo/puntos`, `GET /geo/puntos/cercanos?lat&lng&km` | Lista (caché Redis `geo:puntos`, 5 min) y búsqueda por cercanía (`$nearSphere`). |
+| `POST /geo/puntos`, `PATCH /geo/puntos/:id` | Crear y mover/editar. Gerencia solo tipos `control` y `alerta` (403 en otro caso). Campos opcionales: `imagen` (`puerto`, `terminal`, `canal`, `faro`, `boya`, `tormenta`) y `zona` (anillo cerrado de 4 a 201 pares `[lng, lat]`, se guarda como `Polygon` GeoJSON y sustituye al radio al detectar entradas y salidas; `null` en `PATCH` la quita). Los puntos antiguos sin estos campos siguen igual. |
+| `DELETE /geo/puntos/:id` | Solo Administración. |
+| `PUT /geo/flota/:viajeId/posicion`, `GET /geo/flota`, `DELETE /geo/flota` | Última posición en vivo en el hash Redis `geo:flota:posiciones`. No modifica `viajes.ultimaPosicion`. |
+| `GET /geo/eventos?limite&tipos&viajeId&desde`, `POST /geo/eventos` | Auditoría geográfica en `geo_eventos`: altas, cambios y bajas de puntos, cruces de geocerca y desvíos. Filtros validados por DTO: `limite` 1-200, `tipos` separados por coma, `viajeId` y `desde` (ISO 8601). Cada cambio de punto también entra en `auditoria:eventos`. |
+| `GET /geo/calor?dias=1\|7\|30\|90` | Mapa de calor: cruces de geocerca y desvíos agregados en MongoDB por celdas de 0,1° y ponderados (desvío 3, entrada 2, salida 1), en caché Redis `geo:calor:{dias}` 2 min (se invalida al registrar un evento), más la última posición de cada viaje leída del hash `geo:flota:posiciones`. |
+
+**Respaldo.** Si la API no responde (red o 5xx), la pantalla usa los puntos sembrados y una flota de demostración, y guarda los puntos nuevos en `localStorage` (`naviport.geo.local-points`, marcados «local»). Los 4xx sí se muestran al usuario. Si Redis no está, el backend usa su memoria interna como en el resto de módulos.
+
+**Capas.** Orden de abajo arriba: base ráster, mapa de calor (`heatmap`, se desvanece desde zoom 6), geocercas, rutas pendientes y recorridos (cada una con un borde blanco debajo y grosor interpolado por zoom), figuras dibujadas, flota virtual de la simulación de carga, ruta del buque seleccionado (halo, recorrido, pendiente y flechas `symbol` con una imagen dibujada en canvas, sin fuentes de glifos), catálogo de puertos (desde zoom 2), trazo en curso y medición. La barra superior (`.geo-barra`) es un contenedor con `container-type: inline-size` acotado entre el panel, los controles de MapLibre y la ficha: con poco ancho pasa a iconos y salta de línea. El modo Enfoque usa `requestFullscreen` sobre el componente (o, si el navegador lo niega, el mapa fijo sobre toda la ventana). Las figuras se guardan en `localStorage` (`naviport.geo.figuras`). Las etiquetas de los puntos son marcadores HTML: `ajustarEtiquetas` las oculta por zoom mínimo por tipo y por colisión en pantalla, por prioridad (seleccionado, puerto, control, alerta, waypoint).
+
+**Detalles de MapLibre.** El worker se publica como asset (`assets/maplibre/maplibre-gl-worker.mjs`) y se registra con `setWorkerUrl`; así funciona igual con `ng serve` y en producción. Las rutas transpacíficas usan longitudes desenvueltas (más de 180°) para no cortarse en el antimeridiano. El mapa se destruye con `map.remove()` al salir de la pantalla.
 
 ## Tableros
 

@@ -641,3 +641,6 @@ ion-button.submit-incident-btn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+// Zona táctil mínima de 44 px para «Ver todos».
+.records-header .view-all-btn { min-height: 44px; }

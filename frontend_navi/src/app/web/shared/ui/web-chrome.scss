@@ -121,7 +121,7 @@
   padding: clamp(22px, 3vw, 36px) var(--web-gutter) 48px;
 }
 
-.nav-web-content:has(> :is(app-tablero-editor-page, app-tablero-vista-page, app-gerente-tableros.is-viewing)) {
+.nav-web-content:has(> :is(app-tablero-editor-page, app-tablero-vista-page, app-gerente-tableros.is-viewing, app-geo-mapa-page)) {
   width: 100%;
   padding: 0;
 }

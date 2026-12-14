@@ -11,6 +11,7 @@ El panel de Administración es el área web donde se configura la operación: vi
 | — | Inicio | `/admin/inicio` | Ver el estado de la operación y entrar a las tareas frecuentes. |
 | Análisis | Tableros | `/admin/tableros` | Crear, editar y publicar tableros para Gerencia. |
 | Análisis | Reportes | `/admin/reportes` | Consultar ingresos, costos y ganancia, y exportarlos. |
+| Operación | Mapa y geocercas | `/admin/mapa` | Ver la flota en vivo y administrar puertos, waypoints, puntos de control, zonas de alerta y sus geocercas. |
 | Operación | Viajes | `/admin/viajes` | Programar viajes y actualizar su estado. |
 | Operación | Buques | `/admin/buques` | Gestionar la flota y exportarla. |
 | Operación | Puertos | `/admin/puertos` | Gestionar los puertos que usan los viajes. |
@@ -35,6 +36,10 @@ A Mi perfil se entra desde el pie del menú, donde también están el tema claro
 4. **Accesos rápidos** a las tareas frecuentes.
 
 Los viajes y las cotizaciones se consultan por separado: si una consulta falla, la otra se muestra igual.
+
+### Mapa y geocercas
+
+Es el mismo mapa que «Mapa en vivo» de Gerencia ([GERENTE-WEB.md](GERENTE-WEB.md#mapa-en-vivo)), orientado a la gestión: abre en la pestaña «Puntos», sus indicadores cuentan Puertos, Waypoints, Controles y Alertas (un clic filtra la lista por ese tipo), «Nuevo punto» y «Editar puntos» activan la edición, el simulador empieza plegado y el mapa de calor abre en modo Actividad. Administración crea y mueve los cuatro tipos de punto (puerto, waypoint, punto de control y zona de alerta) y es la única que puede eliminarlos. La pestaña «Eventos» sirve de auditoría geográfica: quién creó, movió o eliminó cada punto, y los cruces de geocerca y desvíos registrados por el simulador. Los puertos del catálogo general (pantalla Puertos) se dibujan como círculos blancos de solo lectura. Las herramientas Dibujar (figuras con área y perímetro, «Usar como geocerca» con zona poligonal), Medir con puntos intermedios, Enfoque, imagen del lugar y simulación de carga funcionan igual que en Gerencia; Administración puede usar una figura como geocerca de cualquier tipo de punto.
 
 ### Viajes, Buques y Puertos
 
