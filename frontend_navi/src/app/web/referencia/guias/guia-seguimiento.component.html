@@ -1,0 +1,74 @@
+<section class="block" aria-labelledby="seg-ficha">
+  <div class="block-head">
+    <span class="block-kicker">La ficha de un envío</span>
+    <h2 id="seg-ficha">Qué te dice cada parte</h2>
+    <p>Así se ve el detalle de un contenedor en Mis envíos. Los números marcan dónde mirar.</p>
+  </div>
+
+  <div class="anatomy">
+    <!-- Ficha ilustrativa con datos de ejemplo. -->
+    <article class="sheet" aria-label="Ficha de ejemplo">
+      <header class="sheet-head">
+        <span><small>Contenedor</small><strong>NVPU 482193-0</strong><span class="sheet-route">Shanghái → Guayaquil · Seco 40'</span></span>
+        <span class="mark-wrap"><span class="pill" data-tone="route">En ruta</span><i class="mark" aria-hidden="true">1</i></span>
+      </header>
+      <dl class="sheet-facts">
+        <div><dt>Llegada estimada</dt><dd>02 dic 2026 <i class="mark" aria-hidden="true">2</i></dd></div>
+        <div><dt>Último evento</dt><dd>Zarpe registrado <i class="mark" aria-hidden="true">3</i></dd></div>
+      </dl>
+      <div class="sheet-history">
+        <span class="sheet-label">Historial <i class="mark" aria-hidden="true">4</i></span>
+        <ol role="list">
+          @for (event of events; track event.title) {
+            <li [class.is-done]="event.done">
+              <span><strong>{{ event.title }}</strong><small>{{ event.place }}</small></span>
+              <span class="event-when">@if (event.done) { {{ event.when }} } @else { <span class="pill" data-tone="pending">Pendiente</span> }</span>
+            </li>
+          }
+        </ol>
+      </div>
+    </article>
+
+    <ol class="parts" role="list">
+      @for (part of parts; track part.title; let i = $index) {
+        <li><i class="mark" aria-hidden="true">{{ i + 1 }}</i><span><h3>{{ part.title }}</h3><p>{{ part.text }}</p></span></li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="block block-soft" aria-labelledby="seg-estados">
+  <div class="block-head">
+    <span class="block-kicker">Estados</span>
+    <h2 id="seg-estados">Qué significa cada estado y qué hacer</h2>
+  </div>
+  <div class="states" role="table" aria-labelledby="seg-estados">
+    <div class="state-row state-headings" role="row">
+      <span role="columnheader">Estado</span><span role="columnheader">Qué significa</span><span role="columnheader">Qué hacer</span>
+    </div>
+    @for (state of states; track state.label) {
+      <div class="state-row" role="row">
+        <span role="cell"><span class="pill" [attr.data-tone]="state.tone">{{ state.label }}</span></span>
+        <span role="cell">{{ state.meaning }}</span>
+        <span role="cell" class="state-action">{{ state.action }}</span>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="block" aria-labelledby="seg-codigo">
+  <div class="block-head">
+    <span class="block-kicker">Buscar tu contenedor</span>
+    <h2 id="seg-codigo">Cómo se lee el código</h2>
+    <p>Todos los contenedores llevan un código de once caracteres según la norma ISO 6346. Búscalo en la puerta o en tus documentos de embarque.</p>
+  </div>
+  <div class="code" aria-label="Código de ejemplo NVPU 482193 0">
+    @for (part of code; track part.label) {
+      <div class="code-part">
+        <span class="code-value" aria-hidden="true">{{ part.value }}</span>
+        <strong>{{ part.label }}</strong>
+        <p>{{ part.text }}</p>
+      </div>
+    }
+  </div>
+</section>

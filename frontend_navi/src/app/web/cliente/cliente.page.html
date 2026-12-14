@@ -1,0 +1,22 @@
+@let current = vista();
+@if (seccion() === 'envios') {
+  <app-mis-envios [loads]="cargas()" [error]="error()" (retry)="reload()" />
+} @else if (error()) {
+  <section class="card empty">
+    <h2>No pudimos mostrar esta página</h2>
+    <p role="alert">{{ error() }}</p>
+    <button type="button" class="btn btn-primary" (click)="reload()">Reintentar</button>
+    @if (seccion() === 'detalle') { <a class="text-link" routerLink="/portal-cliente/envios">Ver todos los envíos</a> }
+  </section>
+} @else if (current) {
+  @switch (current.tipo) {
+    @case ('resumen') { <app-cliente-inicio [data]="current.data" [warning]="partialWarning()" /> }
+    @case ('detalle') { <app-detalle-envio [load]="current.data" /> }
+    @case ('notificaciones') {
+      <app-cliente-avisos [notices]="current.data" [error]="avisoError()" [pending]="pendingAviso()" [markingAll]="markingAll()"
+        (read)="leer($event)" (readAll)="leerTodas()" />
+    }
+  }
+} @else {
+  <app-web-skeleton label="Cargando…" />
+}

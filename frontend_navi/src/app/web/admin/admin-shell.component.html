@@ -1,0 +1,12 @@
+<app-web-activity />
+<ion-content class="workspace-scroll" [fullscreen]="true">
+  <div class="nav-web-workspace">
+    <app-web-sidebar menuId="admin-menu" home="/admin/inicio" profile="/admin/perfil" [items]="navItems" [autoCollapse]="editing()" />
+    <main class="nav-web-content" data-web-view>
+      @if (title()) {
+        <header class="nav-web-title"><h1>{{ title() }}</h1></header>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</ion-content>

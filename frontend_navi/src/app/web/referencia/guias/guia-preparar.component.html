@@ -1,0 +1,63 @@
+<section class="block" aria-labelledby="prep-calc">
+  <div class="block-head">
+    <span class="block-kicker">Calculadora</span>
+    <h2 id="prep-calc">¿En qué contenedor entra tu bulto?</h2>
+    <p>Escribe las medidas de la pieza más grande, con el embalaje. La comparamos con la puerta y el interior de los seis equipos del catálogo.</p>
+  </div>
+
+  @let size = piece();
+  <div class="calc">
+    <form class="calc-form" (submit)="$event.preventDefault()" aria-label="Medidas del bulto">
+      <div class="calc-fields">
+        <label><span>Largo</span><span class="field"><input type="number" inputmode="numeric" min="1" max="2000" [value]="size.length || ''" (input)="set('length', $any($event.target).value)"><small>cm</small></span></label>
+        <label><span>Ancho</span><span class="field"><input type="number" inputmode="numeric" min="1" max="2000" [value]="size.width || ''" (input)="set('width', $any($event.target).value)"><small>cm</small></span></label>
+        <label><span>Alto</span><span class="field"><input type="number" inputmode="numeric" min="1" max="2000" [value]="size.height || ''" (input)="set('height', $any($event.target).value)"><small>cm</small></span></label>
+      </div>
+      <p class="calc-summary" role="status">
+        @if (results()[0].verdict) {
+          <strong>{{ fitsDoor() }} de {{ results().length }}</strong> equipos lo reciben por la puerta.
+        } @else {
+          Completa las tres medidas para comparar.
+        }
+      </p>
+      <p class="calc-note">Solo compara medidas. El peso admitido y el amarre los confirma el operador.</p>
+    </form>
+
+    <ul class="calc-results" role="list" aria-label="Resultado por contenedor">
+      @for (result of results(); track result.item.id) {
+        <li [attr.data-tone]="result.verdict?.tone ?? 'idle'">
+          <span class="result-name">
+            <strong>{{ result.item.title }}</strong>
+            <small>
+              @if (result.item.door; as door) { Puerta {{ measure(door) }} mm } @else { Plataforma {{ measure(result.item.interior) }} mm }
+            </small>
+          </span>
+          @if (result.verdict; as verdict) {
+            <span class="result-verdict"><ion-icon [icon]="icons[verdict.tone]" aria-hidden="true" />{{ verdict.label }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+  <a class="calc-link" routerLink="/contenedores">Ver las medidas completas en el catálogo</a>
+</section>
+
+<section class="block block-soft" aria-labelledby="prep-lista">
+  <div class="block-row">
+    <div class="block-head">
+      <span class="block-kicker">Antes de reservar</span>
+      <h2 id="prep-lista">Datos que te pedirá el operador</h2>
+    </div>
+    <span class="progress" role="status">{{ checked().size }} de {{ total }} listos</span>
+  </div>
+  <div class="checklist">
+    @for (group of checklist; track group.group) {
+      <fieldset>
+        <legend>{{ group.group }}</legend>
+        @for (item of group.items; track item) {
+          <label class="check"><input type="checkbox" [checked]="checked().has(item)" (change)="toggle(item)"><span>{{ item }}</span></label>
+        }
+      </fieldset>
+    }
+  </div>
+</section>

@@ -1,0 +1,62 @@
+// Guías públicas: preguntas y enlace a la siguiente guía (el cuerpo de cada guía tiene su propio componente).
+.guide-split {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: start;
+  padding-block: clamp(32px, 5vw, 64px);
+  border-top: 1px solid var(--ref-line);
+}
+
+.guide-faq details { border-bottom: 1px solid var(--ref-line); }
+.guide-faq details:first-child { border-top: 1px solid var(--ref-line); }
+.guide-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  color: inherit;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  transition: color 120ms ease-out;
+}
+.guide-faq summary::-webkit-details-marker { display: none; }
+.guide-faq summary:hover, .guide-faq summary ion-icon { color: var(--web-link); }
+.guide-faq summary ion-icon { flex: none; transition: rotate 160ms ease-out; }
+.guide-faq details[open] ion-icon { rotate: 180deg; }
+.guide-faq p { max-width: 65ch; padding-bottom: 16px; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+// Siguiente guía: tarjeta de ancho completo, no un enlace suelto.
+.guide-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: clamp(16px, 3vw, 32px);
+  padding: clamp(20px, 3vw, 28px) clamp(20px, 3vw, 32px);
+  border: 1px solid var(--ref-line);
+  border-radius: 14px;
+  background: var(--brand-hero);
+  color: var(--navi-text-principal) !important;
+  font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem);
+  font-weight: 650;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.guide-next small { display: block; margin-bottom: 6px; color: var(--web-link); font-size: var(--web-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.guide-next ion-icon {
+  flex: none; padding: 12px; border-radius: 50%; background: var(--web-action);
+  color: #fff; font-size: 1.2rem; transition: translate 140ms ease-out, background-color 140ms ease-out;
+}
+.guide-next:hover { border-color: var(--web-link); box-shadow: var(--brand-shadow); }
+.guide-next:hover ion-icon { translate: 3px 0; background: var(--web-action-hover); }
+
+@media (max-width: 760px) {
+  .guide-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-faq summary, .guide-faq summary ion-icon, .guide-next, .guide-next ion-icon { transition: none; }
+}

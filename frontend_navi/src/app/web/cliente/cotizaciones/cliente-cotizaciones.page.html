@@ -1,0 +1,120 @@
+<header class="page-head">
+  <div>
+    <h1>Cotizaciones</h1>
+    @if (awaiting()) { <p>{{ awaiting() === 1 ? 'Una espera' : awaiting() + ' esperan' }} tu respuesta</p> }
+  </div>
+  <button type="button" class="btn btn-primary" (click)="openRequest()"><ion-icon [icon]="icons.addOutline" aria-hidden="true" />Solicitar cotización</button>
+</header>
+
+@if (notice()) { <p class="alert message" data-tone="success" role="status">{{ notice() }}</p> }
+@if (error()) { <p class="alert message" data-tone="danger" role="alert">{{ error() }}</p> }
+
+@if (loading() && !quotes().length) {
+  <app-web-skeleton label="Cargando cotizaciones…" />
+} @else if (!quotes().length && error()) {
+  <button type="button" class="btn" (click)="reload()">Reintentar</button>
+} @else if (!quotes().length) {
+  <app-vacio heading="Aún no tienes cotizaciones" [icon]="icons.documentTextOutline">
+    <p>Cuéntanos la ruta y el contenedor que necesitas. Te responderemos con el precio.</p>
+    <button type="button" class="btn btn-primary" (click)="openRequest()">Solicitar cotización</button>
+  </app-vacio>
+} @else {
+  @if (selectedId()) {
+    <a class="text-link back" routerLink="/portal-cliente/cotizaciones">Ver todas las cotizaciones</a>
+  } @else {
+    <div class="controls">
+      <div class="segments" role="group" aria-label="Estado de la cotización">
+        @for (option of options(); track option.value) {
+          <button type="button" [attr.aria-pressed]="tab() === option.value" (click)="tab.set(option.value)">{{ option.label }} <small>{{ option.count }}</small></button>
+        }
+      </div>
+      <input #find type="search" class="tool-input" aria-label="Buscar cotización" placeholder="Buscar ruta o detalle" [value]="search()" (input)="search.set(find.value)">
+    </div>
+  }
+
+  @if (shown().length) {
+    <ul class="card quotes">
+      @for (quote of shown(); track quote._id) {
+        @let stage = this.stage(quote);
+        <li class="quote">
+          <div class="info">
+            <h2>{{ quote.origen }} → {{ quote.destino }}</h2>
+            <p class="meta">{{ cargo(quote) }} · {{ day(quote.createdAt) }}</p>
+            @if (quote.detalle) { <p class="meta">{{ quote.detalle }}</p> }
+            @if (quote.mensaje) { <p class="reply">{{ quote.mensaje }}</p> }
+          </div>
+          <div class="progress" [attr.data-tone]="stage.tone">
+            <span class="state" [attr.data-tone]="stage.tone">{{ stage.label }}</span>
+            @if (quote.estado !== 'rechazada') {
+              <ol class="steps" [attr.aria-label]="'Paso ' + stage.step + ' de ' + steps.length + ': ' + steps[stage.step - 1]">
+                @for (name of steps; track name) { <li [class.done]="$index < stage.step" aria-hidden="true">{{ name }}</li> }
+              </ol>
+            }
+          </div>
+          @if (quote.montoUSD !== undefined) {
+            <footer>
+              <strong class="amount">{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong>
+              @if (quote.estado === 'aprobada' && !quote.aceptadaEn) {
+                <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="askAccept(quote)">Revisar y aceptar<ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
+              }
+            </footer>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-vacio class="nothing" [heading]="selectedId() ? 'Esta cotización no está disponible' : 'No hay cotizaciones en este estado'" [icon]="icons.documentTextOutline" />
+  }
+}
+
+<dialog #requestDialog class="portal-dialog" aria-labelledby="quote-dialog-title" (cancel)="saving() ? $event.preventDefault() : undefined">
+  <app-dialog-close />
+  <form #requestForm (input)="validateQuote(requestForm)" (submit)="$event.preventDefault(); submitQuote(requestForm)">
+    <header><h2 id="quote-dialog-title">Solicitar cotización</h2><p>Revisamos tu solicitud y te enviamos el precio y las condiciones.</p></header>
+    <datalist id="client-ports">@for (port of ports(); track port) { <option [value]="port"></option> }</datalist>
+    <fieldset [disabled]="saving()">
+      <label class="field">Origen<input autofocus name="origen" list="client-ports" required minlength="2" maxlength="100" placeholder="Ej. Shanghái"></label>
+      <button type="button" class="swap" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino" (click)="swapPorts(requestForm)"><ion-icon [icon]="icons.swapHorizontalOutline" aria-hidden="true" /></button>
+      <label class="field">Destino<input name="destino" list="client-ports" required minlength="2" maxlength="100" placeholder="Ej. Guayaquil"></label>
+      <div class="field full" role="radiogroup" aria-labelledby="cargo-type">
+        <div id="cargo-type">Tipo de contenedor</div>
+        <div class="types">
+          @for (type of cargoTypes; track type.value) {
+            <label><input type="radio" name="tipo" [value]="type.value" [defaultChecked]="$first"><strong>{{ type.label }}</strong><small>{{ type.hint }}</small></label>
+          }
+        </div>
+      </div>
+      <label class="field">Contenedores<input name="cantidad" type="number" min="1" max="500" step="1" value="1" required></label>
+      <label class="field"><div>Indicaciones <span>(opcional)</span></div><textarea name="detalle" rows="1" maxlength="600" placeholder="Mercancía, fechas o cuidados"></textarea></label>
+    </fieldset>
+    @if (formError()) { <p class="alert" data-tone="danger" role="alert">{{ formError() }}</p> }
+    <footer>
+      @if (!quoteValid() && !formError()) { <p class="hint">Indica un origen y un destino.</p> }
+      <button type="button" class="btn" (click)="closeRequest()" [disabled]="saving()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || !quoteValid()">{{ saving() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog #acceptDialog class="portal-dialog review" aria-labelledby="accept-dialog-title" (cancel)="saving() ? $event.preventDefault() : undefined" (close)="accepting.set(null)">
+  <app-dialog-close />
+  @if (accepting(); as quote) {
+    <div>
+      <header><h2 id="accept-dialog-title">Revisa antes de aceptar</h2><p>{{ quote.decididoEn ? 'Respondida el ' + day(quote.decididoEn) : 'Solicitada el ' + day(quote.createdAt) }}</p></header>
+      <div class="route"><strong>{{ quote.origen }}</strong><ion-icon [icon]="icons.boat" aria-label="hacia" /><strong>{{ quote.destino }}</strong></div>
+      @if (waitingDays(); as days) {
+        <p class="alert" data-tone="pending">Esta respuesta tiene {{ days }} días. Si tu carga o tus fechas cambiaron, <a routerLink="/portal-cliente/soporte" (click)="acceptDialog.close()">consúltanos</a> primero.</p>
+      }
+      <dl class="facts">
+        <div><dt>Carga</dt><dd>{{ cargo(quote) }}</dd></div>
+        @if (quote.detalle) { <div><dt>Tu pedido</dt><dd>{{ quote.detalle }}</dd></div> }
+        @if (quote.mensaje) { <div><dt>Condiciones</dt><dd>{{ quote.mensaje }}</dd></div> }
+      </dl>
+      <p class="total"><span>Total</span><strong>{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong></p>
+      <footer>
+        <button type="button" class="btn" [disabled]="saving()" (click)="acceptDialog.close()">Ahora no</button>
+        <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="confirmAccept()">@if (!saving()) { <ion-icon [icon]="icons.checkmark" aria-hidden="true" /> }{{ saving() ? 'Aceptando…' : 'Aceptar cotización' }}</button>
+      </footer>
+    </div>
+  }
+</dialog>

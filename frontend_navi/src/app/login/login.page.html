@@ -1,0 +1,105 @@
+<ion-content class="navi-mobile-backdrop" [fullscreen]="true">
+  <div class="login-shell">
+    <div class="login-top">
+      <button type="button" class="back-pill" (click)="backToIntro()" aria-label="Volver a introducción">
+        <ion-icon name="arrow-back"></ion-icon>
+      </button>
+      <div class="login-intro">
+        <span class="brand-over">ACCESO NAVIPORT</span>
+        <h1>Tu embarque, siempre a la vista</h1>
+        <p>Ingresa con tu cuenta NaviPort o regístrate para gestionar tus solicitudes y envíos.</p>
+      </div>
+    </div>
+
+    <ion-card class="navi-card login-card">
+      <ion-card-content>
+        <div class="mode-tabs" role="tablist" aria-label="Acceso a la cuenta">
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'login'" [class.is-active]="mode() === 'login'" (click)="selectMode('login')">Iniciar sesión</button>
+          <button type="button" role="tab" [attr.aria-selected]="mode() === 'register'" [class.is-active]="mode() === 'register'" (click)="selectMode('register')">Crear cuenta</button>
+        </div>
+
+        <h2 class="card-heading">{{ mode() === 'login' ? 'Bienvenido de nuevo' : 'Crea tu cuenta de cliente' }}</h2>
+        <p class="card-sub">
+          {{ mode() === 'login'
+            ? 'Usa el correo y la contraseña de tu cuenta NaviPort.'
+            : 'Regístrate para solicitar cotizaciones y consultar tus embarques.' }}
+        </p>
+
+        <form class="access-form" (ngSubmit)="submit()">
+          @if (mode() === 'register') {
+            <div class="form-group">
+              <label for="login-name">Nombre o empresa</label>
+              <ion-input
+                id="login-name"
+                name="name"
+                type="text"
+                aria-label="Nombre o empresa"
+                [(ngModel)]="name"
+                autocomplete="name"
+                minlength="2"
+                maxlength="120"
+                required
+                placeholder="Nombre o razón social"
+                class="navi-input"
+              ></ion-input>
+            </div>
+          }
+          <div class="form-group">
+            <label for="login-email">Correo electrónico</label>
+            <ion-input
+              id="login-email"
+              name="email"
+              type="email"
+              aria-label="Correo electrónico"
+              [(ngModel)]="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+              placeholder="correo@empresa.com"
+              class="navi-input"
+            ></ion-input>
+          </div>
+
+          <div class="form-group">
+            <label for="login-pass">Contraseña</label>
+            <ion-input
+              id="login-pass"
+              name="password"
+              type="password"
+              aria-label="Contraseña"
+              [(ngModel)]="password"
+              [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+              minlength="6"
+              maxlength="72"
+              required
+              placeholder="Mínimo 6 caracteres"
+              class="navi-input"
+            ></ion-input>
+          </div>
+
+          <ion-button expand="block" type="submit" class="login-cta" [disabled]="loading()">
+            <span>
+              {{ loading()
+                ? 'Procesando...'
+                : mode() === 'login'
+                  ? 'Iniciar sesión'
+                  : 'Crear cuenta de cliente' }}
+            </span>
+            <ion-icon slot="end" [name]="mode() === 'login' ? 'arrow-forward' : 'person-outline'"></ion-icon>
+          </ion-button>
+        </form>
+
+        @if (errorMessage()) {
+          <p class="login-error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        @if (successMessage()) {
+          <p class="login-success" role="status">{{ successMessage() }}</p>
+        }
+
+      </ion-card-content>
+    </ion-card>
+
+    <p class="footer-note">NaviPort Platform · Shanghai / Miami → Guayaquil</p>
+  </div>
+</ion-content>

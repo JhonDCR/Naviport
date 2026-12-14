@@ -1,0 +1,25 @@
+:host { display: block; }
+.alert { margin-bottom: 16px; }
+.day { margin: 22px 0 8px; color: var(--g-muted); font-size: .84rem; font-weight: 600; }
+.nothing { margin-top: 16px; }
+.notices { padding-block: 4px; }
+.notices > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 36px; align-items: center; gap: 4px 14px; padding-block: 14px; }
+.notices > li + li { border-top: 1px solid var(--web-line); }
+.kind { padding: 8px; border-radius: 50%; background: var(--navi-bg-app); color: var(--g-muted); font-size: 1.1rem; }
+.unread .kind { background: var(--web-status-info-bg); color: var(--web-status-info); }
+.unread .kind[data-kind='retraso'] { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
+.body { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.body h3 { font-size: .92rem; font-weight: 500; }
+.unread .body h3 { font-weight: 650; }
+.body p { max-width: 90ch; color: var(--g-muted); font-size: .86rem; line-height: 1.5; }
+.mark { display: grid; place-items: center; width: 36px; height: 36px; grid-column: 4; border: 0; border-radius: 8px; background: transparent; color: var(--web-link); cursor: pointer; }
+.mark:hover { background: var(--navi-bg-app); }
+.mark:disabled { opacity: .5; cursor: wait; }
+.mark ion-icon { font-size: 1.15rem; }
+
+@media (max-width: 560px) {
+  .notices > li { grid-template-columns: auto minmax(0, 1fr) 36px; column-gap: 12px; }
+  .kind { align-self: start; }
+  .text-link { grid-column: 2; grid-row: 2; width: fit-content; }
+  .mark { grid-column: 3; grid-row: 1; }
+}

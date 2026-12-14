@@ -1,0 +1,135 @@
+<header class="g-page-head">
+  <div>
+    <h1>Inicio</h1>
+    <p>{{ today }}@if (updatedAt(); as at) { · actualizado a las {{ time(at) }} }</p>
+  </div>
+  <button type="button" class="g-icon-button" aria-label="Actualizar datos" title="Actualizar" [disabled]="refreshing()" [attr.aria-busy]="refreshing()" (click)="reload()">
+    <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
+  </button>
+</header>
+
+@if (summary(); as data) {
+  @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+
+  <dl class="g-panel g-figures" aria-label="Indicadores de la operación">
+    <div>
+      <dt>Viajes en curso</dt>
+      <dd><strong>{{ number(active().length) }}</strong><span>{{ plural(containers(), 'contenedor', 'contenedores') }} a bordo</span></dd>
+    </div>
+    <div>
+      @let punctual = onTime();
+      <dt>Puntualidad</dt>
+      <dd><strong>{{ percent(punctual.rate) }}</strong><span>{{ punctual.total ? punctual.count + ' de ' + punctual.total + ' viajes iniciados, en plazo' : 'Sin viajes iniciados' }}</span></dd>
+    </div>
+    <div>
+      <dt>Buques activos</dt>
+      <dd><strong>{{ number(data.buquesActivos) }}</strong><span>de {{ number(data.totalBuques) }} en la flota</span></dd>
+    </div>
+    <div>
+      @let cargo = load();
+      <dt>Ocupación por peso</dt>
+      <dd><strong>{{ percent(cargo.rate) }}</strong><span>{{ cargo.count ? 'Promedio de ' + plural(cargo.count, 'viaje en curso', 'viajes en curso') : 'Sin datos de peso y capacidad' }}</span></dd>
+    </div>
+  </dl>
+
+  <div class="layout">
+    <section class="g-panel narrow" aria-labelledby="attention-title">
+      <header class="g-panel-head">
+        <h2 id="attention-title">Requiere atención</h2>
+        @if (alertCount()) { <a class="g-link" [routerLink]="alertsPage">Ver alertas</a> }
+      </header>
+      <ul class="rows">
+        @for (item of attention(); track item.id) {
+          <li>
+            <a class="row" [routerLink]="item.path">
+              <span class="dot" [attr.data-tone]="item.tone" aria-hidden="true"></span>
+              <span class="row-main"><strong>{{ item.title }}</strong><small>{{ item.detail }}</small></span>
+              <ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
+            </a>
+          </li>
+        } @empty {
+          <li class="g-empty">
+            <ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true" />
+            <strong>Todo al día</strong>
+            <p>No hay alertas, incidentes ni solicitudes pendientes.</p>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="g-panel wide" aria-labelledby="arrivals-title">
+      <header class="g-panel-head">
+        <h2 id="arrivals-title">Viajes en curso</h2>
+        <a class="g-link" routerLink="/gerente/flota">Ver flota</a>
+      </header>
+      <ul class="rows">
+        @for (trip of visibleArrivals(); track trip.code) {
+          <li class="row">
+            <span class="row-main"><strong>{{ trip.vessel }}</strong><small>{{ trip.route }}</small></span>
+            <span class="row-end">
+              <span class="g-status" [attr.data-tone]="trip.tone">{{ trip.status }}</span>
+              <small>{{ trip.eta ? 'Prevista: ' + date(trip.eta) : 'Viaje ' + trip.code }}</small>
+            </span>
+          </li>
+        } @empty {
+          <li class="g-empty"><strong>No hay viajes en curso</strong></li>
+        }
+      </ul>
+      @if (hiddenArrivals()) { <p class="g-muted">y {{ plural(hiddenArrivals(), 'viaje más', 'viajes más') }}</p> }
+    </section>
+
+    <section class="g-panel wide map" aria-labelledby="map-title">
+      <header class="g-panel-head"><h2 id="map-title">Posición de los buques</h2></header>
+      @if (active().length) { <app-board-map [trips]="active()" /> } @else { <p class="g-muted">No hay viajes en curso que ubicar.</p> }
+    </section>
+
+    <section class="g-panel narrow" aria-labelledby="states-title">
+      <header class="g-panel-head"><h2 id="states-title">Estado de los viajes</h2><span class="g-muted">{{ plural(trips().length, 'viaje', 'viajes') }}</span></header>
+      <div class="state-bar" aria-hidden="true">
+        @for (state of states(); track state.key) {
+          @if (state.count) { <span [style.flex-grow]="state.count" [style.background]="state.color"></span> }
+        }
+      </div>
+      <dl class="states">
+        @for (state of states(); track state.key) {
+          <div><dt><span class="swatch" [style.background]="state.color" aria-hidden="true"></span>{{ state.label }}</dt><dd>{{ number(state.count) }}</dd></div>
+        }
+      </dl>
+      <h3>Contenedores en camino por ruta</h3>
+      <ul class="routes">
+        @for (route of routes(); track route.route) {
+          <li><span>{{ route.route }}</span><strong>{{ number(route.containers) }}</strong><i [style.width.%]="route.share" aria-hidden="true"></i></li>
+        } @empty { <li class="g-muted">No hay rutas en curso.</li> }
+      </ul>
+    </section>
+
+    <section class="g-panel wide" aria-labelledby="trend-title">
+      <header class="g-panel-head">
+        <div><h2 id="trend-title">Carga por mes</h2><p class="g-muted">Toneladas según la fecha de salida. El mes actual aún no termina.</p></div>
+      </header>
+      <app-web-chart kind="bar" [points]="months()" unit="t" />
+    </section>
+
+    <section class="g-panel narrow" aria-labelledby="incidents-title">
+      <header class="g-panel-head"><h2 id="incidents-title">Incidentes recientes</h2><a class="g-link" routerLink="/gerente/incidentes">Ver incidentes</a></header>
+      <ul class="rows">
+        @for (incident of incidents(); track $index) {
+          <li class="row">
+            <span class="row-main"><strong>{{ incident.buque !== 'N/A' ? incident.buque : 'Viaje ' + incident.referencia }}</strong><small>{{ incident.ruta }}</small></span>
+            <span class="row-end">
+              @if (incident.gravedad) { <span class="g-status" [attr.data-tone]="severityTones[incident.gravedad] ?? 'neutral'">Gravedad {{ incident.gravedad }}</span> }
+              <small>{{ date(incident.fecha) }}</small>
+            </span>
+          </li>
+        } @empty { <li class="g-muted">No hay incidentes pendientes.</li> }
+      </ul>
+    </section>
+  </div>
+} @else if (error()) {
+  <section class="g-panel g-empty" role="alert">
+    <strong>{{ error() }}</strong>
+    <button type="button" class="g-button g-button-secondary" [disabled]="refreshing()" (click)="reload()">Reintentar</button>
+  </section>
+} @else {
+  <app-web-skeleton label="Consultando la operación…" kind="chart" />
+}

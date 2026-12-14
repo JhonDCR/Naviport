@@ -1,0 +1,85 @@
+<dialog #dialog class="web-dialog web-drawer" aria-labelledby="carga-title" (cancel)="busy() ? $event.preventDefault() : undefined" (close)="carga.set(null)">
+  <app-dialog-close outside />
+  @if (carga(); as item) {
+    @let viaje = viajeTexto(item.viajeId);
+    <header>
+      <h2 id="carga-title">{{ item.codigoContenedor }}</h2>
+      <p>{{ viaje.ruta || viaje.codigo }}</p>
+    </header>
+    <div class="g-segments" role="group" aria-label="Información de la carga">
+      @for (tab of tabs; track tab.value) {
+        <button type="button" [attr.aria-pressed]="view() === tab.value" (click)="show(tab.value)">{{ tab.label }}</button>
+      }
+    </div>
+    @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+
+    @switch (view()) {
+      @case ('datos') {
+        @let customs = estadoAduana(item);
+        <dl class="g-facts">
+          <div><dt>Cliente</dt><dd>{{ clienteNombre(item) }}</dd></div>
+          <div><dt>Aduana</dt><dd><span class="g-status" [attr.data-tone]="customs.tone">{{ customs.label }}</span></dd></div>
+          <div><dt>Viaje</dt><dd>{{ viaje.codigo }}</dd></div>
+          <div><dt>Buque</dt><dd>{{ viaje.buque || '—' }}</dd></div>
+          <div><dt>Tipo</dt><dd>{{ item.tipo }}</dd></div>
+          <div><dt>Peso</dt><dd>{{ tonnes(item.pesoToneladas) }}</dd></div>
+          <div><dt>Flete</dt><dd>{{ money(item.valorFleteUSD) }}</dd></div>
+          <div><dt>Precinto</dt><dd>{{ item.numeroPrecinto || '—' }}</dd></div>
+          <div><dt>Partida arancelaria</dt><dd>{{ item.manifiestoAduanero?.partidaArancelaria || '—' }}</dd></div>
+          <div><dt>Cotización</dt><dd>{{ item.cotizacionId || '—' }}</dd></div>
+        </dl>
+      }
+      @case ('eventos') {
+        <ol class="events">
+          @for (event of item.historialEventos ?? []; track $index) {
+            <li [class.is-pending]="event.completado === false">
+              <div>
+                <strong>{{ event.estado }}</strong>
+                <p>{{ event.ubicacion }} · {{ dateTime(event.fecha) }}{{ event.completado === false ? ' · Pendiente' : '' }}</p>
+                @if (event.descripcion) { <p>{{ event.descripcion }}</p> }
+              </div>
+              <button type="button" appAction="edit" [label]="'Editar evento ' + event.estado" [disabled]="busy()" (click)="editEvent($index, event)"></button>
+            </li>
+          } @empty { <li class="g-muted">Este contenedor aún no tiene eventos.</li> }
+        </ol>
+        @if (eventForm(); as form) {
+          <form novalidate (submit)="$event.preventDefault(); saveEvent()">
+            <h3>{{ eventIndex() === null ? 'Nuevo evento' : 'Editar evento' }}</h3>
+            <div class="g-form">
+              <label class="g-control">Evento<input type="text" required [value]="form.estado" (input)="setEvent('estado', $any($event.target).value)" placeholder="En aduana de destino"></label>
+              <label class="g-control">Ubicación<input type="text" required [value]="form.ubicacion" (input)="setEvent('ubicacion', $any($event.target).value)" placeholder="Puerto de Guayaquil"></label>
+              <label class="g-control">Fecha y hora<input type="datetime-local" [value]="form.fecha" (input)="setEvent('fecha', $any($event.target).value)"></label>
+              <label class="g-control"><input type="checkbox" [checked]="form.completado" (change)="setEvent('completado', $any($event.target).checked)">Ya ocurrió</label>
+              <label class="g-control is-wide">Descripción (opcional)<textarea rows="2" [value]="form.descripcion" (input)="setEvent('descripcion', $any($event.target).value)"></textarea></label>
+            </div>
+            <footer>
+              <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="eventForm.set(null)">Cancelar</button>
+              <button type="submit" class="g-button" [disabled]="busy()">{{ busy() ? 'Guardando…' : 'Guardar evento' }}</button>
+            </footer>
+          </form>
+        } @else {
+          <button type="button" class="g-button g-button-secondary" (click)="newEvent()">Agregar evento</button>
+        }
+      }
+      @case ('manifiesto') {
+        @if (manifest(); as bl) {
+          <dl class="g-facts">
+            <div><dt>Documento</dt><dd>{{ bl.numeroDocumento }}</dd></div>
+            <div><dt>Emisión</dt><dd>{{ dateTime(bl.fechaEmision) }}</dd></div>
+            <div class="is-wide"><dt>Consignatario</dt><dd>{{ bl.consignatario.nombre }} · {{ bl.consignatario.empresa }}</dd></div>
+            <div><dt>RUC</dt><dd>{{ bl.consignatario.ruc }}</dd></div>
+            <div><dt>Dirección</dt><dd>{{ bl.consignatario.direccionLegal }}</dd></div>
+            <div><dt>Contenedor</dt><dd>{{ bl.contenedor.codigo }} · {{ bl.contenedor.tipo }}</dd></div>
+            <div><dt>Partida arancelaria</dt><dd>{{ bl.partidaArancelaria }}</dd></div>
+          </dl>
+          <footer>
+            <button type="button" class="g-button g-button-secondary" (click)="downloadText(bl)">Descargar texto</button>
+            <button type="button" class="g-button" [disabled]="busy()" (click)="downloadPdf(bl)">{{ busy() ? 'Preparando…' : 'Descargar PDF' }}</button>
+          </footer>
+        } @else if (!error()) {
+          <app-web-skeleton label="Consultando el manifiesto…" />
+        }
+      }
+    }
+  }
+</dialog>
