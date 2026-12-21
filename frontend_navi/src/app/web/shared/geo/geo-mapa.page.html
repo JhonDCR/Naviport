@@ -9,9 +9,12 @@
           @if (flotaDemo()) { <span class="geo-fuente demo">Flota de demostración</span> }
         </p>
       </div>
-      <button class="geo-icono" type="button" title="Contraer panel" aria-label="Contraer panel" (click)="panelAbierto.set(false)">
-        <ion-icon [icon]="icons.chevronBackOutline" aria-hidden="true" />
-      </button>
+      <span class="geo-cabecera-acciones">
+        <app-web-ayuda tema="geovisor" />
+        <button class="geo-icono" type="button" title="Contraer panel" aria-label="Contraer panel" (click)="panelAbierto.set(false)">
+          <ion-icon [icon]="icons.chevronBackOutline" aria-hidden="true" />
+        </button>
+      </span>
     </header>
 
     @if (modo === 'gerente') {

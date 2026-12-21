@@ -1,6 +1,7 @@
 import {
   afterNextRender, Component, computed, DestroyRef, ElementRef, HostListener, inject, signal, viewChild, ViewEncapsulation,
 } from '@angular/core';
+import { WebAyudaComponent } from '../ui/web-ayuda.component';
 import { ActivatedRoute } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import {
@@ -181,7 +182,7 @@ const entero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 });
   templateUrl: './geo-mapa.page.html',
   styleUrl: './geo-mapa.page.scss',
   encapsulation: ViewEncapsulation.None,
-  imports: [ConfirmDialogComponent, IonIcon],
+  imports: [WebAyudaComponent, ConfirmDialogComponent, IonIcon],
 })
 export class GeoMapaPage {
   private readonly geo = inject(GeoService);

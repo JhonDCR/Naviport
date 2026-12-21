@@ -44,15 +44,20 @@
   font-weight: 500;
 }
 
+// Hasta dos líneas: con la ayuda «?» y la campana, «Buenas tardes, Javier» no cabe en una a 375 px.
 .navi-greeting-name {
+  display: -webkit-box;
   margin: 2px 0 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   color: var(--m-ink);
   font-size: 21px;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .status-dot {
@@ -62,6 +67,13 @@
   background: var(--m-ok);
 
   &.is-paused { background: var(--m-warn); }
+}
+
+.navi-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
 }
 
 .navi-bell-btn {

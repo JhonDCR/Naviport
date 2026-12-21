@@ -1,5 +1,8 @@
 // Hoja global del mapa (junto a maplibre-gl.css): marcadores y ventanas que MapLibre crea fuera de la plantilla,
 // y la adaptación a pantallas estrechas.
+// La ayuda «?» del panel va del mismo tamaño que el botón de contraer (32 px), no del de la barra de páginas.
+.nav-web .geo-cabecera-acciones .ayuda-boton { width: 32px; height: 32px; border-radius: 8px; font-size: .9rem; }
+
 .geo-buque {
   width: 18px;
   height: 36px;

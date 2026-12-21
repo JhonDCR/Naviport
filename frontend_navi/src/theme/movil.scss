@@ -133,6 +133,8 @@ ion-content.navi-mobile-backdrop {
 // ── Tipografía ──────────────────────────────────────────────────────────────────────────────────────
 // Display para la cifra o el título que manda en la pantalla; el resto, en una escala corta.
 .m-eyebrow { margin: 0; color: var(--m-ink-3); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Título de pantalla con su ayuda «?» a la derecha. */
+.m-titulo-con-ayuda { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .m-title { margin: 0; color: var(--m-ink); font-size: 28px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
 .m-h2 { margin: 0; color: var(--m-ink); font-size: 17px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
 .m-body { margin: 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.5; }

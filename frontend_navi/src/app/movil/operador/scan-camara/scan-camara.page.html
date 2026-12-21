@@ -120,19 +120,22 @@
 
     <section class="scanner-sheet">
       <header class="analysis-copy">
-        <h1>
-          {{
-            scanCaptured()
-            ? (savedOffline() ? 'Guardada en el teléfono' : 'Inspección registrada')
-            : ocrInProgress()
-              ? 'Leyendo código…'
-              : camera.active()
-              ? 'Encuadra el código'
-              : detectedCode()
-              ? 'Listo para inspeccionar'
-              : 'Escanea el contenedor'
-          }}
-        </h1>
+        <div class="m-titulo-con-ayuda">
+          <h1>
+            {{
+              scanCaptured()
+              ? (savedOffline() ? 'Guardada en el teléfono' : 'Inspección registrada')
+              : ocrInProgress()
+                ? 'Leyendo código…'
+                : camera.active()
+                ? 'Encuadra el código'
+                : detectedCode()
+                ? 'Listo para inspeccionar'
+                : 'Escanea el contenedor'
+            }}
+          </h1>
+          <app-ayuda tema="escaner" />
+        </div>
         <p>{{ camera.active() && !barcode.supported() ? 'Este dispositivo no lee QR; usa «Leer etiqueta» o escribe el código.' : 'Todo se analiza en el teléfono. Confirma el código antes de guardar.' }}</p>
       </header>
 

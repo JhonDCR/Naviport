@@ -1,4 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -72,7 +73,7 @@ interface SimulatedReceipt {
   selector: 'app-cotizaciones-cliente',
   templateUrl: './cotizaciones-cliente.page.html',
   styleUrls: ['./cotizaciones-cliente.page.scss'],
-  imports: [
+  imports: [AyudaComponent, 
     FormsModule,
     CurrencyPipe,
     DatePipe,

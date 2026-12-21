@@ -1,0 +1,73 @@
+:host { display: inline-flex; flex: none; }
+
+// Mismo tamaño y superficie que la campana de la cabecera: se lee como una acción secundaria, no como alerta.
+.ayuda-boton {
+  display: grid;
+  place-items: center;
+  width: var(--m-touch, 44px);
+  height: var(--m-touch, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-surface);
+  color: var(--m-ink-2);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+
+  &:active { background: var(--m-surface-2); }
+  &:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+}
+
+.ayuda {
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 18px var(--m-page-x) calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-surface);
+  color: var(--m-ink);
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  > p { margin: 0; color: var(--m-ink-2); font-size: 14.5px; line-height: 1.45; }
+
+  ol { display: grid; gap: 10px; margin: 2px 0 6px; padding: 0; list-style: none; }
+
+  li {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 10px;
+    align-items: start;
+    font-size: 14.5px;
+    line-height: 1.45;
+
+    span {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--m-accent-soft);
+      color: var(--m-accent);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+  }
+}
+
+.ayuda-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--m-touch, 44px);
+  height: var(--m-touch, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-surface-2);
+  color: var(--m-ink);
+  font-size: 20px;
+  cursor: pointer;
+}

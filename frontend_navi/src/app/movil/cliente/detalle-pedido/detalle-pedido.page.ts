@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -19,7 +20,7 @@ import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
   selector: 'app-detalle-pedido',
   templateUrl: './detalle-pedido.page.html',
   styleUrls: ['./detalle-pedido.page.scss'],
-  imports: [DecimalPipe, IonBadge, IonIcon, IonToast, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
+  imports: [AyudaComponent, DecimalPipe, IonBadge, IonIcon, IonToast, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
 })
 export class DetallePedidoPage {
   private readonly router = inject(Router);

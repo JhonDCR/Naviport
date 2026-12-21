@@ -4,7 +4,9 @@
   [title]="clientName()"
   [showUnreadDot]="hasUnreadNotifications()"
   (bellClick)="openNotifications()"
-/>
+>
+  <app-ayuda tema="inicio-cliente" />
+</app-mobile-header>
 
 @if (!apiConnected() && !loading()) {
   <p class="m-note m-note--danger offline-note" role="status">
