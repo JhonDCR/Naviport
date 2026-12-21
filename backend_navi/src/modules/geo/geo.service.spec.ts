@@ -10,6 +10,7 @@ import { RedisService } from '../../redis/redis.service';
 import { CalorQueryDto, CreateGeoPuntoDto, ListarEventosQueryDto } from './dto/geo.dto';
 import { GeoEvento, GeoPunto } from './geo.schemas';
 import { agruparCalor, GeoService, vistaPunto } from './geo.service';
+import { HistorialPosicionesService } from './historial-posiciones.service';
 import { PuertosGeoService } from './puertos-geo.service';
 
 const lean = <T>(value: T) => ({ lean: () => ({ exec: () => Promise.resolve(value) }) });
@@ -26,6 +27,7 @@ describe('GeoService', () => {
     obtenerCacheGeo: jest.fn(), guardarCacheGeo: jest.fn(), invalidarCacheGeo: jest.fn(), registrarAuditoria: jest.fn(),
     guardarPosicionBuque: jest.fn(), obtenerPosicionesBuques: jest.fn(), limpiarPosicionesBuques: jest.fn(),
   };
+  const historial = { registrar: jest.fn().mockResolvedValue(true), historial: jest.fn() };
   const puertosGeo = { sincronizarTodos: jest.fn().mockResolvedValue(0), alMoverPuntoDePuerto: jest.fn(), alGuardarPuerto: jest.fn() };
   let service: GeoService;
 
@@ -38,6 +40,7 @@ describe('GeoService', () => {
         { provide: getModelToken(GeoEvento.name), useValue: eventos },
         { provide: RedisService, useValue: redis },
         { provide: PuertosGeoService, useValue: puertosGeo },
+        { provide: HistorialPosicionesService, useValue: historial },
       ],
     }).compile();
     service = module.get(GeoService);
@@ -111,6 +114,7 @@ describe('GeoService', () => {
   it('guarda la posición en vivo en Redis con la fecha de actualización', async () => {
     const posicion = await service.guardarPosicion('demo-1', { lat: 1, lng: 2, rumbo: 90, velocidadNudos: 18 });
     expect(redis.guardarPosicionBuque).toHaveBeenCalledWith('demo-1', expect.objectContaining({ viajeId: 'demo-1', rumbo: 90 }));
+    expect(historial.registrar).toHaveBeenCalledWith('demo-1', expect.objectContaining({ lat: 1, lng: 2 }));
     expect(typeof posicion['actualizado']).toBe('string');
   });
 

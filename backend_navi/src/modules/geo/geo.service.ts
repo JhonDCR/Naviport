@@ -9,6 +9,8 @@ import {
 } from './dto/geo.dto';
 import { GeoEvento, GeoPunto, ImagenLugar, TipoEventoGeo, TipoPuntoGeo, ZonaGeo } from './geo.schemas';
 import { CACHE_PUNTOS_GEO, PuertosGeoService } from './puertos-geo.service';
+import { filtrarFlota } from './flota-filtro';
+import { HistorialPosicionesService, type FiltroHistorial } from './historial-posiciones.service';
 
 export interface PuntoGeoVista {
   id: string;
@@ -70,6 +72,7 @@ export class GeoService implements OnModuleInit {
     @InjectModel(GeoEvento.name) private readonly eventos: Model<GeoEvento>,
     private readonly redis: RedisService,
     private readonly puertosGeo: PuertosGeoService,
+    private readonly historialPosiciones: HistorialPosicionesService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -153,15 +156,24 @@ export class GeoService implements OnModuleInit {
     await this.cambio('punto_eliminado', user, vistaPunto(actual), `Eliminó «${actual.nombre}»`);
   }
 
-  /** Última posición conocida de cada viaje, tal como la dejó la telemetría o el simulador. */
-  flota(): Promise<Array<Record<string, unknown>>> {
-    return this.redis.obtenerPosicionesBuques();
+  /**
+   * Última posición conocida de cada viaje, tal como la dejó la telemetría o el simulador. Con `bbox` solo los
+   * buques del encuadre; con `desde`, solo los que cambiaron después (sin filtros: toda la flota, como antes).
+   */
+  async flota(filtro: { bbox?: string; desde?: string } = {}): Promise<Array<Record<string, unknown>>> {
+    const posiciones = await this.redis.obtenerPosicionesBuques();
+    return filtro.bbox || filtro.desde ? filtrarFlota(posiciones, filtro) : posiciones;
   }
 
   async guardarPosicion(viajeId: string, dto: PosicionBuqueDto): Promise<Record<string, unknown>> {
     const posicion = { viajeId, ...dto, actualizado: new Date().toISOString() };
     await this.redis.guardarPosicionBuque(viajeId, posicion);
+    await this.historialPosiciones.registrar(viajeId, dto);
     return posicion;
+  }
+
+  historialDeViaje(viajeId: string, filtro: FiltroHistorial) {
+    return this.historialPosiciones.historial(viajeId, filtro);
   }
 
   limpiarFlota(): Promise<void> {

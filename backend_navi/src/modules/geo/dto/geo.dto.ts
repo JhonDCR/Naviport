@@ -129,6 +129,36 @@ export class ListarEventosQueryDto {
   desde?: string;
 }
 
+/** `w,s,e,n` en grados WGS84 (oeste, sur, este, norte). Si oeste > este, el encuadre cruza el antimeridiano. */
+const NUM = '-?\\d{1,3}(?:\\.\\d+)?';
+export const PATRON_BBOX = new RegExp(`^${NUM},${NUM},${NUM},${NUM}$`);
+
+/** Filtros opcionales de `GET /geo/flota`. Sin ellos la respuesta es la misma de siempre (toda la flota). */
+export class FlotaQueryDto {
+  @ApiPropertyOptional({ description: 'Encuadre w,s,e,n (WGS84). Solo buques dentro.', example: '-120,-10,-60,30' })
+  @IsOptional() @IsString() @Matches(PATRON_BBOX, { message: 'bbox debe ser w,s,e,n en grados, por ejemplo -120,-10,-60,30.' })
+  bbox?: string;
+
+  @ApiPropertyOptional({ description: 'Solo posiciones actualizadas después de esta fecha (ISO 8601): consulta incremental' })
+  @IsOptional() @IsISO8601()
+  desde?: string;
+}
+
+/** Rango y tamaño del historial de un viaje. */
+export class HistorialQueryDto {
+  @ApiPropertyOptional({ description: 'Desde (ISO 8601)' })
+  @IsOptional() @IsISO8601()
+  desde?: string;
+
+  @ApiPropertyOptional({ description: 'Hasta (ISO 8601)' })
+  @IsOptional() @IsISO8601()
+  hasta?: string;
+
+  @ApiPropertyOptional({ description: 'Máximo de puntos (1-2000); devuelve los más recientes', default: 500 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(2000)
+  limite?: number;
+}
+
 export const ventanasCalor = [1, 7, 30, 90] as const;
 export type VentanaCalor = (typeof ventanasCalor)[number];
 
