@@ -1,6 +1,6 @@
 # Geodatabase de NaviPort: auditoría y plan
 
-Estado: 21 de diciembre de 2026. Alcance: `frontend_navi` (web y móvil) y `backend_navi`. La **sección 4.0** resume lo que ya está en código (P1); el resto de la sección 4 es el plan pendiente (P2/P3).
+Estado: 21 de diciembre de 2026. Alcance: `frontend_navi` (web y móvil) y `backend_navi`. La **sección 4.0** resume lo que ya está en código (P1 y la base de P2/P3); el resto de la sección 4 es el plan pendiente.
 
 ## 1. Contrato geográfico (vale para web, móvil y API)
 
@@ -24,9 +24,10 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 | Matemática geo | `web/shared/geo/geo-math.ts`, `geo-dibujo.ts`, `geo-calor.ts`, `geo-carga.ts` | Funciones puras. |
 | Mapa del detalle (móvil) | `movil/cliente/detalle-pedido/ruta-mapa.component.ts` | Solo se dibuja si el par de puertos tiene ruta de referencia. |
 | Rutas de referencia | `shared/geo/rutas-maritimas.ts` | **Dos rutas fijas en el código** (Shanghái↔Guayaquil, Miami↔Guayaquil), reconocidas por el nombre del puerto. |
-| API | `geo/puntos`, `geo/puntos/cercanos`, `geo/flota`, `geo/eventos`, `geo/calor`, `puertos`, `viajes`, `cargas` | `$nearSphere` ya existe en `puntos/cercanos`. |
+| API | `geo/puntos`, `geo/puntos/cercanos`, `geo/flota` (con `bbox` y `desde`), `geo/flota/:viajeId/historial`, `geo/eventos`, `geo/calor`, `puertos`, `viajes`, `cargas` | `$nearSphere` ya existe en `puntos/cercanos`. |
 | Esquemas | `puertos.ubicacion` (2dsphere), `geo_puntos.ubicacion` (2dsphere), `viajes.ultimaPosicion`, `geo_eventos.ubicacion` | Ver hallazgos. |
-| Posiciones en vivo | Redis, hash `geo:flota:posiciones` | Solo la última posición, vigente 15 min (ver 4.0); sin historial. |
+| Posiciones en vivo | Redis, hash `geo:flota:posiciones` | Solo la última posición, vigente 15 min (ver 4.0). |
+| Historial de posiciones | MongoDB, serie temporal `posiciones` | Un punto por minuto y viaje, retención de 1 año (ver 4.0). |
 
 ## 3. Hallazgos y qué se hizo en el cliente
 
@@ -57,6 +58,9 @@ Prioridad: P1 corrige datos incorrectos o consultas lentas; P2 mejora el modelo;
 | 4.2 Validación de `GeoPoint` y anillos | ✅ Hecho. DTO (`@IsLngLat()` en `coordenadas` de viajes y puertos; `AnilloPoligono` en zonas) **y** esquema Mongoose (validador en `GeoPoint.coordinates`, `PosicionViaje.coordinates` y `ZonaGeo.coordinates`). Anillo: 4–201 pares, cerrado, ≥ 3 vértices distintos. | `backend_navi/src/common/geo/wgs84.ts` |
 | 4.1 Posición con metadatos e índice | ✅ Hecho. `viajes.ultimaPosicion` es `PosicionViaje`: `type`, `coordinates` y, opcionales, `timestamp`, `rumbo` (0–360), `velocidad` (nudos, 0–60) y `fuente` (`inicial` \| `manual` \| `telemetria` \| `simulador`). Índice nuevo `{ ultimaPosicion: '2dsphere' }`. | `database/schemas/viaje.schema.ts`, `posicionDeViaje()` en `tracking.service.ts` |
 | 4.4 (parte) Redis sin buques fantasma | ✅ Hecho. Vigencia de 15 min por posición (`POSICION_FLOTA_VIGENCIA_S = 900`) y TTL de 1 h de la clave (`POSICION_FLOTA_CLAVE_TTL_S = 3600`). | `redis/redis.service.ts` |
+| 4.4 Historial de posiciones | ✅ Hecho. Colección de series temporales `posiciones` (`timeField: registradaEn`, `metaField: viajeId`, granularidad minutos, TTL 1 año). `PUT /geo/flota/:viajeId/posicion` guarda como mucho un punto por minuto y viaje; con telemetría real (`simulado` ausente) y un viaje existente persiste además `viajes.ultimaPosicion` con `fuente: 'telemetria'`. `GET /geo/flota/:viajeId/historial?desde=&hasta=&limite=` (Gerencia/Admin) devuelve los puntos y la estela GeoJSON `LineString`. | `modules/geo/historial-posiciones.service.ts`, `posicion-historica.schema.ts` |
+| 4.8 (parte) Flota por encuadre | ✅ Hecho. `GET /geo/flota?bbox=w,s,e,n&desde=<ISO>`: sin parámetros responde igual que antes; `bbox` admite encuadres que cruzan el antimeridiano (oeste > este); `desde` devuelve solo lo actualizado después (consulta incremental). Falta `ETag`. | `modules/geo/flota-filtro.ts` |
+| Push (FCM) — contrato | ✅ Base lista. `POST/DELETE /notificaciones-push/dispositivos` y `GET /notificaciones-push/estado`; tokens en `usuarios.dispositivosPush` (ocultos en el perfil, máx. 5, un token por equipo). Toda notificación nueva de `notificaciones` sale como push a su usuario o rol si la cuenta está activa y tiene `preferencias.notificacionesPush`. El proveedor por defecto está **desactivado**: falta implementar `ProveedorPush` con FCM y registrar el token desde la app. | `modules/push/`, `docs/MOVIL-PERMISOS.md` |
 | 4.3 Una fuente de verdad para puertos | ✅ Hecho (sin romper contratos). `puertos` gana `codigo` UN/LOCODE (opcional, único si existe) y es la verdad de identidad y coordenadas; `geo_puntos` tipo `puerto` es la capa del mapa y se enlaza por `codigo`. | `modules/geo/puertos-geo.service.ts` |
 
 **Decisiones que conviene conocer**
@@ -73,6 +77,10 @@ Prioridad: P1 corrige datos incorrectos o consultas lentas; P2 mejora el modelo;
 db.viajes.createIndex({ ultimaPosicion: '2dsphere' })
 db.puertos.createIndex({ codigo: 1 }, { unique: true, partialFilterExpression: { codigo: { $type: 'string' } } })
 db.geo_puntos.createIndex({ codigo: 1 }, { partialFilterExpression: { codigo: { $type: 'string' } } })
+// P2: la serie temporal se crea sola al arrancar si no existe (no se puede convertir una colección normal).
+db.createCollection('posiciones', { timeseries: { timeField: 'registradaEn', metaField: 'viajeId', granularity: 'minutes' }, expireAfterSeconds: 31536000 })
+db.posiciones.createIndex({ viajeId: 1, registradaEn: -1 })
+db.usuarios.createIndex({ 'dispositivosPush.token': 1 }, { sparse: true })
 ```
 
 Antes de crear el índice `2dsphere` de `viajes`, comprobar que no haya coordenadas inválidas (el índice falla si alguna lo es):
@@ -86,7 +94,7 @@ db.viajes.find({ $or: [
 
 **Queda pendiente de P1** (pequeño): autointersección y orientación RFC 7946 de los anillos; cotizaciones con `origenPuertoId`/`destinoPuertoId` en lugar de texto libre; índice `{ estado: 1, 'ultimaPosicion.timestamp': -1 }` cuando haya consultas por antigüedad.
 
-**Pendiente P2/P3** (sin cambios): historial en series temporales (4.4), `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), geocercas evaluadas en servidor (4.7), `GET /geo/flota?bbox=` con delta (4.8) y notificaciones push reales con FCM (hoy los avisos son locales; ver `docs/MOVIL-PERMISOS.md`). Además, `PUT /geo/flota/:viajeId/posicion` solo escribe en Redis: persistir esa posición en `viajes.ultimaPosicion` (con `fuente: 'telemetria'`) se hará junto con la colección de series temporales.
+**Pendiente P2/P3**: `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), geocercas evaluadas en servidor (4.7), `ETag` en `GET /geo/flota` (4.8), dibujar la estela del historial en el geovisor, y el envío real de push: proveedor FCM en el backend y `@capacitor/push-notifications` con `google-services.json` en la app (requiere proyecto de Firebase y un Android físico para probar). La colección `posiciones` se suma a las 15 de AGENTS.md (como ya lo hacían `geo_puntos` y `geo_eventos`).
 
 ### 4.1 [P1 · hecho, ver 4.0] Posición con tiempo y calidad: `viajes.ultimaPosicion`
 Plan original (antes era `GeoPoint` sin timestamp, rumbo ni velocidad). Propuesta:
@@ -148,5 +156,8 @@ Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`,
 - `web/shared/geo/geo-math.spec.ts`: el descarte por latitud equivale a la distancia completa.
 - Backend `common/geo/wgs84.spec.ts`: pares `[lng, lat]`, anillos (cerrado, 4–201, vértices distintos) y `@IsLngLat`.
 - Backend `redis/redis.service.spec.ts`: posiciones caducadas descartadas y borradas (memoria y Redis: `MULTI HSET+EXPIRE`, `HDEL`).
+- Backend `modules/geo/flota-historial.spec.ts`: encuadre (incluido el antimeridiano), consulta incremental, un punto por minuto, persistencia de telemetría real y estela.
+- Backend `modules/push/push.service.spec.ts`: registro de tokens, preferencia y cuenta activa, borrado de tokens rechazados.
+- E2E `backend_navi/test/geo-push.e2e-spec.ts` (Mongo y Redis reales): la colección `posiciones` es `timeseries`, `bbox`/`desde`, historial y una notificación de timeline que llega como push.
 - Backend `modules/geo/puertos-geo.service.spec.ts` y `geo.service.spec.ts`: publicación y alineación de puertos, migración de UN/LOCODE y propagación al mover un punto.
 - Backend `modules/tracking/posicion-viaje.spec.ts`: metadatos de la posición y velocidad imposible omitida.
