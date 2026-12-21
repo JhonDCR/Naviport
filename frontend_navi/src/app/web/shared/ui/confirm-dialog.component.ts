@@ -1,4 +1,5 @@
 import { Component, ElementRef, signal, viewChild } from '@angular/core';
+import { DialogCloseComponent } from './dialog-close.component';
 
 export interface Confirmation {
   title: string;
@@ -6,14 +7,21 @@ export interface Confirmation {
   /** Consecuencias que el usuario debe conocer antes de aceptar. */
   effects?: readonly string[];
   accept: string;
+  /** Salida segura; por defecto «Volver». Mejor un verbo que diga qué se conserva («Seguir editando»). */
+  stay?: string;
   tone?: 'danger' | 'primary';
 }
 
-/** Confirmación de una acción importante. `ask` espera la respuesta; Esc y «Cancelar» equivalen a «no». */
+/**
+ * Confirmación de una acción importante (sustituye al `confirm()` del navegador). `ask` espera la respuesta;
+ * la `X`, Esc y la salida segura equivalen a «no»; solo `accept` resuelve `true`.
+ */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [DialogCloseComponent],
   template: `
     <dialog #dialog class="web-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-message" (close)="closed()">
+      <app-dialog-close />
       @if (request(); as ask) {
         <h2 id="confirm-title">{{ ask.title }}</h2>
         <div id="confirm-message">
@@ -23,7 +31,7 @@ export interface Confirmation {
           }
         </div>
         <footer>
-          <button type="button" class="g-button g-button-secondary" autofocus (click)="finish(false)">Cancelar</button>
+          <button type="button" class="g-button g-button-secondary" autofocus (click)="finish(false)">{{ ask.stay ?? 'Volver' }}</button>
           <button type="button" class="g-button" [class.g-button-danger]="ask.tone === 'danger'" (click)="finish(true)">{{ ask.accept }}</button>
         </footer>
       }

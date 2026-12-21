@@ -9,7 +9,7 @@ import { WebThemeHost } from './web-theme';
   imports: [IonIcon],
   hostDirectives: [WebThemeHost],
   // Estilos de toda la web, sin encapsular: el marco y las piezas comunes.
-  styleUrls: ['./web-chrome.scss', './web-components.scss'],
+  styleUrls: ['./web-chrome.scss', './web-components.scss', './web-data.scss', './web-overlays.scss'],
   encapsulation: ViewEncapsulation.None,
   template: `
     @if (startup()) {

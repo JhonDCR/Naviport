@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebTheme } from './web-theme';
 
 describe('WebTheme', () => {
@@ -51,5 +51,15 @@ describe('WebTheme', () => {
     expect(theme.dark()).toBe(true);
     expect(document.documentElement.classList.contains('nav-web-dark')).toBe(true);
     expect(document.documentElement.classList.contains('navi-dark')).toBe(true);
+  });
+
+  it('sin elección guardada se abre en claro aunque el sistema operativo esté en oscuro', () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    const theme = TestBed.inject(WebTheme);
+    TestBed.flushEffects();
+
+    expect(theme.dark()).toBe(false);
+    expect(document.documentElement.classList.contains('navi-dark')).toBe(false);
+    matchMedia.mockRestore();
   });
 });

@@ -1,7 +1,6 @@
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { LngLatBounds, Map as MapaGl, Marker, setWorkerUrl } from 'maplibre-gl';
-import { largoKm, posicionEn, recorridoDesdePosicion, tramos } from '../../../web/shared/geo/geo-math';
-import type { Coordenada } from '../../../web/shared/geo/geo.models';
+import { type Coordenada, largoKm, posicionEn, recorridoDesdePosicion, tramos } from '../../../shared/geo/rutas-maritimas';
 
 /**
  * Mapa de la ruta del embarque en la cabecera del detalle: tramo navegado, tramo pendiente y buque orientado por su rumbo.
@@ -64,7 +63,9 @@ export class RutaMapaComponent {
           layers: [
             { id: 'fondo', type: 'background', paint: { 'background-color': '#dfe9f1' } },
             { id: 'base', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.7, 'raster-brightness-min': 0.06 } },
-            { id: 'pendiente', type: 'line', source: 'pendiente', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#6b7280', 'line-width': 2.5, 'line-dasharray': [2, 2] } },
+            // Pendiente: trazo oscuro discontinuo; recorrido: azul sólido con borde blanco, para que se distingan sobre el mapa gris.
+            { id: 'pendiente', type: 'line', source: 'pendiente', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#334155', 'line-width': 3, 'line-dasharray': [1.5, 2] } },
+            { id: 'navegado-borde', type: 'line', source: 'navegado', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 } },
             { id: 'navegado', type: 'line', source: 'navegado', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#005cff', 'line-width': 3.5 } },
           ],
         },

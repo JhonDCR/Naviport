@@ -1,9 +1,15 @@
 import { Routes } from '@angular/router';
-import { requireMobileClient, requireMobileOperator } from '../core/mobile-auth.guard';
+import {
+  redirectClientToWebOnDesktop,
+  redirectIntroToWebOnDesktop,
+  requireMobileClient,
+  requireMobileOperator,
+} from '../core/mobile-auth.guard';
 
 export const movilRoutes: Routes = [
   {
     path: 'introduccion',
+    canActivate: [redirectIntroToWebOnDesktop],
     loadComponent: () =>
       import('./introduccion/introduccion.page').then((m) => m.IntroduccionPage),
   },
@@ -13,7 +19,8 @@ export const movilRoutes: Routes = [
   },
   {
     path: 'cliente',
-    canActivate: [requireMobileClient],
+    // En escritorio (o con ?vista=web) el Cliente va a su portal web; el guard de vista va primero.
+    canActivate: [redirectClientToWebOnDesktop, requireMobileClient],
     canActivateChild: [requireMobileClient],
     loadComponent: () =>
       import('./cliente/cliente-shell.component').then((m) => m.ClienteShellComponent),
@@ -77,7 +84,7 @@ export const movilRoutes: Routes = [
       {
         path: 'estadisticas',
         loadComponent: () =>
-          import('../pages/operador/estadisticas/estadisticas-operador.page').then(
+          import('./operador/estadisticas/estadisticas-operador.page').then(
             (m) => m.EstadisticasOperadorPage,
           ),
       },

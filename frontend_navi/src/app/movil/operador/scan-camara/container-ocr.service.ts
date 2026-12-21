@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Worker } from 'tesseract.js';
+import { registrarError } from '../../../core/registro-errores';
 
 export interface OcrProgress {
   label: string;
@@ -87,7 +88,7 @@ export class ContainerOcrService {
               logger: ({ status, progress }) => {
                 onProgress?.({ label: this.progressLabel(status), progress });
               },
-              errorHandler: (error: unknown) => console.error('Error del motor OCR:', error),
+              errorHandler: (error: unknown) => registrarError('ocr-motor', error),
             },
             { load_number_dawg: '0' },
           ).then(async (worker) => {

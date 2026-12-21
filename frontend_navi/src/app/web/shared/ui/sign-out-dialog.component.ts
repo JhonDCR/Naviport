@@ -3,19 +3,20 @@ import { IonIcon } from '@ionic/angular';
 import { doorOutline } from './web-icons';
 import { DialogCloseComponent } from './dialog-close.component';
 
-/** Confirmación de salida. Esc, «No» y un clic fuera la cierran; solo «Sí» emite `confirmed`. */
+/** Confirmación de salida. Esc, la `X`, «Mantener sesión» y un clic fuera la cierran; solo «Cerrar sesión» emite `confirmed`. */
 @Component({
   selector: 'app-sign-out-dialog',
   imports: [DialogCloseComponent, IonIcon],
   template: `
-    <dialog #dialog aria-labelledby="sign-out-title" (click)="$event.target === dialog && dialog.close()">
+    <dialog #dialog aria-labelledby="sign-out-title" aria-describedby="sign-out-detail" (click)="$event.target === dialog && dialog.close()">
       <app-dialog-close />
       <div>
         <ion-icon [icon]="icon" aria-hidden="true" />
-        <h2 id="sign-out-title">¿Desea cerrar sesión?</h2>
+        <h2 id="sign-out-title">¿Cerrar sesión?</h2>
+        <p id="sign-out-detail">Tendrás que volver a ingresar en este equipo.</p>
         <footer>
-          <button type="button" class="stay" autofocus (click)="dialog.close()">No</button>
-          <button type="button" class="leave" (click)="dialog.close(); confirmed.emit()">Sí</button>
+          <button type="button" class="stay" autofocus (click)="dialog.close()">Mantener sesión</button>
+          <button type="button" class="leave" (click)="dialog.close(); confirmed.emit()">Cerrar sesión</button>
         </footer>
       </div>
     </dialog>
@@ -31,6 +32,7 @@ import { DialogCloseComponent } from './dialog-close.component';
     div { display: grid; justify-items: center; gap: 14px; padding: 26px 24px 22px; }
     ion-icon { padding: 12px; border-radius: 50%; background: var(--web-status-danger-bg, #fde8ea); color: var(--web-status-danger, #b4232f); font-size: 1.5rem; }
     #sign-out-title { margin: 0; padding: 0; font-size: 1.1rem; line-height: 1.4; color: inherit; font-weight: 600; letter-spacing: -.01em; }
+    #sign-out-detail { margin: -6px 0 0; color: var(--navi-text-secundario, #6b7280); font-size: .88rem; line-height: 1.45; }
     footer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 6px; }
     button {
       min-height: 44px; border: 1px solid var(--web-line); border-radius: 10px; background: transparent; color: inherit;

@@ -58,7 +58,7 @@
         type="button"
         class="start-slider"
         [class.is-dragging]="dragging()"
-        [style.--drag-progress]="dragProgress() * 100 + '%'"
+        [style.--drag-progress-n]="dragProgress()"
         [style.--drag-offset]="dragOffset() + 'px'"
         aria-label="Desliza para comenzar"
         (pointerdown)="onSliderPointerDown($event)"
@@ -68,7 +68,7 @@
         (lostpointercapture)="onSliderPointerCancel()"
         (click)="onSliderClick($event)"
       >
-        <span class="slider-fill" [style.width]="dragProgress() * 100 + '%'"></span>
+        <span class="slider-fill"></span>
         <span class="slider-thumb">
             <ion-icon name="boat"></ion-icon>
         </span>

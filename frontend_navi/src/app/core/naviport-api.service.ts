@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { WebSessionService } from '../web/acceso/web-session.service';
+import { registrarError } from './registro-errores';
+import { esRolMovil, FORCED_VIEW_KEY, olvidarSesionConfirmada } from './sesion-movil';
 
 export const ROLE_HOME_ROUTES: Record<string, string> = {
   cliente: '/cliente/inicio',
@@ -28,6 +30,13 @@ export interface StoredUser {
   correo?: string;
 }
 
+/** Misma cuenta: por id si ambos lo tienen; si no, por correo. Sin datos para comparar, se da por buena. */
+function sameAccount(a: StoredUser, b: StoredUser): boolean {
+  if (a.id && b.id) return a.id === b.id;
+  if (a.correo && b.correo) return a.correo.trim().toLowerCase() === b.correo.trim().toLowerCase();
+  return true;
+}
+
 export class NaviportApiError extends Error {
   constructor(
     readonly status: number,
@@ -36,6 +45,24 @@ export class NaviportApiError extends Error {
     super(message);
     this.name = 'NaviportApiError';
   }
+}
+
+/** El servidor no respondió dentro del tiempo de espera. Cuenta como fallo de red (ver `isNetworkError`). */
+export class NaviportTimeoutError extends Error {
+  constructor(readonly timeoutMs: number) {
+    super('El servidor no respondió a tiempo.');
+    this.name = 'NaviportTimeoutError';
+  }
+}
+
+/** Tiempo de espera de una petición normal y de una subida de archivos (fotos de inspección). */
+export const REQUEST_TIMEOUT_MS = 15_000;
+export const UPLOAD_TIMEOUT_MS = 60_000;
+/** Pausa antes del único reintento de una lectura (GET) que falló por la red. */
+export const GET_RETRY_DELAY_MS = 800;
+
+function isFetchFailure(error: unknown): boolean {
+  return error instanceof TypeError || error instanceof NaviportTimeoutError;
 }
 
 export function resolveApiMediaUrl(
@@ -65,7 +92,7 @@ export class NaviportApiService {
   private get apiUrl(): string {
     if (!Capacitor.isNativePlatform()) return environment.apiUrl;
     if (!environment.nativeApiUrl) {
-      throw new Error('Configura nativeApiUrl con la URL accesible del backend para la app móvil.');
+      throw new Error('Falta la URL de la API para la app: compílala con «npm run build:android -- --api=https://…».');
     }
     return environment.nativeApiUrl.replace(/\/+$/, '');
   }
@@ -81,6 +108,59 @@ export class NaviportApiService {
       return null;
     }
     return null;
+  }
+
+  /**
+   * Solo la sesión de la app móvil (localStorage), sin el respaldo de la sesión web. La usan el guard y las
+   * pantallas de acceso móviles; `getToken()` conserva el respaldo para lo que comparte la web.
+   *
+   * - Solo vale para Cliente u Operador: una sesión móvil de Gerencia o Administración (de versiones
+   *   anteriores) se descarta.
+   * - Si en esta pestaña hay una sesión web de otra cuenta, la móvil no se usa aquí: una pestaña trabaja con
+   *   una sola cuenta, y así no aparece la cuenta anterior al cambiar de vista. No se borra, porque puede ser la
+   *   de otra pestaña.
+   */
+  getMobileSession(): { token: string; user: StoredUser } | null {
+    try {
+      const token = localStorage.getItem('naviport_access_token');
+      const raw = localStorage.getItem('naviport_usuario');
+      if (!token || !raw) return null;
+      const user = JSON.parse(raw) as unknown;
+      if (!user || typeof user !== 'object' || typeof (user as StoredUser).rol !== 'string') return null;
+      if (!esRolMovil((user as StoredUser).rol)) {
+        this.discardMobileSession();
+        return null;
+      }
+      const web = this.getWebAccount();
+      if (web && !sameAccount(web, user as StoredUser)) return null;
+      return { token, user: user as StoredUser };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Cuenta de la sesión web de esta pestaña (Cliente, Gerencia o Administración), si hay una. */
+  getWebAccount(): StoredUser | null {
+    try {
+      return this.webSession.session()?.usuario ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private discardMobileSession(): void {
+    olvidarSesionConfirmada();
+    try {
+      localStorage.removeItem('naviport_access_token');
+      localStorage.removeItem('naviport_usuario');
+    } catch {
+      // Storage may be unavailable.
+    }
+  }
+
+  /** Usuario de la sesión móvil, sin el respaldo web: es el que muestran las pantallas de la app. */
+  getMobileUser(): StoredUser | null {
+    return this.getMobileSession()?.user ?? null;
   }
 
   getStoredUser(): StoredUser | null {
@@ -109,12 +189,33 @@ export class NaviportApiService {
     }
   }
 
+  /**
+   * Abre la sesión tras el login desde la app. Cliente y Operador quedan con sesión móvil; Gerencia y
+   * Administración, no (no tienen app móvil). Los roles con web (Cliente, Gerencia, Administración) la comparten
+   * con la web de esta pestaña; para el Operador se cierra la sesión web de otra cuenta que hubiera en ella.
+   */
+  startSession(session: { accessToken: string; usuario: { id: string; rol: string; nombre: string; correo: string } }): void {
+    const role = session.usuario.rol;
+    if (esRolMovil(role)) {
+      this.setSession(session.accessToken, session.usuario);
+    } else {
+      this.discardMobileSession();
+    }
+    if (['cliente', 'gerente', 'admin'].includes(role)) {
+      this.webSession.start(session);
+    } else {
+      const web = this.webSession.session();
+      if (web && !sameAccount(web.usuario, session.usuario)) this.webSession.expire(web.accessToken);
+    }
+  }
+
   setSession(accessToken: string, usuario: unknown): void {
     localStorage.setItem('naviport_access_token', accessToken);
     localStorage.setItem('naviport_usuario', JSON.stringify(usuario));
   }
 
   clearSession(): void {
+    olvidarSesionConfirmada();
     try {
       localStorage.removeItem('naviport_access_token');
       localStorage.removeItem('naviport_usuario');
@@ -201,18 +302,109 @@ export class NaviportApiService {
     });
   }
 
+  /**
+   * Cierra toda sesión de la pestaña (móvil y web, cualquier rol) al pasar de la web a la vista móvil. El borrado
+   * local es síncrono y va primero: nada de la cuenta anterior sobrevive aunque la revocación en la API falle o
+   * tarde. Conserva `naviport_vista` (si lo hay, es lo que mantiene la vista móvil forzada).
+   */
+  async endAllSessionsForViewChange(): Promise<void> {
+    // `signOut` borra primero (sin esperar a la red) y revoca después cada token distinto que hubiera.
+    await this.webSession.signOut({ keepForcedView: true }).catch((error) => registrarError('cambio-de-vista', error));
+  }
+
   async logout(): Promise<void> {
     try {
-      if (this.getToken()) {
+      if (this.mobileToken()) {
         await this.post('/auth/logout', {});
       }
     } finally {
       this.clearSession();
+      // Al salir, la siguiente persona ve la detección automática de vista, no el forzado de esta pestaña.
+      try {
+        sessionStorage.removeItem(FORCED_VIEW_KEY);
+      } catch {
+        // Storage may be unavailable.
+      }
     }
   }
 
+  /**
+   * Petición con tiempo de espera. Una lectura (GET) que falla por la red se reintenta una vez; las escrituras
+   * no se reintentan aquí, porque repetirlas podría duplicar datos (la cola de inspecciones lo maneja aparte).
+   */
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const token = this.getToken();
+    const method = (init.method ?? 'GET').toUpperCase();
+    try {
+      return await this.send<T>(path, init);
+    } catch (error) {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (method !== 'GET' || offline || !isFetchFailure(error)) {
+        this.logFailure(method, path, error);
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, GET_RETRY_DELAY_MS));
+      try {
+        return await this.send<T>(path, init);
+      } catch (retryError) {
+        this.logFailure(method, path, retryError, true);
+        throw retryError;
+      }
+    }
+  }
+
+  /** Solo se registran los fallos de red y los errores del servidor (5xx); un 4xx es una respuesta esperada. */
+  private logFailure(method: string, path: string, error: unknown, retried = false): void {
+    const status = error instanceof NaviportApiError ? error.status : null;
+    if (status !== null && status < 500) return;
+    registrarError('api', error, { metodo: method, ruta: path.split('?')[0], estado: status, reintentada: retried });
+  }
+
+  private async send<T>(path: string, init: RequestInit): Promise<T> {
+    const isUpload = typeof FormData !== 'undefined' && init.body instanceof FormData;
+    const timeoutMs = isUpload ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const outer = init.signal;
+    const abortFromOuter = () => controller.abort();
+    outer?.addEventListener('abort', abortFromOuter, { once: true });
+    try {
+      return await this.sendOnce<T>(path, { ...init, signal: controller.signal });
+    } catch (error) {
+      if (timedOut) throw new NaviportTimeoutError(timeoutMs);
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      outer?.removeEventListener('abort', abortFromOuter);
+    }
+  }
+
+  /** Token de la sesión móvil (localStorage), sin el respaldo de la sesión web. */
+  private mobileToken(): string | null {
+    try {
+      return localStorage.getItem('naviport_access_token');
+    } catch {
+      return null;
+    }
+  }
+
+  private async sendOnce<T>(path: string, init: RequestInit): Promise<T> {
+    // Las peticiones de la app solo usan la sesión móvil. Sin ella no se pide nada protegido a la API:
+    // se responde como un 401 y se va al login, sin tocar la sesión que tenga el portal web en la pestaña.
+    const token = this.mobileToken();
+    if (!token && !this.isAuthEndpoint(path)) {
+      olvidarSesionConfirmada();
+      try {
+        localStorage.removeItem('naviport_usuario');
+      } catch {
+        // Storage may be unavailable.
+      }
+      this.redirectToLoginIfNeeded();
+      throw new NaviportApiError(401, 'Inicia sesión para continuar.');
+    }
     const headers = new Headers(init.headers);
     if (init.body && !(typeof FormData !== 'undefined' && init.body instanceof FormData)) {
       headers.set('Content-Type', 'application/json');

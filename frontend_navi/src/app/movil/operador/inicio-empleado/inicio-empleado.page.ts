@@ -1,29 +1,31 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
   IonIcon,
   IonInput,
   IonModal,
-  IonProgressBar,
   IonSelect,
   IonSelectOption,
   IonTextarea,
   IonToast,
   IonToggle,
 } from '@ionic/angular';
+import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
   MobileNotificationItem,
   MobileScanRecord,
 } from '../../mobile.models';
+import { ConfirmacionService } from '../../../core/confirmacion.service';
+import { primerNombre, saludoPorHora } from '../../../core/saludo';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
+import { InspeccionesPendientesService } from '../inspecciones-pendientes.service';
+import { Refrescable } from '../../refresco-de-pagina';
 
 interface ApiVoyage {
   _id: string;
@@ -59,14 +61,11 @@ interface ContainerOption {
   templateUrl: './inicio-empleado.page.html',
   styleUrls: ['./inicio-empleado.page.scss'],
   imports: [
+    DecimalPipe,
     FormsModule,
-    IonCard,
-    IonCardContent,
     IonBadge,
-    IonProgressBar,
     IonIcon,
     IonModal,
-    IonButton,
     IonInput,
     IonSelect,
     IonSelectOption,
@@ -74,16 +73,30 @@ interface ContainerOption {
     IonToast,
     IonToggle,
     MobileHeaderComponent,
+    EsDemoPipe,
+    SinDemoPipe,
   ],
 })
-export class InicioEmpleadoPage {
+export class InicioEmpleadoPage implements Refrescable {
+  /** Deslizar hacia abajo en el shell recarga esta pantalla. */
+  refrescar(): Promise<void> {
+    return this.loadOperatorData();
+  }
+
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NaviportApiService);
   private readonly haptics = inject(HapticsNativeService);
+  private readonly confirmacion = inject(ConfirmacionService);
+  readonly pendientes = inject(InspeccionesPendientesService);
+  /** Inspecciones guardadas sin conexión que aún no llegan al servidor. */
+  readonly pendingCount = computed(() => this.pendientes.mine().length);
 
   readonly shiftActive = signal(false);
-  readonly operatorName = signal(this.api.getStoredUser()?.nombre?.trim() || 'Operador');
+  /** Cabecera: «Buenas tardes, Javier»; el estado del turno va encima. */
+  readonly saludo = saludoPorHora();
+  readonly primerNombre = primerNombre;
+  readonly operatorName = signal(this.api.getMobileUser()?.nombre?.trim() || 'Operador');
   readonly operatorInitial = computed(
     () => this.operatorName().trim().charAt(0).toUpperCase() || 'O',
   );
@@ -99,12 +112,17 @@ export class InicioEmpleadoPage {
   readonly timelineModalOpen = signal(false);
   readonly loadingContainers = signal(false);
   readonly submittingTimeline = signal(false);
+  /** Bloquean el doble toque mientras la petición está en curso. */
+  readonly submittingIncident = signal(false);
+  readonly shiftBusy = signal(false);
   readonly containers = signal<ContainerOption[]>([]);
   readonly containersLoadError = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
   readonly apiConnected = signal(false);
   readonly loading = signal(false);
-  readonly todayGoal = signal(0);
+  /** Conteos de hoy que envía la API (`/escaner/resumen-operador`). */
+  readonly okToday = signal(0);
+  readonly issuesToday = signal(0);
   readonly shiftStartedAt = signal('');
   readonly scanCountBase = signal(0);
   readonly voyages = signal<ApiVoyage[]>([]);
@@ -113,8 +131,8 @@ export class InicioEmpleadoPage {
     this.notifications().some((notification) => notification.unread),
   );
 
+  /** Accesos secundarios; escanear tiene su propio botón principal. */
   readonly quickActions = [
-    { icon: 'scan-outline', label: 'Escanear', tone: 'blue', action: 'scan' },
     { icon: 'git-commit-outline', label: 'Registrar hito', tone: 'blue', action: 'timeline' },
     { icon: 'warning-outline', label: 'Incidente', tone: 'amber', action: 'incident' },
     { icon: 'time-outline', label: 'Mi turno', tone: 'navy', action: 'shift' },
@@ -222,7 +240,9 @@ export class InicioEmpleadoPage {
       const [summary, history, shiftData, profile, voyages] = await Promise.all([
         this.api.get<{
           escaneosHoy?: number;
-          metaDiaria?: number;
+          exitososHoy?: number;
+          sellosHoy?: number;
+          averiasHoy?: number;
         }>('/escaner/resumen-operador'),
         this.api.get<{ registros?: unknown[] } | unknown[]>('/escaner/historial?soloMios=true&limit=10'),
         this.api.get<{
@@ -232,13 +252,13 @@ export class InicioEmpleadoPage {
         this.api.get<ApiVoyage[]>('/viajes'),
       ]);
       this.apiConnected.set(true);
-      this.operatorName.set(profile.nombre || this.api.getStoredUser()?.nombre?.trim() || 'Operador');
+      this.operatorName.set(profile.nombre || this.api.getMobileUser()?.nombre?.trim() || 'Operador');
       if (typeof summary.escaneosHoy === 'number') {
         this.scanCountBase.set(summary.escaneosHoy);
       }
-      if (typeof summary.metaDiaria === 'number' && summary.metaDiaria > 0) {
-        this.todayGoal.set(summary.metaDiaria);
-      }
+      const count = (value: number | undefined) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+      this.okToday.set(count(summary.exitososHoy));
+      this.issuesToday.set(count(summary.sellosHoy) + count(summary.averiasHoy));
       const records = Array.isArray(history) ? history : history.registros ?? [];
       this.scans.set(records.map((value, index) => {
         const item = value as Record<string, unknown>;
@@ -280,14 +300,6 @@ export class InicioEmpleadoPage {
   }
 
   readonly scanCount = computed(() => this.scanCountBase());
-  readonly dailyGoalProgress = computed(() => {
-    const goal = this.todayGoal();
-    return goal > 0 ? Math.max(0, Math.min(1, this.scanCount() / goal)) : 0;
-  });
-  readonly ringDashOffset = computed(() => {
-    const circumference = 2 * Math.PI * 24;
-    return circumference * (1 - this.dailyGoalProgress());
-  });
   readonly activeVoyageName = computed(() => {
     const vessel = this.activeVoyage()?.buqueId;
     return typeof vessel === 'object' ? vessel.nombre || 'Buque asignado' : 'Buque asignado';
@@ -327,6 +339,7 @@ export class InicioEmpleadoPage {
     }
     return Math.max(0, Math.min(0.95, (Date.now() - departure) / (arrival - departure)));
   });
+  /** Inspecciones con sello roto o avería entre los registros cargados. */
   readonly visibleScans = computed(() =>
     this.showAllScans() ? this.scans() : this.scans().slice(0, 2),
   );
@@ -345,7 +358,18 @@ export class InicioEmpleadoPage {
   timelineCompleted = true;
 
   async toggleShift(): Promise<void> {
+    if (this.shiftBusy()) return;
     const next = !this.shiftActive();
+    this.shiftBusy.set(true);
+    try {
+      if (!next && !(await this.confirmEndShift())) return;
+      await this.updateShift(next);
+    } finally {
+      this.shiftBusy.set(false);
+    }
+  }
+
+  private async updateShift(next: boolean): Promise<void> {
     const currentSchedule = this.shiftStartedAt().trim();
     try {
       const result = await this.api.patch<{ horarioTurno?: string }>('/auth/turno', {
@@ -365,6 +389,16 @@ export class InicioEmpleadoPage {
         error instanceof Error ? error.message : 'No se pudo actualizar el turno.',
       );
     }
+  }
+
+  /** Terminar el turno se confirma: es fácil tocarlo sin querer y cambia lo que ve Gerencia. */
+  private async confirmEndShift(): Promise<boolean> {
+    return this.confirmacion.confirmar({
+      titulo: '¿Terminar el turno?',
+      detalle: 'Gerencia dejará de verte en turno.',
+      seguro: 'Seguir en turno',
+      accion: 'Terminar turno',
+    });
   }
 
   toggleViewAll(): void {
@@ -390,6 +424,29 @@ export class InicioEmpleadoPage {
     void this.router.navigateByUrl('/operador/estadisticas');
   }
 
+  /** Hay algo escrito en el reporte de incidente que se perdería al cerrarlo. */
+  private incidentDirty(): boolean {
+    return !!(this.incidentContainer.trim() || this.incidentDetail.trim());
+  }
+
+  private confirmDiscardIncident(): Promise<boolean> {
+    return this.confirmacion.confirmar({
+      titulo: '¿Descartar el reporte?',
+      detalle: 'Se perderá lo que escribiste.',
+      seguro: 'Seguir editando',
+      accion: 'Descartar',
+    });
+  }
+
+  /** `X` del reporte: pregunta solo si hay algo escrito. */
+  async closeIncidentModal(): Promise<void> {
+    if (!this.incidentDirty() || (await this.confirmDiscardIncident())) this.incidentModalOpen.set(false);
+  }
+
+  /** Gesto o fondo: Ionic consulta antes de cerrar. Un cierre ya decidido (`X`, envío) pasa directo. */
+  readonly canDismissIncident = async (): Promise<boolean> =>
+    !this.incidentModalOpen() || (!this.submittingIncident() && (!this.incidentDirty() || this.confirmDiscardIncident()));
+
   openIncidentModal(): void {
     this.incidentModalOpen.set(true);
     void this.loadIncidentVoyages();
@@ -413,6 +470,7 @@ export class InicioEmpleadoPage {
   }
 
   async submitIncident(): Promise<void> {
+    if (this.submittingIncident()) return;
     const description = this.incidentDetail.trim();
     const selectedVoyage = this.voyages().find((voyage) => voyage._id === this.incidentVoyageId);
     if (!selectedVoyage) {
@@ -426,6 +484,7 @@ export class InicioEmpleadoPage {
     const shipId = typeof selectedVoyage.buqueId === 'string'
       ? selectedVoyage.buqueId
       : selectedVoyage.buqueId._id;
+    this.submittingIncident.set(true);
     try {
       await this.api.post('/incidentes/reportar', {
         viajeId: selectedVoyage._id,
@@ -437,14 +496,17 @@ export class InicioEmpleadoPage {
       });
       void this.haptics.notifySuccess();
       this.toastMessage.set(`Incidente registrado para ${selectedVoyage.codigo}.`);
-      this.incidentModalOpen.set(false);
       this.incidentDetail = '';
+      this.incidentContainer = '';
+      this.incidentModalOpen.set(false);
       await this.loadOperatorData();
     } catch (error) {
       void this.haptics.notifyError();
       this.toastMessage.set(
         error instanceof Error ? error.message : 'No se pudo registrar el incidente.',
       );
+    } finally {
+      this.submittingIncident.set(false);
     }
   }
 

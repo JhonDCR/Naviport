@@ -1,12 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import {
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
   IonIcon,
   IonInput,
   IonModal,
@@ -16,12 +11,26 @@ import {
   IonToast,
 } from '@ionic/angular';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { ConfirmacionService } from '../../../core/confirmacion.service';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
+import { environment } from '../../../../environments/environment';
+import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { Refrescable } from '../../refresco-de-pagina';
 
 type QuoteState = 'pendiente' | 'aprobada' | 'rechazada';
 type SimulatedPaymentResult = 'aprobado' | 'rechazado';
+type QuoteFilter = 'todas' | 'accion' | 'revision' | 'cerradas';
+type QuoteTone = 'info' | 'action' | 'ok' | 'danger';
+
+interface QuoteStep {
+  label: string;
+  hint: string;
+  tone: QuoteTone;
+  filter: Exclude<QuoteFilter, 'todas'>;
+}
+
 type CargoCategory = 'alimentos' | 'textiles' | 'maquinaria' | 'electronica' | 'materias_primas' | 'otros';
 
 interface FreightQuote {
@@ -67,10 +76,6 @@ interface SimulatedReceipt {
     FormsModule,
     CurrencyPipe,
     DatePipe,
-    IonBadge,
-    IonButton,
-    IonCard,
-    IonCardContent,
     IonIcon,
     IonInput,
     IonModal,
@@ -78,11 +83,18 @@ interface SimulatedReceipt {
     IonSelectOption,
     IonTextarea,
     IonToast,
+    EsDemoPipe,
+    SinDemoPipe,
   ],
 })
-export class CotizacionesClientePage {
+export class CotizacionesClientePage implements Refrescable {
+  /** Deslizar hacia abajo en el shell recarga esta pantalla. */
+  refrescar(): Promise<void> {
+    return this.loadQuotes();
+  }
+
   private readonly api = inject(NaviportApiService);
-  private readonly router = inject(Router);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly haptics = inject(HapticsNativeService);
   private readonly pdfExport = inject(PdfExportService);
 
@@ -93,6 +105,42 @@ export class CotizacionesClientePage {
   readonly errorMessage = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
   readonly busyQuoteId = signal<string | null>(null);
+  readonly activeFilter = signal<QuoteFilter>('todas');
+  /** Acciones de la pasarela de prueba (forzar un pago rechazado): solo en desarrollo. */
+  readonly sandboxTools = !environment.production;
+  /** El estado se lee por color: «por hacer» en el acento; «en revisión», neutro. */
+  readonly toneClass: Record<QuoteTone, string> = {
+    info: '',
+    action: 'm-status--info',
+    ok: 'm-status--ok',
+    danger: 'm-status--danger',
+  };
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
+  readonly filters: ReadonlyArray<{ id: QuoteFilter; label: string }> = [
+    { id: 'todas', label: 'Todas' },
+    { id: 'accion', label: 'Por hacer' },
+    { id: 'revision', label: 'En revisión' },
+    { id: 'cerradas', label: 'Cerradas' },
+  ];
+  readonly filterCounts = computed(() => {
+    const counts: Record<QuoteFilter, number> = { todas: 0, accion: 0, revision: 0, cerradas: 0 };
+    for (const quote of this.quotes()) {
+      counts.todas++;
+      counts[this.quoteStep(quote).filter]++;
+    }
+    return counts;
+  });
+  readonly visibleQuotes = computed(() => {
+    const filter = this.activeFilter();
+    if (filter !== 'todas') {
+      return this.quotes().filter((quote) => this.quoteStep(quote).filter === filter);
+    }
+    // En «Todas», primero lo que requiere una acción del cliente; dentro de cada grupo se respeta el orden por fecha.
+    const priority: Record<Exclude<QuoteFilter, 'todas'>, number> = { accion: 0, revision: 1, cerradas: 2 };
+    return [...this.quotes()].sort(
+      (a, b) => priority[this.quoteStep(a).filter] - priority[this.quoteStep(b).filter],
+    );
+  });
 
   request = {
     origen: '',
@@ -107,10 +155,6 @@ export class CotizacionesClientePage {
 
   constructor() {
     void this.loadQuotes();
-  }
-
-  goHome(): void {
-    void this.router.navigateByUrl('/cliente/inicio');
   }
 
   async loadQuotes(): Promise<void> {
@@ -134,9 +178,31 @@ export class CotizacionesClientePage {
     this.formOpen.set(true);
   }
 
-  closeRequest(): void {
-    if (!this.submitting()) this.formOpen.set(false);
+  /** Hay datos escritos en la solicitud que se perderían al cerrarla. */
+  private requestDirty(): boolean {
+    const r = this.request;
+    return !!(r.origen.trim() || r.destino.trim() || r.descripcionMercancia.trim() || r.indicaciones.trim()
+      || (r.pesoEstimadoToneladas !== null && String(r.pesoEstimadoToneladas).trim()));
   }
+
+  private confirmDiscardRequest(): Promise<boolean> {
+    return this.confirmacion.confirmar({
+      titulo: '¿Descartar la solicitud?',
+      detalle: 'Se perderán los datos que escribiste.',
+      seguro: 'Seguir editando',
+      accion: 'Descartar',
+    });
+  }
+
+  /** `X` de la solicitud: mientras se envía no se cierra; con datos escritos, pregunta antes. */
+  async closeRequest(): Promise<void> {
+    if (this.submitting()) return;
+    if (!this.requestDirty() || (await this.confirmDiscardRequest())) this.formOpen.set(false);
+  }
+
+  /** Gesto o fondo: Ionic consulta antes de cerrar. Un cierre ya decidido (`X`, envío) pasa directo. */
+  readonly canDismissRequest = async (): Promise<boolean> =>
+    !this.formOpen() || (!this.submitting() && (!this.requestDirty() || this.confirmDiscardRequest()));
 
   async submitRequest(): Promise<void> {
     const origen = this.request.origen.trim();
@@ -219,10 +285,10 @@ export class CotizacionesClientePage {
       });
       if (resultado === 'aprobado') {
         void this.haptics.notifySuccess();
-        this.toastMessage.set('Pago simulado aprobado. Ya puedes descargar el comprobante.');
+        this.toastMessage.set('Pago registrado. Ya puedes descargar el comprobante.');
       } else {
         void this.haptics.notifyWarning();
-        this.toastMessage.set('Pago simulado rechazado. Puedes volver a intentarlo.');
+        this.toastMessage.set('El pago no se completó. Puedes volver a intentarlo.');
       }
     });
   }
@@ -258,27 +324,69 @@ export class CotizacionesClientePage {
     }
   }
 
-  quoteStateLabel(state: QuoteState): string {
+  /** Situación de la cotización en palabras del cliente: qué pasa y qué le toca hacer. */
+  quoteStep(quote: FreightQuote): QuoteStep {
+    if (quote.estado === 'rechazada') {
+      return {
+        label: 'Rechazada',
+        hint: 'Administración no puede ofrecer esta ruta por ahora.',
+        tone: 'danger',
+        filter: 'cerradas',
+      };
+    }
+    if (quote.estado === 'pendiente') {
+      return {
+        label: 'En revisión',
+        hint: 'Administración está preparando el precio. Te avisaremos cuando esté listo.',
+        tone: 'info',
+        filter: 'revision',
+      };
+    }
+    if (quote.pagoSimulado?.estado === 'aprobado') {
+      return {
+        label: 'Pagada',
+        hint: 'Pago registrado. La asignación del viaje y los contenedores se coordina aparte.',
+        tone: 'ok',
+        filter: 'cerradas',
+      };
+    }
+    if (quote.aceptadaEn) {
+      return {
+        label: 'Falta el pago',
+        hint: quote.pagoSimulado?.estado === 'rechazado'
+          ? 'El último pago no se completó. Puedes intentarlo de nuevo.'
+          : 'Aceptaste el precio. Registra el pago para reservar el servicio.',
+        tone: 'action',
+        filter: 'accion',
+      };
+    }
     return {
-      pendiente: 'Pendiente de respuesta',
-      aprobada: 'Cotización aprobada',
-      rechazada: 'Cotización rechazada',
-    }[state];
+      label: 'Precio listo',
+      hint: 'Revisa el precio propuesto y acéptalo para continuar con el pago.',
+      tone: 'action',
+      filter: 'accion',
+    };
+  }
+
+  isExpanded(id: string): boolean {
+    return this.expanded().has(id);
+  }
+
+  toggleExpanded(id: string): void {
+    this.expanded.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
   containerTypeLabel(type: FreightQuote['tipo']): string {
     return {
-      seco: 'Contenedor seco',
+      seco: 'Seco',
       refrigerado: 'Refrigerado',
       especial: 'Carga especial',
     }[type];
-  }
-
-  paymentStateLabel(quote: FreightQuote): string {
-    if (quote.pagoSimulado?.estado === 'aprobado') return 'Pago completado';
-    if (quote.pagoSimulado?.estado === 'rechazado') return 'Pago no completado · puedes reintentar';
-    if (quote.aceptadaEn) return 'Aceptada · pago pendiente';
-    return 'Pendiente de aceptación';
   }
 
   cargoCategoryLabel(category: CargoCategory): string {

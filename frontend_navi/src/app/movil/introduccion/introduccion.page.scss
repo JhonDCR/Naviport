@@ -128,8 +128,9 @@
   font-weight: 700;
   color: var(--navi-text-principal);
 
+  // Azul de marca: el ámbar sobre fondo claro no alcanza contraste legible.
   .highlight {
-    color: var(--navi-color-accent);
+    color: var(--navi-color-primary);
   }
 }
 
@@ -165,13 +166,19 @@ button.start-slider {
 }
 
 .slider-fill {
+  // Píldora que va del borde izquierdo hasta el pulgar: al llegar al final cubre todo el riel, sin huecos.
   position: absolute;
-  inset: 7px auto 7px 7px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  transition: width 80ms linear;
+  top: 7px;
+  bottom: 7px;
+  left: 7px;
+  width: calc(50px + var(--drag-offset, 0px));
+  border-radius: var(--navi-radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 160ms cubic-bezier(0.2, 0.85, 0.25, 1);
   pointer-events: none;
 }
+
+.is-dragging .slider-fill { transition: none; }
 
 .slider-thumb {
   position: absolute;
@@ -205,6 +212,12 @@ button.start-slider {
   font-size: 14px;
   font-weight: 700;
   pointer-events: none;
+}
+
+// El texto y las flechas se desvanecen a medida que avanza el pulgar, para que no queden debajo de él.
+.slider-label,
+.chevrons {
+  opacity: calc(1 - var(--drag-progress-n, 0));
 }
 
 .chevrons {

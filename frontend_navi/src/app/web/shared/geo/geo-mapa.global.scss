@@ -307,7 +307,7 @@ app-geo-mapa-page {
       box-shadow: var(--web-overlay-shadow);
     }
     .geo:not(.geo-sin-panel) .geo-barra { visibility: hidden; }
-    .geo-simulador { left: 12px; right: 12px; bottom: 12px; justify-content: space-between; transform: none; }
+    .geo-simulador { left: 12px; right: 12px; bottom: 12px; width: auto; margin-inline: 0; justify-content: space-between; }
     .geo-reloj { min-width: 0; small { display: none; } }
     .geo-detalle { top: auto; left: 12px; width: auto; max-height: 58%; }
     .geo-con-detalle .geo-simulador, .geo-con-detalle .geo-leyenda { display: none; }

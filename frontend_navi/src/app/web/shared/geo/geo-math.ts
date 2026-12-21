@@ -1,61 +1,17 @@
-import { along } from '@turf/along';
-import { bearing } from '@turf/bearing';
 import { circle } from '@turf/circle';
 import { distance } from '@turf/distance';
 import { greatCircle } from '@turf/great-circle';
 import { lineString, point } from '@turf/helpers';
-import { length } from '@turf/length';
-import { lineSliceAlong } from '@turf/line-slice-along';
-import { nearestPointOnLine } from '@turf/nearest-point-on-line';
 import { pointToLineDistance } from '@turf/point-to-line-distance';
 import type { Feature, Polygon } from 'geojson';
-import { rutasReferencia, type Coordenada } from './geo.models';
+import type { Coordenada } from './geo.models';
+import { alinear, desenvolver, normalizar, rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
+
+// El cálculo de trayectos vive en shared/ para que la app móvil no dependa de la web; aquí se reexporta.
+export { desenvolver, envolver, largoKm, posicionEn, recorridoDesdePosicion, rutaDeReferencia, tramos } from '../../../shared/geo/rutas-maritimas';
 
 const kmPorMillaNautica = 1.852;
 const km = { units: 'kilometers' as const };
-
-/** Longitud en [-180, 180): lo que guarda la API y lo que se muestra al usuario. */
-export function envolver(lng: number): number {
-  return ((((lng + 180) % 360) + 360) % 360) - 180;
-}
-
-/** Ajusta cada longitud para que no salte más de 180° respecto a la anterior: la ruta cruza el antimeridiano sin cortarse. */
-export function desenvolver(puntos: readonly Coordenada[]): Coordenada[] {
-  const salida: Coordenada[] = [];
-  for (const [lng, lat] of puntos) {
-    const anterior = salida.at(-1);
-    let ajustada = lng;
-    if (anterior) {
-      while (ajustada - anterior[0] > 180) ajustada -= 360;
-      while (ajustada - anterior[0] < -180) ajustada += 360;
-    }
-    salida.push([ajustada, lat]);
-  }
-  return salida;
-}
-
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/gu, '').toLowerCase();
-}
-
-function claveCiudad(nombre: string): 'shanghai' | 'miami' | 'guayaquil' | null {
-  const texto = normalizar(nombre);
-  if (texto.includes('shanghai') || texto.includes('yangshan')) return 'shanghai';
-  if (texto.includes('miami')) return 'miami';
-  if (texto.includes('guayaquil')) return 'guayaquil';
-  return null;
-}
-
-/** Ruta de referencia para un par de puertos conocido (en cualquier sentido), reconocido solo por sus nombres. */
-export function rutaDeReferencia(origen: string, destino: string): { puntos: Coordenada[]; nombre: string } | null {
-  const par = [claveCiudad(origen), claveCiudad(destino)];
-  for (const [clave, ruta] of Object.entries(rutasReferencia)) {
-    const [desde, hasta] = clave.split('-');
-    if (par[0] === desde && par[1] === hasta) return { puntos: desenvolver(ruta.puntos), nombre: ruta.nombre };
-    if (par[0] === hasta && par[1] === desde) return { puntos: desenvolver([...ruta.puntos].reverse()), nombre: ruta.nombre };
-  }
-  return null;
-}
 
 /**
  * Ruta marítima entre dos puertos: la de referencia si el par es conocido (en cualquier sentido); si no, la ortodrómica,
@@ -101,44 +57,6 @@ function arco(a: Coordenada, b: Coordenada): Coordenada[] {
   return desenvolver(puntos.map(([lng, lat]) => [lng, lat] as Coordenada));
 }
 
-export function largoKm(ruta: readonly Coordenada[]): number {
-  return length(lineString(ruta as Coordenada[]), km);
-}
-
-/** Posición y rumbo (0–360, desde el norte) a `recorridoKm` del inicio de la ruta. */
-export function posicionEn(ruta: readonly Coordenada[], recorridoKm: number): { coord: Coordenada; rumbo: number } {
-  const linea = lineString(ruta as Coordenada[]);
-  const total = length(linea, km);
-  const actual = Math.min(Math.max(recorridoKm, 0), total);
-  const desde = along(linea, Math.max(0, Math.min(actual, total - 1)), km);
-  const hasta = along(linea, Math.min(total, Math.max(actual, 1) + 1), km);
-  const coord = along(linea, actual, km).geometry.coordinates as Coordenada;
-  return { coord, rumbo: (bearing(desde, hasta) + 360) % 360 };
-}
-
-/** Tramo ya navegado (estela) y tramo pendiente (ruta proyectada). */
-export function tramos(ruta: readonly Coordenada[], recorridoKm: number): { recorrido: Coordenada[]; proyectado: Coordenada[] } {
-  const linea = lineString(ruta as Coordenada[]);
-  const total = length(linea, km);
-  const actual = Math.min(Math.max(recorridoKm, 0), total);
-  const corte = (desde: number, hasta: number) => hasta - desde < 0.01 ? [] : lineSliceAlong(linea, desde, hasta, km).geometry.coordinates as Coordenada[];
-  return { recorrido: corte(0, actual), proyectado: corte(actual, total) };
-}
-
-/** Lleva la longitud de `punto` a la copia del mundo más cercana a la ruta, para medir contra longitudes desenvueltas. */
-function alinear(ruta: readonly Coordenada[], [lng, lat]: Coordenada): Coordenada {
-  const centro = ruta.reduce((suma, [x]) => suma + x, 0) / ruta.length;
-  let ajustada = lng;
-  while (ajustada - centro > 180) ajustada -= 360;
-  while (ajustada - centro < -180) ajustada += 360;
-  return [ajustada, lat];
-}
-
-/** Kilómetros recorridos sobre la ruta hasta el punto más cercano a una posición reportada. */
-export function recorridoDesdePosicion(ruta: readonly Coordenada[], posicion: Coordenada): number {
-  return nearestPointOnLine(lineString(ruta as Coordenada[]), point(alinear(ruta, posicion)), km).properties.totalDistance;
-}
-
 /** Distancia perpendicular de una posición a la ruta: más de unas decenas de km es un desvío. */
 export function desvioKm(ruta: readonly Coordenada[], posicion: Coordenada): number {
   return pointToLineDistance(point(alinear(ruta, posicion)), lineString(ruta as Coordenada[]), km);
@@ -164,7 +82,12 @@ export function etaHoras(restanteKm: number, nudos: number): number | null {
 
 /** ¿La posición está dentro del radio de la geocerca? */
 export function dentroDeGeocerca(posicion: Coordenada, centro: Coordenada, radioKm: number): boolean {
-  return radioKm > 0 && distance(posicion, centro, km) <= radioKm;
+  if (radioKm <= 0) return false;
+  // Descarte barato y exacto: la distancia sobre la esfera nunca es menor que la diferencia de latitud
+  // (1° ≈ 111,19 km; se usa 111,19 para quedar siempre del lado seguro). Evita la fórmula completa para casi
+  // todos los buques en cada paso de la simulación.
+  if (Math.abs(posicion[1] - centro[1]) * 111.19 > radioKm) return false;
+  return distance(posicion, centro, km) <= radioKm;
 }
 
 export function poligonoGeocerca(centro: Coordenada, radioKm: number): Feature<Polygon> {

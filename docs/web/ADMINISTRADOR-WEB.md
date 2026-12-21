@@ -176,7 +176,7 @@ Puntos de partida para hacer cambios:
 - **Columnas y filtros de una lista:** `shared/operacion/operation-sources.ts`.
 - **Campos, validaciones y permisos de un formulario:** `shared/operacion/operation-edit.ts`.
 - **Menú:** `admin-navigation.ts`. Una sección nueva necesita además su ruta en `admin.routes.ts`.
-- **Aspecto general:** `shared/ui/web-chrome.scss` y `shared/ui/web-components.scss`. También afectan a Gerencia.
+- **Aspecto general:** `shared/ui/web-chrome.scss`, `web-components.scss`, `web-data.scss` y `web-overlays.scss` (en `shared/ui/`). También afectan a Gerencia.
 
 El funcionamiento interno de los tableros está en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#tableros).
 

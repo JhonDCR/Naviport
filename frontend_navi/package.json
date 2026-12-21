@@ -9,7 +9,10 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "build:android": "node scripts/build-android.mjs",
+    "android:dev": "node scripts/build-android.mjs --dev",
+    "android:open": "cap open android"
   },
   "private": true,
   "dependencies": {
@@ -25,6 +28,7 @@
     "@capacitor/core": "8.5.3",
     "@capacitor/haptics": "8.0.2",
     "@capacitor/keyboard": "8.0.6",
+    "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/status-bar": "8.0.4",
     "@ionic/angular": "^9.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
@@ -34,6 +38,7 @@
     "@turf/boolean-point-in-polygon": "^7.5.1",
     "@turf/centroid": "^7.5.1",
     "@turf/circle": "^7.5.1",
+    "@turf/destination": "^7.5.1",
     "@turf/distance": "^7.5.1",
     "@turf/great-circle": "^7.5.1",
     "@turf/helpers": "^7.5.1",
@@ -43,6 +48,8 @@
     "@turf/nearest-point-on-line": "^7.5.1",
     "@turf/point-to-line-distance": "^7.5.1",
     "@turf/turf": "^7.5.1",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "echarts": "^6.1.0",
     "exceljs": "^4.4.0",
     "ionicons": "^8.1.0",

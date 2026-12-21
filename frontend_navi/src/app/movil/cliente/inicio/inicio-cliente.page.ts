@@ -1,13 +1,10 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
   IonIcon,
   IonModal,
-  IonProgressBar,
   IonToast,
 } from '@ionic/angular';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
@@ -16,7 +13,9 @@ import {
   MobileShipment,
 } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
-import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
+import { saludoPorHora } from '../../../core/saludo';
+import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
+import { Refrescable } from '../../refresco-de-pagina';
 
 interface ClientSummary {
   totalContenedores: number;
@@ -29,22 +28,26 @@ interface ClientSummary {
   templateUrl: './inicio-cliente.page.html',
   styleUrls: ['./inicio-cliente.page.scss'],
   imports: [
-    IonCard,
-    IonCardContent,
+    DecimalPipe,
     IonBadge,
-    IonProgressBar,
     IonIcon,
     IonModal,
-    IonButton,
     IonToast,
     MobileHeaderComponent,
   ],
 })
-export class InicioClientePage {
+export class InicioClientePage implements Refrescable {
+  /** Deslizar hacia abajo en el shell recarga esta pantalla. */
+  refrescar(): Promise<void> {
+    return this.loadDashboard();
+  }
+
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
 
-  readonly clientName = signal(this.api.getStoredUser()?.nombre?.trim() || 'Cliente');
+  /** Saludo de la cabecera según la hora («Buenas tardes»); el nombre de la empresa va debajo. */
+  readonly saludo = saludoPorHora();
+  readonly clientName = signal(this.api.getMobileUser()?.nombre?.trim() || 'Cliente');
   readonly clientAvatarLetter = computed(
     () => this.clientName().trim().charAt(0).toUpperCase() || 'C',
   );
@@ -59,9 +62,24 @@ export class InicioClientePage {
   readonly totalContainers = signal(0);
   readonly nextArrivalDays = signal(0);
   readonly activeShipments = signal<MobileShipment[]>([]);
+  /** Embarques activos distintos del destacado, para no repetirlo en la lista. */
+  readonly otherShipments = computed(() => {
+    const featuredId = this.primaryShipment()?.id;
+    return this.activeShipments().filter((item) => item.id !== featuredId).slice(0, 3);
+  });
+  /** La llegada prevista del destacado ya pasó y aún no hay una nueva fecha. */
+  readonly arrivalPending = computed(
+    () => !!this.primaryShipment()?.arrivalOverdue && this.nextArrivalDays() === 0,
+  );
+  readonly arrivalKpi = computed(() => {
+    const days = this.nextArrivalDays();
+    if (this.arrivalPending()) return 'Por confirmar';
+    if (days === 0) return 'Hoy';
+    return `${days} ${days === 1 ? 'día' : 'días'}`;
+  });
   readonly quickActions = [
-    { icon: 'pricetag-outline', label: 'Cotizar flete', route: '/cliente/cotizaciones', tone: 'amber' },
-    { icon: 'headset-outline', label: 'Soporte', route: '/cliente/perfil?soporte=1', tone: 'navy' },
+    { icon: 'pricetag-outline', label: 'Cotizar flete', hint: 'Pide un precio', route: '/cliente/cotizaciones', tone: 'blue' },
+    { icon: 'headset-outline', label: 'Soporte', hint: 'Escríbenos', route: '/cliente/perfil?soporte=1', tone: 'navy' },
   ];
 
   constructor() {
@@ -71,7 +89,7 @@ export class InicioClientePage {
   async loadDashboard(): Promise<void> {
     this.loading.set(true);
     try {
-      const storedName = this.api.getStoredUser()?.nombre?.trim();
+      const storedName = this.api.getMobileUser()?.nombre?.trim();
       if (storedName) this.clientName.set(storedName);
       const [summary, shipments, notifications, profile] = await Promise.all([
         this.api.get<ClientSummary>('/cargas/resumen-cliente'),
@@ -79,7 +97,7 @@ export class InicioClientePage {
         this.api.get<unknown[]>('/cargas/notificaciones'),
         this.api.get<{ nombre?: string; detallesPerfil?: { empresa?: string } }>('/auth/perfil').catch(() => null),
       ]);
-      const mappedShipments = shipments.map(mapApiShipment);
+      const mappedShipments = shipments.map((shipment) => mapApiShipment(shipment));
       const featured = summary.cargaDestacada
         ? mapApiShipment(summary.cargaDestacada)
         : mappedShipments[0] ?? null;
@@ -203,17 +221,10 @@ export class InicioClientePage {
   }
 
   statusBadgeClass(status: MobileShipment['status']): string {
-    switch (status) {
-      case 'RETRASADO':
-        return 'badge-retraso';
-      case 'ENTREGADO':
-        return 'badge-ok';
-      case 'EN ADUANA':
-        return 'badge-aduana';
-      case 'PROGRAMADO':
-        return 'badge-puerto';
-      default:
-        return 'badge-ruta';
-    }
+    return SHIPMENT_STATUS_INFO[status].badge;
+  }
+
+  statusLabel(status: MobileShipment['status']): string {
+    return SHIPMENT_STATUS_INFO[status].label;
   }
 }

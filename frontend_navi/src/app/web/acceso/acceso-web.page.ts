@@ -6,7 +6,14 @@ import {
   alertCircleOutline, checkmarkCircleOutline, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline,
 } from 'ionicons/icons';
 import { webRequest } from '../shared/api/web-api';
-import { AccesoRapidoComponent, type QuickAccount } from './acceso-rapido.component';
+import { mobileHomeFor, prefersMobileUi } from '../../core/plataforma';
+import { NaviportApiService } from '../../core/naviport-api.service';
+import {
+  AccesoRapidoComponent,
+  accesoDemoDisponible,
+  contrasenaDemo,
+  type QuickAccount,
+} from '../../shared/components/acceso-rapido/acceso-rapido.component';
 import { SignOutDialogComponent } from '../shared/ui/sign-out-dialog.component';
 import { WebSessionService } from './web-session.service';
 
@@ -27,6 +34,7 @@ export class AccesoWebPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly forms = inject(NonNullableFormBuilder);
   private readonly webSession = inject(WebSessionService);
+  private readonly mobileSession = inject(NaviportApiService);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly formArea = viewChild<ElementRef<HTMLElement>>('formArea');
   private request?: AbortController;
@@ -37,7 +45,8 @@ export class AccesoWebPage implements OnDestroy {
   readonly session = this.webSession.session;
   readonly managerDashboard = '/gerente/inicio';
   readonly passwordValid = passwordValid;
-  readonly demoPassword = 'naviport123';
+  /** Solo desarrollo: en producción no hay acceso de prueba. */
+  readonly accesoDemo = accesoDemoDisponible;
   readonly form = this.forms.group({
     nombre: ['', [Validators.minLength(2), Validators.maxLength(120)]],
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
@@ -120,11 +129,12 @@ export class AccesoWebPage implements OnDestroy {
 
   /** Acceso de prueba: entra directamente con la cuenta del rol, también desde «Crear cuenta». */
   async useDemoAccount(account: QuickAccount): Promise<void> {
-    if (this.busy() || !this.mode()) return;
+    const password = contrasenaDemo();
+    if (this.busy() || !this.mode() || !password) return;
     this.message.set('');
     this.notice.set('');
     this.form.markAsUntouched();
-    await this.send('login', { correo: account.email, password: this.demoPassword });
+    await this.send('login', { correo: account.email, password });
   }
 
   async signOut(): Promise<void> {
@@ -170,7 +180,11 @@ export class AccesoWebPage implements OnDestroy {
         ? destination : this.managerDashboard;
       const adminPage = /^\/admin(?:\/(?:inicio|tableros(?:\/[0-9a-f-]{36}(?:\/editar)?)?|overview|dashboard|resumen|paneles|constructor-paneles|buques|puertos|viajes|cargas|mantenimientos|incidentes|usuarios|cotizaciones|auditoria|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : '/admin';
-      const next = role === 'cliente' ? clientPage : role === 'gerente' ? managerPage : role === 'admin' ? adminPage : null;
+      // En un teléfono, Cliente y Operador siguen en su app móvil en lugar del portal web.
+      const mobileHome = prefersMobileUi() ? mobileHomeFor(role) : null;
+      if (mobileHome) this.mobileSession.setSession(data.accessToken, data.usuario);
+      const next = mobileHome
+        ?? (role === 'cliente' ? clientPage : role === 'gerente' ? managerPage : role === 'admin' ? adminPage : null);
       if (next) {
         const navigated = await this.router.navigateByUrl(next, { replaceUrl: true }).catch(() => false);
         if (navigated) {

@@ -10,11 +10,12 @@
 
     <div>
       @if (shiftMode()) {
-        <button type="button" class="shift-toggle-pill" (click)="shiftToggle.emit()">
+        <!-- Solo indica el estado; el turno se inicia o termina desde las acciones del inicio. -->
+        <p class="shift-status" role="status">
           <span class="status-dot" [class.is-paused]="!shiftActive()"></span>
-          <span>{{ shiftActive() ? 'Turno activo' : 'Turno en pausa' }}</span>
-        </button>
-      } @else {
+          <span>{{ shiftActive() ? 'En turno' + (shiftSchedule() ? ' · ' + shiftSchedule() : '') : 'Sin turno activo' }}</span>
+        </p>
+      } @else if (subtitle()) {
         <p class="navi-greeting-sub">{{ subtitle() }}</p>
       }
       <h1 class="navi-greeting-name">{{ title() }}</h1>
@@ -27,7 +28,7 @@
     aria-label="Ver notificaciones"
     (click)="bellClick.emit()"
   >
-    <ion-icon name="notifications"></ion-icon>
+    <ion-icon name="notifications-outline"></ion-icon>
     @if (showUnreadDot()) {
       <span class="bell-dot" aria-hidden="true"></span>
     }

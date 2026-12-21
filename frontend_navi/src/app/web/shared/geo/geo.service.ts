@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiError, SessionApi } from '../api/session-api';
 import { isRecord } from '../api/web-api';
+import { coordenadaValida, leerCoordenada, redondearCoordenada } from '../../../shared/geo/coordenadas';
 import { distanciaKm, envolver, recorridoDesdePosicion, largoKm, resolverRuta } from './geo-math';
 import type { DatosCalorApi, PuntoCalor } from './geo-calor';
 import { esImagenLugar } from './geo-lugares';
@@ -20,19 +21,16 @@ const texto = (valor: unknown, defecto = ''): string => typeof valor === 'string
 const numero = (valor: unknown, defecto = 0): number => typeof valor === 'number' && Number.isFinite(valor) ? valor : defecto;
 const idDe = (valor: unknown): string => isRecord(valor) ? texto(valor['_id']) || texto(valor['id']) : texto(valor);
 
-function coordenadas(ubicacion: unknown): Coordenada | null {
-  const lista = isRecord(ubicacion) ? ubicacion['coordinates'] : null;
-  if (!Array.isArray(lista) || lista.length < 2) return null;
-  const [lng, lat] = lista as unknown[];
-  return typeof lng === 'number' && typeof lat === 'number' ? [lng, lat] : null;
-}
+const coordenadas = (ubicacion: unknown): Coordenada | null => leerCoordenada(ubicacion);
 
 export function leerPunto(dato: Record<string, unknown>): GeoPunto | null {
   const tipo = dato['tipo'] as TipoPunto;
-  if (!tiposPunto.includes(tipo) || typeof dato['lat'] !== 'number' || typeof dato['lng'] !== 'number') return null;
+  if (!tiposPunto.includes(tipo) || !coordenadaValida(dato['lng'], dato['lat'])) return null;
+  const lat = dato['lat'] as number;
+  const lng = dato['lng'] as number;
   return {
     id: texto(dato['id']), nombre: texto(dato['nombre'], 'Sin nombre'), codigo: texto(dato['codigo']) || null, tipo,
-    lat: dato['lat'], lng: dato['lng'], radioKm: numero(dato['radioKm']), notas: texto(dato['notas']) || null,
+    lat, lng, radioKm: numero(dato['radioKm']), notas: texto(dato['notas']) || null,
     actualizado: texto(dato['actualizado']) || null,
     imagen: esImagenLugar(dato['imagen']) ? dato['imagen'] : null,
     zona: leerAnillo(dato['zona']),
@@ -42,7 +40,7 @@ export function leerPunto(dato: Record<string, unknown>): GeoPunto | null {
 /** Anillo [[lng, lat], …] de la API, o `null` si no viene o no tiene la forma esperada. */
 function leerAnillo(valor: unknown): Coordenada[] | null {
   if (!Array.isArray(valor) || valor.length < 4) return null;
-  const anillo = valor.filter((par): par is Coordenada => Array.isArray(par) && typeof par[0] === 'number' && typeof par[1] === 'number');
+  const anillo = valor.filter((par): par is Coordenada => Array.isArray(par) && coordenadaValida(par[0], par[1]));
   return anillo.length === valor.length ? anillo.map(([lng, lat]) => [lng, lat] as Coordenada) : null;
 }
 
@@ -249,7 +247,7 @@ export class GeoService {
     try {
       await this.api.call('geo/flota/' + encodeURIComponent(viajeId) + '/posicion', {
         method: 'PUT',
-        body: { ...posicion, lng: envolver(posicion.lng), rumbo: Math.round(posicion.rumbo) % 360, simulado: true },
+        body: { ...posicion, lat: redondearCoordenada(posicion.lat), lng: redondearCoordenada(envolver(posicion.lng)), rumbo: Math.round(posicion.rumbo) % 360, simulado: true },
       });
       return true;
     } catch {

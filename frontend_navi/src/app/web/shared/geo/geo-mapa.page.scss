@@ -306,19 +306,26 @@ app-geo-mapa-page {
 .geo-simulador {
   position: absolute;
   z-index: 3;
-  bottom: 18px;
-  left: 50%;
+  // 64 px: por encima del botón de capas (18 + 36) y de la atribución de OpenStreetMap, que debe seguir visible.
+  // Los 136 px laterales reservan sitio al control de escala; si no cabe, la barra pasa a dos filas.
+  // Se centra con márgenes automáticos (no con `left: 50%` + `translateX`), que le dejaría solo media caja de ancho.
+  bottom: 64px;
+  left: 136px;
+  right: 136px;
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
   padding: 6px 8px 6px 6px;
   border: 1px solid var(--g-line);
-  border-radius: 999px;
+  border-radius: 26px;
   background: var(--g-white);
   box-shadow: var(--geo-sombra);
-  transform: translateX(-50%);
 
-  .geo-con-detalle & { left: calc(50% - var(--geo-detalle) / 2); }
+  .geo-con-detalle & { right: calc(136px + var(--geo-detalle)); }
 }
 
 .geo-play {
