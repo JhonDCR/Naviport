@@ -57,7 +57,36 @@ npm start -- --port 8100
 - [Aviso de privacidad](http://localhost:8100/privacidad) del prototipo académico.
 - El acceso web usa la API local en el puerto 3000. En producción, `/api/v1` debe dirigir a NestJS desde el mismo origen.
 
+### App móvil
+
+- En el navegador, la app móvil se abre sola en un teléfono, en horizontal o vertical, o en la vista de dispositivo de las herramientas de desarrollo. Para probarla en el escritorio añade `?vista=movil` a cualquier dirección, por ejemplo [http://localhost:8100/servicios?vista=movil](http://localhost:8100/servicios?vista=movil). `?vista=web` fuerza la web y `?vista=auto` vuelve a la detección.
+- Sin conexión, la app muestra un aviso y el operador puede guardar inspecciones: se envían solas al volver la red.
+- El escáner del operador lee QR y códigos de barras con la cámara en vivo: usa el lector del navegador donde existe (Chrome y WebView de Android) y, si no, uno en JavaScript que se descarga al abrir la cámara. Siempre quedan la lectura de la etiqueta y el código escrito.
+
 Para habilitar **Continuar con Google**, crea un cliente OAuth de tipo aplicación web en Google Cloud, autoriza `http://localhost` y `http://localhost:8100` como orígenes de JavaScript, agrega su ID a `GOOGLE_CLIENT_ID` en el archivo `.env` y reinicia la API. Abre la web con la misma dirección autorizada. En producción, añade el origen HTTPS del sitio. [Configuración de Google Identity Services](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+
+#### Probar en Android
+
+Requiere Android Studio. Los comandos compilan la web y la copian al proyecto Android; el APK se genera después desde Android Studio.
+
+| Caso | Comando, dentro de `frontend_navi` |
+| --- | --- |
+| Emulador | `npm run android:dev` (la app llega a la API de tu PC en `10.0.2.2:3000`) |
+| Teléfono en la misma wifi | `npm run android:dev -- --api=http://IP-DE-TU-PC:3000/api/v1` |
+| Versión publicable | `npm run build:android -- --api=https://tu-api/api/v1` (exige https) |
+
+Después, `npm run android:open` abre el proyecto en Android Studio.
+
+Para probar en un teléfono físico por la red local:
+
+1. Conecta la PC y el teléfono a la misma red wifi. Evita redes de invitados o con aislamiento de clientes, porque no dejan que los equipos se vean entre sí.
+2. Busca la IPv4 de la PC con `ipconfig` en Windows, o `ip addr` en Linux. Al terminar, `npm run android:dev` también sugiere la dirección.
+3. Levanta la API como en [Probar la API](#probar-la-api) y permite en el firewall de Windows las conexiones entrantes al puerto 3000 en redes privadas.
+4. Desde el navegador del teléfono, abre `http://IP-DE-TU-PC:3000/api/v1/health`. Si no responde, la app tampoco llegará.
+5. Ejecuta `npm run android:dev -- --api=http://IP-DE-TU-PC:3000/api/v1` y luego, en Android Studio, ejecuta la app en el teléfono con la depuración USB activada.
+6. Si en el archivo `.env` definiste `CORS_ORIGINS`, incluye `http://localhost`, que es el origen de la app en desarrollo, y `https://localhost` para la versión publicable. Sin esa variable, la API ya los acepta.
+
+Solo el build de `android:dev` permite tráfico http sin cifrar. La versión publicable rechaza una API http.
 
 ### Probar la API
 

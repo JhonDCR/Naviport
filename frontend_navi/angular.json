@@ -67,7 +67,8 @@
               "node_modules/maplibre-gl/dist/maplibre-gl.css",
               "src/app/web/shared/geo/geo-mapa.global.scss",
               "src/global.scss",
-              "src/theme/variables.scss"
+              "src/theme/variables.scss",
+              "src/theme/movil.scss"
             ],
             "scripts": [],
             "browser": "src/main.ts"
@@ -90,6 +91,10 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.prod.ts"
+                },
+                {
+                  "replace": "src/environments/acceso-demo.ts",
+                  "with": "src/environments/acceso-demo.prod.ts"
                 }
               ],
               "outputHashing": "all"
