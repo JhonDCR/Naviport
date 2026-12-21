@@ -104,8 +104,25 @@ export function normalizarAnillo(anillo: readonly Coordenada[]): Coordenada[] | 
 
 /** ¿La posición cae dentro de la zona? Prueba también la copia del mundo de la posición (rutas con longitud desenvuelta). */
 export function dentroDeZona(anillo: readonly Coordenada[], [lng, lat]: Coordenada): boolean {
-  const zona = polygon([anillo as Coordenada[]]);
+  const { zona, minLat, maxLat } = zonaIndexada(anillo);
+  if (lat < minLat || lat > maxLat) return false;
   return booleanPointInPolygon(point([envolver(lng), lat]), zona) || booleanPointInPolygon(point([lng, lat]), zona);
+}
+
+/**
+ * El polígono y su rango de latitud se calculan una vez por anillo (por identidad): la simulación evalúa cada
+ * zona para cada buque en cada paso. Los anillos son inmutables; editar una zona crea otro arreglo.
+ */
+const zonasIndexadas = new WeakMap<readonly Coordenada[], { zona: ReturnType<typeof polygon>; minLat: number; maxLat: number }>();
+
+function zonaIndexada(anillo: readonly Coordenada[]) {
+  let guardada = zonasIndexadas.get(anillo);
+  if (!guardada) {
+    const lats = anillo.map(([, y]) => y);
+    guardada = { zona: polygon([anillo as Coordenada[]]), minLat: Math.min(...lats), maxLat: Math.max(...lats) };
+    zonasIndexadas.set(anillo, guardada);
+  }
+  return guardada;
 }
 
 /** Distancias de una medición: tramo a tramo, acumulada en cada vértice y total. */

@@ -1,5 +1,5 @@
 import {
-  dentroDeGeocerca, desenvolver, desplazar, desvioKm, envolver, etaHoras, largoKm, posicionEn, recorridoDesdePosicion, resolverRuta, tramos,
+  dentroDeGeocerca, desenvolver, distanciaKm, desplazar, desvioKm, envolver, etaHoras, largoKm, posicionEn, recorridoDesdePosicion, resolverRuta, tramos,
 } from './geo-math';
 import { esFallaDeConexion, leerPunto, leerViaje, mmsiDesdeImo, viajesDemo } from './geo.service';
 import { ApiError } from '../api/session-api';
@@ -106,5 +106,17 @@ describe('GeoService: lectura de la API', () => {
     const demo = viajesDemo();
     expect(demo.map(viaje => `${viaje.origen}-${viaje.destino}`)).toEqual(expect.arrayContaining(['Shanghái-Guayaquil', 'Miami-Guayaquil']));
     expect(mmsiDesdeImo('9812345')).toBe('735812345');
+  });
+
+  it('el descarte por latitud no cambia el resultado de la geocerca (equivale a la distancia completa)', () => {
+    const centro: [number, number] = [-79.91, -2.28];
+    let semilla = 7;
+    const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 400; i++) {
+      const punto: [number, number] = [centro[0] + (azar() - 0.5) * 6, centro[1] + (azar() - 0.5) * 6];
+      for (const radio of [5, 30, 120, 300]) {
+        expect(dentroDeGeocerca(punto, centro, radio)).toBe(distanciaKm(punto, centro) <= radio);
+      }
+    }
   });
 });

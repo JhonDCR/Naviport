@@ -1,3 +1,4 @@
+import type { Coordenada } from '../../../shared/geo/rutas-maritimas';
 import type { ImagenLugar } from './geo-lugares';
 
 /** Tipos de punto que se crean en el mapa; coinciden con `geo_puntos.tipo` en la API. */
@@ -59,7 +60,7 @@ export const etiquetasEstado: Record<EstadoMapa, string> = {
 };
 
 /** Coordenada [lng, lat]; en rutas transpacíficas la longitud puede pasar de 180 para no cortar la línea. */
-export type Coordenada = [number, number];
+export type { Coordenada } from '../../../shared/geo/rutas-maritimas';
 
 /** Viaje listo para el mapa: ruta resuelta y avance inicial. */
 export interface ViajeMapa {
@@ -141,19 +142,4 @@ export const puntosRespaldo: readonly GeoPunto[] = [
   { id: 'seed-pan', nombre: 'Canal de Panamá', codigo: 'PABLB', tipo: 'control', lat: 9.08, lng: -79.68, radioKm: 60, notas: 'Control de paso por las esclusas.', actualizado: null },
 ];
 
-/** Rutas de referencia [lng, lat]. Shanghái → Guayaquil por el Pacífico; Miami → Guayaquil por el Paso de los Vientos y Panamá. */
-export const rutasReferencia: Record<'shanghai-guayaquil' | 'miami-guayaquil', { nombre: string; puntos: Coordenada[] }> = {
-  'shanghai-guayaquil': {
-    nombre: 'Transpacífica (Yangshan → Golfo de Guayaquil)',
-    puntos: [
-      [121.97, 30.62], [123.5, 30], [130, 28.5], [140, 25], [180, 12], [210, 5], [240, 0], [265, -2], [278, -3], [279.6, -2.9], [280.12, -2.25],
-    ],
-  },
-  'miami-guayaquil': {
-    nombre: 'Caribe y Canal de Panamá',
-    puntos: [
-      [-80.1, 25.76], [-79.9, 25.3], [-78.9, 23.9], [-75.8, 22.6], [-74.2, 20.3], [-75.5, 15.5], [-79.6, 9.6], [-79.92, 9.35],
-      [-79.55, 8.9], [-79.4, 7.5], [-80.4, 3.0], [-81.2, -1.0], [-80.4, -2.6], [-79.88, -2.25],
-    ],
-  },
-};
+export { rutasReferencia } from '../../../shared/geo/rutas-maritimas';
