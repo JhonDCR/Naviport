@@ -1,0 +1,165 @@
+// Cotizaciones del Cliente: título, una acción principal, chips de filtro y las solicitudes en un solo
+// grupo con divisores. En cada una manda la ruta y, si hay precio, la cifra. El pago pasa por una
+// pasarela de prueba, dicho en una línea discreta bajo el botón.
+
+.quotes-head {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.request-button { margin-bottom: 20px; }
+
+.quotes-alert { margin-bottom: 14px; }
+
+.quote-filters { margin-bottom: 14px; }
+
+// ── Solicitud ──
+.quote {
+  display: grid;
+  gap: 8px;
+  padding: 18px 16px;
+
+  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
+  > .navi-btn { margin-top: 6px; }
+}
+
+.quote--skeleton { gap: 10px; }
+
+.quote-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+
+.quote-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin: 0;
+  color: var(--m-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.quote-arrow { color: var(--m-ink-3); font-weight: 500; }
+
+.quote-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 0;
+
+  .m-figure { font-size: 28px; }
+}
+
+.quote-hint {
+  margin: 0;
+  color: var(--m-ink-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+// Pasarela de prueba: una línea en tinta tenue, sin caja ni color de alerta.
+.pay-sandbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--m-ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+
+  ion-icon { flex: 0 0 auto; font-size: 14px; }
+  span { flex: 1; min-width: 0; }
+
+  button {
+    min-height: 32px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--m-ink-2);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+
+    &:disabled { opacity: 0.45; }
+  }
+}
+
+.quote-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  min-height: var(--m-touch);
+  margin: 0 0 -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-accent);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  ion-icon { font-size: 15px; }
+}
+
+.quote-details {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 12px 0 0;
+  box-shadow: inset 0 1px 0 var(--m-line);
+
+  div { display: grid; gap: 3px; }
+  dt { color: var(--m-ink-3); font-size: 12px; font-weight: 600; }
+  dd { margin: 0; color: var(--m-ink); font-size: 13.5px; line-height: 1.5; }
+}
+
+// ── Hoja de solicitud ──
+// El ion-modal vive fuera del árbol de la página; el estilo de esta plantilla sigue aplicándose.
+.quote-request {
+  gap: 12px;
+  height: 100%;
+  max-height: none;
+  box-sizing: border-box;
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+
+  .m-sheet-head { margin-bottom: 4px; }
+
+  ion-input,
+  ion-select,
+  ion-textarea {
+    --background: var(--m-surface);
+    --color: var(--m-ink);
+    --placeholder-color: var(--m-ink-3);
+    --highlight-color-focused: var(--m-accent);
+    --border-radius: 14px;
+    --padding-start: 14px;
+    --padding-end: 14px;
+    border: 1px solid var(--m-line-strong);
+    border-radius: 14px;
+    overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
+  }
+
+  > .navi-btn { margin-top: 8px; }
+}
+
+.form-step { margin-top: 10px; }
+
+.field-hint {
+  margin: -4px 4px 0;
+  color: var(--m-ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}

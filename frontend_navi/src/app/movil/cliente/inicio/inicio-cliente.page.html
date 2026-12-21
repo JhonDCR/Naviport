@@ -1,0 +1,182 @@
+<app-mobile-header
+  [avatarLetter]="clientAvatarLetter()"
+  [subtitle]="saludo"
+  [title]="clientName()"
+  [showUnreadDot]="hasUnreadNotifications()"
+  (bellClick)="openNotifications()"
+/>
+
+@if (!apiConnected() && !loading()) {
+  <p class="m-note m-note--danger offline-note" role="status">
+    <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+    <span><strong>Sin conexión con el servidor.</strong> {{ apiStatusMessage() }}</span>
+    <button type="button" class="navi-btn navi-btn--text" (click)="loadDashboard()">Reintentar</button>
+  </p>
+}
+
+@if (primaryShipment(); as shipment) {
+<button type="button" class="m-hero featured" (click)="openDetail(shipment.id)" [attr.aria-label]="'Ver detalle del embarque ' + shipment.code">
+  <span class="featured-top">
+    <span class="m-eyebrow">Embarque destacado</span>
+    <ion-badge [class]="'navi-badge ' + statusBadgeClass(shipment.status)">{{ statusLabel(shipment.status) }}</ion-badge>
+  </span>
+  <strong class="featured-code m-code">{{ shipment.code }}</strong>
+
+  <span class="featured-route">
+    <span class="route-end">
+      <strong>{{ shipment.originCity }}</strong>
+      <small>{{ shipment.originTerminal }}</small>
+    </span>
+    <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+    <span class="route-end is-right">
+      <strong>{{ shipment.destinationCity }}</strong>
+      <small>{{ shipment.destinationTerminal }}</small>
+    </span>
+  </span>
+
+  <span class="m-progress" [style.--p]="shipment.progress" role="img" [attr.aria-label]="'Avance del viaje ' + (shipment.progress * 100 | number: '1.0-0') + ' %'"></span>
+
+  <span class="featured-dates">
+    <span><small>Salida</small><strong class="m-code">{{ shipment.departureDate }}</strong></span>
+    <span class="is-right"><small>Llegada{{ shipment.arrivalOverdue ? ' prevista' : '' }}</small><strong class="m-code">{{ shipment.arrivalDate }}</strong></span>
+  </span>
+
+  @if (shipment.arrivalOverdue) {
+    <span class="m-note m-note--warn featured-note">
+      <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+      La fecha prevista ya pasó; la naviera confirmará la nueva llegada.
+    </span>
+  }
+
+  <span class="featured-foot">
+    <span>{{ shipment.vessel }} · {{ shipment.stageLabel }}</span>
+    <span class="featured-link">Ver detalle <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon></span>
+  </span>
+</button>
+
+<dl class="m-stats home-stats">
+  <button type="button" (click)="navigate('/cliente/seguimiento')">
+    <dt>Contenedores</dt>
+    <dd>{{ totalContainers() }}</dd>
+    <span class="m-meta">en {{ activeShipments().length }} {{ activeShipments().length === 1 ? 'embarque activo' : 'embarques activos' }}</span>
+  </button>
+  <button type="button" (click)="openDetail(shipment.id)">
+    <dt>Próxima llegada</dt>
+    <dd [class.is-pending]="arrivalPending()">{{ arrivalKpi() }}</dd>
+    <span class="m-meta">{{ arrivalPending() ? 'La naviera dará la fecha' : 'a ' + shipment.destinationCity }}</span>
+  </button>
+</dl>
+
+<nav class="home-actions" aria-label="Acciones rápidas">
+  @for (action of quickActions; track action.label) {
+    <button type="button" class="navi-btn navi-btn--secondary" (click)="navigateQuickAction(action)">
+      <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
+      <span>{{ action.label }}</span>
+    </button>
+  }
+</nav>
+
+<section>
+  <div class="m-section-head">
+    <h2>Más embarques en curso</h2>
+    <button type="button" (click)="navigate('/cliente/seguimiento')">Ver todos ({{ activeShipments().length }})</button>
+  </div>
+
+  @if (otherShipments().length) {
+    <div class="m-group">
+      @for (item of otherShipments(); track item.id) {
+        <button type="button" class="m-row shipment-row" (click)="openDetail(item.id)">
+          <span class="shipment-row__main">
+            <span class="shipment-row__top">
+              <strong class="m-code">{{ item.code }}</strong>
+              <ion-badge [class]="'navi-badge ' + statusBadgeClass(item.status)">{{ statusLabel(item.status) }}</ion-badge>
+            </span>
+            <span class="shipment-row__route">{{ item.originCity }} → {{ item.destinationCity }}</span>
+            <span class="m-progress" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del embarque ' + item.code"></span>
+            <span class="m-meta">{{ item.etaText }}</span>
+          </span>
+          <ion-icon class="row-chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+        </button>
+      }
+    </div>
+  } @else {
+    <p class="m-body">No tienes otros embarques en curso.</p>
+  }
+</section>
+} @else if (loading()) {
+  <div class="home-skeleton" role="status" aria-label="Cargando tus embarques">
+    <div class="navi-skeleton-card">
+      <span class="navi-skeleton" style="width: 34%; height: 22px; border-radius: 99px"></span>
+      <span class="navi-skeleton" style="width: 80%; height: 18px"></span>
+      <span class="navi-skeleton" style="width: 60%; height: 13px"></span>
+      <span class="navi-skeleton" style="width: 100%; height: 7px; margin-top: 10px"></span>
+    </div>
+    <div class="home-skeleton-kpis">
+      <div class="navi-skeleton-card"><span class="navi-skeleton" style="width: 40%; height: 26px"></span><span class="navi-skeleton" style="width: 75%; height: 12px"></span></div>
+      <div class="navi-skeleton-card"><span class="navi-skeleton" style="width: 40%; height: 26px"></span><span class="navi-skeleton" style="width: 75%; height: 12px"></span></div>
+    </div>
+  </div>
+} @else {
+  <div class="navi-empty">
+    <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+    <strong>No tienes embarques registrados</strong>
+    <p>{{ apiStatusMessage() || 'Cuando se asigne una carga a tu cuenta, aparecerá aquí.' }}</p>
+    <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="navigate('/cliente/cotizaciones')">Solicitar una cotización</button>
+  </div>
+}
+
+<ion-modal [isOpen]="notificationsOpen()" (didDismiss)="closeNotifications()" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    <div class="m-sheet">
+      <div class="m-sheet-head">
+        <h2>Notificaciones</h2>
+        <button type="button" class="m-icon-btn" aria-label="Cerrar notificaciones" (click)="closeNotifications()">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+
+      <div class="notif-list">
+        @for (item of notifications(); track item.id) {
+          <button
+            type="button"
+            class="notif-row"
+            [class.is-unread]="item.unread"
+            [disabled]="!item.unread"
+            (click)="markNotificationRead(item)"
+          >
+            <div class="notif-dot" [class]="'tone-' + item.tone"></div>
+            <div class="notif-body">
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.detail }}</p>
+              <div class="notif-footer">
+                <span>{{ item.time }}</span>
+                @if (item.unread) {
+                  <span class="notif-mark-pill">Toca para marcar como leída</span>
+                }
+              </div>
+            </div>
+          </button>
+        } @empty {
+          <p class="notif-empty">No tienes notificaciones por ahora.</p>
+        }
+      </div>
+
+      @if (hasUnreadNotifications()) {
+        <button type="button" class="navi-btn navi-btn--secondary navi-btn--block mark-read-btn" (click)="markAllRead()">
+          Marcar todas como leídas
+        </button>
+      }
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-toast
+    class="m-toast"
+    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="3500"
+  position="top"
+  color="danger"
+  (didDismiss)="toastMessage.set(null)"
+></ion-toast>

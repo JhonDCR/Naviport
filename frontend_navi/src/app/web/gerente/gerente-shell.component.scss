@@ -1,0 +1,7 @@
+app-gerente-shell {
+  .gerencia-content {
+    --background: var(--navi-bg-app);
+  }
+
+  .gerencia :where(h1, h2, p) { margin: 0; }
+}

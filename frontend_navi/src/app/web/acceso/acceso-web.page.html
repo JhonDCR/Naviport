@@ -1,0 +1,127 @@
+<dialog #dialog class="access-dialog" aria-labelledby="access-title" (cancel)="close()">
+  @if (mode(); as currentMode) {
+    @let active = session();
+    <div class="access-layout">
+      <!-- Fotografía real de día (Bernd Dittrich · Unsplash), la misma en los dos modos. -->
+      <img class="access-photo" src="assets/web/operacion-grua-rotterdam.webp" width="1280" height="800" alt=""
+        decoding="async" fetchpriority="high">
+
+      <section #formArea class="access-form-area">
+        <button type="button" class="close-button" aria-label="Cerrar ventana" (click)="close()">
+          <ion-icon [icon]="icons.closeOutline" aria-hidden="true"></ion-icon>
+        </button>
+
+        @if (active) {
+          <div class="form-body">
+            <h2 id="access-title">Mi cuenta</h2>
+            <div class="form-lead">
+              @if (message()) {
+                <p class="access-alert" role="alert"><ion-icon [icon]="icons.alertCircleOutline" aria-hidden="true" />{{ message() }}</p>
+              } @else if (notice()) {
+                <p class="access-alert is-ok" role="status"><ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true" />{{ notice() }}</p>
+              } @else {
+                <p>{{ active.usuario.nombre }} · {{ active.usuario.correo }}</p>
+              }
+            </div>
+            <div class="account-actions">
+              @if (active.usuario.rol === 'gerente') {
+                <a class="submit-button" [routerLink]="managerDashboard">Ir al panel de gerencia</a>
+              } @else if (active.usuario.rol === 'admin') {
+                <a class="submit-button" routerLink="/admin">Abrir mi panel</a>
+              } @else if (active.usuario.rol === 'cliente') {
+                <a class="submit-button" routerLink="/portal-cliente">Abrir mi portal</a>
+              } @else {
+                <p class="account-note">Tu sesión está activa. Las herramientas de operador están en la app móvil.</p>
+              }
+              <button type="button" class="secondary-button" (click)="exitDialog.open()">Cerrar sesión</button>
+            </div>
+          </div>
+        } @else {
+          @let registro = currentMode === 'registro';
+          <div class="form-body">
+            <h2 id="access-title">{{ registro ? 'Regístrate como cliente' : 'Accede a tu cuenta' }}</h2>
+            <!-- Avisos y descripción comparten el mismo espacio: la tarjeta no cambia de alto. -->
+            <div class="form-lead">
+              @if (message()) {
+                <p class="access-alert" role="alert"><ion-icon [icon]="icons.alertCircleOutline" aria-hidden="true" />{{ message() }}</p>
+              } @else if (notice()) {
+                <p class="access-alert is-ok" role="status"><ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true" />{{ notice() }}</p>
+              } @else {
+                <p>{{ registro ? 'Cotiza y sigue tus envíos desde un solo lugar.' : 'Ingresa con tu correo y contraseña.' }}</p>
+              }
+            </div>
+
+            <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()" novalidate>
+              @let nombreInvalido = form.controls.nombre.touched && form.controls.nombre.value.trim().length < 2;
+              @let correoInvalido = form.controls.correo.touched && form.controls.correo.invalid;
+              @let passwordInvalido = form.controls.password.touched && !passwordValid(form.controls.password.value, currentMode);
+              @if (registro) {
+                <div class="form-field">
+                  <label for="access-name">Nombre o empresa</label>
+                  <div class="field-control">
+                    <ion-icon [icon]="icons.personOutline" aria-hidden="true"></ion-icon>
+                    <input id="access-name" type="text" autocomplete="name" formControlName="nombre"
+                      maxlength="120" aria-required="true" autofocus placeholder="Ej. Gary Industries"
+                      [attr.aria-invalid]="nombreInvalido ? 'true' : null"
+                      [attr.aria-describedby]="nombreInvalido ? 'access-name-error' : null">
+                  </div>
+                  <p class="field-message is-error" id="access-name-error">{{ nombreInvalido ? 'Escribe tu nombre o empresa.' : '' }}</p>
+                </div>
+              }
+
+              <div class="form-field">
+                <label for="access-email">Correo electrónico</label>
+                <div class="field-control">
+                  <ion-icon [icon]="icons.mailOutline" aria-hidden="true"></ion-icon>
+                  <input id="access-email" type="email" autocomplete="username" formControlName="correo"
+                    maxlength="254" required [attr.autofocus]="registro ? null : ''" placeholder="nombre@empresa.com"
+                    [attr.aria-invalid]="correoInvalido ? 'true' : null"
+                    [attr.aria-describedby]="correoInvalido ? 'access-email-error' : null">
+                </div>
+                <p class="field-message is-error" id="access-email-error">{{ correoInvalido ? 'Escribe un correo válido.' : '' }}</p>
+              </div>
+
+              <div class="form-field">
+                <label for="access-password">Contraseña</label>
+                <div class="field-control">
+                  <ion-icon [icon]="icons.lockClosedOutline" aria-hidden="true"></ion-icon>
+                  <input id="access-password" [type]="showPassword() ? 'text' : 'password'"
+                    [attr.autocomplete]="registro ? 'new-password' : 'current-password'"
+                    formControlName="password" required
+                    [attr.aria-invalid]="passwordInvalido ? 'true' : null"
+                    [attr.aria-describedby]="passwordInvalido || registro ? 'access-password-message' : null">
+                  <button type="button" class="icon-button" (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                    aria-controls="access-password">
+                    <ion-icon [icon]="showPassword() ? icons.eyeOffOutline : icons.eyeOutline" aria-hidden="true"></ion-icon>
+                  </button>
+                </div>
+                <p class="field-message" id="access-password-message" [class.is-error]="passwordInvalido">
+                  {{ registro ? (passwordInvalido ? 'Usa al menos 6 caracteres y un número.' : 'Mínimo 6 caracteres y un número.')
+                    : passwordInvalido ? 'Usa al menos 6 caracteres.' : '' }}</p>
+              </div>
+
+              <button type="submit" class="submit-button" [disabled]="busy()">
+                @if (busy()) { <span class="spinner" aria-hidden="true"></span> }
+                {{ busy() ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión' }}
+              </button>
+            </form>
+
+            <p class="mode-switch">
+              {{ registro ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?' }}
+              <button type="button" [disabled]="busy()" (click)="selectMode(registro ? 'login' : 'registro')">
+                {{ registro ? 'Inicia sesión' : 'Regístrate' }}</button>
+            </p>
+          </div>
+
+          @if (accesoDemo) {
+            <footer class="access-foot">
+              <app-acceso-rapido contexto="web" [busy]="busy()" (pick)="useDemoAccount($event)" />
+            </footer>
+          }
+        }
+      </section>
+    </div>
+  }
+</dialog>
+<app-sign-out-dialog #exitDialog (confirmed)="signOut()" />

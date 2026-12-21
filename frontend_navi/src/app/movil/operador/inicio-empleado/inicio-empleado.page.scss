@@ -1,0 +1,289 @@
+// Inicio del Operador: el viaje en operación en el bloque de tinta, tres cifras del día sin cajas,
+// la acción de escanear, tres atajos y los últimos registros en un grupo con divisores. Las hojas
+// (foto, avisos, incidente, hito) usan la misma superficie y el mismo ritmo.
+
+.op-note {
+  align-items: center;
+  margin-bottom: 14px;
+
+  span { flex: 1; }
+  .navi-btn { min-height: 36px; }
+}
+
+// ── Viaje ──
+.voyage {
+  display: grid;
+  gap: 6px;
+  padding: 20px 20px 22px;
+
+  .m-progress { margin-top: 14px; }
+}
+
+.voyage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.voyage-code {
+  margin: 0;
+  color: var(--m-hero-ink);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.voyage-route {
+  margin: 0;
+  color: var(--m-hero-ink-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+// ── Cifras y acciones ──
+.op-stats {
+  margin: 24px 0 22px;
+
+  .has-alert dd { color: var(--m-warn); }
+}
+
+.scan-primary {
+  min-height: 56px;
+  font-size: 16px;
+
+  ion-icon { font-size: 22px; }
+}
+
+.op-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.op-action {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--m-motion) var(--m-ease), background-color var(--m-motion) var(--m-ease);
+
+  ion-icon { color: var(--m-ink-2); font-size: 22px; }
+  &:active:not(:disabled) { background: var(--m-surface-2); transform: scale(0.98); }
+  &:disabled { opacity: 0.45; }
+}
+
+// ── Registros ──
+.record {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+
+  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
+}
+
+.record-thumb {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--m-surface-2);
+  color: var(--m-ink-3);
+  font-size: 20px;
+  cursor: pointer;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+  &.is-empty { cursor: default; }
+}
+
+.record-skeleton-lines { display: grid; flex: 1; gap: 8px; }
+
+.record-body { display: grid; flex: 1; gap: 3px; min-width: 0; }
+
+.record-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  strong { min-width: 0; overflow: hidden; color: var(--m-ink); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  ion-badge { margin-left: auto; }
+}
+
+.record-info {
+  margin: 0;
+  overflow: hidden;
+  color: var(--m-ink-2);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ── Hojas ──
+.incident-modal,
+.operator-notifications-modal,
+.photo-preview-modal {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) var(--m-page-x) calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-surface);
+  color: var(--m-ink);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+
+  h2 { margin: 0; color: var(--m-ink); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  span { color: var(--m-ink-3); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .close-btn { background: var(--m-surface-2); }
+}
+
+.photo-preview-modal > img {
+  width: 100%;
+  border-radius: var(--m-radius);
+  object-fit: contain;
+  background: var(--m-surface-2);
+}
+
+.field-label {
+  margin: 6px 2px -4px;
+  color: var(--m-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.modal-field,
+.modal-textarea {
+  --background: var(--m-surface);
+  --color: var(--m-ink);
+  --placeholder-color: var(--m-ink-3);
+  --placeholder-opacity: 1;
+  --highlight-color-focused: var(--m-accent);
+  --padding-start: 14px;
+  --padding-end: 14px;
+  min-height: 48px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 14px;
+  overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
+}
+
+.form-hint { margin: -2px 2px 0; color: var(--m-ink-3); font-size: 12.5px; }
+
+.timeline-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.preset-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--m-surface-2);
+  color: var(--m-ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.is-active { background: var(--m-ink); color: var(--m-bg); }
+}
+
+.timeline-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  box-shadow: inset 0 1px 0 var(--m-line), inset 0 -1px 0 var(--m-line);
+
+  div { display: grid; gap: 2px; }
+  strong { font-size: 15px; font-weight: 600; }
+  span { color: var(--m-ink-3); font-size: 13px; }
+  ion-toggle { --track-background-checked: var(--m-accent-fill); }
+}
+
+.submit-incident-btn { margin-top: 8px; }
+
+// Avisos: filas con divisor; el punto da el tono.
+.operator-notification-list { display: grid; }
+
+.operator-notification-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 0;
+
+  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
+}
+
+.notif-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--m-ink-3);
+
+  &.tone-warning { background: var(--m-warn); }
+  &.tone-danger { background: var(--m-danger); }
+  &.tone-success, &.tone-ok { background: var(--m-ok); }
+  &.tone-info, &.tone-primary { background: var(--m-accent); }
+}
+.operator-notification-row:not(.is-unread) .notif-dot { opacity: 0.35; }
+
+.notif-body {
+  display: grid;
+  gap: 2px;
+
+  strong { color: var(--m-ink); font-size: 14.5px; font-weight: 650; }
+  p { margin: 0; color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
+  span { color: var(--m-ink-3); font-size: 12px; }
+}
+.operator-notification-row:not(.is-unread) .notif-body strong { font-weight: 550; }
+
+.notification-read-button {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--m-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-state {
+  margin: 24px 0;
+  color: var(--m-ink-3);
+  font-size: 14px;
+  text-align: center;
+
+  &.is-error { color: var(--m-danger); }
+}

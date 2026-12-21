@@ -1,0 +1,118 @@
+<ion-content class="navi-mobile-backdrop" [fullscreen]="true">
+  <div class="login-shell">
+    <header class="login-bar">
+      <button type="button" class="login-back" (click)="backToIntro()" aria-label="Volver a introducción">
+        <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+      </button>
+      <!-- Logo azul en claro y blanco en oscuro: el azul no se lee sobre el fondo oscuro. -->
+      <img class="login-logo is-light" src="assets/brand/naviport-horizontal-azul.svg" alt="NaviPort" />
+      <img class="login-logo is-dark" src="assets/brand/naviport-horizontal-blanco.svg" alt="" aria-hidden="true" />
+    </header>
+
+    @if (webRole(); as rol) {
+      <main class="login-main">
+        <h1 class="login-title">{{ rol }} usa el panel web</h1>
+        <p class="login-lead">La app es para clientes y operadores.</p>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--block login-cta" (click)="useAnotherAccount()">Usar otra cuenta</button>
+        @if (!native) {
+          <button type="button" class="login-switch" (click)="openWebPanel()">Abrir el panel web</button>
+        }
+      </main>
+    } @else {
+      <main class="login-main">
+        <h1 class="login-title">{{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}</h1>
+
+        <form class="access-form" (ngSubmit)="submit()">
+        <div class="field-group">
+        @if (mode() === 'register') {
+          <div class="field">
+            <label for="login-name">Nombre o empresa</label>
+            <ion-input
+              id="login-name"
+              name="name"
+              type="text"
+              aria-label="Nombre o empresa"
+              [(ngModel)]="name"
+              autocomplete="name"
+              minlength="2"
+              maxlength="120"
+              required
+              placeholder="Nombre o razón social"
+              class="navi-input"
+            ></ion-input>
+          </div>
+        }
+        <div class="field">
+          <label for="login-email">Correo electrónico</label>
+          <ion-input
+            id="login-email"
+            name="email"
+            type="email"
+            inputmode="email"
+            aria-label="Correo electrónico"
+            [(ngModel)]="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            placeholder="correo@empresa.com"
+            class="navi-input"
+            [class.has-error]="!!errorMessage()"
+          ></ion-input>
+        </div>
+
+        <div class="field">
+          <label for="login-pass">Contraseña</label>
+          <ion-input
+            id="login-pass"
+            name="password"
+            type="password"
+            aria-label="Contraseña"
+            [(ngModel)]="password"
+            [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+            minlength="6"
+            maxlength="72"
+            required
+            placeholder="••••••"
+            class="navi-input"
+            [class.has-error]="!!errorMessage()"
+          >
+            <ion-input-password-toggle slot="end" showIcon="eye-outline" hideIcon="eye-off-outline"></ion-input-password-toggle>
+          </ion-input>
+        </div>
+
+        </div>
+
+        @if (errorMessage()) {
+          <p class="login-message is-error" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{{ errorMessage() }}
+          </p>
+        }
+        @if (successMessage()) {
+          <p class="login-message is-success" role="status">
+            <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>{{ successMessage() }}
+          </p>
+        }
+
+        <button type="submit" class="navi-btn navi-btn--primary navi-btn--block login-cta" [disabled]="loading()">
+          @if (loading()) {
+            <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+            <span>{{ mode() === 'login' ? 'Validando acceso…' : 'Creando cuenta…' }}</span>
+          } @else {
+            <span>{{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }}</span>
+          }
+        </button>
+        </form>
+
+        <button type="button" class="login-switch" (click)="selectMode(mode() === 'login' ? 'register' : 'login')">
+          {{ mode() === 'login' ? '¿Sin cuenta? Crear una' : '¿Ya tienes cuenta? Iniciar sesión' }}
+        </button>
+      </main>
+
+      @if (accesoDemo) {
+        <footer class="login-demo">
+          <app-acceso-rapido contexto="movil" [busy]="loading()" (pick)="useDemoAccount($event)" />
+        </footer>
+      }
+    }
+  </div>
+</ion-content>

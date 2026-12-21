@@ -1,0 +1,92 @@
+// Cabecera de las pantallas de inicio: quién es (avatar e iniciales), un dato de contexto y el nombre
+// con peso de título. La campana es un botón de icono sin borde ni sombra.
+.navi-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.navi-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  > div { min-width: 0; }
+}
+
+.navi-avatar-circle {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+  font-size: 17px;
+  font-weight: 700;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.navi-greeting-sub,
+.shift-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--m-ink-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.navi-greeting-name {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--m-ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--m-ok);
+
+  &.is-paused { background: var(--m-warn); }
+}
+
+.navi-bell-btn {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font-size: 21px;
+  cursor: pointer;
+
+  .bell-dot {
+    position: absolute;
+    top: 10px;
+    right: 11px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--m-accent);
+    box-shadow: 0 0 0 2px var(--m-surface);
+  }
+}

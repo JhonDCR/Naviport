@@ -1,0 +1,240 @@
+// Longitudes registradas: se resuelven donde se declaran (unidades de contenedor del lienzo) y se heredan en píxeles,
+// así las gráficas, el mapa y el KPI de cada tarjeta reciben un alto ya calculado.
+@property --row-unit { syntax: '<length>'; inherits: true; initial-value: 104px; }
+@property --widget-height { syntax: '<length>'; inherits: true; initial-value: 208px; }
+
+// El lienzo se adapta a su propio ancho (no al de la ventana): igual en editor, vista y visor de Gerencia.
+:host {
+  // Radio de las tarjetas: redondeado por defecto; esquinas rectas con la preferencia «Bordes rectos».
+  --tile-radius: 12px;
+  display: block;
+  min-width: 0;
+  container: board / inline-size;
+}
+:host(.is-square) { --tile-radius: 2px; }
+
+.grid {
+  // Fila del lienzo: crece con su ancho para conservar la proporción de las tarjetas en monitores grandes.
+  --row-unit: clamp(104px, 8cqi, 176px);
+  // Franja: unidad de alto. Las tarjetas ocupan 2, 4 o 6 franjas (`heightSlots`) desde la fila que tengan guardada.
+  --slot: calc(var(--row-unit) * .6);
+  --grid-gap: 16px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), var(--slot));
+  grid-auto-rows: var(--slot);
+  gap: var(--grid-gap);
+}
+// En el editor, una trama suave marca las celdas libres donde se puede soltar.
+.grid.is-editable {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--board-muted) 28%, transparent) 1px, transparent 1.5px);
+  background-size: calc((100% + var(--grid-gap)) / 12) calc(var(--slot) + var(--grid-gap));
+  background-position: calc(var(--grid-gap) / -2) calc(var(--grid-gap) / -2);
+}
+// Posición fija: columna `--x`, fila `--y`, ancho `--w` y alto `--slots` (ver board-placement.ts).
+.tile, .drop-ghost {
+  grid-column: calc(var(--x, 0) + 1) / span var(--w, 6);
+  grid-row: calc(var(--y, 0) + 1) / span var(--slots, 4);
+}
+.drop-ghost {
+  z-index: 0;
+  border: 1.5px dashed var(--board-series-1);
+  border-radius: var(--tile-radius);
+  background: color-mix(in srgb, var(--board-series-1) 7%, transparent);
+  pointer-events: none;
+}
+
+// Tarjeta: superficie limpia, borde suave, radio moderado y sombra ligera.
+.tile {
+  // `--slots` llega desde la plantilla (`heightSlots` en board-layout.ts). El contenido recibe el alto de la tarjeta
+  // menos su encabezado y márgenes (`--tile-chrome`).
+  --tile-chrome: 70px;
+  --widget-height: calc(var(--slot) * var(--slots, 4) + var(--grid-gap) * (var(--slots, 4) - 1) - var(--tile-chrome));
+  // El número del KPI escala con el ancho y el alto de la tarjeta.
+  --kpi-value-size: clamp(22px, min(16cqi, calc(var(--widget-height) * .3)), 56px);
+  --admin-group-value-size: clamp(20px, min(9cqi, calc(var(--widget-height) * .3)), 56px);
+  // Herramientas de gráfica discretas dentro del tablero (ver web-chart.component.scss).
+  --chart-tools-border: transparent;
+  --chart-tools-bg: transparent;
+  --chart-tools-radius: 6px;
+  --chart-tools-ink: var(--board-muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px 14px;
+  // Al enfocar o desplazar hasta una tarjeta, que no quede bajo una barra fija de la página (la define quien la tenga).
+  scroll-margin-top: var(--board-scroll-offset, 16px);
+  border: 1px solid var(--board-line);
+  border-radius: var(--tile-radius);
+  background: var(--board-surface);
+  color: var(--board-ink);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 4px 12px -6px rgb(15 23 42 / .08);
+  transition: border-color var(--web-motion, 160ms) ease-out, box-shadow var(--web-motion, 160ms) ease-out, opacity var(--web-motion, 160ms) ease-out;
+}
+.tile[data-widget-background='muted'] { background: var(--g-bg); }
+.tile[data-widget-background='accent'] { background: var(--board-selected); }
+
+// KPI: encabezado y márgenes más ajustados; el valor se centra en el alto elegido.
+.tile[data-kind='kpi'] { --tile-chrome: 56px; padding: 12px 16px 10px; }
+.tile[data-kind='kpi'] .tile-head { min-height: 0; margin-bottom: 4px; }
+.tile[data-kind='kpi'] .tile-body { display: grid; align-content: center; overflow: hidden; }
+
+// Edición: selección clara con anillo de color.
+.is-editable .tile { cursor: pointer; }
+// Se agarra por el título.
+.is-editable .tile-head { cursor: grab; touch-action: none; }
+.is-editable .tile.is-locked .tile-head { cursor: default; touch-action: auto; }
+.is-editable .tile:hover { border-color: color-mix(in srgb, var(--board-series-1) 40%, var(--board-line)); }
+.tile:is(.is-selected, .is-resizing) {
+  border-color: var(--board-series-1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--board-series-1) 18%, transparent);
+}
+.tile.is-moving {
+  z-index: 5;
+  border-color: var(--board-series-1);
+  box-shadow: 0 18px 40px -16px rgb(15 23 42 / .35), 0 0 0 3px color-mix(in srgb, var(--board-series-1) 18%, transparent);
+  cursor: grabbing;
+  pointer-events: none;
+  transition: none;
+}
+// Mientras se mueve una tarjeta no se selecciona texto ni reaccionan las gráficas.
+.grid:has(.is-moving) { cursor: grabbing; user-select: none; }
+.grid:has(.is-moving) .tile-body { pointer-events: none; }
+.tile:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
+
+.tile-head { min-height: 28px; margin-bottom: 10px; }
+.tile-head h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--board-ink);
+  font-size: clamp(.9rem, .7rem + .25cqi, 1.05rem);
+  font-weight: 650;
+  letter-spacing: -.005em;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tile-head small { display: block; overflow: hidden; margin-top: 1px; color: var(--board-muted); font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+
+// Candado y lápiz: bloquean la tarjeta o abren el panel flotante de edición. Solo en el editor.
+.tile-edit, .tile-lock {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--board-line);
+  border-radius: 6px;
+  background: var(--board-surface);
+  color: var(--board-muted);
+  font-size: .95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+}
+.tile-lock { right: 40px; }
+.tile-edit:is(:hover, :focus-visible), .tile-lock:is(:hover, :focus-visible) { border-color: var(--board-series-1); color: var(--board-series-1); }
+.tile-edit:focus-visible, .tile-lock:focus-visible { outline: var(--web-focus); outline-offset: 1px; }
+.tile-lock[aria-pressed='true'] { border-color: var(--board-ink); background: var(--board-ink); color: var(--board-surface); }
+// Bloqueada: sin asas ni arrastre; un contorno discontinuo lo indica.
+.tile.is-locked { outline: 1px dashed var(--board-line); outline-offset: 3px; }
+// El título no pasa por debajo del candado ni del lápiz.
+.is-editable .tile-head { padding-right: 64px; }
+// Contenedor de su propio ancho: los grupos de KPI escalan con la tarjeta.
+// En columna: si la fila es más alta que la tarjeta, la gráfica ocupa el espacio sobrante en vez de dejar un hueco.
+.tile-body {
+  position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  container-type: inline-size;
+  // El alto lo fija la tarjeta: las gráficas llenan el espacio libre y el mapa deja sitio a su leyenda.
+  --plot-basis: 0px;
+  --plot-min-height: 0px;
+  --map-height: calc(var(--widget-height) - 34px);
+}
+.tile-empty { margin: 0; padding-block: 18px; color: var(--board-muted); font-size: .82rem; }
+
+// Asas de tamaño en los cuatro bordes y las cuatro esquinas. Visibles al pasar o seleccionar.
+.resize-handle {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 120ms ease-out;
+}
+.resize-handle::after { content: ''; border-radius: 3px; background: var(--board-series-1); }
+.resize-handle:is([data-edge='e'], [data-edge='w']) { top: 18px; bottom: 18px; width: 12px; cursor: ew-resize; }
+.resize-handle[data-edge='e'] { right: -6px; }
+.resize-handle[data-edge='w'] { left: -6px; }
+.resize-handle:is([data-edge='e'], [data-edge='w'])::after { width: 4px; height: min(32px, 40%); }
+.resize-handle:is([data-edge='n'], [data-edge='s']) { right: 18px; left: 18px; height: 12px; cursor: ns-resize; }
+.resize-handle[data-edge='n'] { top: -6px; }
+.resize-handle[data-edge='s'] { bottom: -6px; }
+.resize-handle:is([data-edge='n'], [data-edge='s'])::after { width: min(32px, 40%); height: 4px; }
+.resize-handle:is([data-edge='ne'], [data-edge='nw'], [data-edge='se'], [data-edge='sw']) { width: 18px; height: 18px; }
+.resize-handle:is([data-edge='ne'], [data-edge='nw'], [data-edge='se'], [data-edge='sw'])::after {
+  width: 10px; height: 10px; border: 2px solid var(--board-surface); border-radius: 50%;
+}
+.resize-handle[data-edge='nw'] { top: -6px; left: -6px; cursor: nwse-resize; }
+.resize-handle[data-edge='se'] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.resize-handle[data-edge='ne'] { top: -6px; right: -6px; cursor: nesw-resize; }
+.resize-handle[data-edge='sw'] { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.tile:is(:hover, .is-selected, .is-resizing) .resize-handle { opacity: 1; }
+.size-badge {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--board-ink);
+  color: var(--board-surface);
+  font-size: .74rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.grid-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--web-status-danger); font-size: .88rem; }
+.grid-empty { grid-column: 1 / -1; }
+
+
+// Por debajo de 900 px el lienzo apila las tarjetas por orden de lectura (ya vienen ordenadas por filas) y no se
+// editan posiciones: las tablas toman la fila completa y las tarjetas pequeñas, media fila.
+@container board (max-width: 899px) {
+  .grid { grid-template-rows: none; grid-auto-flow: row dense; background-image: none; }
+  .tile { grid-column: span var(--w, 6); grid-row: span var(--slots, 4); }
+  .tile[data-kind='table'] { grid-column: 1 / -1; }
+  .resize-handle, .drop-ghost { display: none; }
+  .is-editable .tile-head { cursor: pointer; }
+}
+@container board (max-width: 720px) {
+  .tile:is([data-width='2'], [data-width='3'], [data-width='4']) { grid-column: span 6; }
+  .tile[data-width='8'] { grid-column: 1 / -1; }
+}
+@container board (max-width: 520px) {
+  // En una sola columna las tarjetas toman el alto de su contenido.
+  .grid { --grid-gap: 12px; grid-auto-rows: auto; }
+  .tile { grid-row: auto; }
+  .tile[data-width] { grid-column: 1 / -1; padding: 14px 14px 12px; }
+  // Las gráficas ganan alto para leerse sin ampliar; los KPI van de dos en dos y el que sobra ocupa la fila.
+  .tile:not([data-kind='kpi']) { --widget-height: max(240px, calc(var(--row-unit) * var(--slots, 4) / 2)); }
+  .tile-body { --plot-basis: var(--widget-height); --plot-min-height: var(--widget-height); overflow: visible; }
+  .tile[data-kind='kpi']:is([data-width='2'], [data-width='3'], [data-width='4']) { --widget-height: 92px; grid-column: span 6; }
+  .tile[data-kind='kpi']:is([data-width='2'], [data-width='3'], [data-width='4']):nth-child(odd):not(:has(+ [data-kind='kpi'])) { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile, .tile-edit, .tile-lock, .resize-handle { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile { animation: tile-enter 140ms ease-out both; }
+  @keyframes tile-enter { from { opacity: 0; transform: translateY(4px); } }
+}

@@ -1,0 +1,24 @@
+<ion-content class="navi-mobile-backdrop" [fullscreen]="true">
+  <ion-refresher slot="fixed" [disabled]="!refresco.disponible()" (ionRefresh)="refresco.refrescar($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+  <app-offline-banner slot="fixed" />
+  <app-permiso-sheet />
+  <app-confirm-sheet />
+  <div [class]="isScannerView() ? 'navi-mobile-fullbleed' : 'navi-mobile-shell'">
+    <router-outlet (activate)="refresco.activar($event)" (deactivate)="refresco.desactivar()" />
+    @if (!isScannerView()) {
+      <app-mobile-navbar mode="operador" />
+    }
+  </div>
+  <ion-toast
+    class="m-toast"
+    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
+    [isOpen]="syncMessage() !== null"
+    [message]="syncMessage() ?? ''"
+    [duration]="3500"
+    position="top"
+    [color]="pendientes.lastResult()?.rejected ? 'warning' : 'success'"
+    (didDismiss)="pendientes.lastResult.set(null)"
+  ></ion-toast>
+</ion-content>

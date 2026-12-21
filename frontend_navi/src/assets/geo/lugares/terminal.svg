@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Patio de contenedores de una terminal portuaria">
+  <rect width="320" height="180" fill="#eef2f6"/>
+  <rect y="120" width="320" height="60" fill="#c9d1da"/>
+  <path d="M0 150h320" stroke="#fff" stroke-width="2" stroke-dasharray="18 12"/>
+  <g stroke="#fff" stroke-width="1.5">
+    <rect x="20" y="96" width="44" height="24" fill="#005cff"/><rect x="20" y="72" width="44" height="24" fill="#ffb703"/><rect x="20" y="48" width="44" height="24" fill="#418e4a"/>
+    <rect x="64" y="96" width="44" height="24" fill="#c22f3d"/><rect x="64" y="72" width="44" height="24" fill="#005cff"/>
+    <rect x="176" y="96" width="44" height="24" fill="#418e4a"/><rect x="176" y="72" width="44" height="24" fill="#c22f3d"/><rect x="176" y="48" width="44" height="24" fill="#005cff"/>
+    <rect x="220" y="96" width="44" height="24" fill="#ffb703"/><rect x="220" y="72" width="44" height="24" fill="#418e4a"/>
+    <rect x="264" y="96" width="44" height="24" fill="#005cff"/>
+  </g>
+  <g fill="none" stroke="#1b365d" stroke-width="4" stroke-linejoin="round">
+    <path d="M118 128V40h48v88M118 52h48"/>
+  </g>
+  <rect x="124" y="98" width="36" height="22" fill="#ffb703" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="122" cy="132" r="5" fill="#1c2a3e"/><circle cx="162" cy="132" r="5" fill="#1c2a3e"/>
+</svg>

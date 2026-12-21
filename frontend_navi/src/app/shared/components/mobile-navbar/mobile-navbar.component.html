@@ -1,0 +1,14 @@
+<nav class="dock" aria-label="Navegación principal móvil">
+  @for (item of items(); track item.ruta) {
+    <a
+      [routerLink]="item.ruta"
+      class="dock-item"
+      [class.is-active]="isActive(item.ruta)"
+      [attr.aria-current]="isActive(item.ruta) ? 'page' : null"
+      (click)="tocar()"
+    >
+      <ion-icon [name]="isActive(item.ruta) ? item.icono : item.icono + '-outline'" aria-hidden="true"></ion-icon>
+      <span>{{ item.etiqueta }}</span>
+    </a>
+  }
+</nav>

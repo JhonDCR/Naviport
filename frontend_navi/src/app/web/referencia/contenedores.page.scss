@@ -1,0 +1,88 @@
+// Catálogo con plano técnico por equipo, comparación y guía de lectura con el frente de puerta abierta acotado.
+
+// La lámina base (.plate) vive en el marco de las páginas públicas.
+.hero-plate { display: grid; gap: 6px; padding: clamp(16px, 2.4vw, 24px); box-shadow: var(--brand-shadow); }
+.plate-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #e1e5ea; color: #5b6470; font-size: var(--web-label); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.plate-row { display: grid; gap: 2px; padding-top: 8px; }
+.plate-name { color: #111418; font-size: var(--web-small); font-weight: 650; }
+
+.catalog .block-row { margin-bottom: 16px; }
+
+.catalog button, .comparison button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--web-control-height); padding: var(--web-control-padding);
+  border: 1px solid var(--ref-line); border-radius: var(--web-control-radius);
+  background: var(--navi-surface-card); color: inherit; font: inherit; font-size: var(--web-small); font-weight: 600;
+  cursor: pointer; transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+.catalog button:hover:not(:disabled), .comparison button:hover { border-color: var(--web-link); color: var(--web-link); }
+.catalog button[aria-pressed='true'] { border-color: var(--web-link); background: var(--navi-blue-soft-bg); color: var(--navi-text-principal); }
+.catalog button:disabled { background: var(--navi-bg-app); color: var(--navi-text-secundario); cursor: not-allowed; }
+
+.catalog-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--ref-line); border-radius: 12px; background: var(--navi-bg-app); }
+.catalog .catalog-filters button { min-height: 38px; border-color: transparent; background: none; }
+.catalog .catalog-filters button[aria-pressed='true'] { border-color: var(--ref-line); background: var(--navi-surface-card); box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
+.catalog-counts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; color: var(--navi-text-secundario); font-size: var(--web-small); }
+.catalog .comparison-shortcut { border-color: var(--web-link); color: var(--web-link); }
+
+// --- Tarjetas ------------------------------------------------------------------------------------------------
+.equipment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--web-gap); }
+.equipment-card {
+  --card-pad: clamp(18px, 2.2vw, 24px);
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: var(--card-pad);
+  overflow: hidden; border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.equipment-card:hover { box-shadow: var(--brand-shadow); }
+.equipment-card.picked { border-color: var(--web-link); box-shadow: 0 0 0 1px var(--web-link); }
+.equipment-top { display: flex; justify-content: space-between; align-items: center; }
+.family { padding: 4px 9px; border-radius: 6px; background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: var(--web-label); font-weight: 700; }
+.family[data-family='Refrigerado'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
+.family[data-family='Especial'] { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+.feet { color: var(--navi-text-secundario); font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.equipment-card > p { flex: 1; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+.equipment-plate { margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) 6px; padding: 14px 12px 6px; border-width: 0 0 1px; border-radius: 0; }
+
+.equipment-measure { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.equipment-measure dt { color: var(--navi-text-secundario); font-size: var(--web-label); }
+.equipment-measure dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.equipment-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ref-line); }
+.equipment-actions a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--web-small); font-weight: 600; }
+
+// --- Comparación ---------------------------------------------------------------------------------------------
+.comparison .block-row { margin-bottom: clamp(20px, 3vw, 32px); }
+.comparison-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.reference-table { border: 1px solid var(--ref-line); border-radius: 14px; background: var(--navi-surface-card); }
+.comparison-table { table-layout: fixed; font-size: var(--web-small); font-variant-numeric: tabular-nums; }
+.comparison-table :is(th, td) { padding: 14px 18px; }
+.comparison-table th:first-child { width: 27%; }
+.comparison-table td { overflow-wrap: anywhere; font-weight: 600; }
+.comparison-table tr:last-child :is(th, td) { border-bottom: 0; }
+.comparison-table small { display: block; margin-top: 3px; color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 400; }
+.comparison-empty { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.slot { display: grid; place-items: center; min-height: 88px; padding: 12px; border: 2px dashed var(--ref-line); border-radius: 14px; color: var(--navi-text-secundario); font-weight: 600; text-align: center; }
+.slot.filled { border-style: solid; border-color: var(--web-link); background: var(--navi-surface-card); color: var(--navi-text-principal); }
+.versus { justify-self: center; color: var(--navi-text-secundario); font-weight: 700; text-transform: uppercase; }
+.comparison-empty p { grid-column: 1 / -1; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+// --- Guía de lectura: frente acotado -------------------------------------------------------------------------
+.guide-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.front { display: grid; gap: 8px; padding: clamp(16px, 3vw, 28px); }
+.front figcaption { color: #5b6470; font-size: var(--web-label); font-weight: 600; text-align: center; }
+.readings { display: grid; gap: 0; margin: 0 0 24px; border-top: 1px solid var(--ref-line); }
+.readings > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ref-line); }
+.readings dt { font-weight: 700; }
+.readings dd { margin: 0; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+@media (max-width: 900px) {
+  .guide-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .comparison-table :is(th, td) { padding: 10px 8px; font-size: .76rem; }
+  .readings > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .comparison-empty { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog button, .comparison button, .equipment-card { transition: none; }
+}
