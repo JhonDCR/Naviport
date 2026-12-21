@@ -19,10 +19,10 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 
 | Pieza | Dónde | Notas |
 |---|---|---|
-| Geovisor web (MapLibre + Turf) | `web/shared/geo/geo-mapa.page.ts` (~1750 líneas) | Flota, puntos, geocercas circulares y poligonales, dibujo, medición, mapa de calor, simulación hasta 1.500 buques virtuales. |
+| Geovisor web (MapLibre + Turf) | `web/shared/geo/geo-mapa.page.ts`, con el estilo en `geo-estilo.ts` y las fichas en `geo-fichas.ts` | Flota, puntos, geocercas circulares y poligonales, corredor ±50 km, historial de posiciones, dibujo, medición, mapa de calor, simulación hasta 1.500 buques virtuales. |
 | Cliente de la API geo | `web/shared/geo/geo.service.ts` | Respaldo local sin conexión (`localStorage`: `naviport.geo.local-points`) y flota demo. |
 | Matemática geo | `web/shared/geo/geo-math.ts`, `geo-dibujo.ts`, `geo-calor.ts`, `geo-carga.ts` | Funciones puras. |
-| Mapa del detalle (móvil) | `movil/cliente/detalle-pedido/ruta-mapa.component.ts` | Solo se dibuja si el par de puertos tiene ruta de referencia. |
+| Mapa del detalle (móvil) | `movil/cliente/detalle-pedido/ruta-mapa.component.ts` | Solo se dibuja si el par de puertos tiene ruta de referencia. Flechas de sentido en el tramo pendiente, base gris oscura en modo oscuro y etiqueta «Última posición reportada» / «Posición estimada por el avance». |
 | Rutas de referencia | `shared/geo/rutas-maritimas.ts` | **Dos rutas fijas en el código** (Shanghái↔Guayaquil, Miami↔Guayaquil), reconocidas por el nombre del puerto. |
 | API | `geo/puntos`, `geo/puntos/cercanos`, `geo/flota` (con `bbox` y `desde`), `geo/flota/:viajeId/historial`, `geo/eventos`, `geo/calor`, `puertos`, `viajes`, `cargas` | `$nearSphere` ya existe en `puntos/cercanos`. |
 | Esquemas | `puertos.ubicacion` (2dsphere), `geo_puntos.ubicacion` (2dsphere), `viajes.ultimaPosicion`, `geo_eventos.ubicacion` | Ver hallazgos. |
@@ -45,7 +45,7 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 - **Caché local de posiciones en el móvil: no se añadió.** Una posición guardada sería un dato de la cuenta en `localStorage`; la política de sesión de la app exige que cerrar sesión (o pasar de web a móvil) no deje rastro de usuario. Si se quiere uso sin conexión, debe guardarse **cifrada por sesión y borrarse en `clearSession()`** (ver 4.6).
 - **Mosaicos del mapa sin conexión:** el mapa móvil usa mosaicos raster de OpenStreetMap por red. Sin conexión se ve la ruta sobre fondo liso. El uso masivo de `tile.openstreetmap.org` por una app publicada incumple su política de uso; para producción hace falta un proveedor propio o con contrato (ver 4.7).
 - **Rutas para pares de puertos desconocidos:** el móvil recibe el nombre del puerto pero no sus coordenadas, así que no puede trazar una ortodrómica. El mapa se oculta y se muestra la ilustración. Se resuelve en backend (4.3 y 4.5), no con más datos fijos en el cliente.
-- **Obsolescencia:** desde P1 `ultimaPosicion` trae `timestamp` y `fuente` (4.0). Falta que la app muestre «posición de hace X» y la marque como desactualizada: trabajo de frontend pendiente.
+- **Obsolescencia:** desde P1 `ultimaPosicion` trae `timestamp` y `fuente` (4.0). El geovisor web ya muestra la fuente y la hora de la posición y marca las no reales (simulada, estimada por horario, demostración); el móvil distingue posición reportada de estimada. Falta marcar como desactualizada una posición de más de N horas.
 
 ## 4. Plan técnico para backend / base de datos
 
@@ -94,7 +94,7 @@ db.viajes.find({ $or: [
 
 **Queda pendiente de P1** (pequeño): autointersección y orientación RFC 7946 de los anillos; cotizaciones con `origenPuertoId`/`destinoPuertoId` en lugar de texto libre; índice `{ estado: 1, 'ultimaPosicion.timestamp': -1 }` cuando haya consultas por antigüedad.
 
-**Pendiente P2/P3**: `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), geocercas evaluadas en servidor (4.7), `ETag` en `GET /geo/flota` (4.8), dibujar la estela del historial en el geovisor, y el envío real de push: proveedor FCM en el backend y `@capacitor/push-notifications` con `google-services.json` en la app (requiere proyecto de Firebase y un Android físico para probar). La colección `posiciones` se suma a las 15 de AGENTS.md (como ya lo hacían `geo_puntos` y `geo_eventos`).
+**Pendiente P2/P3**: `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), geocercas evaluadas en servidor (4.7), `ETag` en `GET /geo/flota` (4.8), y el envío real de push: proveedor FCM en el backend y `@capacitor/push-notifications` con `google-services.json` en la app (requiere proyecto de Firebase y un Android físico para probar). La colección `posiciones` se suma a las 15 de AGENTS.md (como ya lo hacían `geo_puntos` y `geo_eventos`).
 
 ### 4.1 [P1 · hecho, ver 4.0] Posición con tiempo y calidad: `viajes.ultimaPosicion`
 Plan original (antes era `GeoPoint` sin timestamp, rumbo ni velocidad). Propuesta:
@@ -153,7 +153,9 @@ Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`,
 ## 5. Pruebas que respaldan los cambios
 - `shared/geo/coordenadas.spec.ts`: lectura de Point/lista, descarte de fuera de rango/no finito, redondeo.
 - `shared/geo/rutas-maritimas.spec.ts`: equivalencia con Turf (largo, posición < 1 m, tramos), casos límite y banco de rendimiento (50 buques × 200 pasos).
+- `shared/geo/rutas-maritimas.spec.ts` (`tramoEntre`): el tramo simulado empieza y acaba donde debe y mide lo mismo; vacío si es nulo o invertido.
 - `web/shared/geo/geo-math.spec.ts`: el descarte por latitud equivale a la distancia completa.
+- `web/shared/geo/geo-fichas.spec.ts`: contenido de las fichas, cierre con la X, actualización en el sitio y que los datos no se interpretan como HTML.
 - Backend `common/geo/wgs84.spec.ts`: pares `[lng, lat]`, anillos (cerrado, 4–201, vértices distintos) y `@IsLngLat`.
 - Backend `redis/redis.service.spec.ts`: posiciones caducadas descartadas y borradas (memoria y Redis: `MULTI HSET+EXPIRE`, `HDEL`).
 - Backend `modules/geo/flota-historial.spec.ts`: encuadre (incluido el antimeridiano), consulta incremental, un punto por minuto, persistencia de telemetría real y estela.
