@@ -8,6 +8,7 @@ import {
   CreateGeoPuntoDto, EventoGeocercaDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto, ventanasCalor, type VentanaCalor,
 } from './dto/geo.dto';
 import { GeoEvento, GeoPunto, ImagenLugar, TipoEventoGeo, TipoPuntoGeo, ZonaGeo } from './geo.schemas';
+import { CACHE_PUNTOS_GEO, PuertosGeoService } from './puertos-geo.service';
 
 export interface PuntoGeoVista {
   id: string;
@@ -26,7 +27,7 @@ export interface PuntoGeoVista {
 
 const zonaDe = (anillo: number[][]): ZonaGeo => ({ type: 'Polygon', coordinates: [anillo] });
 
-const cachePuntos = 'geo:puntos';
+const cachePuntos = CACHE_PUNTOS_GEO;
 const cacheCalor = (dias: VentanaCalor) => `geo:calor:${dias}`;
 const clavesCalor = ventanasCalor.map(cacheCalor);
 
@@ -68,6 +69,7 @@ export class GeoService implements OnModuleInit {
     @InjectModel(GeoPunto.name) private readonly puntos: Model<GeoPunto>,
     @InjectModel(GeoEvento.name) private readonly eventos: Model<GeoEvento>,
     private readonly redis: RedisService,
+    private readonly puertosGeo: PuertosGeoService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -77,6 +79,8 @@ export class GeoService implements OnModuleInit {
         await this.puntos.insertMany(puntosIniciales.map(punto => ({ ...punto, creadoPor: 'sistema' })));
         this.logger.log('Puntos geográficos iniciales creados.');
       }
+      const enlazados = await this.puertosGeo.sincronizarTodos();
+      if (enlazados) this.logger.log(`Puertos sincronizados con el mapa: ${enlazados}.`);
     } catch (error: unknown) {
       this.logger.warn(`No se pudieron preparar los puntos geográficos: ${error instanceof Error ? error.message : error}`);
     }
@@ -136,6 +140,9 @@ export class GeoService implements OnModuleInit {
     const doc = await this.puntos.findByIdAndUpdate(id, cambios, { new: true, runValidators: true }).lean().exec();
     if (!doc) throw new NotFoundException('Punto geográfico no encontrado');
     const vista = vistaPunto(doc);
+    if (cambios['ubicacion'] && doc.tipo === 'puerto') {
+      await this.puertosGeo.alMoverPuntoDePuerto(doc.codigo, [vista.lng, vista.lat]);
+    }
     await this.cambio('punto_actualizado', user, vista, `Actualizó «${vista.nombre}»`);
     return vista;
   }

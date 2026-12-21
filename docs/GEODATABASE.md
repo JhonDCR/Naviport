@@ -1,6 +1,6 @@
 # Geodatabase de NaviPort: auditoría y plan
 
-Estado: diciembre 2026. Alcance: `frontend_navi` (web y móvil) y lectura del backend. **El backend no se modificó**; la sección 4 es el plan para quien lo haga.
+Estado: 21 de diciembre de 2026. Alcance: `frontend_navi` (web y móvil) y `backend_navi`. La **sección 4.0** resume lo que ya está en código (P1); el resto de la sección 4 es el plan pendiente (P2/P3).
 
 ## 1. Contrato geográfico (vale para web, móvil y API)
 
@@ -26,7 +26,7 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 | Rutas de referencia | `shared/geo/rutas-maritimas.ts` | **Dos rutas fijas en el código** (Shanghái↔Guayaquil, Miami↔Guayaquil), reconocidas por el nombre del puerto. |
 | API | `geo/puntos`, `geo/puntos/cercanos`, `geo/flota`, `geo/eventos`, `geo/calor`, `puertos`, `viajes`, `cargas` | `$nearSphere` ya existe en `puntos/cercanos`. |
 | Esquemas | `puertos.ubicacion` (2dsphere), `geo_puntos.ubicacion` (2dsphere), `viajes.ultimaPosicion`, `geo_eventos.ubicacion` | Ver hallazgos. |
-| Posiciones en vivo | Redis, hash `geo:flota:posiciones` | Solo la última posición; sin historial. |
+| Posiciones en vivo | Redis, hash `geo:flota:posiciones` | Solo la última posición, vigente 15 min (ver 4.0); sin historial. |
 
 ## 3. Hallazgos y qué se hizo en el cliente
 
@@ -44,14 +44,52 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 - **Caché local de posiciones en el móvil: no se añadió.** Una posición guardada sería un dato de la cuenta en `localStorage`; la política de sesión de la app exige que cerrar sesión (o pasar de web a móvil) no deje rastro de usuario. Si se quiere uso sin conexión, debe guardarse **cifrada por sesión y borrarse en `clearSession()`** (ver 4.6).
 - **Mosaicos del mapa sin conexión:** el mapa móvil usa mosaicos raster de OpenStreetMap por red. Sin conexión se ve la ruta sobre fondo liso. El uso masivo de `tile.openstreetmap.org` por una app publicada incumple su política de uso; para producción hace falta un proveedor propio o con contrato (ver 4.7).
 - **Rutas para pares de puertos desconocidos:** el móvil recibe el nombre del puerto pero no sus coordenadas, así que no puede trazar una ortodrómica. El mapa se oculta y se muestra la ilustración. Se resuelve en backend (4.3 y 4.5), no con más datos fijos en el cliente.
-- **Obsolescencia:** `ultimaPosicion` llega sin marca de tiempo, por lo que la app no puede decir «hace 2 h» ni avisar de una posición vieja. Requiere backend (4.1).
+- **Obsolescencia:** desde P1 `ultimaPosicion` trae `timestamp` y `fuente` (4.0). Falta que la app muestre «posición de hace X» y la marque como desactualizada: trabajo de frontend pendiente.
 
-## 4. Plan técnico para backend / base de datos (no aplicado)
+## 4. Plan técnico para backend / base de datos
 
 Prioridad: P1 corrige datos incorrectos o consultas lentas; P2 mejora el modelo; P3 es mejora operativa.
 
-### 4.1 [P1] Posición con tiempo y calidad: `viajes.ultimaPosicion`
-Hoy es `GeoPoint` sin timestamp, rumbo ni velocidad. Cambiar a:
+### 4.0 Estado de P1 (resuelto en código, 21-12-2026)
+
+| Punto | Estado | Dónde |
+|---|---|---|
+| 4.2 Validación de `GeoPoint` y anillos | ✅ Hecho. DTO (`@IsLngLat()` en `coordenadas` de viajes y puertos; `AnilloPoligono` en zonas) **y** esquema Mongoose (validador en `GeoPoint.coordinates`, `PosicionViaje.coordinates` y `ZonaGeo.coordinates`). Anillo: 4–201 pares, cerrado, ≥ 3 vértices distintos. | `backend_navi/src/common/geo/wgs84.ts` |
+| 4.1 Posición con metadatos e índice | ✅ Hecho. `viajes.ultimaPosicion` es `PosicionViaje`: `type`, `coordinates` y, opcionales, `timestamp`, `rumbo` (0–360), `velocidad` (nudos, 0–60) y `fuente` (`inicial` \| `manual` \| `telemetria` \| `simulador`). Índice nuevo `{ ultimaPosicion: '2dsphere' }`. | `database/schemas/viaje.schema.ts`, `posicionDeViaje()` en `tracking.service.ts` |
+| 4.4 (parte) Redis sin buques fantasma | ✅ Hecho. Vigencia de 15 min por posición (`POSICION_FLOTA_VIGENCIA_S = 900`) y TTL de 1 h de la clave (`POSICION_FLOTA_CLAVE_TTL_S = 3600`). | `redis/redis.service.ts` |
+| 4.3 Una fuente de verdad para puertos | ✅ Hecho (sin romper contratos). `puertos` gana `codigo` UN/LOCODE (opcional, único si existe) y es la verdad de identidad y coordenadas; `geo_puntos` tipo `puerto` es la capa del mapa y se enlaza por `codigo`. | `modules/geo/puertos-geo.service.ts` |
+
+**Decisiones que conviene conocer**
+
+- **Nombres de campos.** El plan original proponía `registradaEn`/`recibidaEn`; se implementó `timestamp` (hora de la toma) porque es el nombre acordado con el equipo. La hora de recepción queda en `updatedAt` del viaje. `velocidad` convive con el campo histórico `viajes.velocidadNudos`, que no se tocó para no romper al frontend.
+- **Compatibilidad.** Los metadatos son opcionales: los viajes existentes siguen siendo válidos y el frontend, que solo lee `type` y `coordinates`, no cambia. Una velocidad imposible (> 60 nudos) se omite en vez de rechazar el cambio de posición.
+- **Por qué 15 min y no un TTL por campo.** Un Hash de Redis no tiene TTL por campo (salvo `HEXPIRE` de Redis 7.4, que no se puede dar por hecho). Cada lectura descarta **y borra** (`HDEL`) las posiciones con más de 15 min o sin `actualizado`; si nadie escribe en 1 h, Redis borra la clave entera. 15 min cubre de sobra el ritmo del simulador y de un reporte AIS de buque en navegación (segundos a pocos minutos) sin dejar un buque detenido «en vivo».
+- **Sincronización de puertos.** Al arrancar, `GeoService` llama a `PuertosGeoService.sincronizarTodos()`: asigna el UN/LOCODE a los puertos conocidos que no lo tenían (Shanghái `CNSHA`, Miami `USMIA`, Guayaquil `ECGYE`, solo si el código está libre), crea el punto del mapa de cada puerto con código y alinea sus coordenadas. Editar un puerto en Flota mueve su punto; mover un punto de tipo `puerto` en el geovisor actualiza el puerto. La geocerca, las notas, la imagen y la zona siguen en `geo_puntos`. Todo es *best-effort*: un fallo se registra y no rompe la operación principal.
+- **Duplicados.** Un UN/LOCODE repetido en `puertos` devuelve 409 («Ya existe un puerto con el código …»), no un 500.
+
+**Migraciones e índices nuevos** (los crea Mongoose al arrancar con `autoIndex`; en producción conviene crearlos antes del despliegue):
+
+```js
+db.viajes.createIndex({ ultimaPosicion: '2dsphere' })
+db.puertos.createIndex({ codigo: 1 }, { unique: true, partialFilterExpression: { codigo: { $type: 'string' } } })
+db.geo_puntos.createIndex({ codigo: 1 }, { partialFilterExpression: { codigo: { $type: 'string' } } })
+```
+
+Antes de crear el índice `2dsphere` de `viajes`, comprobar que no haya coordenadas inválidas (el índice falla si alguna lo es):
+
+```js
+db.viajes.find({ $or: [
+  { 'ultimaPosicion.coordinates.0': { $not: { $gte: -180, $lte: 180 } } },
+  { 'ultimaPosicion.coordinates.1': { $not: { $gte: -90, $lte: 90 } } },
+] }, { codigo: 1, ultimaPosicion: 1 })
+```
+
+**Queda pendiente de P1** (pequeño): autointersección y orientación RFC 7946 de los anillos; cotizaciones con `origenPuertoId`/`destinoPuertoId` en lugar de texto libre; índice `{ estado: 1, 'ultimaPosicion.timestamp': -1 }` cuando haya consultas por antigüedad.
+
+**Pendiente P2/P3** (sin cambios): historial en series temporales (4.4), `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), geocercas evaluadas en servidor (4.7), `GET /geo/flota?bbox=` con delta (4.8) y notificaciones push reales con FCM (hoy los avisos son locales; ver `docs/MOVIL-PERMISOS.md`). Además, `PUT /geo/flota/:viajeId/posicion` solo escribe en Redis: persistir esa posición en `viajes.ultimaPosicion` (con `fuente: 'telemetria'`) se hará junto con la colección de series temporales.
+
+### 4.1 [P1 · hecho, ver 4.0] Posición con tiempo y calidad: `viajes.ultimaPosicion`
+Plan original (antes era `GeoPoint` sin timestamp, rumbo ni velocidad). Propuesta:
 
 ```ts
 ultimaPosicion: {
@@ -64,14 +102,14 @@ ultimaPosicion: {
 ```
 Índice: `{ 'ultimaPosicion': '2dsphere' }` y `{ estado: 1, 'ultimaPosicion.registradaEn': -1 }`. El `GET /cargas/mis-cargas` y `/cargas/:id` deben devolver `registradaEn` para que el cliente muestre «posición de hace X» y la marque como desactualizada pasadas N horas.
 
-### 4.2 [P1] Validación del tipo `GeoPoint`
+### 4.2 [P1 · hecho, ver 4.0] Validación del tipo `GeoPoint`
 `coordinates: [Number]` acepta cualquier longitud y rango. Añadir validador (`length === 2`, lng/lat en rango) en el esquema compartido `GeoPoint` y en el DTO. Validar también anillos de `zona`: cerrado (primer = último vértice), ≥ 4 posiciones, sin autointersección, orientación derecha (RFC 7946).
 
-### 4.3 [P1] Una sola fuente de verdad para puertos
+### 4.3 [P1 · hecho, ver 4.0; cotizaciones pendiente] Una sola fuente de verdad para puertos
 Hay dos: `puertos` (catálogo) y `geo_puntos` con `tipo: 'puerto'` (con `codigo` UN/LOCODE y geocerca). Unificar: `puertos` gana `codigo` (UN/LOCODE, único) y `geocerca`; `geo_puntos` solo guarda puntos que no son puertos, o referencia a `puertoId`. Las cotizaciones (`cotizaciones_web.origen/destino`) son **texto libre**: pasar a `origenPuertoId` / `destinoPuertoId` con el nombre como copia de lectura.
 
-### 4.4 [P1] Historial de posiciones (hoy no existe)
-Las posiciones viven solo en el hash de Redis `geo:flota:posiciones` (última posición, sin TTL ni historia). Sin historial no hay estela real, ni auditoría de desvíos, ni reconstrucción de incidentes. Crear una colección de series temporales:
+### 4.4 [P2] Historial de posiciones (TTL de Redis ya hecho, ver 4.0)
+Las posiciones viven solo en el hash de Redis `geo:flota:posiciones` (última posición, con vigencia de 15 min desde P1, sin historia). Sin historial no hay estela real, ni auditoría de desvíos, ni reconstrucción de incidentes. Crear una colección de series temporales:
 
 ```js
 db.createCollection('posiciones', {
@@ -104,7 +142,11 @@ Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`,
 - Proveedor de mosaicos propio o con contrato; estilo vectorial con caché offline (PMTiles) si se quiere mapa sin conexión en la app.
 - Caché cliente móvil solo con almacenamiento cifrado ligado a la sesión (ver 3.2).
 
-## 5. Pruebas que respaldan los cambios del cliente
+## 5. Pruebas que respaldan los cambios
 - `shared/geo/coordenadas.spec.ts`: lectura de Point/lista, descarte de fuera de rango/no finito, redondeo.
 - `shared/geo/rutas-maritimas.spec.ts`: equivalencia con Turf (largo, posición < 1 m, tramos), casos límite y banco de rendimiento (50 buques × 200 pasos).
 - `web/shared/geo/geo-math.spec.ts`: el descarte por latitud equivale a la distancia completa.
+- Backend `common/geo/wgs84.spec.ts`: pares `[lng, lat]`, anillos (cerrado, 4–201, vértices distintos) y `@IsLngLat`.
+- Backend `redis/redis.service.spec.ts`: posiciones caducadas descartadas y borradas (memoria y Redis: `MULTI HSET+EXPIRE`, `HDEL`).
+- Backend `modules/geo/puertos-geo.service.spec.ts` y `geo.service.spec.ts`: publicación y alineación de puertos, migración de UN/LOCODE y propagación al mover un punto.
+- Backend `modules/tracking/posicion-viaje.spec.ts`: metadatos de la posición y velocidad imposible omitida.

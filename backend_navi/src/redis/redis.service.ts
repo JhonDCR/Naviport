@@ -30,6 +30,29 @@ const recordAlert = `
   end
 `;
 
+/** Hash con la última posición de cada viaje (campo = viajeId, valor = JSON con `actualizado` ISO). */
+const CLAVE_FLOTA = 'geo:flota:posiciones';
+
+/**
+ * Vigencia de una posición en vivo: 15 min. El simulador y la telemetría reportan cada pocos segundos o minutos;
+ * un buque que lleva 15 min sin reportar deja de pintarse como "en vivo" en lugar de quedarse fijo como fantasma.
+ */
+export const POSICION_FLOTA_VIGENCIA_S = 900;
+
+/** Si nadie escribe en 1 h, Redis borra el Hash entero (red de seguridad si nadie lo lee). */
+export const POSICION_FLOTA_CLAVE_TTL_S = 3600;
+
+/** `true` si la posición trae `actualizado` válido y no supera la vigencia. Sin fecha = caducada. */
+export function esPosicionVigente(
+  posicion: Record<string, unknown>,
+  ahora = Date.now(),
+  vigenciaS = POSICION_FLOTA_VIGENCIA_S,
+): boolean {
+  const actualizado = posicion['actualizado'];
+  const ms = typeof actualizado === 'string' ? Date.parse(actualizado) : Number.NaN;
+  return Number.isFinite(ms) && ahora - ms <= vigenciaS * 1000;
+}
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
@@ -693,32 +716,54 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /**
+   * Guarda la última posición de un viaje en el Hash `geo:flota:posiciones`.
+   * Un Hash no admite TTL por campo, así que se combinan dos límites (ver docs/GEODATABASE.md):
+   * - cada lectura descarta y borra las posiciones con más de {@link POSICION_FLOTA_VIGENCIA_S} s;
+   * - la clave entera caduca a los {@link POSICION_FLOTA_CLAVE_TTL_S} s sin ninguna escritura.
+   */
   async guardarPosicionBuque(viajeId: string, posicion: Record<string, unknown>): Promise<void> {
-    const key = 'geo:flota:posiciones';
-    const serialized = JSON.stringify(posicion);
+    const conFecha = { ...posicion, actualizado: posicion['actualizado'] ?? new Date().toISOString() };
+    const serialized = JSON.stringify(conFecha);
     await this.executeWrite(
       'guardarPosicionBuque',
       () => {
         this.memoryShipPositions.set(viajeId, serialized);
       },
-      () => this.client.hset(key, viajeId, serialized),
+      async () => {
+        await this.client
+          .multi()
+          .hset(CLAVE_FLOTA, viajeId, serialized)
+          .expire(CLAVE_FLOTA, POSICION_FLOTA_CLAVE_TTL_S)
+          .exec();
+      },
     );
   }
 
-  async obtenerPosicionesBuques(): Promise<Array<Record<string, unknown>>> {
-    const key = 'geo:flota:posiciones';
-    const parse = (values: Iterable<string>) => {
-      const result: Array<Record<string, unknown>> = [];
-      for (const raw of values) {
-        const entry = this.safeJsonParse<Record<string, unknown>>(raw, key);
-        if (entry) result.push(entry);
+  /** Posiciones vigentes de la flota; las caducadas se borran del Hash al leerlas (sin buques fantasma). */
+  async obtenerPosicionesBuques(ahora = Date.now()): Promise<Array<Record<string, unknown>>> {
+    const separar = (entradas: Iterable<[string, string]>) => {
+      const vigentes: Array<Record<string, unknown>> = [];
+      const caducadas: string[] = [];
+      for (const [viajeId, raw] of entradas) {
+        const entry = this.safeJsonParse<Record<string, unknown>>(raw, CLAVE_FLOTA);
+        if (entry && esPosicionVigente(entry, ahora)) vigentes.push(entry);
+        else caducadas.push(viajeId);
       }
-      return result;
+      return { vigentes, caducadas };
     };
     return this.executeRead(
       'obtenerPosicionesBuques',
-      async () => parse(Object.values(await this.client.hgetall(key))),
-      () => parse(this.memoryShipPositions.values()),
+      async () => {
+        const { vigentes, caducadas } = separar(Object.entries(await this.client.hgetall(CLAVE_FLOTA)));
+        if (caducadas.length) await this.client.hdel(CLAVE_FLOTA, ...caducadas);
+        return vigentes;
+      },
+      () => {
+        const { vigentes, caducadas } = separar(this.memoryShipPositions.entries());
+        for (const viajeId of caducadas) this.memoryShipPositions.delete(viajeId);
+        return vigentes;
+      },
     );
   }
 
@@ -728,7 +773,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       () => {
         this.memoryShipPositions.clear();
       },
-      () => this.client.del('geo:flota:posiciones'),
+      () => this.client.del(CLAVE_FLOTA),
     );
   }
 }

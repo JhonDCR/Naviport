@@ -10,6 +10,7 @@ import { RedisService } from '../../redis/redis.service';
 import { CalorQueryDto, CreateGeoPuntoDto, ListarEventosQueryDto } from './dto/geo.dto';
 import { GeoEvento, GeoPunto } from './geo.schemas';
 import { agruparCalor, GeoService, vistaPunto } from './geo.service';
+import { PuertosGeoService } from './puertos-geo.service';
 
 const lean = <T>(value: T) => ({ lean: () => ({ exec: () => Promise.resolve(value) }) });
 
@@ -25,6 +26,7 @@ describe('GeoService', () => {
     obtenerCacheGeo: jest.fn(), guardarCacheGeo: jest.fn(), invalidarCacheGeo: jest.fn(), registrarAuditoria: jest.fn(),
     guardarPosicionBuque: jest.fn(), obtenerPosicionesBuques: jest.fn(), limpiarPosicionesBuques: jest.fn(),
   };
+  const puertosGeo = { sincronizarTodos: jest.fn().mockResolvedValue(0), alMoverPuntoDePuerto: jest.fn(), alGuardarPuerto: jest.fn() };
   let service: GeoService;
 
   beforeEach(async () => {
@@ -35,6 +37,7 @@ describe('GeoService', () => {
         { provide: getModelToken(GeoPunto.name), useValue: puntos },
         { provide: getModelToken(GeoEvento.name), useValue: eventos },
         { provide: RedisService, useValue: redis },
+        { provide: PuertosGeoService, useValue: puertosGeo },
       ],
     }).compile();
     service = module.get(GeoService);
@@ -85,6 +88,24 @@ describe('GeoService', () => {
     puntos.findByIdAndUpdate.mockReturnValue(lean({ _id, nombre: 'WP', tipo: 'waypoint', ubicacion: { type: 'Point', coordinates: [-80, 4] } }));
     await service.actualizarPunto(String(_id), { lat: 4 }, admin);
     expect(puntos.findByIdAndUpdate).toHaveBeenCalledWith(String(_id), expect.objectContaining({ ubicacion: { type: 'Point', coordinates: [-80, 4] } }), expect.anything());
+  });
+
+  it('al mover un punto de tipo puerto lleva la coordenada al puerto enlazado por UN/LOCODE', async () => {
+    const _id = new Types.ObjectId();
+    puntos.findById.mockReturnValue(lean({ _id, nombre: 'GYE', codigo: 'ECGYE', tipo: 'puerto', ubicacion: { type: 'Point', coordinates: [-79.9, -2.28] } }));
+    puntos.findByIdAndUpdate.mockReturnValue(lean({ _id, nombre: 'GYE', codigo: 'ECGYE', tipo: 'puerto', ubicacion: { type: 'Point', coordinates: [-79.91, -2.28] } }));
+    await service.actualizarPunto(String(_id), { lng: -79.91 }, admin);
+    expect(puertosGeo.alMoverPuntoDePuerto).toHaveBeenCalledWith('ECGYE', [-79.91, -2.28]);
+  });
+
+  it('no toca puertos si solo cambian las notas', async () => {
+    puertosGeo.alMoverPuntoDePuerto.mockClear();
+    const _id = new Types.ObjectId();
+    const doc = { _id, nombre: 'GYE', codigo: 'ECGYE', tipo: 'puerto', ubicacion: { type: 'Point', coordinates: [-79.9, -2.28] } };
+    puntos.findById.mockReturnValue(lean(doc));
+    puntos.findByIdAndUpdate.mockReturnValue(lean(doc));
+    await service.actualizarPunto(String(_id), { notas: 'Muelle 3' }, admin);
+    expect(puertosGeo.alMoverPuntoDePuerto).not.toHaveBeenCalled();
   });
 
   it('guarda la posición en vivo en Redis con la fecha de actualización', async () => {

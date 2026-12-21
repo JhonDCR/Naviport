@@ -20,6 +20,8 @@ import {
   UsuarioDocument,
   Viaje,
   ViajeDocument,
+  type FuentePosicion,
+  type PosicionViaje,
 } from '../../database/schemas';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
@@ -1040,10 +1042,11 @@ export class TrackingService {
         estado: estadoInicial,
         velocidadNudos: dto.velocidadNudos ?? 0,
         capitanAsignado: dto.capitanAsignado?.trim() || buque.capitan || undefined,
-        ultimaPosicion: {
-          type: 'Point',
-          coordinates: coordenadasIniciales,
-        },
+        ultimaPosicion: posicionDeViaje(
+          coordenadasIniciales,
+          dto.coordenadas ? 'manual' : 'inicial',
+          dto.velocidadNudos,
+        ),
         resumenCarga: {
           contenedores: dto.contenedores ?? 0,
           toneladas: dto.toneladas ?? 0,
@@ -1112,10 +1115,11 @@ export class TrackingService {
     }
 
     if (dto.coordenadas) {
-      viaje.ultimaPosicion = {
-        type: 'Point',
-        coordinates: dto.coordenadas,
-      };
+      viaje.ultimaPosicion = posicionDeViaje(
+        dto.coordenadas,
+        'manual',
+        dto.velocidadNudos,
+      );
     }
 
     if (dto.velocidadNudos !== undefined) {
@@ -1223,10 +1227,11 @@ export class TrackingService {
     }
 
     if (dto.coordenadas) {
-      viaje.ultimaPosicion = {
-        type: 'Point',
-        coordinates: dto.coordenadas,
-      };
+      viaje.ultimaPosicion = posicionDeViaje(
+        dto.coordenadas,
+        'manual',
+        dto.velocidadNudos,
+      );
     }
 
     if (dto.estado) {
@@ -1278,3 +1283,27 @@ export class TrackingService {
   }
 }
 
+/** Velocidad máxima plausible de un buque mercante, en nudos (la misma cota que valida el esquema). */
+const VELOCIDAD_MAXIMA_NUDOS = 60;
+
+/**
+ * Construye `viajes.ultimaPosicion` con sus metadatos: cuándo se tomó, de dónde vino y,
+ * si es plausible, la velocidad. Una velocidad fuera de rango se omite en vez de rechazar el cambio.
+ */
+export function posicionDeViaje(
+  coordenadas: [number, number],
+  fuente: FuentePosicion,
+  velocidadNudos?: number,
+): PosicionViaje {
+  const velocidadValida =
+    typeof velocidadNudos === 'number' &&
+    velocidadNudos >= 0 &&
+    velocidadNudos <= VELOCIDAD_MAXIMA_NUDOS;
+  return {
+    type: 'Point',
+    coordinates: coordenadas,
+    timestamp: new Date(),
+    fuente,
+    ...(velocidadValida ? { velocidad: velocidadNudos } : {}),
+  };
+}
