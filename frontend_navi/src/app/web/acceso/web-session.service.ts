@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { FORCED_VIEW_KEY, olvidarSesionConfirmada } from '../../core/sesion-movil';
 import { webRequest } from '../shared/api/web-api';
 
 interface WebAccount {
@@ -38,13 +39,39 @@ export class WebSessionService {
     return true;
   }
 
-  async signOut(): Promise<void> {
+  /**
+   * Cierra la sesión web y también la de la app móvil del navegador (token, usuario, su verificación en caché)
+   * y el forzado de vista de la pestaña: así, al pasar a la vista móvil no se entra con la cuenta anterior.
+   * Si la app tenía otro token, también se revoca en la API.
+   */
+  async signOut(options: { keepForcedView?: boolean } = {}): Promise<void> {
     const active = this.current();
+    const mobileToken = this.endMobileSession(options.keepForcedView ?? false);
+    if (mobileToken && mobileToken !== active?.accessToken) {
+      void webRequest('auth/logout', { token: mobileToken, method: 'POST' }).catch(() => undefined);
+    }
     if (!active) return;
 
     this.setSession(null);
     const response = await webRequest('auth/logout', { token: active.accessToken, method: 'POST' });
     if (!response.ok && response.status !== 401) throw new Error('Logout failed');
+  }
+
+  /**
+   * Borra la sesión móvil guardada; devuelve el token móvil que había. El forzado de vista se conserva solo al
+   * cambiar de vista (`?vista=movil` debe seguir vigente); al cerrar sesión de verdad se borra.
+   */
+  private endMobileSession(keepForcedView: boolean): string | null {
+    olvidarSesionConfirmada();
+    try {
+      const token = localStorage.getItem('naviport_access_token');
+      localStorage.removeItem('naviport_access_token');
+      localStorage.removeItem('naviport_usuario');
+      if (!keepForcedView) sessionStorage.removeItem(FORCED_VIEW_KEY);
+      return token;
+    } catch {
+      return null;
+    }
   }
 
   private restoreSession(): LoginResponse | null {

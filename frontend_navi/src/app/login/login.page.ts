@@ -1,40 +1,60 @@
+import { Capacitor } from '@capacitor/core';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  IonButton,
-  IonCard,
-  IonCardContent,
   IonContent,
   IonIcon,
   IonInput,
+  IonInputPasswordToggle,
+  IonSpinner,
   ViewWillEnter,
 } from '@ionic/angular';
-import { UserRole } from '../shared/mock-data';
 import {
   getRoleHomeRoute,
   NaviportApiError,
   NaviportApiService,
+  NaviportTimeoutError,
 } from '../core/naviport-api.service';
-import { WebSessionService } from '../web/acceso/web-session.service';
+import { prefersMobileUi } from '../core/plataforma';
+import { DeviceUiNativeService } from '../core/native/device-ui-native.service';
+import { sembrarTemaDeCuenta } from '../core/tema';
+import { esRolMovil, type UserRole, verificada } from '../core/sesion-movil';
+import {
+  AccesoRapidoComponent,
+  accesoDemoDisponible,
+  contrasenaDemo,
+  type QuickAccount,
+} from '../shared/components/acceso-rapido/acceso-rapido.component';
 
 type AccessMode = 'login' | 'register';
+
+const WEB_ROLE_LABELS: Record<string, string> = { gerente: 'Gerencia', admin: 'Administración' };
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
-  imports: [FormsModule, IonContent, IonCard, IonCardContent, IonInput, IonButton, IonIcon],
+  imports: [
+    FormsModule, IonContent, IonInput, IonInputPasswordToggle, IonIcon, IonSpinner,
+    AccesoRapidoComponent,
+  ],
 })
 export class LoginPage implements OnInit, ViewWillEnter {
+  /** Solo desarrollo: en producción no hay acceso de prueba. */
+  readonly accesoDemo = accesoDemoDisponible;
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
-  private readonly webSession = inject(WebSessionService);
+  private readonly deviceUi = inject(DeviceUiNativeService);
 
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   readonly mode = signal<AccessMode>('login');
+  /** Rol web que inició sesión desde la vista móvil: se avisa en lugar de abrir el panel de escritorio. */
+  readonly webRole = signal<string | null>(null);
+  /** En la app nativa no hay panel web que abrir. */
+  readonly native = Capacitor.isNativePlatform();
 
   name = '';
   email = '';
@@ -49,11 +69,33 @@ export class LoginPage implements OnInit, ViewWillEnter {
   }
 
   private redirectIfAuthenticated(): void {
-    const token = this.api.getToken();
-    const homeRoute = getRoleHomeRoute(this.api.getStoredUser()?.rol);
-    if (token && homeRoute) {
-      void this.router.navigateByUrl(homeRoute, { replaceUrl: true });
-    }
+    // Solo la sesión de la app, vigente y ya verificada en este equipo: con la del portal web, un token vencido
+    // o uno que la API nunca aceptó se muestra el formulario (si no, el guard la rechazaría y habría un bucle).
+    // El aviso de Gerencia y Administración solo sale al iniciar sesión aquí con esas cuentas; al volver al
+    // acceso se muestra el formulario.
+    this.webRole.set(null);
+    const session = verificada(this.api.getMobileSession());
+    const homeRoute = getRoleHomeRoute(session?.user.rol);
+    if (session && homeRoute) void this.router.navigateByUrl(homeRoute, { replaceUrl: true });
+  }
+
+  private isWebRoleOnMobile(role: string | undefined): boolean {
+    return prefersMobileUi() && !!role && !esRolMovil(role);
+  }
+
+  /**
+   * Abre el panel web aunque la pantalla sea pequeña (decisión explícita del usuario): fuerza la vista web en
+   * esta pestaña con `?vista=web`; `?vista=auto` la devuelve a la detección automática. No existe en la app.
+   */
+  openWebPanel(): void {
+    const homeRoute = getRoleHomeRoute(this.api.getWebAccount()?.rol);
+    if (homeRoute) void this.router.navigate([homeRoute], { queryParams: { vista: 'web' }, replaceUrl: true });
+  }
+
+  useAnotherAccount(): void {
+    this.api.clearSession();
+    this.webRole.set(null);
+    this.password = '';
   }
 
   selectMode(mode: AccessMode): void {
@@ -93,14 +135,14 @@ export class LoginPage implements OnInit, ViewWillEnter {
         accessToken: string;
         usuario: { id: string; rol: UserRole; nombre: string; correo: string };
       }>('/auth/login', { correo, password: this.password });
-      this.api.setSession(session.accessToken, session.usuario);
-      if (
-        session.usuario.rol === 'cliente' ||
-        session.usuario.rol === 'gerente' ||
-        session.usuario.rol === 'admin'
-      ) {
-        this.webSession.start(session);
+      this.api.startSession(session);
+      if (this.isWebRoleOnMobile(session.usuario.rol)) {
+        this.webRole.set(WEB_ROLE_LABELS[session.usuario.rol] ?? 'tu rol');
+        return;
       }
+      // Si este dispositivo nunca eligió tema, adopta el de la cuenta antes de la primera pantalla.
+      const oscuro = await sembrarTemaDeCuenta(() => this.api.get('/auth/perfil'));
+      if (oscuro !== null) void this.deviceUi.syncStatusBar(oscuro);
       await this.router.navigateByUrl(
         getRoleHomeRoute(session.usuario.rol) ?? '/cliente/inicio',
         { replaceUrl: true },
@@ -113,6 +155,9 @@ export class LoginPage implements OnInit, ViewWillEnter {
         this.errorMessage.set('Correo o contraseña incorrectos. Verifica tu acceso.');
       } else if (error instanceof NaviportApiError && error.status === 400) {
         this.errorMessage.set('Revisa los datos del formulario.');
+      } else if (error instanceof TypeError || error instanceof NaviportTimeoutError) {
+        // Fallo de red o CORS: el texto del navegador («Failed to fetch») no le sirve a quien usa la app.
+        this.errorMessage.set('No hay conexión con el servidor. Revisa tu red e inténtalo otra vez.');
       } else {
         this.errorMessage.set(
           error instanceof Error ? error.message : 'No se pudo completar el acceso. Inténtalo otra vez.',
@@ -121,6 +166,16 @@ export class LoginPage implements OnInit, ViewWillEnter {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Acceso de prueba: entra con la cuenta demo del rol móvil elegido (Cliente u Operador). */
+  async useDemoAccount(account: QuickAccount): Promise<void> {
+    const password = contrasenaDemo();
+    if (this.loading() || !password) return;
+    this.mode.set('login');
+    this.email = account.email;
+    this.password = password;
+    await this.submit();
   }
 
   backToIntro(): void {

@@ -6,10 +6,10 @@ import { requireManager } from './web/gerente/gerente.guard';
 import { gerenteRoutes } from './web/gerente/gerente.routes';
 import { requireAdmin } from './web/admin/admin.guard';
 import { adminRoutes } from './web/admin/admin.routes';
-import { currentMobileStartUrl, prefersMobileUi, redirectMobileViewport } from './core/vista-movil';
+import { inicioSegunVista, seguirVistaMovil } from './core/cambio-de-vista';
 
 export const isNative = Capacitor.isNativePlatform();
-const redirectToStart = () => (prefersMobileUi() ? currentMobileStartUrl() : '/servicios');
+const redirectToStart = () => inicioSegunVista();
 
 async function withNaviIcons<T>(view: Promise<T>): Promise<T> {
   const [result, { registerNaviIcons }] = await Promise.all([view, import('./shared/icons')]);
@@ -49,7 +49,7 @@ export const routes: Routes = [
   {
     path: 'servicios',
     title: 'NaviPort | Seguimiento de embarques',
-    canActivate: [redirectMobileViewport],
+    canActivate: [seguirVistaMovil],
     loadComponent: () => import('./web/servicios/servicios.page').then((m) => m.ServiciosPage),
   },
   ...accessRoutes,
@@ -64,29 +64,31 @@ export const routes: Routes = [
       path,
       title: `NaviPort | ${title}`,
       data: { seccion: path },
-      canActivate: [redirectMobileViewport],
+      canActivate: [seguirVistaMovil],
       loadComponent: () => import('./web/referencia/guia.page').then((m) => m.GuiaPage),
     })),
     {
       path: 'contenedores',
       title: 'NaviPort | Contenedores y dimensiones',
-      canActivate: [redirectMobileViewport],
+      canActivate: [seguirVistaMovil],
       loadComponent: () => import('./web/referencia/contenedores.page').then((m) => m.ContenedoresPage),
     },
     {
       path: 'privacidad',
       title: 'NaviPort | Aviso de privacidad',
-      canActivate: [redirectMobileViewport],
+      canActivate: [seguirVistaMovil],
       loadComponent: () => import('./web/referencia/privacidad.page').then((m) => m.PrivacidadPage),
     },
     {
       path: 'portal-cliente',
-      canActivate: [redirectMobileViewport],
+      canActivate: [seguirVistaMovil],
       loadChildren: () => import('./web/cliente/cliente.routes').then((m) => m.clienteRoutes),
     },
   ] : []),
   {
     path: 'gerente',
+    // En vista móvil, Gerencia ve el aviso del acceso móvil (o abre el panel con ?vista=web).
+    canActivate: [seguirVistaMovil],
     canActivateChild: [requireManager],
     loadComponent: () =>
       withNaviIcons(import('./web/gerente/gerente-shell.component').then((m) => m.GerenteShellComponent)),
@@ -94,6 +96,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivate: [seguirVistaMovil],
     canActivateChild: [requireAdmin],
     loadComponent: () =>
       withNaviIcons(import('./web/admin/admin-shell.component').then((m) => m.AdminShellComponent)),

@@ -114,9 +114,11 @@
             </p>
           </div>
 
-          <footer class="access-foot">
-            <app-acceso-rapido [busy]="busy()" (pick)="useDemoAccount($event)" />
-          </footer>
+          @if (accesoDemo) {
+            <footer class="access-foot">
+              <app-acceso-rapido contexto="web" [busy]="busy()" (pick)="useDemoAccount($event)" />
+            </footer>
+          }
         }
       </section>
     </div>

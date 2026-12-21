@@ -1,8 +1,10 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { NaviportApiService } from './core/naviport-api.service';
-import { isPublicWebUrl, mobileStartUrl, mobileViewportQuery } from './core/vista-movil';
+import { cerrarSesionesAlPasarAMovil, contextoDeVista, destinoParaLaVista } from './core/cambio-de-vista';
+import { PlataformaService } from './core/plataforma';
+import { aplicarTema, temaInicial } from './core/tema';
 import { DeviceUiNativeService } from './core/native/device-ui-native.service';
 import { registerNaviIcons } from './shared/icons';
 
@@ -15,25 +17,34 @@ export class AppComponent {
   private readonly deviceUi = inject(DeviceUiNativeService);
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
+  private readonly plataforma = inject(PlataformaService);
 
   constructor() {
     registerNaviIcons();
-    const darkMode = localStorage.getItem('naviport_dark_mode') === 'true';
-    document.documentElement.classList.toggle('navi-dark', darkMode);
-    document.body.classList.toggle('navi-dark', darkMode);
+    // Tema del dispositivo o claro; nunca el del sistema (regla en core/tema.ts).
+    const darkMode = temaInicial();
+    aplicarTema(darkMode);
     void this.deviceUi.initialize(darkMode);
     this.followMobileViewport();
   }
 
-  /** Al pasar a vista móvil (p. ej. modo dispositivo de devtools) la web pública cede el paso a la app. */
+  /**
+   * Al cambiar entre web y vista móvil (pantalla, emulador o `?vista=`), la ruta activa se vuelve a evaluar con
+   * las reglas de `core/cambio-de-vista.ts`; pasar a móvil además cierra toda sesión. Al arrancar no hace falta: las rutas ya deciden.
+   */
   private followMobileViewport(): void {
-    const query = mobileViewportQuery();
-    if (!query) return;
-    const onChange = (event: MediaQueryListEvent) => {
-      if (!event.matches || !isPublicWebUrl(this.router.url)) return;
-      void this.router.navigateByUrl(mobileStartUrl(this.api.getToken(), this.api.getStoredUser()?.rol));
-    };
-    query.addEventListener('change', onChange);
-    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', onChange));
+    let previous = this.plataforma.modoMovil();
+    effect(() => {
+      const mobile = this.plataforma.modoMovil();
+      if (mobile === previous) return;
+      previous = mobile;
+      untracked(() => {
+        const url = this.router.url;
+        const destino = mobile
+          ? cerrarSesionesAlPasarAMovil(this.api, url)
+          : destinoParaLaVista(url, false, contextoDeVista(this.api));
+        if (destino && destino !== url) void this.router.navigateByUrl(destino, { replaceUrl: true });
+      });
+    });
   }
 }
