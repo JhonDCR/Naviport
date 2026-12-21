@@ -1,7 +1,6 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  IonButton,
   IonIcon,
   IonInput,
   IonModal,
@@ -12,7 +11,7 @@ import { NaviportApiService } from '../../../core/naviport-api.service';
   selector: 'app-change-password-modal',
   templateUrl: './change-password-modal.component.html',
   styleUrls: ['./change-password-modal.component.scss'],
-  imports: [FormsModule, IonButton, IonIcon, IonInput, IonModal],
+  imports: [FormsModule, IonIcon, IonInput, IonModal],
 })
 export class ChangePasswordModalComponent {
   private readonly api = inject(NaviportApiService);

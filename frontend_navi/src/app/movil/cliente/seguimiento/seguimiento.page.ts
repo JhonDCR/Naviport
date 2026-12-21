@@ -1,40 +1,30 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import {
-  IonBadge,
-  IonCard,
-  IonCardContent,
-  IonIcon,
-  IonModal,
-  IonProgressBar,
-  IonSearchbar,
-  IonSelect,
-  IonSelectOption,
-} from '@ionic/angular';
+import { IonBadge, IonIcon, IonModal, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/angular';
+import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
 import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
-import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
+import { ApiShipment, SHIPMENT_STATUS_INFO, SHIPMENT_STATUS_ORDER, mapApiShipment } from '../client-shipment.mapper';
+import { Refrescable } from '../../refresco-de-pagina';
 
 @Component({
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.page.html',
   styleUrls: ['./seguimiento.page.scss'],
-  imports: [
-    IonSearchbar,
-    IonCard,
-    IonCardContent,
-    IonBadge,
-    IonProgressBar,
-    IonIcon,
-    IonModal,
-    IonSelect,
-    IonSelectOption,
-  ],
+  imports: [IonSearchbar, IonBadge, IonIcon, IonModal, IonSelect, IonSelectOption, EsDemoPipe, SinDemoPipe, DecimalPipe],
 })
-export class SeguimientoPage {
+export class SeguimientoPage implements Refrescable {
+  /** Deslizar hacia abajo en el shell recarga esta pantalla. */
+  refrescar(): Promise<void> {
+    return this.loadShipments();
+  }
+
   private readonly router = inject(Router);
   private readonly api = inject(NaviportApiService);
 
+  readonly statusInfo = SHIPMENT_STATUS_INFO;
+  readonly statusOrder = SHIPMENT_STATUS_ORDER;
   readonly shipments = signal<MobileShipment[]>([]);
   readonly loading = signal(true);
   readonly apiConnected = signal(false);
@@ -55,6 +45,17 @@ export class SeguimientoPage {
   );
   readonly destinationOptions = computed(() =>
     [...new Set(this.shipments().map((item) => item.destinationCity))].sort(),
+  );
+
+  readonly statusFilterHint = computed(() => {
+    const status = this.statusFilter();
+    return status === 'ALL' ? 'Muestra embarques en cualquier estado.' : SHIPMENT_STATUS_INFO[status].hint;
+  });
+  readonly inProgressCount = computed(
+    () => this.shipments().filter((item) => item.status !== 'ENTREGADO').length,
+  );
+  readonly deliveredCount = computed(
+    () => this.shipments().filter((item) => item.status === 'ENTREGADO').length,
   );
 
   readonly activeFilterCount = computed(
@@ -107,7 +108,7 @@ export class SeguimientoPage {
     this.loading.set(true);
     try {
       const shipments = await this.api.get<ApiShipment[]>('/cargas/mis-cargas');
-      this.shipments.set(shipments.map(mapApiShipment));
+      this.shipments.set(shipments.map((shipment) => mapApiShipment(shipment)));
       this.apiConnected.set(true);
       this.apiError.set(null);
     } catch (error) {
@@ -156,6 +157,11 @@ export class SeguimientoPage {
     this.vesselFilter.set('ALL');
     this.originFilter.set('ALL');
     this.destinationFilter.set('ALL');
+  }
+
+  resetSearch(): void {
+    this.searchQuery.set('');
+    this.clearFilters();
   }
 
   applyFilters(): void {

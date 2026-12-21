@@ -1,6 +1,12 @@
 <ion-content class="navi-mobile-backdrop" [fullscreen]="true">
+  <ion-refresher slot="fixed" [disabled]="!refresco.disponible()" (ionRefresh)="refresco.refrescar($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+  <app-offline-banner slot="fixed" />
+  <app-permiso-sheet />
+  <app-confirm-sheet />
   <div [class]="isDetailView() ? 'navi-mobile-fullbleed' : 'navi-mobile-shell'">
-    <router-outlet />
+    <router-outlet (activate)="refresco.activar($event)" (deactivate)="refresco.desactivar()" />
     @if (!isDetailView()) {
       <app-mobile-navbar mode="cliente" />
     }

@@ -57,7 +57,7 @@ describe('mapApiShipment', () => {
     });
 
     expect(mapped.status).toBe('RETRASADO');
-    expect(mapped.etaText.startsWith('Demorado (')).toBe(true);
+    expect(mapped.etaText.startsWith('Demorado')).toBe(true);
     expect(mapped.etaText.startsWith('0 días')).toBe(false);
   });
 
@@ -88,5 +88,16 @@ describe('mapApiShipment', () => {
     expect(shipment.progress).toBe(0.95);
     expect(shipment.etaText).toMatch(/por confirmar/);
     expect(shipment.etaText).not.toMatch(/0 días/);
+  });
+
+  it('deja el avance en cero mientras el embarque está programado', () => {
+    const now = Date.parse('2026-12-14T00:00:00.000Z');
+    const shipment = mapApiShipment({
+      id: '12',
+      codigoContenedor: '#C12',
+      viaje: { estado: 'programado', progreso: 0.95, fechas: { salida: '2026-11-15T00:00:00.000Z', llegadaEstimada: '2026-12-02T00:00:00.000Z' } },
+    }, now);
+    expect(shipment.status).toBe('PROGRAMADO');
+    expect(shipment.progress).toBe(0);
   });
 });

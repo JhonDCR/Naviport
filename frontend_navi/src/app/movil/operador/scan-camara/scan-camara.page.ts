@@ -12,8 +12,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  IonBadge,
-  IonButton,
   IonIcon,
   IonInput,
   IonModal,
@@ -25,10 +23,16 @@ import {
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { CameraNativeService } from '../../../core/native/camera-native.service';
+import { PermisoPromptService } from '../../../core/permisos/permiso-prompt.service';
+import { ayudaParaPermiso } from '../../../core/permisos/permisos';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { ContainerOcrService } from './container-ocr.service';
 import { ApiCargaBusqueda, ContainerSummary, summarizeContainer } from './container-lookup';
 import { cameraErrorMessage, LiveCameraService } from './live-camera.service';
+import { BarcodeReaderService } from './barcode-reader.service';
+import { isNetworkError } from '../../../core/conexion.service';
+import { InspeccionesPendientesService, InspectionPayload } from '../inspecciones-pendientes.service';
+import { registrarError } from '../../../core/registro-errores';
 
 type InspectionState = 'ok' | 'sello_roto' | 'averia';
 
@@ -36,13 +40,11 @@ type InspectionState = 'ok' | 'sello_roto' | 'averia';
   selector: 'app-scan-camara',
   templateUrl: './scan-camara.page.html',
   styleUrls: ['./scan-camara.page.scss'],
-  providers: [LiveCameraService],
+  providers: [LiveCameraService, BarcodeReaderService],
   imports: [
     FormsModule,
-    IonBadge,
     IonIcon,
     IonModal,
-    IonButton,
     IonInput,
     IonProgressBar,
     IonToast,
@@ -57,12 +59,23 @@ export class ScanCamaraPage implements OnDestroy {
   private readonly ocr = inject(ContainerOcrService);
   private readonly cameraNative = inject(CameraNativeService);
   private readonly haptics = inject(HapticsNativeService);
+  private readonly permisos = inject(PermisoPromptService);
   readonly camera = inject(LiveCameraService);
+  readonly barcode = inject(BarcodeReaderService);
+  private readonly pendientes = inject(InspeccionesPendientesService);
   private readonly liveVideo = viewChild<ElementRef<HTMLVideoElement>>('liveVideo');
   readonly cameraErrorText = computed(() => {
     const kind = this.camera.error();
     return kind ? cameraErrorMessage(kind) : '';
   });
+  /** Pasos para conceder el permiso cuando se negó. */
+  readonly permissionHelp = computed(() =>
+    this.camera.error() === 'denied' ? ayudaParaPermiso('camara', this.cameraNative.isNative()) : '',
+  );
+  /** El operador decidió no usar la cámara: la guía del visor lo indica en una línea fija, sin aviso emergente. */
+  readonly cameraSkipped = signal(false);
+  /** La última inspección quedó guardada en el teléfono a la espera de conexión. */
+  readonly savedOffline = signal(false);
 
   readonly detectedCode = signal('');
   readonly displayedCode = computed(() => this.detectedCode().replace(/^#/, ''));
@@ -77,7 +90,7 @@ export class ScanCamaraPage implements OnDestroy {
   readonly ocrError = signal('');
   readonly ocrCandidates = signal<string[]>([]);
   readonly ocrConfidence = signal(0);
-  readonly codeSource = signal<'ocr' | 'manual' | null>(null);
+  readonly codeSource = signal<'ocr' | 'qr' | 'manual' | null>(null);
   readonly photoPreview = signal<string | null>(null);
   readonly photoFile = signal<File | null>(null);
   readonly inspectionState = signal<InspectionState>('ok');
@@ -137,6 +150,7 @@ export class ScanCamaraPage implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.barcode.stop();
     this.camera.stop();
     clearTimeout(this.lookupTimer);
     this.releasePhotoPreview();
@@ -144,6 +158,7 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   ionViewWillLeave(): void {
+    this.barcode.stop();
     this.camera.stop();
   }
 
@@ -151,6 +166,7 @@ export class ScanCamaraPage implements OnDestroy {
   onVisibilityChange(): void {
     if (document.hidden) {
       this.resumeCameraOnVisible = this.camera.active();
+      this.barcode.stop();
       this.camera.stop();
     } else if (this.resumeCameraOnVisible) {
       this.resumeCameraOnVisible = false;
@@ -158,11 +174,36 @@ export class ScanCamaraPage implements OnDestroy {
     }
   }
 
-  /** El permiso de cámara se pide aquí, al activarla, y no al abrir la app. */
+  /** El permiso de cámara se pide aquí, al activarla y con explicación previa; nunca al abrir la app. */
   async startLiveCamera(): Promise<void> {
     const video = this.liveVideo()?.nativeElement;
     if (!video || this.camera.starting() || this.ocrInProgress() || this.scanCaptured()) return;
-    if (await this.camera.start(video)) void this.haptics.impactLight();
+    if (!(await this.permisos.asegurar('camara'))) {
+      // Omitir el permiso es una decisión válida, no un error: nada se bloquea y la guía del visor lo dice.
+      this.cameraSkipped.set(true);
+      return;
+    }
+    this.cameraSkipped.set(false);
+    if (await this.camera.start(video)) {
+      void this.haptics.impactLight();
+      // Con la cámara abierta, los QR y códigos de barras se leen solos; la etiqueta pintada sigue por OCR.
+      void this.barcode.start(video, (code) => this.onBarcodeRead(code));
+    }
+  }
+
+  private onBarcodeRead(code: string): void {
+    if (this.destroyed || this.scanCaptured()) return;
+    this.camera.stop();
+    this.releasePhotoPreview();
+    this.photoFile.set(null);
+    this.ocrCandidates.set([]);
+    this.ocrError.set('');
+    this.submitError.set(null);
+    this.detectedCode.set(`#${code}`);
+    this.codeSource.set('qr');
+    void this.haptics.notifySuccess();
+    this.toastMessage.set(`Código ${code} leído. Revísalo y guarda la inspección.`);
+    this.toastColor.set('success');
   }
 
   async switchCamera(): Promise<void> {
@@ -175,6 +216,7 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   closeLiveCamera(): void {
+    this.barcode.stop();
     this.camera.stop();
   }
 
@@ -182,6 +224,7 @@ export class ScanCamaraPage implements OnDestroy {
   async readFromLiveCamera(): Promise<void> {
     if (this.ocrInProgress() || this.scanning()) return;
     const file = await this.camera.captureFrame();
+    this.barcode.stop();
     this.camera.stop();
     if (!file) {
       this.showError('No se pudo capturar la imagen. Inténtalo de nuevo.');
@@ -262,13 +305,15 @@ export class ScanCamaraPage implements OnDestroy {
     }
     if (this.scanning() || this.ocrInProgress() || this.scanCaptured()) return;
     this.submitError.set(null);
+    this.savedOffline.set(false);
     this.scanning.set(true);
+    let payload: InspectionPayload | null = null;
     try {
       const state = this.inspectionState();
       const observations = this.inspectionObservations.trim()
         || `Inspección manual: ${this.inspectionStateLabel.toLowerCase()}.`;
       const photo = this.photoFile();
-      const payload = {
+      payload = {
         codigoContenedor: code.startsWith('#') ? code : `#${code}`,
         estadoSello: state,
         confianza: this.codeSource() === 'ocr' ? this.ocrConfidence() : 100,
@@ -295,6 +340,16 @@ export class ScanCamaraPage implements OnDestroy {
       );
       this.toastColor.set('success');
     } catch (error) {
+      if (payload && isNetworkError(error) && this.pendientes.add(payload)) {
+        // Sin conexión: el registro queda en el teléfono y se envía solo al volver la red.
+        this.detectedCode.set(payload.codigoContenedor);
+        this.scanCaptured.set(true);
+        this.savedOffline.set(true);
+        void this.haptics.notifyWarning();
+        this.toastMessage.set('Sin conexión: la inspección se enviará sola al volver la red.');
+        this.toastColor.set('success');
+        return;
+      }
       const message = error instanceof Error ? error.message : 'No se pudo registrar la inspección.';
       this.submitError.set(message);
       void this.haptics.notifyError();
@@ -336,6 +391,7 @@ export class ScanCamaraPage implements OnDestroy {
     this.inspectionState.set('ok');
     this.inspectionObservations = '';
     this.scanCaptured.set(false);
+    this.savedOffline.set(false);
     this.photoFile.set(null);
     this.ocrCandidates.set([]);
     this.ocrError.set('');
@@ -348,6 +404,7 @@ export class ScanCamaraPage implements OnDestroy {
   applyManualCode(): void {
     const clean = this.manualCodeInput.trim().toUpperCase().replace(/^#/, '');
     if (clean) {
+      this.barcode.stop();
       this.camera.stop();
       this.detectedCode.set(`#${clean}`);
       this.codeSource.set('manual');
@@ -389,7 +446,7 @@ export class ScanCamaraPage implements OnDestroy {
       }
     } catch (error) {
       if (this.destroyed) return;
-      console.error('No se pudo procesar la foto con OCR:', error);
+      registrarError('ocr-foto', error);
       this.ocrError.set(
         'No se pudo iniciar la lectura automática. Puedes escribir el código manualmente.',
       );

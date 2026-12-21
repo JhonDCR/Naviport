@@ -1,26 +1,25 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonBadge,
-  IonCard,
-  IonCardContent,
   IonIcon,
-  IonProgressBar,
   IonToast,
 } from '@ionic/angular';
 import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
-import { ApiShipment, mapApiShipment } from '../client-shipment.mapper';
+import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { rutaDeReferencia } from '../../../web/shared/geo/geo-math';
+import { rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
 import { RutaMapaComponent } from './ruta-mapa.component';
+import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
 
 @Component({
   selector: 'app-detalle-pedido',
   templateUrl: './detalle-pedido.page.html',
   styleUrls: ['./detalle-pedido.page.scss'],
-  imports: [IonBadge, IonCard, IonCardContent, IonProgressBar, IonIcon, IonToast, RutaMapaComponent],
+  imports: [DecimalPipe, IonBadge, IonIcon, IonToast, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
 })
 export class DetallePedidoPage {
   private readonly router = inject(Router);
@@ -28,6 +27,7 @@ export class DetallePedidoPage {
   private readonly pdfExport = inject(PdfExportService);
 
   readonly id = input<string>('');
+  readonly statusInfo = SHIPMENT_STATUS_INFO;
   readonly toastOpen = signal(false);
   readonly toastMessage = signal('');
   readonly shipment = signal<MobileShipment | null>(null);

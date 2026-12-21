@@ -1,7 +1,9 @@
+import { PercentPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonBadge, IonCard, IonCardContent, IonIcon, IonProgressBar } from '@ionic/angular';
+import { IonIcon } from '@ionic/angular';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
+import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { Refrescable } from '../../refresco-de-pagina';
 
 interface ScanStatistic {
   id: string;
@@ -19,10 +21,14 @@ interface ScanStatistic {
   selector: 'app-estadisticas-operador',
   templateUrl: './estadisticas-operador.page.html',
   styleUrls: ['./estadisticas-operador.page.scss'],
-  imports: [IonCard, IonCardContent, IonBadge, IonIcon, IonProgressBar],
+  imports: [IonIcon, PercentPipe, EsDemoPipe, SinDemoPipe],
 })
-export class EstadisticasOperadorPage {
-  private readonly router = inject(Router);
+export class EstadisticasOperadorPage implements Refrescable {
+  /** Deslizar hacia abajo en el shell recarga esta pantalla. */
+  refrescar(): Promise<void> {
+    return this.loadStatistics();
+  }
+
   private readonly api = inject(NaviportApiService);
 
   readonly selectedFilter = signal<'todos' | 'ok' | 'sello' | 'averia'>('todos');
@@ -48,7 +54,7 @@ export class EstadisticasOperadorPage {
     });
   });
 
-  readonly stats = computed(() => {
+  readonly summary = computed(() => {
     const counts = this.period() === 'Hoy'
       ? this.todaySummary()
       : {
@@ -57,11 +63,16 @@ export class EstadisticasOperadorPage {
           seals: this.periodScans().filter((scan) => scan.result === 'Sello').length,
           damage: this.periodScans().filter((scan) => scan.result === 'Avería').length,
         };
-    return [
-      { label: 'Totales', value: counts.total, icon: 'qr-code-outline', tone: 'blue' },
-      { label: 'Exitosos', value: counts.successful, icon: 'checkmark-circle-outline', tone: 'green' },
-      { label: 'Con novedad', value: counts.seals + counts.damage, icon: 'warning-outline', tone: 'amber' },
-    ];
+    const issues = counts.seals + counts.damage;
+    return {
+      total: counts.total,
+      successful: counts.successful,
+      issues,
+      seals: counts.seals,
+      damage: counts.damage,
+      /** Parte exitosa del total (0..1); sin escaneos no hay tasa. */
+      okShare: counts.total ? counts.successful / counts.total : null,
+    };
   });
 
   readonly filteredScans = computed(() => {
@@ -72,13 +83,6 @@ export class EstadisticasOperadorPage {
       if (filter === 'sello') return scan.result === 'Sello';
       return scan.result === 'Avería';
     });
-  });
-
-  readonly goal = computed(() => {
-    const total = this.stats()[0].value;
-    const target = this.period() === 'Hoy' ? 45 : 240;
-    const percentage = Math.min(100, Math.round((total / target) * 100));
-    return { total, target, percentage };
   });
 
   constructor() {
@@ -172,9 +176,5 @@ export class EstadisticasOperadorPage {
     this.scans.update((items) =>
       items.map((item) => item.id === scanId ? { ...item, image: null } : item),
     );
-  }
-
-  goBack(): void {
-    void this.router.navigateByUrl('/operador/inicio');
   }
 }

@@ -1,8 +1,7 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { IonContent, IonIcon, ViewWillEnter } from '@ionic/angular';
-import { getRoleHomeRoute, NaviportApiService } from '../../core/naviport-api.service';
+import { IonContent, IonIcon } from '@ionic/angular';
 
 interface IntroSlide {
   prefix: string;
@@ -45,9 +44,13 @@ const INTRO_SLIDES: IntroSlide[] = [
   styleUrls: ['./introduccion.page.scss'],
   imports: [IonContent, IonIcon],
 })
-export class IntroduccionPage implements OnInit, ViewWillEnter {
+/**
+ * La introducción nunca navega sola: aunque haya una sesión móvil guardada, se muestra hasta que el usuario
+ * empieza. Así, entrar desde la web (también al recargar el frame un emulador o una extensión) no abre la cuenta
+ * anterior. El acceso, al que lleva «comenzar», es quien entra al inicio si la sesión móvil es real.
+ */
+export class IntroduccionPage {
   private readonly router = inject(Router);
-  private readonly api = inject(NaviportApiService);
 
   readonly slides = INTRO_SLIDES;
   readonly activeSlideIndex = signal(0);
@@ -57,22 +60,7 @@ export class IntroduccionPage implements OnInit, ViewWillEnter {
   readonly dragging = signal(false);
   private gestureStart: { x: number; y: number } | null = null;
   private sliderPointerId: number | null = null;
-
-  ngOnInit(): void {
-    this.redirectIfAuthenticated();
-  }
-
-  ionViewWillEnter(): void {
-    this.redirectIfAuthenticated();
-  }
-
-  private redirectIfAuthenticated(): void {
-    const token = this.api.getToken();
-    const homeRoute = getRoleHomeRoute(this.api.getStoredUser()?.rol);
-    if (token && homeRoute) {
-      void this.router.navigateByUrl(homeRoute, { replaceUrl: true });
-    }
-  }
+  private sliderMaxOffset = 0;
 
   selectSlide(index: number): void {
     this.activeSlideIndex.set(Math.max(0, Math.min(this.slides.length - 1, index)));
@@ -124,7 +112,9 @@ export class IntroduccionPage implements OnInit, ViewWillEnter {
     this.sliderPointerId = null;
     this.dragging.set(false);
     if (completed) {
+      // El pulgar termina en el extremo y el relleno cubre todo el riel mientras se abre la app.
       this.dragProgress.set(1);
+      this.dragOffset.set(this.sliderMaxOffset);
       void this.startApp();
     } else {
       this.resetSlider();
@@ -132,6 +122,8 @@ export class IntroduccionPage implements OnInit, ViewWillEnter {
   }
 
   onSliderPointerCancel(): void {
+    // `lostpointercapture` también llega justo después de soltar: si el gesto ya terminó, no se reinicia.
+    if (this.sliderPointerId === null) return;
     this.sliderPointerId = null;
     this.resetSlider();
   }
@@ -168,8 +160,10 @@ export class IntroduccionPage implements OnInit, ViewWillEnter {
   private updateSliderProgress(event: PointerEvent): void {
     const slider = event.currentTarget as HTMLButtonElement;
     const rect = slider.getBoundingClientRect();
+    // Riel interior: 7 px de margen a cada lado y un pulgar de 50 px.
     const maxOffset = Math.max(0, rect.width - 64);
-    const progress = Math.max(0, Math.min(1, (event.clientX - rect.left - 32) / maxOffset));
+    this.sliderMaxOffset = maxOffset;
+    const progress = maxOffset ? Math.max(0, Math.min(1, (event.clientX - rect.left - 32) / maxOffset)) : 0;
     this.dragProgress.set(progress);
     this.dragOffset.set(maxOffset * progress);
   }

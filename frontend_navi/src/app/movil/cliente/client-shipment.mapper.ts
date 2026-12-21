@@ -1,4 +1,18 @@
+import { leerCoordenada } from '../../shared/geo/coordenadas';
 import { MobileShipment, ShipmentTimelineEvent } from '../mobile.models';
+
+type ShipmentStatus = MobileShipment['status'];
+
+/** Nombre legible y explicación corta de cada estado, para que el cliente sepa qué significa sin tecnicismos. */
+export const SHIPMENT_STATUS_INFO: Record<ShipmentStatus, { label: string; hint: string; badge: string }> = {
+  'EN RUTA': { label: 'En ruta', hint: 'El buque ya zarpó y navega hacia el puerto de destino.', badge: 'badge-ruta' },
+  PROGRAMADO: { label: 'Programado', hint: 'Tu carga tiene espacio reservado; el buque todavía no zarpa.', badge: 'badge-puerto' },
+  RETRASADO: { label: 'Retrasado', hint: 'El viaje va con demora respecto a la fecha prevista.', badge: 'badge-retraso' },
+  'EN ADUANA': { label: 'En aduana', hint: 'El contenedor está en revisión aduanera en el puerto.', badge: 'badge-aduana' },
+  ENTREGADO: { label: 'Entregado', hint: 'La carga llegó a destino y el embarque está cerrado.', badge: 'badge-ok' },
+};
+
+export const SHIPMENT_STATUS_ORDER: ShipmentStatus[] = ['EN RUTA', 'PROGRAMADO', 'RETRASADO', 'EN ADUANA', 'ENTREGADO'];
 
 export interface ApiShipment {
   id: string;
@@ -60,11 +74,9 @@ function voyageProgress(
   return Number(Math.max(0, Math.min(0.95, elapsed)).toFixed(2));
 }
 
+/** Última posición reportada del buque, validada (WGS84, [lng, lat]); `null` si falta o está fuera de rango. */
 function lastPosition(voyage: ApiShipment['viaje']): [number, number] | null {
-  const coordinates = voyage?.ultimaPosicion?.coordinates;
-  if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
-  const [lng, lat] = coordinates;
-  return typeof lng === 'number' && typeof lat === 'number' ? [lng, lat] : null;
+  return leerCoordenada(voyage?.ultimaPosicion);
 }
 
 function splitPort(value?: string): { city: string; terminal: string; code: string } {
@@ -153,7 +165,10 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
           : rawStatus.includes('program') || rawStatus.includes('planific')
             ? 'PROGRAMADO'
             : 'EN RUTA';
-  const progress = voyageProgress(voyage?.progreso, status === 'ENTREGADO', departure, arrival, now);
+  // Un embarque programado aún no zarpa: mostrar la barra llena por el tiempo transcurrido sería engañoso.
+  const progress = status === 'PROGRAMADO'
+    ? 0
+    : voyageProgress(voyage?.progreso, status === 'ENTREGADO', departure, arrival, now);
   const remainingDays = Math.max(0, Number(voyage?.diasRestantes ?? 0));
   const isDelayedPastEta =
     status === 'RETRASADO' &&
@@ -188,23 +203,25 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
     departureDate: dateLabel(departure),
     arrivalDate: dateLabel(arrival),
     etaText: status === 'ENTREGADO'
-      ? `Entregado (${dateLabel(arrival)})`
+      ? `Entregado el ${dateLabel(arrival)}`
       : isDelayedPastEta
-        ? `Demorado (${dateLabel(arrival)})`
+        ? `Demorado · prevista el ${dateLabel(arrival)}`
         : arrivalOverdue
-          ? `Prevista el ${dateLabel(arrival)}, por confirmar`
+          ? `Llegada ${dateLabel(arrival)} · por confirmar`
           : arrival
-            ? `${remainingDays} ${remainingDays === 1 ? 'día' : 'días'} (${dateLabel(arrival)})`
-            : 'Fecha por confirmar',
+            ? remainingDays === 0
+              ? `Llega hoy (${dateLabel(arrival)})`
+              : `Llega en ${remainingDays} ${remainingDays === 1 ? 'día' : 'días'} (${dateLabel(arrival)})`
+            : 'Llegada por confirmar',
     etaSummary: status === 'ENTREGADO'
       ? 'Entrega completada'
       : isDelayedPastEta
         ? `Demorado (${dateLabel(arrival)})`
         : arrivalOverdue
-          ? `Por confirmar (${dateLabel(arrival)})`
+          ? `Por confirmar (prevista el ${dateLabel(arrival)})`
           : arrival
-            ? `Arribo estimado: ${dateLabel(arrival)}`
-          : 'Arribo por confirmar',
+            ? dateLabel(arrival)
+            : 'Por confirmar',
     stageLabel,
     containersCount: 1,
     weightTons: Number(shipment.pesoToneladas ?? 0),

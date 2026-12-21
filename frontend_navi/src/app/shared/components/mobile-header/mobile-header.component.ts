@@ -10,12 +10,12 @@ import { IonIcon } from '@ionic/angular';
 export class MobileHeaderComponent {
   readonly avatarLetter = input<string>('N');
   readonly avatarImage = input<string | null>(null);
-  readonly subtitle = input<string>('Bienvenido de nuevo');
+  readonly subtitle = input<string>('');
   readonly title = input<string>('Hola, NaviPort');
   readonly showUnreadDot = input<boolean>(true);
   readonly shiftMode = input<boolean>(false);
   readonly shiftActive = input<boolean>(true);
+  readonly shiftSchedule = input<string>('');
 
   readonly bellClick = output<void>();
-  readonly shiftToggle = output<void>();
 }

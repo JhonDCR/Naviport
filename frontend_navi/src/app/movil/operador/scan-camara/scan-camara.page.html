@@ -11,40 +11,61 @@
         aria-label="Vista de la cámara en vivo"
       ></video>
       @if (!camera.active()) {
-        @if (camera.starting()) {
-          <div class="camera-placeholder" role="status">
-            <span class="camera-spinner" aria-hidden="true"></span>
-            <span>Abriendo la cámara…</span>
-          </div>
-        } @else if (cameraErrorText()) {
+        @if (cameraErrorText()) {
           <div class="camera-placeholder camera-error" role="alert">
-            <ion-icon name="alert-circle-outline"></ion-icon>
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
             <span>{{ cameraErrorText() }}</span>
+            @if (permissionHelp()) {
+              <small class="permission-help">{{ permissionHelp() }}</small>
+            }
             <div class="camera-error-actions">
               <button type="button" (click)="startLiveCamera()">Reintentar</button>
-              <button type="button" (click)="capturePhoto(cameraInput)">Tomar foto</button>
+              <button type="button" (click)="openManualEntry()">Escribir código</button>
             </div>
           </div>
-        } @else if (photoPreview()) {
+        } @else if (photoPreview() && !camera.starting()) {
           <img [src]="photoPreview()" alt="Evidencia fotográfica del contenedor" class="camera-feed" />
         } @else {
-          <div class="camera-placeholder">
-            <ion-icon name="camera-outline"></ion-icon>
-            <span>Activa la cámara y encuadra la etiqueta</span>
-          </div>
+          <div class="camera-idle" aria-hidden="true"></div>
         }
       }
       <div class="camera-vignette" aria-hidden="true"></div>
       @if (!scanCaptured() && !cameraErrorText()) {
-        <!-- Visor de encuadre: guía para alinear los dígitos del contenedor. -->
-        <div class="scan-frame" aria-hidden="true">
-          <span class="corner is-tl"></span><span class="corner is-tr"></span>
-          <span class="corner is-bl"></span><span class="corner is-br"></span>
-          @if (ocrInProgress()) { <span class="scan-line"></span> }
+        <!-- Visor: el marco centrado en el área libre bajo la barra; el estado de reposo va dentro del
+             marco y la guía debajo, así ningún texto pisa el icono ni las esquinas. -->
+        <div class="viewfinder">
+          <div class="scan-frame">
+            <span class="corner is-tl" aria-hidden="true"></span><span class="corner is-tr" aria-hidden="true"></span>
+            <span class="corner is-bl" aria-hidden="true"></span><span class="corner is-br" aria-hidden="true"></span>
+            @if (ocrInProgress()) { <span class="scan-line" aria-hidden="true"></span> }
+            @if (!camera.active() && (camera.starting() || !photoPreview())) {
+              <span class="frame-idle" [attr.role]="camera.starting() ? 'status' : null">
+                @if (camera.starting()) {
+                  <span class="camera-spinner" aria-hidden="true"></span>
+                } @else {
+                  <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                }
+              </span>
+            }
+          </div>
+          <p class="scan-guide" aria-live="polite">
+            {{
+              ocrInProgress()
+                ? 'Analizando la imagen…'
+                : camera.starting()
+                  ? 'Abriendo la cámara…'
+                  : barcode.reading()
+                    ? 'Apunta al QR o código de barras: se lee solo. Para la etiqueta pintada, toca «Leer etiqueta».'
+                    : camera.active()
+                      ? 'Alinea los dígitos de la etiqueta y toca «Leer etiqueta».'
+                      : photoPreview()
+                        ? 'Foto lista. Confirma el código abajo.'
+                        : cameraSkipped()
+                          ? 'Sin cámara: escribe el código o elige una foto de la galería.'
+                          : 'Activa la cámara para leer el QR, el código de barras o la etiqueta.'
+            }}
+          </p>
         </div>
-        <p class="scan-guide">
-          {{ ocrInProgress() ? 'Analizando imagen… Inspección óptica de contenedor' : 'Mantén la cámara firme y alineada a los dígitos en fondo liso' }}
-        </p>
       }
       <input
         #cameraInput
@@ -62,9 +83,14 @@
         (change)="onPhotoSelected($event)"
       />
 
-      <button type="button" class="back-circle-btn" aria-label="Volver al inicio" (click)="goBack()">
-        <ion-icon name="arrow-back"></ion-icon>
-      </button>
+      <div class="viewport-bar">
+        <button type="button" class="m-icon-btn back-circle-btn" aria-label="Volver al inicio" (click)="goBack()">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+        </button>
+        <span class="source-pill">
+          {{ ocrInProgress() ? 'Leyendo' : barcode.reading() ? 'QR en vivo' : camera.active() ? 'En vivo' : codeSource() === 'qr' ? 'QR' : codeSource() === 'ocr' ? 'Etiqueta' : 'Sin código' }}
+        </span>
+      </div>
 
       @if (camera.active()) {
         <div class="camera-controls">
@@ -93,53 +119,38 @@
     </section>
 
     <section class="scanner-sheet">
-      <div class="sheet-handle" aria-hidden="true"></div>
-
-      <div class="analysis-row">
-        <div class="analysis-spinner" aria-hidden="true">
-          <svg viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="14" class="spin-track" />
-            <circle cx="18" cy="18" r="14" class="spin-arc" [class.is-complete]="scanCaptured()" />
-          </svg>
-        </div>
-
-        <div class="analysis-copy">
-          <h1>
-            {{
-              scanCaptured()
-              ? 'Inspección registrada'
-              : ocrInProgress()
-                ? 'Leyendo código…'
-                : camera.active()
-                ? 'Encuadra el código'
-                : detectedCode()
-                ? 'Listo para inspeccionar'
-                : 'Escanea el contenedor'
-            }}
-          </h1>
-          <p>La foto se analiza en el dispositivo. Confirma el código sugerido antes de guardar.</p>
-        </div>
-
-        <ion-badge class="manual-pill">
-          {{ ocrInProgress() ? 'Leyendo' : camera.active() ? 'En vivo' : codeSource() === 'ocr' ? 'OCR' : 'En el dispositivo' }}
-        </ion-badge>
-      </div>
+      <header class="analysis-copy">
+        <h1>
+          {{
+            scanCaptured()
+            ? (savedOffline() ? 'Guardada en el teléfono' : 'Inspección registrada')
+            : ocrInProgress()
+              ? 'Leyendo código…'
+              : camera.active()
+              ? 'Encuadra el código'
+              : detectedCode()
+              ? 'Listo para inspeccionar'
+              : 'Escanea el contenedor'
+          }}
+        </h1>
+        <p>{{ camera.active() && !barcode.supported() ? 'Este dispositivo no lee QR; usa «Leer etiqueta» o escribe el código.' : 'Todo se analiza en el teléfono. Confirma el código antes de guardar.' }}</p>
+      </header>
 
       <div class="action-buttons">
-        <button type="button" class="manual-btn" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()">
+        <button type="button" class="navi-btn navi-btn--secondary manual-btn" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()">
           <ion-icon name="keypad-outline"></ion-icon>
           <span>Escribir código</span>
         </button>
 
         @if (camera.active()) {
-          <button type="button" class="capture-btn" [disabled]="ocrInProgress() || scanning()" (click)="readFromLiveCamera()">
+          <button type="button" class="navi-btn navi-btn--primary capture-btn" [disabled]="ocrInProgress() || scanning()" (click)="readFromLiveCamera()">
             <ion-icon name="scan-outline"></ion-icon>
-            <span>Leer código</span>
+            <span>Leer etiqueta</span>
           </button>
         } @else {
           <button
             type="button"
-            class="capture-btn"
+            class="navi-btn navi-btn--primary capture-btn"
             [disabled]="scanCaptured() || ocrInProgress() || scanning() || camera.starting()"
             (click)="startLiveCamera()"
           >
@@ -150,7 +161,7 @@
       </div>
       <button
         type="button"
-        class="gallery-btn"
+        class="navi-btn navi-btn--text navi-btn--sm gallery-btn"
         [disabled]="scanCaptured() || ocrInProgress() || scanning()"
         (click)="selectPhoto(galleryInput)"
       >
@@ -195,7 +206,9 @@
             </div>
           }
           @if (codeSource() === 'ocr') {
-            <span class="ocr-confidence">Confianza IA · {{ ocrConfidence() }}%</span>
+            <span class="ocr-confidence">Lectura de la etiqueta · confianza {{ ocrConfidence() }} %</span>
+          } @else if (codeSource() === 'qr') {
+            <span class="ocr-confidence">Leído del QR o código de barras</span>
           }
           @switch (lookupState()) {
             @case ('loading') {
@@ -244,9 +257,8 @@
         aria-label="Resultado de inspección"
         [ngModel]="inspectionState()"
         (ngModelChange)="inspectionState.set($event)"
-        interface="popover"
         class="inspection-select"
-        [disabled]="scanCaptured()"
+        [disabled]="scanCaptured()" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Resultado de inspección', cssClass: 'm-select-sheet' }"
       >
         <ion-select-option value="ok">Sin anomalías</ion-select-option>
         <ion-select-option value="sello_roto">Sello roto</ion-select-option>
@@ -265,11 +277,11 @@
 
       <button
         type="button"
-        class="save-inspection-btn"
+        class="navi-btn navi-btn--primary navi-btn--block save-inspection-btn"
         [disabled]="!detectedCode() || scanning() || ocrInProgress() || scanCaptured()"
         (click)="captureScan()"
       >
-        {{ scanning() ? 'Registrando...' : scanCaptured() ? 'Inspección registrada' : 'Guardar inspección' }}
+        {{ scanning() ? 'Registrando…' : scanCaptured() ? (savedOffline() ? 'Pendiente de envío' : 'Inspección registrada') : 'Guardar inspección' }}
       </button>
 
       <p class="helper-caption">
@@ -279,29 +291,33 @@
       @if (scanCaptured()) {
         <div class="registered-card" role="status">
           <strong>#{{ displayedCode() }} · {{ inspectionStateLabel }}</strong>
-          <span>Guardado en tu historial y en Rendimiento.</span>
+          @if (savedOffline()) {
+            <span>Guardada en el teléfono. Se enviará sola cuando vuelva la conexión{{ photoFile() ? '; la foto no se conserva sin conexión' : '' }}.</span>
+          } @else {
+            <span>Guardado en tu historial y en Rendimiento.</span>
+          }
           @if (inspectionState() !== 'ok') {
             <span>Para solicitar atención del gerente, registra también un incidente desde Inicio.</span>
           }
           <div class="registered-actions">
-            <button type="button" class="timeline-shortcut-btn" (click)="openTimelineForScanned()">
+            <button type="button" class="navi-btn navi-btn--primary navi-btn--sm timeline-shortcut-btn" (click)="openTimelineForScanned()">
               <ion-icon name="git-commit-outline"></ion-icon>
               Registrar hito
             </button>
-            <button type="button" (click)="startNextInspection()">Otra inspección</button>
-            <button type="button" (click)="goBack()">Volver a Inicio</button>
+            <button type="button" class="navi-btn navi-btn--secondary navi-btn--sm" (click)="startNextInspection()">Otra inspección</button>
+            <button type="button" class="navi-btn navi-btn--secondary navi-btn--sm" (click)="goBack()">Volver a Inicio</button>
           </div>
         </div>
       }
     </section>
   </div>
 
-  <ion-modal [isOpen]="manualModalOpen()" (didDismiss)="manualModalOpen.set(false)">
+  <ion-modal [isOpen]="manualModalOpen()" (didDismiss)="manualModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
     <ng-template>
       <div class="manual-modal">
         <div class="modal-head">
-          <h2>Ingreso Manual de Código</h2>
-          <button type="button" class="close-btn" aria-label="Cerrar ingreso manual" (click)="manualModalOpen.set(false)">
+          <h2>Escribir código</h2>
+          <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar ingreso manual" (click)="manualModalOpen.set(false)">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
@@ -312,14 +328,16 @@
           placeholder="Ej. CN-9823, CN-7741 o CN-5102"
           class="manual-input"
         ></ion-input>
-        <ion-button expand="block" class="apply-manual-btn" (click)="applyManualCode()">
-          Confirmar Código
-        </ion-button>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--block" (click)="applyManualCode()">
+          Usar este código
+        </button>
       </div>
     </ng-template>
   </ion-modal>
 
   <ion-toast
+    class="m-toast"
+    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
     [isOpen]="toastMessage() !== null"
     [message]="toastMessage() ?? ''"
     [duration]="2300"
