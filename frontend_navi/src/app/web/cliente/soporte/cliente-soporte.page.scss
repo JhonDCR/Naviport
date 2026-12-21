@@ -48,3 +48,6 @@ details a { font-weight: 600; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { summary, summary ion-icon { transition: none; } }
 
 @media (max-width: 900px) { .layout, .shortcuts { grid-template-columns: minmax(0, 1fr); } .states { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shortcuts :is(a, img) { min-height: 84px; } }
+.field .field-error { color: var(--web-status-danger); font-size: .8rem; font-weight: 500; line-height: 1.35; }
+.field-error:empty { display: none; }
+.field [aria-invalid='true'] { border-color: var(--web-status-danger); }

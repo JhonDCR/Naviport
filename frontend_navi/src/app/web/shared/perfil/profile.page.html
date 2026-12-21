@@ -27,10 +27,13 @@
         <header><h2 [id]="'block-' + $index"><ion-icon [icon]="section.icon" aria-hidden="true" />{{ section.title }}</h2></header>
         <div class="fields">
           @for (field of section.fields; track field.key) {
+            @let fieldError = fieldErrors()[field.key];
             <label [class.wide]="field.wide">{{ field.label }}
               <input #control [name]="field.key" [type]="field.type ?? 'text'" [value]="draft()[field.key]" [required]="!!field.required"
                 [attr.minlength]="field.required ? 2 : null" [attr.maxlength]="field.max" [attr.autocomplete]="field.autocomplete"
-                [disabled]="saving()" (input)="change(field.key, control.value)">
+                [attr.inputmode]="field.inputmode" [attr.aria-invalid]="!!fieldError" [attr.aria-describedby]="fieldError ? field.key + '-error' : null"
+                [disabled]="saving()" (input)="change(field.key, control.value)" (blur)="visit(field.key)">
+              @if (fieldError) { <span class="field-error" [id]="field.key + '-error'">{{ fieldError }}</span> }
             </label>
           }
           @if ($first) {

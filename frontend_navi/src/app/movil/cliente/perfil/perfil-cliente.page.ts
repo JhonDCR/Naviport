@@ -11,6 +11,8 @@ import {
   IonIcon,
   IonInput,
   IonModal,
+  IonSelect,
+  IonSelectOption,
   IonTextarea,
   IonToast,
   IonToggle,
@@ -18,6 +20,10 @@ import {
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+import {
+  PRIORIDADES_CONSULTA, TIPOS_CONSULTA, errorRuc, erroresConsulta,
+  type ErroresConsulta, type PrioridadConsulta, type TipoConsulta,
+} from '../../../shared/formularios-cliente';
 import { DeviceUiNativeService } from '../../../core/native/device-ui-native.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
 import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
@@ -59,6 +65,8 @@ interface ClientProfile {
     IonToggle,
     IonModal,
     IonInput,
+    IonSelect,
+    IonSelectOption,
     IonTextarea,
     IonToast,
     ChangePasswordModalComponent,
@@ -91,6 +99,21 @@ export class PerfilClientePage {
   readonly documentoAbierto = signal<DocumentoLegible | null>(null);
   readonly passwordModalOpen = signal(false);
   readonly sendingSupport = signal(false);
+  readonly supportTypes = TIPOS_CONSULTA;
+  readonly supportPriorities = PRIORIDADES_CONSULTA;
+  readonly supportType = signal<TipoConsulta>('consulta_general');
+  readonly supportPriority = signal<PrioridadConsulta>('media');
+  /** Errores de asunto y mensaje; aparecen tras el primer intento de envío. */
+  readonly supportErrors = signal<ErroresConsulta>({});
+  private supportAttempted = false;
+  supportContainer = '';
+
+  readonly savingCompany = signal(false);
+  readonly companyErrors = signal<{ name?: string; ruc?: string }>({});
+  /** Datos de empresa en edición: se copian al abrir la hoja y solo se aplican al guardar. */
+  draftName = '';
+  draftTaxId = '';
+  draftAddress = '';
 
   private readonly storedUser = this.api.getMobileUser();
   companyName = this.storedUser?.nombre?.trim() || 'Cliente NaviPort';
@@ -184,6 +207,8 @@ export class PerfilClientePage {
   }
 
   openSupportModal(): void {
+    this.supportErrors.set({});
+    this.supportAttempted = false;
     this.supportModalOpen.set(true);
   }
 
@@ -200,7 +225,7 @@ export class PerfilClientePage {
       this.supportTickets.set(tickets);
     } catch (error) {
       this.supportTicketsError.set(
-        error instanceof Error ? error.message : 'No se pudieron cargar tus tickets de soporte.',
+        error instanceof Error ? error.message : 'No pudimos cargar tus consultas. Revisa la conexión y vuelve a intentarlo.',
       );
     } finally {
       this.loadingSupportTickets.set(false);
@@ -234,28 +259,38 @@ export class PerfilClientePage {
       : fechaCorta(parsed);
   }
 
+  revalidateSupport(): void {
+    if (this.supportAttempted) this.supportErrors.set(erroresConsulta({ asunto: this.supportSubject, mensaje: this.supportMessage }));
+  }
+
   async sendSupportTicket(): Promise<void> {
     if (this.sendingSupport()) return;
-    if (this.supportSubject.trim().length < 4 || this.supportMessage.trim().length < 10) {
-      this.toastMessage.set('Completa el asunto y describe tu solicitud.');
-      return;
-    }
+    this.supportAttempted = true;
+    const errors = erroresConsulta({ asunto: this.supportSubject, mensaje: this.supportMessage });
+    this.supportErrors.set(errors);
+    if (Object.keys(errors).length) return;
     this.sendingSupport.set(true);
     try {
+      const container = this.supportContainer.trim();
       const created = await this.api.post<ClientSupportTicket>('/soporte', {
-        tipo: 'agente_aduanas',
-        asunto: this.supportSubject,
-        mensaje: this.supportMessage,
+        tipo: this.supportType(),
+        prioridad: this.supportPriority(),
+        asunto: this.supportSubject.trim(),
+        mensaje: this.supportMessage.trim(),
+        ...(container ? { codigoContenedor: container } : {}),
       });
       this.toastMessage.set(
-        `Ticket${created?.codigo ? ` ${created.codigo}` : ''} enviado al agente aduanero.`,
+        `Recibimos tu consulta${created?.codigo ? ` ${created.codigo}` : ''}. La respuesta aparecerá en «Mis consultas».`,
       );
       this.supportModalOpen.set(false);
       this.supportSubject = '';
       this.supportMessage = '';
+      this.supportContainer = '';
+      this.supportType.set('consulta_general');
+      this.supportPriority.set('media');
       void this.loadSupportTickets();
     } catch {
-      this.toastMessage.set('No se pudo enviar la solicitud. Comprueba tu conexión e inténtalo de nuevo.');
+      this.toastMessage.set('No pudimos enviar tu consulta. Revisa la conexión y vuelve a intentarlo.');
     } finally {
       this.sendingSupport.set(false);
     }
@@ -279,23 +314,63 @@ export class PerfilClientePage {
     if (confirmado) await cerrarSesionMovil(this.api, this.nav);
   }
 
-  async saveCompany(): Promise<void> {
-    try {
-      await this.api.patch('/auth/perfil', {
-        nombre: this.companyName,
-        detallesPerfil: {
-          empresa: this.companyName,
-          ruc: this.companyTaxId,
-          direccionLegal: this.companyAddress,
-        },
-      });
-      this.companyModalOpen.set(false);
-      this.toastMessage.set('Datos de empresa actualizados en tu cuenta.');
-    } catch (error) {
-      this.toastMessage.set(
-        error instanceof Error ? `No se pudieron guardar los datos: ${error.message}` : 'No se pudieron guardar los datos.',
-      );
-    }
+  openCompany(): void {
+    this.draftName = this.companyName;
+    this.draftTaxId = this.companyTaxId;
+    this.draftAddress = this.companyAddress;
+    this.companyErrors.set({});
+    this.companyModalOpen.set(true);
   }
 
+  /** `X` de la hoja: pasa por la misma confirmación que el gesto de cerrar. */
+  async closeCompany(): Promise<void> {
+    if (await this.canDismissCompany()) this.companyModalOpen.set(false);
+  }
+
+  private companyDirty(): boolean {
+    return this.draftName.trim() !== this.companyName.trim()
+      || this.draftTaxId.trim() !== this.companyTaxId.trim()
+      || this.draftAddress.trim() !== this.companyAddress.trim();
+  }
+
+  /** Cerrar con cambios sin guardar pide confirmación; mientras se guarda no se cierra. */
+  readonly canDismissCompany = async (): Promise<boolean> =>
+    !this.companyModalOpen() || (!this.savingCompany() && (!this.companyDirty() || this.confirmacion.confirmar({
+      titulo: '¿Descartar los cambios?',
+      detalle: 'Los datos de la empresa quedarán como estaban.',
+      seguro: 'Seguir editando',
+      accion: 'Descartar',
+    })));
+
+  validateCompany(): boolean {
+    const errors: { name?: string; ruc?: string } = {};
+    if (this.draftName.trim().length < 2) errors.name = 'Escribe el nombre de la empresa.';
+    const ruc = errorRuc(this.draftTaxId);
+    if (ruc) errors.ruc = ruc;
+    this.companyErrors.set(errors);
+    return !Object.keys(errors).length;
+  }
+
+  async saveCompany(): Promise<void> {
+    if (this.savingCompany() || !this.validateCompany()) return;
+    const name = this.draftName.trim();
+    const taxId = this.draftTaxId.trim();
+    const address = this.draftAddress.trim();
+    this.savingCompany.set(true);
+    try {
+      await this.api.patch('/auth/perfil', {
+        nombre: name,
+        detallesPerfil: { empresa: name, ruc: taxId, direccionLegal: address },
+      });
+      this.companyName = name;
+      this.companyTaxId = taxId;
+      this.companyAddress = address;
+      this.companyModalOpen.set(false);
+      this.toastMessage.set('Datos de la empresa guardados.');
+    } catch {
+      this.toastMessage.set('No pudimos guardar los datos. Revisa la conexión y vuelve a intentarlo.');
+    } finally {
+      this.savingCompany.set(false);
+    }
+  }
 }

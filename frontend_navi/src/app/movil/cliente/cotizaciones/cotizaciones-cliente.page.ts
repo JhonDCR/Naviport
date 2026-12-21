@@ -20,6 +20,10 @@ import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { environment } from '../../../../environments/environment';
 import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
 import { Refrescable } from '../../refresco-de-pagina';
+import {
+  CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
+  type CategoriaMercancia, type ErroresSolicitud, type SolicitudCotizacion,
+} from '../../../shared/formularios-cliente';
 
 type QuoteState = 'pendiente' | 'aprobada' | 'rechazada';
 type SimulatedPaymentResult = 'aprobado' | 'rechazado';
@@ -33,7 +37,7 @@ interface QuoteStep {
   filter: Exclude<QuoteFilter, 'todas'>;
 }
 
-type CargoCategory = 'alimentos' | 'textiles' | 'maquinaria' | 'electronica' | 'materias_primas' | 'otros';
+type CargoCategory = CategoriaMercancia;
 
 interface FreightQuote {
   _id: string;
@@ -105,6 +109,20 @@ export class CotizacionesClientePage implements Refrescable {
   readonly submitting = signal(false);
   readonly formOpen = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly categories = CATEGORIAS_MERCANCIA;
+  /** Errores por campo; se muestran tras el primer intento de envío y se actualizan al escribir. */
+  readonly fieldErrors = signal<ErroresSolicitud>({});
+  private readonly attempted = signal(false);
+  /** Rutas ya pedidas (sin repetir): un toque rellena origen y destino. */
+  readonly recentRoutes = computed(() => {
+    const seen = new Set<string>();
+    return this.quotes().flatMap((quote) => {
+      const key = `${quote.origen}→${quote.destino}`.toLocaleLowerCase('es');
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ origen: quote.origen, destino: quote.destino }];
+    }).slice(0, 3);
+  });
   readonly toastMessage = signal<string | null>(null);
   readonly busyQuoteId = signal<string | null>(null);
   readonly activeFilter = signal<QuoteFilter>('todas');
@@ -177,7 +195,31 @@ export class CotizacionesClientePage implements Refrescable {
 
   openRequest(): void {
     this.errorMessage.set(null);
+    this.fieldErrors.set({});
+    this.attempted.set(false);
     this.formOpen.set(true);
+  }
+
+  /** Tras el primer intento, cada cambio vuelve a validar para que el error desaparezca al corregirlo. */
+  revalidate(): void {
+    if (this.attempted()) this.fieldErrors.set(erroresSolicitud(this.solicitud()));
+  }
+
+  useRoute(route: { origen: string; destino: string }): void {
+    this.request.origen = route.origen;
+    this.request.destino = route.destino;
+    this.revalidate();
+  }
+
+  swapPorts(): void {
+    [this.request.origen, this.request.destino] = [this.request.destino, this.request.origen];
+    this.revalidate();
+  }
+
+  private solicitud(): SolicitudCotizacion {
+    const r = this.request;
+    return { origen: r.origen, destino: r.destino, cantidad: r.cantidad, categoria: r.categoriaMercancia,
+      productos: r.descripcionMercancia, peso: r.pesoEstimadoToneladas, indicaciones: r.indicaciones };
   }
 
   /** Hay datos escritos en la solicitud que se perderían al cerrarla. */
@@ -207,31 +249,14 @@ export class CotizacionesClientePage implements Refrescable {
     !this.formOpen() || (!this.submitting() && (!this.requestDirty() || this.confirmDiscardRequest()));
 
   async submitRequest(): Promise<void> {
-    const origen = this.request.origen.trim();
-    const destino = this.request.destino.trim();
-    const cantidad = Number(this.request.cantidad);
-    const pesoBruto = this.request.pesoEstimadoToneladas;
-    const pesoEstimado = pesoBruto === null || String(pesoBruto).trim() === ''
-      ? Number.NaN
-      : Number(pesoBruto);
-    if (origen.length < 2 || destino.length < 2 || origen.toLocaleLowerCase('es') === destino.toLocaleLowerCase('es')) {
-      this.errorMessage.set('Escribe un origen y un destino distintos.');
-      return;
-    }
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 500) {
-      this.errorMessage.set('La cantidad debe estar entre 1 y 500 contenedores.');
-      return;
-    }
-    if (this.request.descripcionMercancia.trim().length < 3) {
-      this.errorMessage.set('Describe qué productos o mercancía deseas transportar.');
-      return;
-    }
-    if (
-      !Number.isFinite(pesoEstimado) ||
-      pesoEstimado <= 0 ||
-      pesoEstimado > 100_000
-    ) {
-      this.errorMessage.set('Indica un peso total estimado mayor que cero y menor a 100 000 toneladas.');
+    if (this.submitting()) return;
+    const solicitud = this.solicitud();
+    const errors = erroresSolicitud(solicitud);
+    this.attempted.set(true);
+    this.fieldErrors.set(errors);
+    this.errorMessage.set(null);
+    if (Object.keys(errors).length) {
+      void this.haptics.notifyError();
       return;
     }
 
@@ -239,11 +264,11 @@ export class CotizacionesClientePage implements Refrescable {
     this.errorMessage.set(null);
     try {
       await this.api.post('/cotizaciones', {
-        origen,
-        destino,
+        origen: solicitud.origen.trim(),
+        destino: solicitud.destino.trim(),
         tipo: this.request.tipo,
-        cantidad,
-        detalle: this.cargoDescription(pesoEstimado),
+        cantidad: Number(solicitud.cantidad),
+        detalle: detalleSolicitud(solicitud),
       });
       this.formOpen.set(false);
       this.request = {
@@ -389,29 +414,6 @@ export class CotizacionesClientePage implements Refrescable {
       refrigerado: 'Refrigerado',
       especial: 'Carga especial',
     }[type];
-  }
-
-  cargoCategoryLabel(category: CargoCategory): string {
-    return {
-      alimentos: 'Alimentos y bebidas',
-      textiles: 'Textiles y confecciones',
-      maquinaria: 'Maquinaria y repuestos',
-      electronica: 'Electrónica',
-      materias_primas: 'Materias primas',
-      otros: 'Otros productos',
-    }[category];
-  }
-
-  private cargoDescription(pesoEstimado: number): string {
-    const details = [
-      `Mercancía: ${this.cargoCategoryLabel(this.request.categoriaMercancia)}`,
-      `Productos: ${this.request.descripcionMercancia.trim()}`,
-      `Peso total estimado: ${pesoEstimado} t`,
-      this.request.indicaciones.trim()
-        ? `Manejo e indicaciones: ${this.request.indicaciones.trim()}`
-        : '',
-    ].filter(Boolean);
-    return details.join(' · ').slice(0, 600);
   }
 
   private async createReceiptPdf(receipt: SimulatedReceipt): Promise<void> {

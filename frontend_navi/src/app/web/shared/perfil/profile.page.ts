@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { errorRuc } from '../../../shared/formularios-cliente';
 import { IonIcon } from '@ionic/angular';
 import {
   businessOutline, callOutline, eyeOffOutline, eyeOutline, keyOutline, locationOutline, lockClosedOutline, mailOutline, personOutline,
@@ -32,6 +33,7 @@ interface ProfileField {
   max: number;
   required?: boolean;
   type?: 'tel';
+  inputmode?: 'numeric';
   autocomplete?: string;
   wide?: boolean;
 }
@@ -48,7 +50,7 @@ const sections: readonly { title: string; icon: string; fields: readonly Profile
     title: 'Empresa', icon: businessOutline,
     fields: [
       { key: 'empresa', label: 'Empresa', max: 140, autocomplete: 'organization' },
-      { key: 'ruc', label: 'RUC', max: 20 },
+      { key: 'ruc', label: 'RUC', max: 13, inputmode: 'numeric' },
       { key: 'direccionLegal', label: 'Dirección', max: 180, autocomplete: 'street-address', wide: true },
     ],
   },
@@ -92,6 +94,13 @@ export class ProfilePage {
   readonly fieldCount = fields.length;
   /** Valores en edición; vuelven a los guardados al cargar o guardar el perfil. */
   readonly draft = linkedSignal(() => toDraft(this.profile()));
+  /** Campos ya visitados: su error se muestra al salir de ellos o al intentar guardar. */
+  private readonly visited = signal<ReadonlySet<FieldKey>>(new Set());
+  /** Mismas reglas que la app móvil (`shared/formularios-cliente`). */
+  readonly fieldErrors = computed<Partial<Record<FieldKey, string>>>(() => {
+    const ruc = this.visited().has('ruc') ? errorRuc(this.draft().ruc) : '';
+    return ruc ? { ruc } : {};
+  });
   readonly dirty = computed(() => {
     const saved = toDraft(this.profile());
     return fields.some(({ key }) => this.draft()[key].trim() !== saved[key].trim());
@@ -139,7 +148,12 @@ export class ProfilePage {
     this.error.set('');
   }
 
+  visit(key: FieldKey): void {
+    if (!this.visited().has(key)) this.visited.update(set => new Set(set).add(key));
+  }
+
   discard(): void {
+    this.visited.set(new Set());
     this.draft.set(toDraft(this.profile()));
     this.error.set('');
   }
@@ -147,6 +161,11 @@ export class ProfilePage {
   async save(form: HTMLFormElement): Promise<void> {
     const session = this.sessions.session();
     if (!session || this.saving() || !form.reportValidity()) return;
+    this.visit('ruc');
+    if (this.fieldErrors().ruc) {
+      (form.elements.namedItem('ruc') as HTMLElement | null)?.focus();
+      return;
+    }
     const { nombre: name, ...details } = this.draft();
     const nombre = name.trim();
     const detallesPerfil = Object.fromEntries(Object.entries(details)

@@ -54,7 +54,7 @@ export class QuotesPage {
   protected readonly router = inject(Router);
   protected readonly route = inject(ActivatedRoute);
   protected readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
-  private readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
+  protected readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
   readonly client = this.route.snapshot.data['quoteRole'] === 'cliente';
   readonly selectedId = computed(() => {
     const id = this.query().get('solicitud');
@@ -249,7 +249,7 @@ export class QuotesPage {
     }
   }
 
-  private async save(path: string, method: 'POST' | 'PATCH', body: unknown): Promise<boolean> {
+  protected async save(path: string, method: 'POST' | 'PATCH', body: unknown): Promise<boolean> {
     const token = this.session.session()?.accessToken;
     if (!token) return false;
     this.saving.set(true);

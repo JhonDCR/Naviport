@@ -288,6 +288,10 @@ ion-content.navi-mobile-backdrop {
   ion-badge.badge-aduana, ion-badge.badge-mantenimiento { --m-status: var(--m-violet); }
 }
 
+// Error de un campo: rojo, justo debajo, y el borde del campo también en rojo (texto ≥ 4,5:1 en claro y oscuro).
+.m-field-error { margin: -6px 4px 0; color: var(--m-danger); font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+// El borde rojo lo aplica cada hoja (`.quote-request`, `.support-modal`), que es quien dibuja el borde del campo.
+
 // Nota en línea: icono + texto, sin caja. `--warn` y `--danger` solo colorean el icono.
 .m-note {
   display: flex;

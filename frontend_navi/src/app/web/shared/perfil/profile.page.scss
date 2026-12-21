@@ -63,6 +63,8 @@ input:user-invalid { border-color: var(--web-status-danger); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px clamp(20px, 2.2vw, 32px); border-top: 1px solid var(--g-line); background: color-mix(in srgb, var(--g-muted) 5%, transparent); }
 .actions p { flex: 1 1 200px; color: var(--g-muted); font-size: .86rem; }
 .actions .is-error { color: var(--web-status-danger); }
+.field-error { color: var(--web-status-danger); font-size: .8rem; font-weight: 500; }
+input[aria-invalid='true'] { border-color: var(--web-status-danger); }
 .actions .g-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
 .failed { display: grid; justify-items: start; gap: 12px; padding: clamp(20px, 3vw, 36px); }

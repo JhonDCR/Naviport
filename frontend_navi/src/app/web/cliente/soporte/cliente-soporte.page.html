@@ -26,13 +26,16 @@
           <button type="button" [attr.aria-pressed]="tipo() === option.value" [disabled]="saving()" (click)="tipo.set(option.value)"><ion-icon [icon]="option.icon" aria-hidden="true" />{{ option.label }}</button>
         }
       </div>
+      @let errors = fieldErrors();
       <label class="field">Asunto
-        <input type="text" [value]="asunto()" [disabled]="saving()" (input)="asunto.set($any($event.target).value); formError.set('')"
-          placeholder="Ej. Liberación aduanera" required minlength="4">
+        <input type="text" [value]="asunto()" [disabled]="saving()" (input)="asunto.set($any($event.target).value); formError.set(''); revalidate()"
+          placeholder="Ej. Liberación aduanera" maxlength="120" [attr.aria-invalid]="!!errors.asunto" aria-describedby="ticket-asunto-error">
+        <span class="field-error" id="ticket-asunto-error">{{ errors.asunto }}</span>
       </label>
       <label class="field">Mensaje
-        <textarea rows="5" [value]="mensaje()" [disabled]="saving()" (input)="mensaje.set($any($event.target).value); formError.set('')"
-          placeholder="Cuéntanos qué necesitas" required minlength="10"></textarea>
+        <textarea rows="5" [value]="mensaje()" [disabled]="saving()" (input)="mensaje.set($any($event.target).value); formError.set(''); revalidate()"
+          placeholder="Cuéntanos qué necesitas" maxlength="1000" [attr.aria-invalid]="!!errors.mensaje" aria-describedby="ticket-mensaje-error"></textarea>
+        <span class="field-error" id="ticket-mensaje-error">{{ errors.mensaje }}</span>
       </label>
       <div class="pair">
         <label class="field"><div>Contenedor <span>(opcional)</span></div>
