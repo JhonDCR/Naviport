@@ -8,7 +8,7 @@ import type { Coordenada } from './geo.models';
 import { alinear, desenvolver, normalizar, rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
 
 // El cálculo de trayectos vive en shared/ para que la app móvil no dependa de la web; aquí se reexporta.
-export { desenvolver, envolver, largoKm, posicionEn, recorridoDesdePosicion, rutaDeReferencia, tramos } from '../../../shared/geo/rutas-maritimas';
+export { alinear, desenvolver, envolver, largoKm, posicionEn, recorridoDesdePosicion, rutaDeReferencia, tramoEntre, tramos } from '../../../shared/geo/rutas-maritimas';
 
 const kmPorMillaNautica = 1.852;
 const km = { units: 'kilometers' as const };

@@ -1,5 +1,5 @@
 import {
-  afterNextRender, Component, computed, DestroyRef, ElementRef, HostListener, inject, signal, viewChild, ViewEncapsulation,
+  afterNextRender, Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, isDevMode, signal, viewChild, ViewEncapsulation,
 } from '@angular/core';
 import { WebAyudaComponent } from '../ui/web-ayuda.component';
 import { ActivatedRoute } from '@angular/router';
@@ -7,20 +7,25 @@ import { IonIcon } from '@ionic/angular';
 import {
   analyticsOutline, arrowUndoOutline, boatOutline, checkmarkOutline, chevronBackOutline, chevronDownOutline, chevronForwardOutline, chevronUpOutline,
   closeOutline, compassOutline, contractOutline, createOutline, cubeOutline, expandOutline, eyeOffOutline, eyeOutline, flameOutline, layersOutline,
-  locateOutline, pause, play, refreshOutline, searchOutline, shapesOutline, speedometerOutline, trashOutline,
+  locateOutline, pause, play, refreshOutline, scanOutline, searchOutline, shapesOutline, speedometerOutline, trashOutline,
 } from 'ionicons/icons';
 import type { Feature, FeatureCollection, Geometry, LineString } from 'geojson';
 import {
-  LngLatBounds, Map as MapaGl, Marker, NavigationControl, Popup, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent,
-  type ExpressionSpecification, type StyleSpecification,
+  LngLatBounds, Map as MapaGl, Marker, NavigationControl, Popup, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent, type Offset,
 } from 'maplibre-gl';
+import { WebTheme } from '../ui/web-theme';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { ApiError } from '../api/session-api';
 import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 import {
-  dentroDeGeocerca, desplazar, desvioKm, distanciaKm, envolver, etaHoras, kmAMillas, largoKm, nudosAKmh, poligonoGeocerca, posicionEn,
-  tramos,
+  alinear, dentroDeGeocerca, desplazar, desvioKm, distanciaKm, envolver, etaHoras, kmAMillas, largoKm, nudosAKmh, poligonoGeocerca, posicionEn,
+  tramoEntre, tramos,
 } from './geo-math';
+import {
+  agregarCapas, anchoCorredorZoom0, aplicarBase, aplicarPaleta, capasDeGrupo, coloresEstado, coloresTipo, estiloBase, siluetaBuque, vacio, vistaCorredor,
+  type Base,
+} from './geo-estilo';
+import { crearFichaBuque, crearFichaPuerto, type AccionFicha, type DatosFichaBuque, type DatosFichaPuerto, type FichaBuque } from './geo-fichas';
 import { construirCalor, type DatosCalorApi, type ModoCalor } from './geo-calor';
 import {
   avanzarFlota, flotaVirtualGeoJson, generarFlotaVirtual, nivelesCarga, precalcularRuta, type BuqueVirtual, type NivelCarga, type RutaPrecalculada,
@@ -31,20 +36,21 @@ import {
 } from './geo-dibujo';
 import { etiquetasImagen, imagenDe, imagenesLugar, rutaImagen, type ImagenLugar } from './geo-lugares';
 import {
-  capasMapa, estadosMapa, etiquetasCapa, etiquetasEstado, etiquetasEvento, etiquetasTipo, filtrosEvento, rutasReferencia, tiposGerencia, tiposPunto,
-  type BorradorPunto, type CapaMapa, type Contenedor, type Coordenada, type EstadoMapa, type EventoGeo, type FiltroEvento, type GeoPunto,
-  type PuertoCatalogo, type TipoPunto, type ViajeMapa,
+  ayudasCapa, capasMapa, estadosMapa, etiquetasCapa, etiquetasEstado, etiquetasEvento, etiquetasFuente, etiquetasTipo, filtrosEvento, fuentesNoReales,
+  rutasReferencia, tiposGerencia, tiposPunto, type BorradorPunto, type CapaMapa, type Contenedor, type Coordenada, type EstadoMapa, type EventoGeo,
+  type FiltroEvento, type FuentePosicion, type GeoPunto, type PuertoCatalogo, type TipoPunto, type ViajeMapa,
 } from './geo.models';
-import { GeoService, geocercaCercana } from './geo.service';
+import { GeoService, geocercaCercana, type PuntoHistorial } from './geo.service';
 
 type Modo = 'gerente' | 'admin';
-type Base = 'estandar' | 'claro' | 'satelital';
 type Velocidad = 1 | 5 | 20;
 
 /** Estado mutable de un buque en la simulación; `version` avisa a la vista de cada cambio. */
 interface Buque {
   viaje: ViajeMapa;
   totalKm: number;
+  /** Kilómetros recorridos según la última posición real (o el horario): lo que sigue es simulación. */
+  inicialKm: number;
   recorridoKm: number;
   coord: Coordenada;
   rumbo: number;
@@ -60,70 +66,18 @@ interface Aviso { id: number; titulo: string; detalle: string; nivel: 'info' | '
 const pasoMs = 200;
 const reporteMs = 2500;
 const umbralDesvioKm = 50;
-/** Corredor Shanghái – Américas centrado en el Pacífico (longitudes desenvueltas: -238 = 122° E). */
-const vistaCorredor = new LngLatBounds([-240, -18], [-62, 40]);
-const vacio: FeatureCollection = { type: 'FeatureCollection', features: [] };
+/** Distancia a un puerto para considerar que una ruta empieza o termina en él. */
+const radioPuertoKm = 60;
+/** Cada cuánto se vuelve a pedir el historial del buque seleccionado mientras corre la simulación. */
+const refrescoHistorialMs = 30_000;
 
-/** Colores de estado (claros y sobrios, con buen contraste sobre el mapa). */
-const coloresEstado: Record<EstadoMapa, string> = {
-  transito: '#0a6c8c',
-  puerto: '#4b5b70',
-  demorado: '#b26a00',
-  desviado: '#c22f3d',
-};
-const coloresTipo: Record<TipoPunto, string> = {
-  puerto: '#1b365d',
-  waypoint: '#0a6c8c',
-  control: '#6b4fbb',
-  alerta: '#c22f3d',
-};
+/** Ficha flotante abierta sobre el mapa (una a la vez). */
+interface FichaMapa { popup: Popup; tipo: 'buque' | 'punto' | 'catalogo'; id: string; buque?: FichaBuque }
 
-/** Silueta superior de portacontenedores, proa hacia arriba: la rotación del marcador la orienta según el rumbo. */
-const siluetaBuque = `<svg viewBox="0 0 24 48" aria-hidden="true"><path class="casco" d="M12 1.5c4.6 4.4 7 10 7 16.5v24.5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V18C5 11.5 7.4 5.9 12 1.5Z"/>`
-  + `<rect class="carga" x="7.6" y="15" width="8.8" height="5.4" rx="0.8"/><rect class="carga" x="7.6" y="21.6" width="8.8" height="5.4" rx="0.8"/>`
-  + `<rect class="carga" x="7.6" y="28.2" width="8.8" height="5.4" rx="0.8"/><rect class="puente" x="7.2" y="36.2" width="9.6" height="4.6" rx="1"/></svg>`;
-
-/** Servicios de teselas de Esri sin clave de API (el mismo servidor que la imagen satelital). */
-const teselasEsri = (servicio: string) => [`https://server.arcgisonline.com/ArcGIS/rest/services/${servicio}/MapServer/tile/{z}/{y}/{x}`];
-const atribucionEsri = '© Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-
-const estiloBase: StyleSpecification = {
-  version: 8,
-  sources: {
-    // Claro: base gris neutra + capa de nombres aparte, para que rutas y marcadores destaquen sin perder ciudades ni puertos.
-    claro: { type: 'raster', tiles: teselasEsri('Canvas/World_Light_Gray_Base'), tileSize: 256, maxzoom: 16, attribution: atribucionEsri },
-    'claro-etiquetas': { type: 'raster', tiles: teselasEsri('Canvas/World_Light_Gray_Reference'), tileSize: 256, maxzoom: 16 },
-    // Calles: callejero completo con nombres de vías, terminales y zonas portuarias.
-    calles: { type: 'raster', tiles: teselasEsri('World_Street_Map'), tileSize: 256, maxzoom: 19, attribution: atribucionEsri },
-    esri: { type: 'raster', tiles: teselasEsri('World_Imagery'), tileSize: 256, maxzoom: 18, attribution: '© Esri, Maxar, Earthstar Geographics' },
-    // Nombres de lugares y fronteras sobre la imagen satelital: sin ellos los puertos no se ubican.
-    'esri-etiquetas': { type: 'raster', tiles: teselasEsri('Reference/World_Boundaries_and_Places'), tileSize: 256, maxzoom: 18 },
-    seamark: {
-      type: 'raster', tiles: ['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18,
-      attribution: '© <a href="https://www.openseamap.org" target="_blank" rel="noopener">OpenSeaMap</a>',
-    },
-  },
-  layers: [
-    { id: 'fondo', type: 'background', paint: { 'background-color': '#e4e7ea' } },
-    { id: 'base-claro', type: 'raster', source: 'claro', paint: { 'raster-contrast': 0.12, 'raster-fade-duration': 150 } },
-    { id: 'base-claro-etiquetas', type: 'raster', source: 'claro-etiquetas', paint: { 'raster-fade-duration': 150 } },
-    { id: 'base-calles', type: 'raster', source: 'calles', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } },
-    { id: 'base-esri', type: 'raster', source: 'esri', layout: { visibility: 'none' } },
-    { id: 'base-esri-etiquetas', type: 'raster', source: 'esri-etiquetas', layout: { visibility: 'none' } },
-    { id: 'carta-nautica', type: 'raster', source: 'seamark', layout: { visibility: 'none' } },
-  ],
-};
-
-/** Grosor que crece con el zoom: legible en la vista oceánica y sin tapar el puerto al acercarse. */
-const porZoom = (z1: number, z5: number, z9: number): ExpressionSpecification =>
-  ['interpolate', ['linear'], ['zoom'], 1, z1, 5, z5, 9, z9];
-
-/** Capas MapLibre de cada grupo que se alterna desde la leyenda. */
-const capasDeGrupo: Record<Exclude<CapaMapa, 'puntos'>, readonly string[]> = {
-  geocercas: ['geocercas-relleno', 'geocercas-borde'],
-  rutas: ['rutas-borde', 'rutas-pendientes'],
-  estelas: ['estelas-borde', 'estelas'],
-  calor: ['calor'],
+/** Desplazamiento de la ficha de un pin (anclado por abajo y de ~46 px de alto) según hacia dónde se abra. */
+const desplazamientoPin: Offset = {
+  center: [0, -22], top: [0, 6], bottom: [0, -46], left: [16, -22], right: [-16, -22],
+  'top-left': [0, 6], 'top-right': [0, 6], 'bottom-left': [0, -46], 'bottom-right': [0, -46],
 };
 
 /** Zoom desde el que se muestra el nombre de cada tipo de punto; las colisiones se resuelven por prioridad. */
@@ -193,10 +147,11 @@ export class GeoMapaPage {
   readonly modo: Modo = inject(ActivatedRoute).snapshot.data['mode'] === 'admin' ? 'admin' : 'gerente';
   readonly esAdmin = computed(() => this.sesion.session()?.usuario.rol === 'admin');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly tema = inject(WebTheme);
   readonly icons = {
     analyticsOutline, arrowUndoOutline, boatOutline, checkmarkOutline, chevronBackOutline, chevronDownOutline, chevronForwardOutline, chevronUpOutline,
     closeOutline, compassOutline, contractOutline, createOutline, cubeOutline, expandOutline, eyeOffOutline, eyeOutline, flameOutline, layersOutline,
-    locateOutline, pause, play, refreshOutline, searchOutline, shapesOutline, speedometerOutline, trashOutline,
+    locateOutline, pause, play, refreshOutline, scanOutline, searchOutline, shapesOutline, speedometerOutline, trashOutline,
   };
   readonly tiposFigura = tiposFigura;
   readonly etiquetasFigura = etiquetasFigura;
@@ -210,6 +165,7 @@ export class GeoMapaPage {
   readonly etiquetasCortas: Record<TipoPunto, string> = { puerto: 'Puertos', waypoint: 'Waypoints', control: 'Controles', alerta: 'Alertas' };
   readonly capasLeyenda = capasMapa;
   readonly etiquetasCapa = etiquetasCapa;
+  readonly ayudasCapa = ayudasCapa;
   readonly filtrosEvento = filtrosEvento;
   readonly clavesFiltroEvento = Object.keys(filtrosEvento) as FiltroEvento[];
   readonly estados = estadosMapa;
@@ -220,7 +176,7 @@ export class GeoMapaPage {
   readonly coloresTipo = coloresTipo;
   readonly tiposLeyenda = tiposPunto;
   readonly bases: readonly { clave: Base; nombre: string }[] = [
-    { clave: 'claro', nombre: 'Claro' }, { clave: 'estandar', nombre: 'Calles' }, { clave: 'satelital', nombre: 'Satélite' },
+    { clave: 'neutro', nombre: 'Neutro' }, { clave: 'estandar', nombre: 'Calles' }, { clave: 'satelital', nombre: 'Satélite' },
   ];
   readonly velocidades: readonly Velocidad[] = [1, 5, 20];
 
@@ -246,7 +202,7 @@ export class GeoMapaPage {
   readonly pestana = signal<'flota' | 'puntos' | 'eventos'>(this.modo === 'admin' ? 'puntos' : 'flota');
   readonly filtroTipo = signal<TipoPunto | 'todos'>('todos');
   readonly filtroEventos = signal<FiltroEvento>('todos');
-  readonly capas = signal<Record<CapaMapa, boolean>>({ geocercas: true, rutas: true, estelas: true, puntos: true, calor: false });
+  readonly capas = signal<Record<CapaMapa, boolean>>({ rutas: true, estelas: true, corredores: false, historial: true, geocercas: true, puntos: true, calor: false });
   readonly modoCalor = signal<ModoCalor>(this.modo === 'admin' ? 'actividad' : 'incidencias');
   readonly infoCalor = signal<{ reales: number; respaldo: boolean } | null>(null);
   readonly leyendaAbierta = signal(!this.medio);
@@ -269,7 +225,7 @@ export class GeoMapaPage {
   readonly fps = signal(0);
   readonly busqueda = signal('');
   readonly filtro = signal<EstadoMapa | 'todos'>('todos');
-  readonly base = signal<Base>('claro');
+  readonly base = signal<Base>('neutro');
   readonly nautica = signal(false);
   readonly tresD = signal(false);
   readonly midiendo = signal(false);
@@ -277,6 +233,10 @@ export class GeoMapaPage {
   readonly editando = signal(false);
   readonly seguir = signal(true);
   readonly seleccion = signal<{ tipo: 'buque' | 'punto'; id: string } | null>(null);
+  /** La ficha lateral del buque: se abre desde la lista o con «Ver detalle»; un clic en el mapa abre solo la ficha flotante. */
+  readonly detalleAbierto = signal(false);
+  /** Posiciones guardadas del buque seleccionado: `undefined` mientras carga, `null` si no hay historial disponible. */
+  readonly historial = signal<readonly PuntoHistorial[] | null | undefined>(null);
   readonly borrador = signal<(BorradorPunto & { id: string | null }) | null>(null);
   readonly guardando = signal(false);
   readonly errorFormulario = signal('');
@@ -312,6 +272,8 @@ export class GeoMapaPage {
   private posicionesVirtuales: Coordenada[] = [];
   private cuadroFps = 0;
   private panelAntesDeEnfoque = true;
+  private ficha?: FichaMapa;
+  private ultimoHistorial = 0;
 
   readonly tiposPermitidos = computed<readonly TipoPunto[]>(() => this.esAdmin() ? tiposPunto : tiposGerencia);
 
@@ -356,10 +318,24 @@ export class GeoMapaPage {
     return conteo;
   });
 
+  /** Hay búsqueda o algún filtro aplicado: se ofrece limpiarlos de una vez. */
+  readonly hayFiltros = computed(() => !!this.busqueda().trim() || this.filtro() !== 'todos' || this.filtroTipo() !== 'todos');
+  /** La simulación movió la flota (o genera buques virtuales): las posiciones en pantalla ya no son las reportadas. */
+  readonly simulacionActiva = computed(() => this.reproduciendo() || this.horasSimuladas() > 0 || this.carga() !== 'normal');
+
+  readonly textoHistorial = computed(() => {
+    const puntos = this.historial();
+    if (!this.capas().historial) return 'Capa apagada en «Capas».';
+    if (puntos === undefined) return 'Consultando…';
+    if (puntos === null) return this.buqueSeleccionado()?.demo ? 'La flota de demostración no guarda posiciones.' : 'No se pudo consultar el historial.';
+    if (!puntos.length) return 'Aún no hay posiciones guardadas. Con la simulación en marcha se guarda una por minuto.';
+    return `${puntos.length} ${puntos.length === 1 ? 'posición' : 'posiciones'} desde ${this.fecha(puntos[0].registradaEn)}`;
+  });
+
   readonly buqueSeleccionado = computed(() => {
     this.version();
     const actual = this.seleccion();
-    const buque = actual?.tipo === 'buque' ? this.buques.find(item => item.viaje.id === actual.id) : undefined;
+    const buque = actual?.tipo === 'buque' && this.detalleAbierto() ? this.buques.find(item => item.viaje.id === actual.id) : undefined;
     return buque ? this.telemetria(buque) : null;
   });
 
@@ -413,6 +389,13 @@ export class GeoMapaPage {
       this.mapa = undefined;
     });
     afterNextRender(() => this.crearMapa());
+    // El mapa base «Neutro» y los trazos siguen al tema del panel (gris claro u oscuro, sin tinte azul).
+    effect(() => {
+      const oscuro = this.tema.dark();
+      if (!this.mapa || !this.listo) return;
+      aplicarBase(this.mapa, this.base(), oscuro);
+      aplicarPaleta(this.mapa, oscuro);
+    });
     void this.cargar();
   }
 
@@ -438,7 +421,7 @@ export class GeoMapaPage {
       this.dibujarTodo(true);
       void this.contarDesviosRecientes();
     } catch (error) {
-      if (!signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo cargar el mapa.');
+      if (!signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos cargar la flota ni los puntos. Revisa la conexión y vuelve a intentarlo.');
     } finally {
       this.cargando.set(false);
     }
@@ -447,7 +430,7 @@ export class GeoMapaPage {
   private nuevoBuque(viaje: ViajeMapa): Buque {
     const totalKm = largoKm(viaje.ruta);
     const buque: Buque = {
-      viaje, totalKm, recorridoKm: totalKm * viaje.avanceInicial, coord: viaje.ruta[0], rumbo: 0, desvioLateral: 0,
+      viaje, totalKm, inicialKm: totalKm * viaje.avanceInicial, recorridoKm: totalKm * viaje.avanceInicial, coord: viaje.ruta[0], rumbo: 0, desvioLateral: 0,
       estado: 'transito', geocercas: new Set(), ultimoReporte: 0,
     };
     this.ubicar(buque);
@@ -473,12 +456,26 @@ export class GeoMapaPage {
     return buque.estado !== 'puerto';
   }
 
+  /** Lo que avanzó la simulación (o el desvío simulado) manda sobre la fuente de la última posición real. */
+  private fuenteDe(buque: Buque): FuentePosicion {
+    return buque.recorridoKm - buque.inicialKm > 0.5 || buque.desvioLateral ? 'simulador' : buque.viaje.posicion.fuente;
+  }
+
+  private actualizadaDe(buque: Buque): string {
+    if (this.fuenteDe(buque) === 'simulador') return `${this.relojSimulado()} (hora simulada)`;
+    const { actualizada, fuente } = buque.viaje.posicion;
+    if (actualizada) return this.fecha(actualizada);
+    if (fuente === 'horario') return 'Sin reportes: según la salida y la llegada previstas';
+    return fuente === 'demo' ? 'Datos de demostración' : 'Sin reportes todavía';
+  }
+
   private resumen(buque: Buque) {
     const avance = buque.totalKm ? buque.recorridoKm / buque.totalKm : 1;
+    const fuente = this.fuenteDe(buque);
     return {
       id: buque.viaje.id, nombre: buque.viaje.buque, codigo: buque.viaje.codigo, origen: buque.viaje.origen, destino: buque.viaje.destino,
       estado: buque.estado, avance: Math.round(avance * 100), velocidad: this.enMovimiento(buque) ? buque.viaje.velocidadNudos : 0,
-      demo: buque.viaje.demo,
+      demo: buque.viaje.demo, fuente, fuenteTexto: etiquetasFuente[fuente], fuenteNoReal: fuentesNoReales.has(fuente),
     };
   }
 
@@ -495,6 +492,8 @@ export class GeoMapaPage {
       velocidad,
       rumbo: Math.round(buque.rumbo),
       coordenadas: coordTexto(buque.coord),
+      actualizada: this.actualizadaDe(buque),
+      rutaEstimada: buque.viaje.rutaEstimada,
       restante: `${entero.format(restante)} km · ${entero.format(kmAMillas(restante))} mn`,
       eta: buque.estado === 'puerto' && restante < 1 ? 'En destino'
         : horas === null ? 'Sin estimar (detenido)' : `${fechaHora.format(ahora + horas * 3_600_000)} · en ${horasTexto(horas)}`,
@@ -524,7 +523,10 @@ export class GeoMapaPage {
     mapa.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     mapa.addControl(new ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-right');
     mapa.on('load', () => {
-      this.agregarCapas(mapa);
+      agregarCapas(mapa, this.capas());
+      this.conectarCapas(mapa);
+      aplicarBase(mapa, this.base(), this.tema.dark());
+      aplicarPaleta(mapa, this.tema.dark());
       this.listo = true;
       this.dibujarTodo(true);
     });
@@ -539,167 +541,54 @@ export class GeoMapaPage {
       evento.preventDefault();
       this.cerrarPoligono();
     });
-    mapa.on('error', () => undefined);
+    // Una tesela que no carga (sin red) es normal y no se informa; un error de estilo, en desarrollo, sí debe verse.
+    mapa.on('error', evento => {
+      if (isDevMode() && !('tile' in evento) && !('sourceId' in evento)) console.warn('[geovisor]', evento.error?.message ?? evento);
+    });
     // El panel lateral cambia el ancho del lienzo: MapLibre debe recalcular su tamaño.
     const observador = new ResizeObserver(() => mapa.resize());
     observador.observe(this.contenedorMapa().nativeElement);
     this.vida.signal.addEventListener('abort', () => observador.disconnect());
   }
 
-  private agregarCapas(mapa: MapaGl): void {
-    const fuente = (id: string) => mapa.addSource(id, { type: 'geojson', data: vacio });
-    for (const id of ['calor', 'geocercas', 'figuras', 'catalogo', 'rutas', 'estelas', 'flota-virtual', 'ruta-activa', 'dibujo', 'medicion']) fuente(id);
-    this.agregarFlecha(mapa);
-    const visible = (capa: Exclude<CapaMapa, 'puntos'>) => ({ visibility: this.capas()[capa] ? 'visible' as const : 'none' as const });
-
-    // Mapa de calor debajo de todo: da contexto sin tapar líneas ni marcadores. Se desvanece al acercarse.
-    mapa.addLayer({
-      id: 'calor', type: 'heatmap', source: 'calor', maxzoom: 11, layout: visible('calor'),
-      paint: {
-        'heatmap-weight': ['interpolate', ['linear'], ['get', 'peso'], 0, 0, 6, 1],
-        'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 1, 1.4, 5, 1.8, 9, 2.6],
-        'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 1, 26, 4, 34, 7, 44, 9, 52],
-        'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.85, 11, 0.3],
-        'heatmap-color': [
-          'interpolate', ['linear'], ['heatmap-density'],
-          0, 'rgba(0, 92, 255, 0)', 0.15, 'rgba(0, 92, 255, 0.28)', 0.35, 'rgba(84, 160, 255, 0.55)',
-          0.55, 'rgba(255, 209, 102, 0.75)', 0.75, 'rgba(255, 183, 3, 0.85)', 0.9, 'rgba(228, 87, 46, 0.9)', 1, 'rgba(180, 35, 24, 0.95)',
-        ],
-      },
-    });
-    mapa.addLayer({ id: 'geocercas-relleno', type: 'fill', source: 'geocercas', layout: visible('geocercas'), paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'opacidad'] } });
-    mapa.addLayer({
-      id: 'geocercas-borde', type: 'line', source: 'geocercas', layout: visible('geocercas'),
-      paint: { 'line-color': ['get', 'color'], 'line-width': porZoom(1.1, 1.6, 2.4), 'line-dasharray': [3, 2] },
-    });
-    // Figuras dibujadas: azul de la marca, la seleccionada más intensa.
-    mapa.addLayer({
-      id: 'figuras-relleno', type: 'fill', source: 'figuras',
-      paint: { 'fill-color': '#005cff', 'fill-opacity': ['case', ['get', 'activa'], 0.24, 0.12], 'fill-opacity-transition': { duration: 250 } },
-    });
-    mapa.addLayer({
-      id: 'figuras-borde', type: 'line', source: 'figuras', layout: { 'line-join': 'round' },
-      paint: { 'line-color': '#005cff', 'line-width': ['case', ['get', 'activa'], 3, 2] },
-    });
-    // Rutas pendientes: borde claro + trazo discontinuo oscuro, se leen igual sobre el mapa claro y sobre satélite.
-    mapa.addLayer({
-      id: 'rutas-borde', type: 'line', source: 'rutas', layout: { ...visible('rutas'), 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#ffffff', 'line-width': porZoom(3, 4.6, 7), 'line-opacity': 0.7 },
-    });
-    mapa.addLayer({
-      id: 'rutas-pendientes', type: 'line', source: 'rutas', layout: { ...visible('rutas'), 'line-join': 'round' },
-      paint: { 'line-color': '#334155', 'line-width': porZoom(1.3, 2, 3.2), 'line-opacity': 0.85, 'line-dasharray': [2.2, 1.8] },
-    });
-    // Tramo recorrido: continuo, más grueso y del color del estado del buque.
-    mapa.addLayer({
-      id: 'estelas-borde', type: 'line', source: 'estelas', layout: { ...visible('estelas'), 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#ffffff', 'line-width': porZoom(4.4, 6.4, 10), 'line-opacity': 0.9 },
-    });
-    mapa.addLayer({
-      id: 'estelas', type: 'line', source: 'estelas', layout: { ...visible('estelas'), 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': ['get', 'color'], 'line-width': porZoom(2.4, 3.8, 6), 'line-opacity': 0.95 },
-    });
-    // Simulación de carga: miles de buques en una sola capa de círculos (GPU), sin marcadores HTML.
-    mapa.addLayer({
-      id: 'flota-virtual', type: 'circle', source: 'flota-virtual',
-      paint: {
-        'circle-radius': porZoom(1.8, 3, 5), 'circle-color': '#0a6c8c', 'circle-opacity': 0.78,
-        'circle-stroke-color': '#ffffff', 'circle-stroke-width': porZoom(0.4, 0.8, 1.2),
-      },
-    });
-    // Buque seleccionado: halo, recorrido sólido, pendiente discontinuo y flechas de sentido, en el azul de la marca.
-    mapa.addLayer({
-      id: 'ruta-activa-halo', type: 'line', source: 'ruta-activa', layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#005cff', 'line-width': porZoom(10, 14, 20), 'line-opacity': 0.16, 'line-blur': 3 },
-    });
-    mapa.addLayer({
-      id: 'ruta-activa-borde', type: 'line', source: 'ruta-activa', layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#ffffff', 'line-width': porZoom(5.5, 7.5, 11) },
-    });
-    mapa.addLayer({
-      id: 'ruta-activa-recorrido', type: 'line', source: 'ruta-activa', filter: ['==', ['get', 'tramo'], 'recorrido'],
-      layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#005cff', 'line-width': porZoom(3.2, 4.6, 7) },
-    });
-    mapa.addLayer({
-      id: 'ruta-activa-pendiente', type: 'line', source: 'ruta-activa', filter: ['==', ['get', 'tramo'], 'pendiente'],
-      layout: { 'line-join': 'round' }, paint: { 'line-color': '#005cff', 'line-width': porZoom(2.6, 3.6, 5.4), 'line-dasharray': [1.6, 1.2] },
-    });
-    mapa.addLayer({
-      id: 'ruta-activa-flechas', type: 'symbol', source: 'ruta-activa', filter: ['==', ['get', 'tramo'], 'pendiente'],
-      layout: {
-        'symbol-placement': 'line', 'symbol-spacing': 110, 'icon-image': 'geo-flecha', 'icon-size': porZoom(0.55, 0.75, 1),
-        'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-rotation-alignment': 'map',
-      },
-    });
-    mapa.addLayer({
-      id: 'catalogo', type: 'circle', source: 'catalogo', minzoom: 2,
-      paint: {
-        'circle-radius': porZoom(2.5, 3.8, 6), 'circle-color': '#ffffff', 'circle-stroke-color': '#1b365d', 'circle-stroke-width': 1.5,
-        'circle-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0, 2.6, 1], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0, 2.6, 1],
-      },
-    });
-    // Trazo en curso (figura o polígono): relleno tenue, borde discontinuo y vértices.
-    mapa.addLayer({ id: 'dibujo-relleno', type: 'fill', source: 'dibujo', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#005cff', 'fill-opacity': 0.1 } });
-    mapa.addLayer({
-      id: 'dibujo-linea', type: 'line', source: 'dibujo', filter: ['!=', ['geometry-type'], 'Point'],
-      paint: { 'line-color': '#005cff', 'line-width': 2, 'line-dasharray': [2, 1.5] },
-    });
-    mapa.addLayer({
-      id: 'dibujo-vertices', type: 'circle', source: 'dibujo', filter: ['==', ['geometry-type'], 'Point'],
-      paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': '#005cff', 'circle-stroke-width': 2.5 },
-    });
-    // Medición: línea continua entre los puntos fijados, guía discontinua hasta el puntero y vértices numerados.
-    mapa.addLayer({
-      id: 'medicion', type: 'line', source: 'medicion', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['get', 'guia']]],
-      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1c2a3e', 'line-width': 2.6 },
-    });
-    mapa.addLayer({
-      id: 'medicion-guia', type: 'line', source: 'medicion', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['get', 'guia']],
-      paint: { 'line-color': '#1c2a3e', 'line-width': 1.6, 'line-opacity': 0.7, 'line-dasharray': [1.5, 1.5] },
-    });
-    mapa.addLayer({
-      id: 'medicion-vertices', type: 'circle', source: 'medicion', filter: ['==', ['geometry-type'], 'Point'],
-      paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-stroke-color': '#1c2a3e', 'circle-stroke-width': 2.2 },
-    });
+  /** Clics y cursor sobre las capas interactivas (las capas en sí se definen en `geo-estilo.ts`). */
+  private conectarCapas(mapa: MapaGl): void {
     mapa.on('click', 'flota-virtual', event => {
       const rasgo = event.features?.[0];
       if (!rasgo || this.herramientaAbierta() || this.editando()) return;
       const props = rasgo.properties as { id: number; nudos: number };
-      new Popup({ closeButton: false, offset: 8, className: 'geo-popup' }).setLngLat(event.lngLat)
-        .setHTML(`<strong>Buque virtual #${props.id + 1}</strong><span>${props.nudos} kn · simulación de carga</span>`).addTo(mapa);
+      const elemento = document.createElement('div');
+      elemento.className = 'geo-ficha geo-ficha-mini';
+      const titulo = document.createElement('strong');
+      titulo.textContent = `Buque virtual #${props.id + 1}`;
+      const detalle = document.createElement('span');
+      detalle.textContent = `${props.nudos} kn · generado para la prueba de carga`;
+      elemento.append(titulo, detalle);
+      new Popup({ closeButton: false, offset: 8, className: 'geo-popup' }).setLngLat(event.lngLat).setDOMContent(elemento).addTo(mapa);
     });
-    mapa.on('mouseenter', 'catalogo', () => { mapa.getCanvas().style.cursor = 'pointer'; });
-    mapa.on('mouseleave', 'catalogo', () => { mapa.getCanvas().style.cursor = this.cursor(); });
+    for (const capa of ['catalogo', 'historial-puntos']) {
+      mapa.on('mouseenter', capa, () => { mapa.getCanvas().style.cursor = 'pointer'; });
+      mapa.on('mouseleave', capa, () => { mapa.getCanvas().style.cursor = this.cursor(); });
+    }
     mapa.on('click', 'catalogo', event => {
       const rasgo = event.features?.[0];
-      if (!rasgo || this.editando() || this.midiendo()) return;
-      const props = rasgo.properties as { nombre: string; pais: string };
-      new Popup({ closeButton: false, offset: 8, className: 'geo-popup' }).setLngLat(event.lngLat)
-        .setHTML(`<strong>${this.escapar(props.nombre)}</strong><span>${this.escapar(props.pais)} · catálogo de puertos</span>`).addTo(mapa);
+      if (!rasgo || this.editando() || this.herramientaAbierta() || rasgo.geometry.type !== 'Point') return;
+      const props = rasgo.properties as { id: string; nombre: string; pais: string };
+      this.abrirFichaCatalogo(props, rasgo.geometry.coordinates as Coordenada);
     });
-  }
-
-  /** Chevron blanco con borde azul para marcar el sentido de la ruta seleccionada (sin fuentes externas). */
-  private agregarFlecha(mapa: MapaGl): void {
-    const lado = 40;
-    const lienzo = document.createElement('canvas');
-    lienzo.width = lado;
-    lienzo.height = lado;
-    const ctx = lienzo.getContext('2d');
-    if (!ctx) return;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(14, 10);
-    ctx.lineTo(26, 20);
-    ctx.lineTo(14, 30);
-    ctx.strokeStyle = '#005cff';
-    ctx.lineWidth = 9;
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    mapa.addImage('geo-flecha', ctx.getImageData(0, 0, lado, lado), { pixelRatio: 2 });
+    mapa.on('click', 'historial-puntos', event => {
+      const rasgo = event.features?.[0];
+      if (!rasgo || this.herramientaAbierta() || rasgo.geometry.type !== 'Point') return;
+      const props = rasgo.properties as { fuente: string; registradaEn: string };
+      const elemento = document.createElement('div');
+      elemento.className = 'geo-ficha geo-ficha-mini';
+      const titulo = document.createElement('strong');
+      titulo.textContent = props.fuente === 'telemetria' ? 'Posición de telemetría' : 'Posición simulada';
+      const detalle = document.createElement('span');
+      detalle.textContent = `${this.fecha(props.registradaEn)} · ${coordTexto(rasgo.geometry.coordinates as Coordenada)}`;
+      elemento.append(titulo, detalle);
+      new Popup({ closeButton: false, offset: 8, className: 'geo-popup' }).setLngLat(event.lngLat).setDOMContent(elemento).addTo(mapa);
+    });
   }
 
   private escapar(texto: string): string {
@@ -715,6 +604,7 @@ export class GeoMapaPage {
     this.dibujarPuntos();
     this.dibujarCatalogo();
     this.dibujarFlota();
+    this.dibujarCorredores();
     this.dibujarFiguras();
     this.aplicarCapas();
     if (this.capas().calor) this.actualizarCalor();
@@ -724,7 +614,7 @@ export class GeoMapaPage {
   private dibujarCatalogo(): void {
     this.fuente('catalogo')?.setData({
       type: 'FeatureCollection',
-      features: this.catalogo().map(puerto => ({ type: 'Feature', properties: { nombre: puerto.nombre, pais: puerto.pais }, geometry: { type: 'Point', coordinates: [puerto.lng, puerto.lat] } })),
+      features: this.catalogo().map(puerto => ({ type: 'Feature', properties: { id: puerto.id, nombre: puerto.nombre, pais: puerto.pais }, geometry: { type: 'Point', coordinates: [puerto.lng, puerto.lat] } })),
     });
   }
 
@@ -818,45 +708,74 @@ export class GeoMapaPage {
   private crearMarcadorPunto(mapa: MapaGl, punto: GeoPunto): Marker {
     const elemento = document.createElement('button');
     elemento.type = 'button';
-    elemento.addEventListener('click', evento => { evento.stopPropagation(); this.seleccionarPunto(punto.id); });
+    elemento.addEventListener('click', evento => {
+      evento.stopPropagation();
+      if (this.editando()) this.seleccionarPunto(punto.id);
+      else this.abrirFichaPunto(punto.id);
+    });
     const marcador = new Marker({ element: elemento, anchor: 'bottom' }).setLngLat([punto.lng, punto.lat]).addTo(mapa);
     marcador.on('dragend', () => void this.moverPunto(punto.id, marcador.getLngLat()));
     this.marcadoresPunto.set(punto.id, marcador);
     return marcador;
   }
 
+  /** Kilómetros en los que termina lo real y empieza lo simulado (sin pasar de la posición actual). */
+  private tramosDe(buque: Buque): { recorrido: Coordenada[]; simulado: Coordenada[]; pendiente: Coordenada[] } {
+    const real = Math.min(buque.inicialKm, buque.recorridoKm);
+    const recorrido = tramos(buque.viaje.ruta, real).recorrido;
+    const simulado = tramoEntre(buque.viaje.ruta, real, buque.recorridoKm);
+    // La estela termina en la posición real (incluido el desvío) para que no quede despegada del buque.
+    const final = buque.desvioLateral ? [buque.coord] : [];
+    if (simulado.length > 1) simulado.push(...final);
+    else if (recorrido.length > 1) recorrido.push(...final);
+    return { recorrido, simulado, pendiente: tramos(buque.viaje.ruta, buque.recorridoKm).proyectado };
+  }
+
   private dibujarFlota(): void {
     const mapa = this.mapa;
     if (!mapa || !this.listo) return;
-    const seleccionado = this.seleccion()?.tipo === 'buque' ? this.seleccion()!.id : null;
-    const rutas: FeatureCollection = { type: 'FeatureCollection', features: [] };
-    const estelas: FeatureCollection = { type: 'FeatureCollection', features: [] };
+    const seleccion = this.seleccion();
+    const seleccionado = seleccion?.tipo === 'buque' ? seleccion.id : null;
+    const linea = (coordinates: Coordenada[], properties: Record<string, unknown>): Feature<LineString> =>
+      ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates } });
+    const rutas: Feature[] = [];
+    const estelas: Feature[] = [];
+    const activa: Feature[] = [];
     for (const buque of this.buques) {
-      const { recorrido, proyectado } = tramos(buque.viaje.ruta, buque.recorridoKm);
-      if (proyectado.length > 1) rutas.features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: proyectado } });
-      if (recorrido.length > 1) {
-        // La estela termina en la posición real (incluido el desvío) para que no quede despegada del buque.
-        const estela: Geometry = { type: 'LineString', coordinates: buque.desvioLateral ? [...recorrido, buque.coord] : recorrido };
-        estelas.features.push({ type: 'Feature', properties: { color: coloresEstado[buque.estado] }, geometry: estela });
+      const { recorrido, simulado, pendiente } = this.tramosDe(buque);
+      const color = coloresEstado[buque.estado];
+      if (pendiente.length > 1) rutas.push(linea(pendiente, { estimada: buque.viaje.rutaEstimada }));
+      if (recorrido.length > 1) estelas.push(linea(recorrido, { tramo: 'recorrido', color }));
+      if (simulado.length > 1) estelas.push(linea(simulado, { tramo: 'simulado', color }));
+      if (buque.viaje.id === seleccionado) {
+        if (recorrido.length > 1) activa.push(linea(recorrido, { tramo: 'recorrido' }));
+        if (simulado.length > 1) activa.push(linea(simulado, { tramo: 'simulado' }));
+        if (pendiente.length > 1) activa.push(linea(pendiente, { tramo: 'pendiente' }));
       }
       this.marcarBuque(mapa, buque, buque.viaje.id === seleccionado);
     }
-    this.fuente('rutas')?.setData(rutas);
-    this.fuente('estelas')?.setData(estelas);
-    const activo = seleccionado ? this.buques.find(buque => buque.viaje.id === seleccionado) : undefined;
-    const rasgosActivos: Feature<LineString, { tramo: 'recorrido' | 'pendiente' }>[] = [];
-    if (activo) {
-      const { recorrido, proyectado } = tramos(activo.viaje.ruta, activo.recorridoKm);
-      if (recorrido.length > 1) {
-        const coordenadas = activo.desvioLateral ? [...recorrido, activo.coord] : recorrido;
-        rasgosActivos.push({ type: 'Feature', properties: { tramo: 'recorrido' }, geometry: { type: 'LineString', coordinates: coordenadas } });
-      }
-      if (proyectado.length > 1) rasgosActivos.push({ type: 'Feature', properties: { tramo: 'pendiente' }, geometry: { type: 'LineString', coordinates: proyectado } });
-    }
-    this.fuente('ruta-activa')?.setData({ type: 'FeatureCollection', features: rasgosActivos });
+    this.fuente('rutas')?.setData({ type: 'FeatureCollection', features: rutas });
+    this.fuente('estelas')?.setData({ type: 'FeatureCollection', features: estelas });
+    this.fuente('ruta-activa')?.setData({ type: 'FeatureCollection', features: activa });
     // Con un buque seleccionado, el resto de rutas pasa a segundo plano.
-    mapa.setPaintProperty('rutas-pendientes', 'line-opacity', activo ? 0.35 : 0.85);
-    mapa.setPaintProperty('estelas', 'line-opacity', activo ? 0.45 : 0.95);
+    const hayActivo = activa.length > 0;
+    mapa.setPaintProperty('rutas-pendientes', 'line-opacity', hayActivo ? 0.35 : 0.9);
+    mapa.setPaintProperty('rutas-estimadas', 'line-opacity', hayActivo ? 0.35 : 0.85);
+    mapa.setPaintProperty('rutas-flechas', 'icon-opacity', hayActivo ? 0.3 : 0.85);
+    mapa.setPaintProperty('estelas', 'line-opacity', hayActivo ? 0.45 : 0.95);
+    mapa.setPaintProperty('estelas-simuladas', 'line-opacity', hayActivo ? 0.4 : 0.9);
+    this.actualizarFichaBuque();
+  }
+
+  /** Corredor de tolerancia de cada ruta: cambia solo al cargar la flota (las rutas no se mueven). */
+  private dibujarCorredores(): void {
+    this.fuente('corredores')?.setData({
+      type: 'FeatureCollection',
+      features: this.buques.filter(buque => buque.viaje.ruta.length > 1).map(buque => ({
+        type: 'Feature', properties: { ancho: anchoCorredorZoom0(buque.viaje.ruta, umbralDesvioKm * 2) },
+        geometry: { type: 'LineString', coordinates: buque.viaje.ruta },
+      })),
+    });
   }
 
   private marcarBuque(mapa: MapaGl, buque: Buque, activo: boolean): void {
@@ -872,7 +791,10 @@ export class GeoMapaPage {
     const elemento = document.createElement('button');
     elemento.type = 'button';
     elemento.innerHTML = siluetaBuque;
-    elemento.addEventListener('click', evento => { evento.stopPropagation(); this.seleccionarBuque(buque.viaje.id); });
+    elemento.addEventListener('click', evento => {
+      evento.stopPropagation();
+      if (!this.herramientaAbierta()) this.abrirFichaBuque(buque.viaje.id);
+    });
     const marcador = new Marker({ element: elemento, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(buque.coord).addTo(mapa);
     this.marcadoresBuque.set(buque.viaje.id, marcador);
     return marcador;
@@ -890,12 +812,7 @@ export class GeoMapaPage {
 
   cambiarBase(base: Base): void {
     this.base.set(base);
-    const mapa = this.mapa;
-    if (!mapa || !this.listo) return;
-    const capas: Record<Base, readonly string[]> = { claro: ['base-claro', 'base-claro-etiquetas'], estandar: ['base-calles'], satelital: ['base-esri', 'base-esri-etiquetas'] };
-    for (const [clave, ids] of Object.entries(capas)) {
-      for (const id of ids) mapa.setLayoutProperty(id, 'visibility', clave === base ? 'visible' : 'none');
-    }
+    if (this.mapa && this.listo) aplicarBase(this.mapa, base, this.tema.dark());
   }
 
   // ---------- Capas y mapa de calor ----------
@@ -904,6 +821,8 @@ export class GeoMapaPage {
     this.capas.update(actual => ({ ...actual, [capa]: !actual[capa] }));
     this.aplicarCapas();
     if (capa === 'calor' && this.capas().calor) void this.cargarCalor();
+    const seleccion = this.seleccion();
+    if (capa === 'historial' && this.capas().historial && seleccion?.tipo === 'buque') void this.cargarHistorial(seleccion.id);
   }
 
   cambiarModoCalor(modo: ModoCalor): void {
@@ -976,11 +895,11 @@ export class GeoMapaPage {
     if (!this.editando()) this.cancelarBorrador();
     this.actualizarCursor();
     this.dibujarPuntos();
-    if (this.editando()) this.avisar('Modo edición', 'Haz clic en el mapa para colocar un punto; arrastra los existentes para moverlos.', 'info');
+    if (this.editando()) this.avisar('Edición activa', 'Haz clic en el mapa para colocar un punto o arrastra uno existente para moverlo.', 'info');
   }
 
   recentrar(): void {
-    this.mapa?.fitBounds(vistaCorredor, { padding: { top: 70, bottom: 90, left: 40, right: 60 }, bearing: 0, pitch: this.mapa.getPitch(), duration: 900 });
+    this.mapa?.fitBounds(vistaCorredor, { padding: this.margenLibre(), bearing: 0, pitch: this.mapa.getPitch(), duration: 900 });
   }
 
   limpiarMedicion(): void {
@@ -1327,11 +1246,13 @@ export class GeoMapaPage {
   @HostListener('document:keydown', ['$event'])
   alPulsarTecla(evento: KeyboardEvent): void {
     const destino = evento.target as HTMLElement | null;
-    if (destino?.closest('input, textarea, select')) return;
+    if (destino?.closest('input, textarea, select, dialog, [role="dialog"]')) return;
     if (evento.key === 'Escape') {
       if (this.dibujando() && this.trazo().length) this.cancelarTrazo();
       else if (this.dibujando()) this.salirDibujo();
       else if (this.midiendo()) this.alternarMedicion();
+      else if (this.ficha) this.cerrarFicha();
+      else if (this.seleccion() && !this.borrador()?.id && !this.guardando()) this.cerrarDetalle();
       else if (this.enfoque() && !document.fullscreenElement) void this.alternarEnfoque();
     } else if (evento.key === 'Backspace' || evento.key === 'Delete') {
       if (this.dibujando() && this.trazo().length) { evento.preventDefault(); this.deshacerVertice(); }
@@ -1396,13 +1317,21 @@ export class GeoMapaPage {
 
   // ---------- Selección ----------
 
-  seleccionarBuque(id: string): void {
+  /**
+   * Selecciona un buque: resalta su ruta, pide su historial y, con `detalle`, abre la ficha lateral y lo sigue.
+   * `volar` centra el mapa en él (desde la lista; en un clic sobre el mapa el buque ya está a la vista).
+   */
+  seleccionarBuque(id: string, { detalle = true, volar = true } = {}): void {
     this.cancelarBorrador();
+    const anterior = this.seleccion();
     this.seleccion.set({ tipo: 'buque', id });
-    this.seguir.set(true);
-    if (this.estrecho) this.panelAbierto.set(false);
+    this.detalleAbierto.set(detalle);
+    this.seguir.set(detalle);
+    if (detalle) this.cerrarFicha();
+    if (detalle && this.estrecho) this.panelAbierto.set(false);
     const buque = this.buques.find(item => item.viaje.id === id);
-    if (buque && this.mapa) this.mapa.flyTo({ center: buque.coord, zoom: Math.max(this.mapa.getZoom(), 4.2), speed: 1.4, essential: true });
+    if (volar && buque && this.mapa) this.mapa.flyTo({ center: buque.coord, zoom: Math.max(this.mapa.getZoom(), 4.2), speed: 1.4, essential: true });
+    if (anterior?.id !== id) void this.cargarHistorial(id);
     this.dibujarFlota();
     this.dibujarPuntos();
   }
@@ -1410,7 +1339,10 @@ export class GeoMapaPage {
   seleccionarPunto(id: string): void {
     const punto = this.puntos().find(item => item.id === id);
     if (!punto) return;
+    this.cerrarFicha();
     this.seleccion.set({ tipo: 'punto', id });
+    this.detalleAbierto.set(true);
+    this.limpiarHistorial();
     this.errorFormulario.set('');
     if (this.estrecho) this.panelAbierto.set(false);
     this.borrador.set(this.tiposPermitidos().includes(punto.tipo)
@@ -1426,9 +1358,208 @@ export class GeoMapaPage {
 
   cerrarDetalle(): void {
     this.cancelarBorrador();
+    this.cerrarFicha();
     this.seleccion.set(null);
+    this.detalleAbierto.set(false);
+    this.limpiarHistorial();
     this.dibujarFlota();
     this.dibujarPuntos();
+  }
+
+  /** Encuadra toda la ruta del buque, dejando sitio a la ficha lateral si está abierta. */
+  centrarRuta(id: string): void {
+    const ruta = this.buques.find(item => item.viaje.id === id)?.viaje.ruta;
+    if (!ruta?.length || !this.mapa) return;
+    const limites = ruta.reduce((caja, coord) => caja.extend(coord), new LngLatBounds(ruta[0], ruta[0]));
+    this.seguir.set(false);
+    this.mapa.fitBounds(limites, { padding: this.margenLibre(), maxZoom: 7, duration: 900 });
+  }
+
+  /** Margen del lienzo que tapan la barra de herramientas, el simulador y la ficha lateral: los encuadres lo respetan. */
+  private margenLibre(): { top: number; bottom: number; left: number; right: number } {
+    const lienzo = this.contenedorMapa().nativeElement.getBoundingClientRect();
+    const caja = (selector: string) => this.host.nativeElement.querySelector(selector)?.getBoundingClientRect();
+    const barra = caja('.geo-herramientas');
+    const simulador = caja('.geo-simulador');
+    const detalle = caja('.geo-detalle');
+    return {
+      top: Math.max(60, (barra ? barra.bottom - lienzo.top : 0) + 24),
+      bottom: Math.max(50, (simulador ? lienzo.bottom - simulador.top : 0) + 24),
+      left: 50,
+      right: Math.max(60, (detalle ? lienzo.right - detalle.left : 0) + 30),
+    };
+  }
+
+  // ---------- Fichas flotantes del mapa ----------
+
+  private datosFichaBuque(buque: Buque): DatosFichaBuque {
+    const resumen = this.resumen(buque);
+    return {
+      nombre: resumen.nombre, codigo: `${resumen.codigo}${buque.viaje.imo !== '—' ? ' · IMO ' + buque.viaje.imo.replace(/^IMO-?/u, '') : ''}`,
+      estado: etiquetasEstado[buque.estado], colorEstado: coloresEstado[buque.estado], origen: resumen.origen, destino: resumen.destino,
+      avance: resumen.avance, coordenadas: coordTexto(buque.coord), actualizada: this.actualizadaDe(buque), fuente: resumen.fuenteTexto,
+      fuenteNoReal: resumen.fuenteNoReal, rutaEstimada: buque.viaje.rutaEstimada,
+    };
+  }
+
+  /** Clic en un buque del mapa: ficha flotante con lo esencial y su ruta resaltada, sin abrir la ficha lateral. */
+  abrirFichaBuque(id: string): void {
+    const buque = this.buques.find(item => item.viaje.id === id);
+    if (!buque || !this.mapa) return;
+    if (this.detalleAbierto() && this.seleccion()?.id === id) return;
+    this.seleccionarBuque(id, { detalle: false, volar: false });
+    const ficha = crearFichaBuque(this.datosFichaBuque(buque), () => this.cerrarFicha(), [
+      { texto: 'Centrar ruta', alPulsar: () => this.centrarRuta(id) },
+      { texto: 'Ver detalle', principal: true, alPulsar: () => this.seleccionarBuque(id, { volar: false }) },
+    ]);
+    this.mostrarFicha({ tipo: 'buque', id, buque: ficha }, buque.coord, ficha.elemento, 22);
+  }
+
+  /** Buques de la flota cuyo origen o destino está junto a esta posición. */
+  private buquesEnPuerto(coord: Coordenada): string[] {
+    return this.buques.flatMap(buque => {
+      const ruta = buque.viaje.ruta;
+      if (distanciaKm(ruta[ruta.length - 1], coord) < radioPuertoKm) return [`${buque.viaje.buque} · llega`];
+      if (distanciaKm(ruta[0], coord) < radioPuertoKm) return [`${buque.viaje.buque} · zarpa`];
+      return [];
+    });
+  }
+
+  private accionAcercar(coord: Coordenada): AccionFicha {
+    return { texto: 'Acercar', alPulsar: () => this.mapa?.flyTo({ center: coord, zoom: Math.max(this.mapa.getZoom(), 7.5), speed: 1.4, essential: true }) };
+  }
+
+  abrirFichaPunto(id: string): void {
+    const punto = this.puntos().find(item => item.id === id);
+    if (!punto || !this.mapa) return;
+    const coord: Coordenada = [punto.lng, punto.lat];
+    const editable = this.tiposPermitidos().includes(punto.tipo);
+    const datos: DatosFichaPuerto = {
+      nombre: punto.nombre, tipo: etiquetasTipo[punto.tipo], colorTipo: coloresTipo[punto.tipo], codigo: punto.codigo,
+      subtitulo: punto.notas ?? (punto.local ? 'Guardado solo en este navegador.' : ''),
+      coordenadas: coordTexto(coord),
+      filas: [
+        { etiqueta: 'Geocerca', valor: punto.zona ? 'Zona poligonal' : punto.radioKm ? `${punto.radioKm} km de radio` : 'Sin geocerca' },
+        { etiqueta: 'Actualizado', valor: punto.actualizado ? this.fecha(punto.actualizado) : 'Sin cambios registrados' },
+      ],
+      buques: this.buquesEnPuerto(coord),
+    };
+    const elemento = crearFichaPuerto(datos, () => this.cerrarFicha(), [
+      this.accionAcercar(coord),
+      { texto: editable ? 'Editar punto' : 'Ver detalle', principal: true, alPulsar: () => this.seleccionarPunto(id) },
+    ]);
+    this.mostrarFicha({ tipo: 'punto', id }, coord, elemento, desplazamientoPin);
+  }
+
+  private abrirFichaCatalogo(puerto: { id: string; nombre: string; pais: string }, coord: Coordenada): void {
+    const elemento = crearFichaPuerto({
+      nombre: puerto.nombre, tipo: 'Puerto', colorTipo: coloresTipo.puerto, codigo: null,
+      subtitulo: `${puerto.pais ? puerto.pais + ' · ' : ''}Catálogo de puertos`, coordenadas: coordTexto(coord), filas: [], buques: this.buquesEnPuerto(coord),
+    }, () => this.cerrarFicha(), [this.accionAcercar(coord)]);
+    this.mostrarFicha({ tipo: 'catalogo', id: puerto.id }, coord, elemento, 10);
+  }
+
+  private mostrarFicha(datos: Omit<FichaMapa, 'popup'>, coord: Coordenada, elemento: HTMLElement, offset: Offset): void {
+    if (!this.mapa) return;
+    this.cerrarFicha();
+    const popup = new Popup({ closeButton: false, offset, maxWidth: '300px', className: 'geo-popup geo-popup-ficha', focusAfterOpen: false })
+      .setLngLat(coord).setDOMContent(elemento).addTo(this.mapa);
+    const ficha: FichaMapa = { ...datos, popup };
+    this.ficha = ficha;
+    // Un clic en el mapa también cierra la ficha (MapLibre): se limpia igual que con la «X».
+    popup.on('close', () => {
+      if (this.ficha !== ficha) return;
+      this.ficha = undefined;
+      this.alCerrarFicha(ficha);
+    });
+  }
+
+  cerrarFicha(): void {
+    const ficha = this.ficha;
+    if (!ficha) return;
+    this.ficha = undefined;
+    ficha.popup.remove();
+    this.alCerrarFicha(ficha);
+  }
+
+  /** Si el buque solo estaba resaltado por la ficha flotante, cerrarla lo deselecciona. */
+  private alCerrarFicha(ficha: FichaMapa): void {
+    if (ficha.tipo !== 'buque' || this.detalleAbierto() || this.seleccion()?.id !== ficha.id) return;
+    this.seleccion.set(null);
+    this.limpiarHistorial();
+    this.dibujarFlota();
+  }
+
+  /** La ficha del buque lo acompaña y refresca sus datos en cada paso de la simulación. */
+  private actualizarFichaBuque(): void {
+    const ficha = this.ficha;
+    if (ficha?.tipo !== 'buque' || !ficha.buque) return;
+    const buque = this.buques.find(item => item.viaje.id === ficha.id);
+    if (!buque) return;
+    ficha.popup.setLngLat(buque.coord);
+    ficha.buque.actualizar(this.datosFichaBuque(buque));
+  }
+
+  // ---------- Historial de posiciones ----------
+
+  /** Pide a la API las posiciones guardadas del buque (serie temporal); `silencioso` no borra lo ya dibujado. */
+  private async cargarHistorial(id: string, silencioso = false): Promise<void> {
+    if (!silencioso) {
+      this.historial.set(this.capas().historial ? undefined : null);
+      this.dibujarHistorial();
+    }
+    if (!this.capas().historial) return;
+    this.ultimoHistorial = Date.now();
+    const puntos = await this.geo.historial(id, this.vida.signal);
+    if (this.seleccion()?.id !== id) return;
+    this.historial.set(puntos);
+    this.dibujarHistorial();
+  }
+
+  actualizarHistorial(): void {
+    const seleccion = this.seleccion();
+    if (seleccion?.tipo === 'buque') void this.cargarHistorial(seleccion.id);
+  }
+
+  private limpiarHistorial(): void {
+    this.historial.set(null);
+    this.dibujarHistorial();
+  }
+
+  /** Los puntos llegan en [-180, 180]: se llevan a la copia del mundo de la ruta (desenvuelta) para que no salten. */
+  private dibujarHistorial(): void {
+    const seleccion = this.seleccion();
+    const ruta = seleccion?.tipo === 'buque' ? this.buques.find(item => item.viaje.id === seleccion.id)?.viaje.ruta : undefined;
+    const puntos = this.historial() ?? [];
+    if (!ruta || !puntos.length) {
+      this.fuente('historial')?.setData(vacio);
+      return;
+    }
+    const coords = puntos.map(punto => alinear(ruta, [punto.lng, punto.lat]));
+    const rasgos: Feature[] = puntos.map((punto, indice) => ({
+      type: 'Feature', properties: { fuente: punto.fuente, registradaEn: punto.registradaEn }, geometry: { type: 'Point', coordinates: coords[indice] },
+    }));
+    if (coords.length > 1) rasgos.unshift({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } });
+    this.fuente('historial')?.setData({ type: 'FeatureCollection', features: rasgos });
+  }
+
+  // ---------- Búsqueda y filtros ----------
+
+  limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.filtro.set('todos');
+    this.filtroTipo.set('todos');
+  }
+
+  /** Enter en el buscador abre el primer resultado de la pestaña actual. */
+  abrirPrimerResultado(): void {
+    if (this.pestana() === 'flota') {
+      const primero = this.lista()[0];
+      if (primero) this.seleccionarBuque(primero.id);
+    } else if (this.pestana() === 'puntos') {
+      const primero = this.puntosFiltrados()[0];
+      if (primero) this.seleccionarPunto(primero.id);
+    }
   }
 
   // ---------- Puntos y geocercas ----------
@@ -1519,7 +1650,7 @@ export class GeoMapaPage {
       this.seleccionarPunto(punto.id);
       void this.refrescarEventos();
     } catch (error) {
-      this.errorFormulario.set(error instanceof ApiError ? error.message : 'No se pudo guardar el punto.');
+      this.errorFormulario.set(error instanceof ApiError ? error.message : 'No pudimos guardar el punto. Revisa la conexión y vuelve a intentarlo.');
     } finally {
       this.guardando.set(false);
     }
@@ -1541,7 +1672,7 @@ export class GeoMapaPage {
     if (!punto) return;
     const aceptado = await this.confirmacion().ask({
       title: `¿Eliminar «${punto.nombre}»?`, message: 'El punto y su geocerca dejarán de verse en los mapas de Gerencia y Administración.',
-      effects: ['Los eventos ya registrados se conservan en la auditoría geográfica.'], accept: 'Eliminar', tone: 'danger',
+      effects: ['Los eventos ya registrados se conservan en la auditoría geográfica.'], accept: 'Eliminar punto', stay: 'Conservar punto', tone: 'danger',
     });
     if (!aceptado) return;
     try {
@@ -1553,7 +1684,7 @@ export class GeoMapaPage {
       this.avisar('Punto eliminado', punto.nombre, 'info');
       void this.refrescarEventos();
     } catch (error) {
-      this.errorFormulario.set(error instanceof ApiError ? error.message : 'No se pudo eliminar el punto.');
+      this.errorFormulario.set(error instanceof ApiError ? error.message : 'No pudimos eliminar el punto. Vuelve a intentarlo en unos segundos.');
     }
   }
 
@@ -1570,7 +1701,7 @@ export class GeoMapaPage {
       void this.refrescarEventos();
     } catch (error) {
       this.marcadoresPunto.get(id)?.setLngLat([punto.lng, punto.lat]);
-      this.avisar('No se pudo mover el punto', error instanceof ApiError ? error.message : 'Inténtalo de nuevo.', 'alerta');
+      this.avisar('El punto volvió a su posición', error instanceof ApiError ? error.message : 'No pudimos guardar el cambio. Arrástralo de nuevo.', 'alerta');
     }
   }
 
@@ -1649,6 +1780,7 @@ export class GeoMapaPage {
     clearInterval(this.reloj);
     this.horasSimuladas.set(0);
     this.buques = this.buques.map(buque => this.nuevoBuque(buque.viaje));
+    this.avisar('Simulación reiniciada', 'Los buques vuelven a su última posición reportada.', 'info');
     if (this.flotaVirtual.length) {
       this.flotaVirtual = generarFlotaVirtual(this.flotaVirtual.length, this.rutasVirtuales);
       this.dibujarFlotaVirtual();
@@ -1691,6 +1823,9 @@ export class GeoMapaPage {
     if (this.seguir() && seleccion?.tipo === 'buque' && this.mapa && !this.mapa.isMoving()) {
       const buque = this.buques.find(item => item.viaje.id === seleccion.id);
       if (buque) this.mapa.easeTo({ center: buque.coord, duration: pasoMs, easing: t => t });
+    }
+    if (seleccion?.tipo === 'buque' && this.capas().historial && ahora - this.ultimoHistorial > refrescoHistorialMs) {
+      void this.cargarHistorial(seleccion.id, true);
     }
   }
 
