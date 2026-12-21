@@ -124,7 +124,8 @@ function coordTexto([lng, lat]: Coordenada): string {
   return `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? 'E' : 'O'}`;
 }
 
-const fechaHora = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+// Hora de Guayaquil, como el resto de la web (sin zona usaba la del navegador).
+const fechaHora = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Guayaquil' });
 const entero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 });
 
 /**

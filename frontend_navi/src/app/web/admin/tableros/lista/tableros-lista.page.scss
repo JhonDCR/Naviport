@@ -105,7 +105,6 @@
 }
 .menu button:hover { background: var(--g-bg); }
 
-.link-button { padding: 0; border: 0; background: none; color: var(--g-blue); font: inherit; text-decoration: underline; cursor: pointer; }
 .warning { color: var(--web-status-pending); font-weight: 600; }
 .danger-button { border-color: var(--web-status-danger); background: var(--web-status-danger); }
 .danger-button:hover { background: color-mix(in srgb, var(--web-status-danger) 85%, black); }
