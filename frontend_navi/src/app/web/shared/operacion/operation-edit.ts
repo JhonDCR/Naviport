@@ -18,6 +18,8 @@ export interface Field {
   group?: string;
   min?: number;
   max?: number;
+  /** Ejemplo del formato esperado, solo donde no es evidente (códigos y coordenadas). */
+  placeholder?: string;
 }
 
 export interface OperationEdit {
@@ -44,7 +46,7 @@ export const tripEdit: OperationEdit = {
     return containers === 0;
   },
   fields: [
-    { key: 'codigo', label: 'Código', min: 3, createOnly: true, group: 'Ruta' },
+    { key: 'codigo', label: 'Código', min: 3, createOnly: true, group: 'Ruta', placeholder: 'V-2026-015' },
     { key: 'buqueId', label: 'Buque', lookup: 'buques', group: 'Ruta' },
     { key: 'estado', label: 'Estado', options: tripStates, initial: 'programado', group: 'Ruta' },
     { key: 'origenId', label: 'Puerto de origen', lookup: 'puertos', group: 'Ruta' },
@@ -56,8 +58,8 @@ export const tripEdit: OperationEdit = {
     { key: 'velocidadNudos', label: 'Velocidad (nudos)', type: 'number', min: 0, optional: true, group: 'Operación' },
     { key: 'ingresosEstimadosUSD', label: 'Ingresos estimados (USD)', type: 'number', min: 0, path: ['finanzas', 'ingresosEstimadosUSD'], optional: true, group: 'Operación' },
     { key: 'costoOperativoUSD', label: 'Costo operativo (USD)', type: 'number', min: 0, path: ['finanzas', 'costoOperativoUSD'], optional: true, group: 'Operación' },
-    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ultimaPosicion', 'coordinates', '0'], optional: true, group: 'Última posición' },
-    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ultimaPosicion', 'coordinates', '1'], optional: true, group: 'Última posición' },
+    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ultimaPosicion', 'coordinates', '0'], optional: true, group: 'Última posición', placeholder: 'Ej. -79.9 (oeste negativo)' },
+    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ultimaPosicion', 'coordinates', '1'], optional: true, group: 'Última posición', placeholder: 'Ej. -2.2 (sur negativo)' },
   ],
 };
 
@@ -66,7 +68,7 @@ export const shipEdit: OperationEdit = {
   filter: { key: 'Estado operativo', choices: shipOperations, read: row => String(row['estadoOperativo'] ?? row['estado']) },
   remove: () => true,
   fields: [
-    { key: 'nombre', label: 'Nombre' }, { key: 'imo', label: 'IMO' },
+    { key: 'nombre', label: 'Nombre' }, { key: 'imo', label: 'IMO', placeholder: 'IMO-9876543' },
     { key: 'tipo', label: 'Tipo de buque' }, { key: 'bandera', label: 'Bandera' },
     { key: 'capacidadToneladas', label: 'Capacidad (t)', type: 'number', min: 0 },
     { key: 'capitan', label: 'Capitán', optional: true },
@@ -90,8 +92,8 @@ export const portEdit: OperationEdit = {
   singular: 'puerto', remove: () => true,
   fields: [
     { key: 'nombre', label: 'Nombre' }, { key: 'ciudad', label: 'Ciudad' }, { key: 'pais', label: 'País' },
-    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ubicacion', 'coordinates', '0'] },
-    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ubicacion', 'coordinates', '1'] },
+    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ubicacion', 'coordinates', '0'], placeholder: 'Ej. -79.9 (oeste negativo)' },
+    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ubicacion', 'coordinates', '1'], placeholder: 'Ej. -2.2 (sur negativo)' },
   ],
 };
 

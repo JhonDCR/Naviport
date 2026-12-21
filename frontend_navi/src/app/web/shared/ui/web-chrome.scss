@@ -73,6 +73,9 @@
     --brand-hero: var(--navi-dark-bg);
     --brand-shadow: none;
     --web-overlay-shadow: 0 0 0 1px var(--navi-dark-line), 0 16px 40px rgb(0 0 0 / 60%);
+    --web-dialog-shadow: 0 16px 40px rgb(0 0 0 / 60%);
+    // Velo neutro, sin el tinte azul del tema claro.
+    --web-dialog-backdrop: rgb(0 0 0 / 60%);
     --web-ink-on-navy: var(--navi-dark-ink);
     --web-muted-on-navy: var(--navi-dark-muted);
     --web-action: #3459b1;

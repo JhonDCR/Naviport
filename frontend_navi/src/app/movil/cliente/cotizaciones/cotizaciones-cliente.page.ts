@@ -318,7 +318,7 @@ export class CotizacionesClientePage implements Refrescable {
       await this.loadQuotes();
     } catch (error) {
       this.errorMessage.set(
-        error instanceof Error ? error.message : 'No se pudo completar la acción.',
+        error instanceof Error ? error.message : 'No pudimos completar la acción. Revisa la conexión y vuelve a intentarlo.',
       );
       void this.haptics.notifyError();
     } finally {

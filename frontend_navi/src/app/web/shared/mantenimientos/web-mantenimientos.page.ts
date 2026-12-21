@@ -90,10 +90,10 @@ export class WebMantenimientosPage {
     const done = item.estado === 'completado';
     const ship = buque(item);
     const accepted = await this.confirm().ask(done
-      ? { title: '¿Reabrir el mantenimiento?', message: `El mantenimiento de ${ship.nombre} volverá a estar pendiente.`, accept: 'Reabrir' }
+      ? { title: '¿Reabrir el mantenimiento?', message: `El mantenimiento de ${ship.nombre} volverá a estar pendiente.`, accept: 'Reabrir mantenimiento', stay: 'Dejar completado' }
       : {
           title: '¿Completar el mantenimiento?', message: `El mantenimiento de ${ship.nombre} quedará completado con fecha de hoy.`,
-          effects: ship.enMantenimiento ? ['El buque volverá a estar activo.'] : [], accept: 'Completar',
+          effects: ship.enMantenimiento ? ['El buque volverá a estar activo.'] : [], accept: 'Marcar completado', stay: 'Dejar pendiente',
         });
     if (!accepted) return;
     await this.run(item, done ? 'Mantenimiento reabierto.' : 'Mantenimiento completado.', () => this.api.call(`mantenimientos/${encodeURIComponent(item._id)}/estado`, {
@@ -103,7 +103,7 @@ export class WebMantenimientosPage {
 
   async remove(item: Mantenimiento): Promise<void> {
     const accepted = await this.confirm().ask({
-      title: '¿Eliminar el mantenimiento?', message: `Se eliminará el registro de ${buque(item).nombre}. No se puede deshacer.`, accept: 'Eliminar', tone: 'danger',
+      title: '¿Eliminar el mantenimiento?', message: `Se eliminará el registro de ${buque(item).nombre}. No se puede deshacer.`, accept: 'Eliminar mantenimiento', stay: 'Conservar', tone: 'danger',
     });
     if (accepted) await this.run(item, 'Mantenimiento eliminado.', () => this.api.call(`mantenimientos/${encodeURIComponent(item._id)}`, { method: 'DELETE', signal: this.lifetime.signal }));
   }

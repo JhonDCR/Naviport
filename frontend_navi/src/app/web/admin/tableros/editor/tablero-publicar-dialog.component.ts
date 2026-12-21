@@ -36,7 +36,7 @@ const everyone: Manager = { id: allManagers, email: allManagers, name: 'Todos lo
         }
         <p class="field-error" role="alert">{{ error() }}</p>
         <footer>
-          <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Cancelar</button>
+          <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Seguir editando</button>
           <button type="submit" class="g-button" [disabled]="busy() || !canPublish()">{{ busy() ? 'Publicando…' : 'Publicar' }}</button>
         </footer>
       </form>

@@ -58,7 +58,7 @@
                 </fieldset>
                 @if (formError()) { <p class="field-error" role="alert">{{ formError() }}</p> }
                 <div class="actions">
-                  <button type="button" class="g-button g-button-secondary" (click)="cancelDecision()" [disabled]="saving()">Cancelar</button>
+                  <button type="button" class="g-button g-button-secondary" (click)="cancelDecision()" [disabled]="saving()">Descartar respuesta</button>
                   <button type="submit" class="g-button" [class.g-button-danger]="choice.status === 'rechazada'" [disabled]="saving()">
                     {{ saving() ? 'Enviando…' : choice.status === 'aprobada' ? 'Aprobar y avisar' : 'Rechazar y avisar' }}</button>
                 </div>

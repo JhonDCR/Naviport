@@ -91,7 +91,7 @@
     }
     <p class="field-error" role="alert">{{ deleteError() }}</p>
     <footer>
-      <button type="button" class="g-button g-button-secondary" autofocus [disabled]="deleteBusy()" (click)="deleteDialog.close()">Cancelar</button>
+      <button type="button" class="g-button g-button-secondary" autofocus [disabled]="deleteBusy()" (click)="deleteDialog.close()">Conservar tablero</button>
       <button type="button" class="g-button danger-button" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Eliminando…' : 'Eliminar tablero' }}</button>
     </footer>
   }

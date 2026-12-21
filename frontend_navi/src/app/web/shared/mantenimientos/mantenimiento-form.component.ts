@@ -68,8 +68,8 @@ const empty: Values = { buqueId: '', tipo: 'preventivo', descripcion: '', costoU
         </fieldset>
         <p class="field-error" role="alert">{{ error() }}</p>
         <footer>
-          <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Cancelar</button>
-          <button type="submit" class="g-button" [disabled]="busy()">{{ busy() ? 'Guardando…' : 'Guardar' }}</button>
+          <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Descartar</button>
+          <button type="submit" class="g-button" [disabled]="busy()">{{ busy() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Programar mantenimiento' }}</button>
         </footer>
       </form>
     </dialog>
