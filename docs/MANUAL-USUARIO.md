@@ -21,7 +21,7 @@ Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También 
 
 ### Seguir un envío
 
-- Inicio muestra tus embarques activos; Seguimiento, todos.
+- Inicio muestra tus envíos en curso; Seguimiento, todos.
 - En el detalle verás el mapa, la llegada estimada y la línea de tiempo.
 - Activa los avisos en Perfil para enterarte de cada cambio de estado.
 
@@ -35,25 +35,25 @@ Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También 
 
 - Cierra sesión desde Perfil; la app te pide confirmarlo.
 - Cambiar la contraseña cierra tus otras sesiones abiertas.
-- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis tickets».
+- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».
 
 ### Pantallas
 
 #### Tu inicio
 
-Resume tus embarques activos y te avisa de cualquier cambio.
+Resume tus envíos en curso y te avisa de cualquier cambio.
 
-1. Toca un embarque para ver su ruta, su posición y la fecha estimada de llegada.
+1. Toca un envío para ver su ruta, su posición y la fecha estimada de llegada.
 2. La campana reúne los avisos; un punto indica que hay algo sin leer.
 3. Desliza hacia abajo para actualizar los datos.
 
 #### Seguimiento
 
-Todos tus embarques, con su estado y su avance.
+Todos tus envíos, con su estado y su avance.
 
 1. Busca por código de contenedor o por buque.
-2. Filtra por estado para ver solo lo que está en ruta o retrasado.
-3. Toca un embarque para abrir su detalle.
+2. Filtra por estado para ver lo que está en curso, con retraso o completado.
+3. Toca un envío para abrir su detalle.
 
 #### Detalle del envío
 
@@ -61,7 +61,7 @@ Dónde está el buque y qué ha pasado con tu carga.
 
 1. En el mapa, la línea continua es lo recorrido y la punteada lo que falta.
 2. La llegada es una estimación: puede cambiar por clima, puerto o aduana.
-3. Más abajo, la línea de tiempo muestra cada evento con su fecha.
+3. Más abajo, la línea de tiempo muestra cada evento con su fecha y cierra con el siguiente paso previsto.
 
 #### Cotizaciones
 
@@ -101,7 +101,7 @@ Registra la operación en puerto desde el teléfono. *App móvil (rol Operador).
 
 - Cierra sesión desde Perfil; la app te pide confirmarlo.
 - Cambiar la contraseña cierra tus otras sesiones abiertas.
-- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis tickets».
+- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».
 
 ### Pantallas
 
@@ -141,7 +141,7 @@ Supervisa la operación y gestiona la plataforma desde la web. *Panel web (roles
 
 - Cierra sesión desde Perfil; la app te pide confirmarlo.
 - Cambiar la contraseña cierra tus otras sesiones abiertas.
-- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis tickets».
+- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».
 
 ### Pantallas
 

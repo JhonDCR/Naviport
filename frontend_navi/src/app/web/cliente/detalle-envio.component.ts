@@ -10,7 +10,8 @@ import { manifiestoPdf } from '../shared/documentos/manifiesto-pdf';
 import { downloadFile } from '../shared/ui/download-file';
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { arrivalCalendar } from './arrival-calendar';
-import { arrivalNote, dayLabel, shipmentDate, shipmentPhoto, shipmentRoute, shipmentState, shipmentTone, timeLabel, type EnvioWeb, type Viaje } from './envio';
+import { siguientePaso } from '../../shared/siguiente-paso';
+import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentPhoto, shipmentRoute, shipmentState, shipmentTone, timeLabel, type EnvioWeb, type Viaje } from './envio';
 import { RutaEnvioComponent } from './ruta-envio.component';
 import { DialogCloseComponent } from '../shared/ui/dialog-close.component';
 
@@ -73,6 +74,19 @@ export class DetalleEnvioComponent {
   readonly allEvents = signal(false);
   readonly events = computed(() => this.allEvents() ? this.timeline() : this.timeline().slice(0, shortHistory));
   readonly done = computed(() => this.timeline().filter(event => event.completado).length);
+  /** Lo que falta cuando el historial solo trae movimientos ya hechos: el zarpe o el arribo, con su fecha prevista. */
+  readonly nextStep = computed(() => {
+    const voyage = this.load().viaje;
+    if (!voyage || voyage.id === null || this.timeline().some(event => !event.completado)) return null;
+    const step = siguientePaso({
+      estado: voyage.estado, origen: portCity(voyage.origen), destino: portCity(voyage.destino),
+      salida: shipmentDate(voyage.fechas?.salida), llegada: this.arrival(),
+    });
+    if (!step) return null;
+    return { ...step, late: voyage.estado === 'retrasado', iso: step.fecha === null ? null : new Date(step.fecha).toISOString(),
+      mark: step.fecha === null ? '' : step.fecha < Date.now() ? 'Sin confirmar' : 'Previsto' };
+  });
+  readonly steps = computed(() => this.timeline().length + (this.nextStep() ? 1 : 0));
   readonly latest = computed(() => this.timeline().find((event) => event.completado));
   /** Fecha para el calendario: solo si el envío aún no llega y la fecha no ha pasado. */
   readonly calendarEta = computed(() => {

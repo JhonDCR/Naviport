@@ -77,10 +77,10 @@
       @let errors = shownErrors();
       <div class="route-fields full">
         <label class="field">Origen<input autofocus name="origen" list="client-ports" maxlength="100" placeholder="Ej. Shanghái" autocomplete="off"
-          [attr.aria-invalid]="!!errors.origen" aria-describedby="q-origen-error"><span class="field-error" id="q-origen-error">{{ errors.origen }}</span></label>
+          [attr.aria-invalid]="!!errors.origen" aria-describedby="q-origen-error"><span class="field-error" aria-hidden="true" id="q-origen-error">{{ errors.origen }}</span></label>
         <button type="button" class="swap" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino" (click)="swapPorts(requestForm)"><ion-icon [icon]="icons.swapHorizontalOutline" aria-hidden="true" /></button>
         <label class="field">Destino<input name="destino" list="client-ports" maxlength="100" placeholder="Ej. Guayaquil" autocomplete="off"
-          [attr.aria-invalid]="!!errors.destino" aria-describedby="q-destino-error"><span class="field-error" id="q-destino-error">{{ errors.destino }}</span></label>
+          [attr.aria-invalid]="!!errors.destino" aria-describedby="q-destino-error"><span class="field-error" aria-hidden="true" id="q-destino-error">{{ errors.destino }}</span></label>
       </div>
       <div class="field full" role="radiogroup" aria-labelledby="cargo-type">
         <div id="cargo-type">Tipo de contenedor</div>
@@ -91,14 +91,14 @@
         </div>
       </div>
       <label class="field">Contenedores<input name="cantidad" type="number" inputmode="numeric" min="1" max="500" step="1" value="1"
-        [attr.aria-invalid]="!!errors.cantidad" aria-describedby="q-cantidad-error"><span class="field-error" id="q-cantidad-error">{{ errors.cantidad }}</span></label>
+        [attr.aria-invalid]="!!errors.cantidad" aria-describedby="q-cantidad-error"><span class="field-error" aria-hidden="true" id="q-cantidad-error">{{ errors.cantidad }}</span></label>
       <label class="field">Peso total estimado (t)<input name="peso" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Ej. 20"
-        [attr.aria-invalid]="!!errors.peso" aria-describedby="q-peso-error"><span class="field-error" id="q-peso-error">{{ errors.peso }}</span></label>
+        [attr.aria-invalid]="!!errors.peso" aria-describedby="q-peso-error"><span class="field-error" aria-hidden="true" id="q-peso-error">{{ errors.peso }}</span></label>
       <label class="field">Mercancía
         <select name="categoria">@for (category of categories; track category.value) { <option [value]="category.value" [selected]="category.value === 'otros'">{{ category.label }}</option> }</select>
       </label>
       <label class="field">Productos<input name="productos" maxlength="240" placeholder="Ej. café tostado, repuestos"
-        [attr.aria-invalid]="!!errors.productos" aria-describedby="q-productos-error"><span class="field-error" id="q-productos-error">{{ errors.productos }}</span></label>
+        [attr.aria-invalid]="!!errors.productos" aria-describedby="q-productos-error"><span class="field-error" aria-hidden="true" id="q-productos-error">{{ errors.productos }}</span></label>
       <label class="field full"><div>Requisitos especiales <span>(opcional)</span></div><textarea name="indicaciones" rows="2" maxlength="240" placeholder="Fechas, temperatura, manejo o cuidados"></textarea></label>
     </fieldset>
     @if (formError()) { <p class="alert" data-tone="danger" role="alert">{{ formError() }}</p> }

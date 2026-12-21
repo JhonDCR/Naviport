@@ -30,12 +30,12 @@
       <label class="field">Asunto
         <input type="text" [value]="asunto()" [disabled]="saving()" (input)="asunto.set($any($event.target).value); formError.set(''); revalidate()"
           placeholder="Ej. Liberación aduanera" maxlength="120" [attr.aria-invalid]="!!errors.asunto" aria-describedby="ticket-asunto-error">
-        <span class="field-error" id="ticket-asunto-error">{{ errors.asunto }}</span>
+        <span class="field-error" aria-hidden="true" id="ticket-asunto-error">{{ errors.asunto }}</span>
       </label>
       <label class="field">Mensaje
         <textarea rows="5" [value]="mensaje()" [disabled]="saving()" (input)="mensaje.set($any($event.target).value); formError.set(''); revalidate()"
           placeholder="Cuéntanos qué necesitas" maxlength="1000" [attr.aria-invalid]="!!errors.mensaje" aria-describedby="ticket-mensaje-error"></textarea>
-        <span class="field-error" id="ticket-mensaje-error">{{ errors.mensaje }}</span>
+        <span class="field-error" aria-hidden="true" id="ticket-mensaje-error">{{ errors.mensaje }}</span>
       </label>
       <div class="pair">
         <label class="field"><div>Contenedor <span>(opcional)</span></div>

@@ -59,11 +59,25 @@ test('cliente: solicita una cotización y la ve en revisión', async ({ page }) 
   await page.getByRole('button', { name: 'Solicitar cotización' }).first().click();
 
   const formulario = page.getByRole('dialog', { name: 'Solicitar cotización' });
+  // Por rol y nombre accesible: el error se anuncia como descripción, no forma parte del nombre del campo.
+  const origen = formulario.getByRole('combobox', { name: 'Origen', exact: true });
+  const peso = formulario.getByRole('spinbutton', { name: 'Peso total estimado (t)' });
+
+  // Enviar vacío marca cada campo con su error y lleva el foco al primero.
+  await formulario.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await expect(origen).toHaveAttribute('aria-invalid', 'true');
+  await expect(origen).toHaveAccessibleDescription('Escribe el puerto de origen.');
+  await expect(origen).toBeFocused();
+  await expect(peso).toHaveAccessibleDescription('Indica el peso total en toneladas.');
+
   const detalle = `E2E ${Date.now()}`;
-  await formulario.getByLabel('Origen', { exact: true }).fill('Miami');
-  await formulario.getByLabel('Destino', { exact: true }).fill('Guayaquil');
-  await formulario.getByLabel('Contenedores', { exact: true }).fill('2');
-  await formulario.getByLabel(/Indicaciones/).fill(detalle);
+  await origen.fill('Miami');
+  await formulario.getByRole('combobox', { name: 'Destino', exact: true }).fill('Guayaquil');
+  await formulario.getByRole('spinbutton', { name: 'Contenedores', exact: true }).fill('2');
+  await peso.fill('20');
+  await formulario.getByRole('textbox', { name: 'Productos', exact: true }).fill('Repuestos de maquinaria');
+  await formulario.getByLabel(/Requisitos especiales/).fill(detalle);
+  await expect(origen).not.toHaveAttribute('aria-invalid', 'true');
   await formulario.getByRole('button', { name: 'Enviar solicitud' }).click();
 
   await expect(page.getByText('Solicitud enviada. Puedes seguir su estado aquí.')).toBeVisible();

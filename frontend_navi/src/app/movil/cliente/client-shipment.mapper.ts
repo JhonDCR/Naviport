@@ -1,5 +1,6 @@
 import { fechaCorta, fechaYHora } from '../../shared/fecha-corta.pipe';
 import { leerCoordenada } from '../../shared/geo/coordenadas';
+import { siguientePaso } from '../../shared/siguiente-paso';
 import { MobileShipment, ShipmentTimelineEvent } from '../mobile.models';
 
 type ShipmentStatus = MobileShipment['status'];
@@ -218,6 +219,28 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
     stageLabel,
     containersCount: 1,
     weightTons: Number(shipment.pesoToneladas ?? 0),
-    timeline: mapTimeline(shipment.eventos, stageLabel, status === 'ENTREGADO'),
+    timeline: withNextStep(mapTimeline(shipment.eventos, stageLabel, status === 'ENTREGADO'), shipment, {
+      estado: voyage?.estado ?? '',
+      origen: origin.city === 'Por confirmar' ? null : origin.city,
+      destino: destination.city === 'Por confirmar' ? null : destination.city,
+      salida: departure?.getTime() ?? null, llegada: arrival?.getTime() ?? null,
+    }),
   };
+}
+
+/** Si todo lo registrado ya ocurrió y el viaje sigue, el historial termina con lo que falta (igual que la web). */
+function withNextStep(
+  timeline: ShipmentTimelineEvent[],
+  shipment: ApiShipment,
+  voyage: Parameters<typeof siguientePaso>[0],
+): ShipmentTimelineEvent[] {
+  if (!shipment.eventos?.length || shipment.eventos.some((event) => event.completado === false)) return timeline;
+  const step = siguientePaso(voyage);
+  if (!step) return timeline;
+  return [...timeline, {
+    title: step.titulo,
+    timestamp: step.fecha === null ? 'Por confirmar' : `Previsto · ${fechaCorta(step.fecha)}`,
+    description: step.detalle,
+    state: 'pending',
+  }];
 }

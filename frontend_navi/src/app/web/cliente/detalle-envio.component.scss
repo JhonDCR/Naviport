@@ -29,6 +29,12 @@
 .events h3 { font-size: .95rem; font-weight: 600; line-height: 1.5; }
 .events h3::first-letter { text-transform: uppercase; }
 .events .pending h3 { color: var(--g-muted); font-weight: 500; }
+// Siguiente paso: punto hueco con borde de acento (rojo si el viaje va con retraso) y su título en tinta normal.
+.events li.next::after { border-color: var(--web-action); border-style: dashed; }
+.events li.next.late::after { border-color: var(--web-status-danger); }
+.events .next h3 { color: var(--g-ink); font-weight: 600; }
+.events .next-tag { color: var(--web-link); font-size: .78rem; font-weight: 600; }
+.events .late .next-tag { color: var(--web-status-danger); }
 .events p { color: var(--g-muted); font-size: .86rem; line-height: 1.55; }
 .events :is(time, small) { padding-top: 1px; font-size: .86rem; line-height: 1.5; text-align: start; white-space: nowrap; }
 .events :is(time span, small) { color: var(--g-muted); }

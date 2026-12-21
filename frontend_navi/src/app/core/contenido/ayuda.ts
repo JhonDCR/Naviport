@@ -17,20 +17,20 @@ export interface TemaAyuda {
 export const AYUDA = {
   'inicio-cliente': {
     titulo: 'Tu inicio',
-    resumen: 'Resume tus embarques activos y te avisa de cualquier cambio.',
+    resumen: 'Resume tus envíos en curso y te avisa de cualquier cambio.',
     pasos: [
-      'Toca un embarque para ver su ruta, su posición y la fecha estimada de llegada.',
+      'Toca un envío para ver su ruta, su posición y la fecha estimada de llegada.',
       'La campana reúne los avisos; un punto indica que hay algo sin leer.',
       'Desliza hacia abajo para actualizar los datos.',
     ],
   },
   seguimiento: {
     titulo: 'Seguimiento',
-    resumen: 'Todos tus embarques, con su estado y su avance.',
+    resumen: 'Todos tus envíos, con su estado y su avance.',
     pasos: [
       'Busca por código de contenedor o por buque.',
-      'Filtra por estado para ver solo lo que está en ruta o retrasado.',
-      'Toca un embarque para abrir su detalle.',
+      'Filtra por estado para ver lo que está en curso, con retraso o completado.',
+      'Toca un envío para abrir su detalle.',
     ],
   },
   'detalle-envio': {
@@ -39,7 +39,7 @@ export const AYUDA = {
     pasos: [
       'En el mapa, la línea continua es lo recorrido y la punteada lo que falta.',
       'La llegada es una estimación: puede cambiar por clima, puerto o aduana.',
-      'Más abajo, la línea de tiempo muestra cada evento con su fecha.',
+      'Más abajo, la línea de tiempo muestra cada evento con su fecha y cierra con el siguiente paso previsto.',
     ],
   },
   cotizaciones: {
@@ -116,7 +116,7 @@ const cuenta: SeccionPolitica = {
   puntos: [
     'Cierra sesión desde Perfil; la app te pide confirmarlo.',
     'Cambiar la contraseña cierra tus otras sesiones abiertas.',
-    'Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis tickets».',
+    'Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».',
   ],
 };
 
@@ -131,7 +131,7 @@ export const MANUAL: Readonly<Record<PublicoManual, ManualDeUso>> = {
         id: 'seguir-envio',
         titulo: 'Seguir un envío',
         puntos: [
-          'Inicio muestra tus embarques activos; Seguimiento, todos.',
+          'Inicio muestra tus envíos en curso; Seguimiento, todos.',
           'En el detalle verás el mapa, la llegada estimada y la línea de tiempo.',
           'Activa los avisos en Perfil para enterarte de cada cambio de estado.',
         ],

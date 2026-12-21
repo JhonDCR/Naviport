@@ -17,8 +17,11 @@
 .layout { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.4fr); align-items: start; gap: clamp(16px, 1.6vw, 24px); }
 .column { display: grid; gap: inherit; min-width: 0; }
 form { display: grid; gap: 16px; margin-top: 12px; }
-.topics { display: flex; flex-wrap: wrap; gap: 8px; }
-.topics button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 6px 14px 6px 11px; border: 1px solid var(--web-line); border-radius: 99px; background: transparent; color: var(--g-muted); font: inherit; font-size: .84rem; font-weight: 500; cursor: pointer; transition: background-color 140ms, border-color 140ms, color 140ms; }
+// Temas en columnas iguales: 2 × 2 en la tarjeta estrecha y 4 en una fila cuando cabe; nunca uno suelto.
+form { container-type: inline-size; }
+.topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@container (min-width: 600px) { .topics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.topics button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; white-space: nowrap; min-height: 38px; padding: 6px 14px 6px 11px; border: 1px solid var(--web-line); border-radius: 99px; background: transparent; color: var(--g-muted); font: inherit; font-size: .84rem; font-weight: 500; cursor: pointer; transition: background-color 140ms, border-color 140ms, color 140ms; }
 .topics button:hover { border-color: var(--web-link); color: var(--g-ink); }
 .topics button[aria-pressed='true'] { border-color: var(--g-ink); background: var(--g-ink); color: var(--g-white); font-weight: 600; }
 .topics ion-icon { font-size: 1.1rem; }
