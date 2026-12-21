@@ -12,7 +12,8 @@
     "lint": "ng lint",
     "build:android": "node scripts/build-android.mjs",
     "android:dev": "node scripts/build-android.mjs --dev",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "docs:contenido": "node --no-warnings scripts/generar-docs-contenido.mjs"
   },
   "private": true,
   "dependencies": {
