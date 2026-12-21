@@ -195,7 +195,7 @@ ion-content.navi-mobile-backdrop {
   border-radius: 99px;
   background: var(--m-line-strong);
 
-  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--m-accent); }
+  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--m-progress-fill, var(--m-accent)); }
   &::after {
     content: '';
     position: absolute;
@@ -204,12 +204,15 @@ ion-content.navi-mobile-backdrop {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--m-accent);
+    background: var(--m-progress-fill, var(--m-accent));
     box-shadow: 0 0 0 3px var(--m-progress-ring, var(--m-surface));
     transform: translateY(-50%);
   }
 }
 .m-hero .m-progress { --m-progress-ring: var(--m-hero); background: var(--m-hero-line); }
+// «Con retraso» usa el mismo rojo en la barra, la etiqueta y la fecha, igual que en la web.
+.m-progress.is-late { --m-progress-fill: var(--m-danger); }
+.m-meta.is-late { color: var(--m-danger); }
 
 // Encabezado de sección.
 .m-section-head,
@@ -269,9 +272,11 @@ ion-content.navi-mobile-backdrop {
   align-items: center;
   gap: 6px;
   padding: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  // Mismo texto que la web («Con retraso», «En ruta»): sin las mayúsculas del badge global.
+  text-transform: none;
 
   &::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 }

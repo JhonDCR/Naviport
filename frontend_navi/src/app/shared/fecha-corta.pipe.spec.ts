@@ -1,4 +1,4 @@
-import { fechaCorta, FechaCortaPipe } from './fecha-corta.pipe';
+import { fechaCorta, FechaCortaPipe, fechaYHora } from './fecha-corta.pipe';
 
 describe('fechaCorta', () => {
   it('formatea en español y en hora de Guayaquil', () => {
@@ -12,5 +12,10 @@ describe('fechaCorta', () => {
     expect(fechaCorta('')).toBe('');
     expect(fechaCorta('no es fecha')).toBe('');
     expect(new FechaCortaPipe().transform(undefined)).toBe('');
+  });
+
+  it('añade la hora de Guayaquil en 24 h', () => {
+    expect(fechaYHora('2026-12-15T23:03:00Z')).toBe('15 dic 2026 · 18:03');
+    expect(fechaYHora(undefined)).toBe('');
   });
 });

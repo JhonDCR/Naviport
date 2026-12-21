@@ -57,7 +57,7 @@ describe('mapApiShipment', () => {
     });
 
     expect(mapped.status).toBe('RETRASADO');
-    expect(mapped.etaText.startsWith('Demorado')).toBe(true);
+    expect(mapped.etaText.startsWith('Con retraso')).toBe(true);
     expect(mapped.etaText.startsWith('0 días')).toBe(false);
   });
 

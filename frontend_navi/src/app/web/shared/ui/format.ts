@@ -1,3 +1,5 @@
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+
 /** Formatos únicos de la web: español de Ecuador (coma decimal) y hora de Guayaquil. */
 const locale = 'es-EC';
 const timeZone = 'America/Guayaquil';
@@ -8,7 +10,6 @@ const missing = '—';
 
 const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 const moneyFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' });
-const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
 const dateTimeFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
 const longDateFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone });
 const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
@@ -27,10 +28,10 @@ export const formatPercent = (value: number | null | undefined): string => numer
 export const formatTonnes = (value: number | null | undefined): string => numeric(value) ? `${numberFormat.format(value)} t` : missing;
 export const formatMoney = (value: number | null | undefined): string => numeric(value) ? moneyFormat.format(value) : missing;
 
-/** «9 dic 2026». */
+/** «9 dic 2026»: la misma fecha corta que la app móvil (`shared/fecha-corta.pipe`). */
 export function formatDate(value: Moment): string {
   const time = milliseconds(value);
-  return time === null ? missing : dateFormat.format(time);
+  return time === null ? missing : fechaCorta(time);
 }
 
 /** «9 dic 2026, 14:05». */

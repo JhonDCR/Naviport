@@ -1,3 +1,4 @@
+import { fechaCorta, fechaYHora } from '../../shared/fecha-corta.pipe';
 import { leerCoordenada } from '../../shared/geo/coordenadas';
 import { MobileShipment, ShipmentTimelineEvent } from '../mobile.models';
 
@@ -7,9 +8,9 @@ type ShipmentStatus = MobileShipment['status'];
 export const SHIPMENT_STATUS_INFO: Record<ShipmentStatus, { label: string; hint: string; badge: string }> = {
   'EN RUTA': { label: 'En ruta', hint: 'El buque ya zarpó y navega hacia el puerto de destino.', badge: 'badge-ruta' },
   PROGRAMADO: { label: 'Programado', hint: 'Tu carga tiene espacio reservado; el buque todavía no zarpa.', badge: 'badge-puerto' },
-  RETRASADO: { label: 'Retrasado', hint: 'El viaje va con demora respecto a la fecha prevista.', badge: 'badge-retraso' },
+  RETRASADO: { label: 'Con retraso', hint: 'El viaje va con retraso respecto a la fecha prevista.', badge: 'badge-retraso' },
   'EN ADUANA': { label: 'En aduana', hint: 'El contenedor está en revisión aduanera en el puerto.', badge: 'badge-aduana' },
-  ENTREGADO: { label: 'Entregado', hint: 'La carga llegó a destino y el embarque está cerrado.', badge: 'badge-ok' },
+  ENTREGADO: { label: 'Entregado', hint: 'La carga llegó a destino y el envío está cerrado.', badge: 'badge-ok' },
 };
 
 export const SHIPMENT_STATUS_ORDER: ShipmentStatus[] = ['EN RUTA', 'PROGRAMADO', 'RETRASADO', 'EN ADUANA', 'ENTREGADO'];
@@ -50,10 +51,9 @@ function parseDate(value?: string | Date | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** «23 dic 2026», el mismo formato que la web. */
 function dateLabel(value: Date | null): string {
-  return value
-    ? new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short' }).format(value)
-    : 'Sin fecha';
+  return value ? fechaCorta(value) : 'Sin fecha';
 }
 
 /**
@@ -109,7 +109,7 @@ function mapTimeline(
     return [{
       title: stageLabel,
       timestamp: 'Estado actual',
-      description: 'Consulta el detalle del embarque para ver sus próximas actualizaciones.',
+      description: 'Consulta el detalle del envío para ver sus próximas actualizaciones.',
       state: 'active',
     }];
   }
@@ -126,17 +126,10 @@ function mapTimeline(
       activeAssigned = true;
     }
     return {
-      title: event.estado || 'Actualización del embarque',
-      timestamp: date
-        ? new Intl.DateTimeFormat('es-EC', {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-          }).format(date)
-        : 'Fecha no disponible',
+      title: event.estado || 'Actualización del envío',
+      timestamp: date ? fechaYHora(date) : 'Fecha no disponible',
       description: [event.ubicacion, event.descripcion].filter(Boolean).join(' · ')
-        || 'Actualización registrada para este embarque.',
+        || 'Actualización registrada para este envío.',
       state,
     };
   });
@@ -165,7 +158,7 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
           : rawStatus.includes('program') || rawStatus.includes('planific')
             ? 'PROGRAMADO'
             : 'EN RUTA';
-  // Un embarque programado aún no zarpa: mostrar la barra llena por el tiempo transcurrido sería engañoso.
+  // Un envío programado aún no zarpa: mostrar la barra llena por el tiempo transcurrido sería engañoso.
   const progress = status === 'PROGRAMADO'
     ? 0
     : voyageProgress(voyage?.progreso, status === 'ENTREGADO', departure, arrival, now);
@@ -184,7 +177,7 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
           ? 'Programado'
           : status === 'EN ADUANA'
             ? 'En aduana'
-            : 'En tránsito');
+            : 'En ruta');
 
   return {
     id: shipment.id,
@@ -205,7 +198,7 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
     etaText: status === 'ENTREGADO'
       ? `Entregado el ${dateLabel(arrival)}`
       : isDelayedPastEta
-        ? `Demorado · prevista el ${dateLabel(arrival)}`
+        ? `Con retraso · se esperaba el ${dateLabel(arrival)}`
         : arrivalOverdue
           ? `Llegada ${dateLabel(arrival)} · por confirmar`
           : arrival
@@ -216,7 +209,7 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
     etaSummary: status === 'ENTREGADO'
       ? 'Entrega completada'
       : isDelayedPastEta
-        ? `Demorado (${dateLabel(arrival)})`
+        ? `Con retraso (${dateLabel(arrival)})`
         : arrivalOverdue
           ? `Por confirmar (prevista el ${dateLabel(arrival)})`
           : arrival

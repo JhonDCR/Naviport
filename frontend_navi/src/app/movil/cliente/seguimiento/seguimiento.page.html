@@ -16,7 +16,7 @@
     type="button"
     class="filter-icon-btn"
     [class.is-filtered]="activeFilterCount() > 0"
-    aria-label="Abrir filtros de embarques"
+    aria-label="Abrir filtros de envíos"
     (click)="openFilters()"
   >
     <ion-icon name="options-outline"></ion-icon>
@@ -26,7 +26,7 @@
   </button>
 </div>
 
-<div class="m-chips tracking-chips" role="tablist" aria-label="Estado de los embarques">
+<div class="m-chips tracking-chips" role="tablist" aria-label="Estado de los envíos">
   <button
     type="button"
     role="tab"
@@ -37,6 +37,18 @@
   >
     En curso <span class="m-chip__count">{{ inProgressCount() }}</span>
   </button>
+  @if (delayedCount() || activeTab() === 'retrasados') {
+    <button
+      type="button"
+      role="tab"
+      class="m-chip"
+      [class.is-active]="activeTab() === 'retrasados'"
+      [attr.aria-selected]="activeTab() === 'retrasados'"
+      (click)="setTab('retrasados')"
+    >
+      Con retraso <span class="m-chip__count">{{ delayedCount() }}</span>
+    </button>
+  }
   <button
     type="button"
     role="tab"
@@ -172,7 +184,7 @@
         <button type="button" class="navi-btn navi-btn--secondary" (click)="clearFilters()">Limpiar</button>
         <button type="button" class="navi-btn navi-btn--primary" (click)="applyFilters()">
           Mostrar {{ filteredShipments().length }}
-          embarque{{ filteredShipments().length === 1 ? '' : 's' }}
+          envío{{ filteredShipments().length === 1 ? '' : 's' }}
         </button>
       </div>
     </div>
@@ -194,9 +206,9 @@
         <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
         {{ item.destinationCity }} <small>{{ item.destinationCode }}</small>
       </span>
-      <span class="m-progress" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del embarque ' + (item.progress * 100 | number: '1.0-0') + ' %'"></span>
+      <span class="m-progress" [class.is-late]="item.status === 'RETRASADO'" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del envío ' + (item.progress * 100 | number: '1.0-0') + ' %'"></span>
       <span class="tracking-meta">
-        <span class="tracking-eta" [class.is-pending]="item.status === 'RETRASADO'">{{ item.etaText }}</span>
+        <span class="tracking-eta" [class.is-late]="item.status === 'RETRASADO'">{{ item.etaText }}</span>
         <span>{{ item.vessel | sinDemo }}</span>
       </span>
     </button>
@@ -204,7 +216,7 @@
   </div>
   } @else {
     @if (loading()) {
-      <div class="tracking-skeleton" role="status" aria-label="Cargando tus embarques…">
+      <div class="tracking-skeleton" role="status" aria-label="Cargando tus envíos…">
       @for (fila of [1, 2, 3]; track fila) {
         <div class="navi-skeleton-card">
           <span class="navi-skeleton" style="width: 45%; height: 18px"></span>
@@ -217,16 +229,28 @@
       <div class="navi-empty">
         <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
         @if (apiError()) {
-          <strong>No pudimos cargar tus embarques</strong>
+          <strong>No pudimos cargar tus envíos</strong>
           <p>{{ apiError() }}</p>
           <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadShipments()">Reintentar</button>
         } @else if (searchQuery().trim() || activeFilterCount() > 0) {
-          <strong>Ningún embarque coincide</strong>
+          <strong>Ningún envío coincide</strong>
           <p>Prueba con otro código, buque o puerto, o quita los filtros.</p>
           <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="resetSearch()">Quitar búsqueda y filtros</button>
         } @else {
-          <strong>{{ activeTab() === 'en_curso' ? 'No tienes embarques en curso' : 'Aún no tienes embarques entregados' }}</strong>
-          <p>{{ activeTab() === 'en_curso' ? 'Cuando se asigne una carga a tu cuenta, la verás aquí.' : 'Los embarques que lleguen a destino aparecerán en esta pestaña.' }}</p>
+          @switch (activeTab()) {
+            @case ('en_curso') {
+              <strong>No tienes envíos en curso</strong>
+              <p>Cuando se asigne una carga a tu cuenta, la verás aquí.</p>
+            }
+            @case ('retrasados') {
+              <strong>Ningún envío va con retraso</strong>
+              <p>Si un viaje se demora, aparecerá en esta pestaña y te avisaremos.</p>
+            }
+            @default {
+              <strong>Aún no tienes envíos entregados</strong>
+              <p>Los envíos que lleguen a destino aparecerán en esta pestaña.</p>
+            }
+          }
         }
       </div>
     }

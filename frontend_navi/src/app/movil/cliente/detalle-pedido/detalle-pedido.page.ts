@@ -76,7 +76,7 @@ export class DetallePedidoPage {
           ? 'Tu sesión caducó. Inicia sesión para consultar el detalle.'
           : this.noDisponible()
             ? 'El código no existe o no pertenece a tu cuenta.'
-            : 'No se pudo cargar este embarque. Comprueba tu conexión e inténtalo de nuevo.',
+            : 'No se pudo cargar este envío. Comprueba tu conexión e inténtalo de nuevo.',
       );
     } finally {
       if (requestId === this.requestSequence) this.loading.set(false);

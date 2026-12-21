@@ -15,6 +15,7 @@ import {
 } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { saludoPorHora } from '../../../core/saludo';
+import { fechaYHora } from '../../../shared/fecha-corta.pipe';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
 import { Refrescable } from '../../refresco-de-pagina';
 
@@ -60,10 +61,11 @@ export class InicioClientePage implements Refrescable {
   readonly apiStatusMessage = signal('');
   readonly toastMessage = signal<string | null>(null);
   readonly hasShipmentData = computed(() => this.primaryShipment() !== null);
-  readonly totalContainers = signal(0);
   readonly nextArrivalDays = signal(0);
   readonly activeShipments = signal<MobileShipment[]>([]);
-  /** Embarques activos distintos del destacado, para no repetirlo en la lista. */
+  /** Envíos en curso con retraso: el mismo conteo que la web muestra en «Con retraso». */
+  readonly delayedCount = computed(() => this.activeShipments().filter((item) => item.status === 'RETRASADO').length);
+  /** Envíos activos distintos del destacado, para no repetirlo en la lista. */
   readonly otherShipments = computed(() => {
     const featuredId = this.primaryShipment()?.id;
     return this.activeShipments().filter((item) => item.id !== featuredId).slice(0, 3);
@@ -110,7 +112,6 @@ export class InicioClientePage implements Refrescable {
       this.apiConnected.set(true);
       this.apiStatusMessage.set('');
       this.activeShipments.set(mappedShipments.filter((item) => item.status !== 'ENTREGADO'));
-      this.totalContainers.set(summary.totalContenedores ?? 0);
       this.nextArrivalDays.set(summary.proximoArriboDias ?? 0);
       this.primaryShipment.set(featured);
       if (Array.isArray(notifications)) {
@@ -139,7 +140,6 @@ export class InicioClientePage implements Refrescable {
       this.apiConnected.set(false);
       this.primaryShipment.set(null);
       this.activeShipments.set([]);
-      this.totalContainers.set(0);
       this.nextArrivalDays.set(0);
       this.apiStatusMessage.set(
         error instanceof NaviportApiError && error.status === 401
@@ -210,7 +210,7 @@ export class InicioClientePage implements Refrescable {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? 'Reciente'
-      : new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+      : fechaYHora(date);
   }
 
   navigate(route: string): void {

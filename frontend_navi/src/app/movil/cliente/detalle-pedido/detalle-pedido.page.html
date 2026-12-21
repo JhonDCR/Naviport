@@ -48,7 +48,7 @@
   <section class="detail-body">
     <header class="detail-head">
       <div class="detail-head__top">
-        <span class="m-eyebrow">Embarque</span>
+        <span class="m-eyebrow">Envío</span>
         <span class="detail-head__acciones">
           <ion-badge [class]="'navi-badge ' + statusInfo[shipmentData.status].badge">{{ statusInfo[shipmentData.status].label }}</ion-badge>
           <app-ayuda tema="detalle-envio" />
@@ -74,7 +74,7 @@
           <strong>{{ shipmentData.destinationCity }}</strong>
         </div>
       </div>
-      <span class="m-progress" [style.--p]="shipmentData.progress" role="progressbar"
+      <span class="m-progress" [class.is-late]="shipmentData.status === 'RETRASADO'" [style.--p]="shipmentData.progress" role="progressbar"
         [attr.aria-valuenow]="shipmentData.progress * 100 | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"
         [attr.aria-label]="'Avance del viaje: ' + shipmentData.stageLabel"></span>
       <p class="detail-route__stage">
@@ -103,10 +103,10 @@
     </dl>
 
     @if (shipmentData.arrivalOverdue || shipmentData.status === 'RETRASADO') {
-      <p class="m-note m-note--warn detail-eta-note">
+      <p class="m-note detail-eta-note" [class.m-note--danger]="shipmentData.status === 'RETRASADO'" [class.m-note--warn]="shipmentData.status !== 'RETRASADO'">
         <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
         <span>{{ shipmentData.status === 'RETRASADO'
-          ? 'El viaje va con demora. La naviera confirmará la nueva fecha de llegada.'
+          ? 'El viaje va con retraso. La naviera confirmará la nueva fecha de llegada.'
           : 'La fecha prevista ya pasó; la naviera confirmará la nueva llegada.' }}</span>
       </p>
     }
@@ -171,13 +171,13 @@
     <div class="navi-empty">
       @if (noDisponible()) {
         <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
-        <strong>Este embarque no está disponible</strong>
+        <strong>Este envío no está disponible</strong>
         <p>{{ errorMessage() }}</p>
         <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="verEnvios()">Ver mis envíos</button>
       } @else {
         <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-        <strong>No pudimos cargar este embarque</strong>
-        <p>{{ errorMessage() ?? 'No hay información disponible para este embarque.' }}</p>
+        <strong>No pudimos cargar este envío</strong>
+        <p>{{ errorMessage() ?? 'No hay información disponible para este envío.' }}</p>
         <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadShipment(id())">Reintentar</button>
       }
     </div>

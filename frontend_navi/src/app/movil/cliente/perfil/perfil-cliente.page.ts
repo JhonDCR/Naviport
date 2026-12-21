@@ -17,6 +17,7 @@ import {
   NavController,
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
 import { DeviceUiNativeService } from '../../../core/native/device-ui-native.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
 import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
@@ -230,7 +231,7 @@ export class PerfilClientePage {
     const parsed = new Date(date);
     return Number.isNaN(parsed.getTime())
       ? 'Fecha no disponible'
-      : new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' }).format(parsed);
+      : fechaCorta(parsed);
   }
 
   async sendSupportTicket(): Promise<void> {
