@@ -1,4 +1,5 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
+import { FechaCortaPipe } from '../../../shared/fecha-corta.pipe';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -76,7 +77,7 @@ interface SimulatedReceipt {
   imports: [AyudaComponent, 
     FormsModule,
     CurrencyPipe,
-    DatePipe,
+    FechaCortaPipe,
     IonIcon,
     IonInput,
     IonModal,

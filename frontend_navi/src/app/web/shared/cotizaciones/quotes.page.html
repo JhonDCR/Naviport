@@ -26,7 +26,7 @@
           <header class="quote-heading">
             <div>
               <h2>{{ quote.origen }} → {{ quote.destino }}</h2>
-              <p class="g-muted">{{ quote.clienteNombre ?? 'Cliente' }} · {{ quote.cantidad }} × tipo {{ quote.tipo }} · {{ quote.createdAt | date:'d MMM yyyy':'-0500' }}</p>
+              <p class="g-muted">{{ quote.clienteNombre ?? 'Cliente' }} · {{ quote.cantidad }} × tipo {{ quote.tipo }} · {{ quote.createdAt | fechaCorta }}</p>
             </div>
             <span class="g-status" [attr.data-tone]="quote.estado === 'aprobada' ? 'success' : quote.estado === 'rechazada' ? 'danger' : 'pending'">{{ labels[quote.estado] }}</span>
           </header>

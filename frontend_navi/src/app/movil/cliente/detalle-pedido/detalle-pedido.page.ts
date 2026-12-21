@@ -34,6 +34,8 @@ export class DetallePedidoPage {
   readonly shipment = signal<MobileShipment | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
+  /** 400/403/404: el código no existe o no es de esta cuenta; reintentar no ayuda. */
+  readonly noDisponible = signal(false);
   readonly creatingManifest = signal(false);
   /** Ruta marítima real para las rutas conocidas (Shanghái, Miami ↔ Guayaquil); si no, se muestra la ilustración. */
   readonly route = computed(() => {
@@ -59,6 +61,7 @@ export class DetallePedidoPage {
     }
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.noDisponible.set(false);
     try {
       const details = await this.api.get<ApiShipment>(`/cargas/${encodeURIComponent(id)}`);
       if (requestId !== this.requestSequence) return;
@@ -66,14 +69,22 @@ export class DetallePedidoPage {
     } catch (error) {
       if (requestId !== this.requestSequence) return;
       this.shipment.set(null);
+      const status = error instanceof NaviportApiError ? error.status : 0;
+      this.noDisponible.set([400, 403, 404].includes(status));
       this.errorMessage.set(
-        error instanceof NaviportApiError && error.status === 401
+        status === 401
           ? 'Tu sesión caducó. Inicia sesión para consultar el detalle.'
-          : 'No se pudo cargar este embarque. Comprueba tu conexión e inténtalo de nuevo.',
+          : this.noDisponible()
+            ? 'El código no existe o no pertenece a tu cuenta.'
+            : 'No se pudo cargar este embarque. Comprueba tu conexión e inténtalo de nuevo.',
       );
     } finally {
       if (requestId === this.requestSequence) this.loading.set(false);
     }
+  }
+
+  verEnvios(): void {
+    void this.router.navigateByUrl('/cliente/seguimiento');
   }
 
   goBack(): void {

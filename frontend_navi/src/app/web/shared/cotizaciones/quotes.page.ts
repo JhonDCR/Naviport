@@ -1,4 +1,5 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
+import { FechaCortaPipe } from '../../../shared/fecha-corta.pipe';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -41,7 +42,7 @@ const plural: Record<Status, string> = { pendiente: 'Pendientes', aprobada: 'Apr
 /** Cotizaciones de Administración y base del Cliente (`ClienteCotizacionesPage`), que aporta su propia plantilla. */
 @Component({
   selector: 'app-quotes-page',
-  imports: [CurrencyPipe, DatePipe, IonIcon, RouterLink, WebSkeletonComponent],
+  imports: [CurrencyPipe, FechaCortaPipe, IonIcon, RouterLink, WebSkeletonComponent],
   templateUrl: './quotes.page.html',
   styleUrl: './quotes.page.scss',
 })
