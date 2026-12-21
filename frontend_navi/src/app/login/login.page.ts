@@ -19,6 +19,8 @@ import {
 import { prefersMobileUi } from '../core/plataforma';
 import { DeviceUiNativeService } from '../core/native/device-ui-native.service';
 import { sembrarTemaDeCuenta } from '../core/tema';
+import { POLITICAS, type Politica } from '../core/contenido/politicas';
+import { DocumentoSheetComponent } from '../shared/components/documento-sheet/documento-sheet.component';
 import { esRolMovil, type UserRole, verificada } from '../core/sesion-movil';
 import {
   AccesoRapidoComponent,
@@ -37,7 +39,7 @@ const WEB_ROLE_LABELS: Record<string, string> = { gerente: 'Gerencia', admin: 'A
   styleUrls: ['./login.page.scss'],
   imports: [
     FormsModule, IonContent, IonInput, IonInputPasswordToggle, IonIcon, IonSpinner,
-    AccesoRapidoComponent,
+    AccesoRapidoComponent, DocumentoSheetComponent,
   ],
 })
 export class LoginPage implements OnInit, ViewWillEnter {
@@ -47,6 +49,8 @@ export class LoginPage implements OnInit, ViewWillEnter {
   private readonly api = inject(NaviportApiService);
   private readonly deviceUi = inject(DeviceUiNativeService);
 
+  readonly politicas = POLITICAS;
+  readonly documentoAbierto = signal<Politica | null>(null);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);

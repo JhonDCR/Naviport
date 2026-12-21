@@ -1,4 +1,4 @@
-// Resumen en franja, índice fijo a la izquierda y secciones numeradas.
+// Políticas: resumen en franja, índice fijo a la izquierda y secciones numeradas.
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .summary { padding-block: clamp(28px, 4vw, 44px); border-bottom: 1px solid var(--ref-line); }
@@ -21,22 +21,20 @@
 .policy-sections h2:focus { outline: none; }
 .policy-sections p { color: var(--navi-text-secundario); }
 .policy-sections p + p { margin-top: 14px; }
-.methods { display: grid; grid-template-columns: 1fr 1fr; gap: var(--web-gap); margin: 0; }
-.methods > div { padding: 20px; border: 1px solid var(--ref-line); border-radius: 14px; }
-.methods dt { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-.methods dt ion-icon { color: var(--web-link); font-size: 1.15rem; }
-.methods dd { margin: 10px 0 0; color: var(--navi-text-secundario); font-size: var(--web-small); line-height: var(--web-copy-line); }
 .facts { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--ref-line); list-style: none; }
 .facts li { position: relative; padding: 14px 0 14px 26px; border-bottom: 1px solid var(--ref-line); color: var(--navi-text-secundario); line-height: var(--web-copy-line); }
 .facts li::before { content: ''; position: absolute; left: 4px; top: 23px; width: 8px; height: 8px; border-radius: 2px; background: var(--web-link); }
 .law { display: inline-block; margin-top: 18px; font-weight: 600; }
 
+.otras { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.otras a { display: block; padding: 6px 0; color: var(--navi-text-secundario); font-size: var(--web-small); font-weight: 600; text-decoration: none; }
+.otras a:hover { color: var(--web-link); }
+.otras a[aria-current='page'] { color: var(--navi-text-principal); }
+.otras a[aria-current='page']::before { content: '› '; color: var(--web-link); }
+
 @media (max-width: 900px) {
   .policy, .summary ul { grid-template-columns: minmax(0, 1fr); }
   .toc { position: static; }
-}
-@media (max-width: 560px) {
-  .methods { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .toc a { transition: none; }

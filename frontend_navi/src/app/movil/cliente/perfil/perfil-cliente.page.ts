@@ -19,6 +19,8 @@ import {
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { DeviceUiNativeService } from '../../../core/native/device-ui-native.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
+import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
+import { documentosParaPerfil, type DocumentoLegible } from '../../../core/contenido/indice';
 
 interface ClientSupportTicket {
   _id?: string;
@@ -59,6 +61,7 @@ interface ClientProfile {
     IonTextarea,
     IonToast,
     ChangePasswordModalComponent,
+    DocumentoSheetComponent,
   ],
 })
 export class PerfilClientePage {
@@ -82,7 +85,9 @@ export class PerfilClientePage {
   readonly toastMessage = signal<string | null>(null);
   readonly darkMode = signal(temaInicial());
   readonly companyModalOpen = signal(false);
-  readonly termsModalOpen = signal(false);
+  /** Manual y políticas del bloque «Ayuda y legal». */
+  readonly documentos = documentosParaPerfil('cliente');
+  readonly documentoAbierto = signal<DocumentoLegible | null>(null);
   readonly passwordModalOpen = signal(false);
   readonly sendingSupport = signal(false);
 

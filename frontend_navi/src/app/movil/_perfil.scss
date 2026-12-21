@@ -238,14 +238,6 @@ ion-toggle.navi-toggle {
   line-height: 1.5;
 }
 
-.terms-copy {
-  display: grid;
-  gap: 6px;
-
-  h3 { margin: 10px 0 0; color: var(--m-ink); font-size: 15px; font-weight: 650; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.55; }
-}
-
 // Tickets e historiales: filas con divisor, sin tarjetas.
 .support-ticket,
 .history-row {

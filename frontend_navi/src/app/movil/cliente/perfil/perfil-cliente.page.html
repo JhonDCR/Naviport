@@ -128,23 +128,18 @@
         </span>
         <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
       </button>
+    </div>
 
-      <div class="row-divider"></div>
-
-      <button
-        type="button"
-        class="menu-row"
-        (click)="termsModalOpen.set(true)"
-      >
-        <span class="row-icon">
-          <ion-icon name="document-text-outline"></ion-icon>
-        </span>
-        <span class="row-copy">
-          <strong>Términos y privacidad</strong>
-          <span>Cómo usamos tus datos y condiciones del servicio</span>
-        </span>
-        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
-      </button>
+    <h2 class="section-label">Ayuda y legal</h2>
+    <div class="menu-group">
+      @for (entrada of documentos; track entrada.id; let ultima = $last) {
+        <button type="button" class="menu-row" (click)="documentoAbierto.set(entrada.documento)">
+          <span class="row-icon"><ion-icon [name]="entrada.icono"></ion-icon></span>
+          <span class="row-copy"><strong>{{ entrada.titulo }}</strong><span>{{ entrada.detalle }}</span></span>
+          <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+        </button>
+        @if (!ultima) { <div class="row-divider"></div> }
+      }
     </div>
 
     <button type="button" class="logout-pill" (click)="logout()">Cerrar sesión</button>
@@ -247,25 +242,7 @@
     </ng-template>
   </ion-modal>
 
-  <ion-modal [isOpen]="termsModalOpen()" (didDismiss)="termsModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      <div class="support-modal terms-modal">
-        <div class="modal-head">
-          <h2>Términos y privacidad</h2>
-          <button type="button" class="close-btn" aria-label="Cerrar términos y privacidad" (click)="termsModalOpen.set(false)">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
-        <div class="terms-copy">
-          <h3>Uso de NaviPort</h3>
-          <p>La plataforma permite consultar el estado de cargas, documentos aduaneros y comunicaciones de soporte.</p>
-          <h3>Protección de datos</h3>
-          <p>Los datos empresariales se usan para gestionar embarques y solicitudes relacionadas con tu cuenta.</p>
-        </div>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="termsModalOpen.set(false)">Entendido</button>
-      </div>
-    </ng-template>
-  </ion-modal>
+  <app-documento-sheet [documento]="documentoAbierto()" (cerrar)="documentoAbierto.set(null)" />
 
   <app-change-password-modal
     [isOpen]="passwordModalOpen()"

@@ -160,6 +160,8 @@ export const PUBLIC_WEB_PATHS = [
   '/operacion-de-flota',
   '/contenedores',
   '/privacidad',
+  '/terminos',
+  '/seguridad',
   '/portal-cliente',
 ];
 

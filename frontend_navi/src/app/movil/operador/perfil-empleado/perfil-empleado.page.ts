@@ -19,6 +19,8 @@ import {
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
+import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
+import { documentosParaPerfil, type DocumentoLegible } from '../../../core/contenido/indice';
 import { MobileScanRecord } from '../../mobile.models';
 
 interface OperatorProfile {
@@ -74,6 +76,7 @@ interface SupportTicket {
     IonTextarea,
     IonToast,
     ChangePasswordModalComponent,
+    DocumentoSheetComponent,
   ],
 })
 export class PerfilEmpleadoPage {
@@ -95,6 +98,9 @@ export class PerfilEmpleadoPage {
   readonly scanHistoryOpen = signal(false);
   readonly shiftHistoryOpen = signal(false);
   readonly passwordModalOpen = signal(false);
+  /** Manual y políticas del bloque «Ayuda y legal». */
+  readonly documentos = documentosParaPerfil('operador');
+  readonly documentoAbierto = signal<DocumentoLegible | null>(null);
   readonly supportTicketsOpen = signal(false);
   readonly loadingSupportTickets = signal(false);
   readonly supportTickets = signal<SupportTicket[]>([]);

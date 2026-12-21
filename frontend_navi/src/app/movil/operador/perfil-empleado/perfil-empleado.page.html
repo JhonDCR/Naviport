@@ -82,6 +82,18 @@
   </button>
 </div>
 
+<h2 class="section-label">Ayuda y legal</h2>
+<div class="menu-group">
+  @for (entrada of documentos; track entrada.id; let ultima = $last) {
+    <button type="button" class="menu-row" (click)="documentoAbierto.set(entrada.documento)">
+      <span class="row-icon"><ion-icon [name]="entrada.icono"></ion-icon></span>
+      <span class="row-copy"><strong>{{ entrada.titulo }}</strong><span>{{ entrada.detalle }}</span></span>
+      <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+    </button>
+    @if (!ultima) { <div class="row-divider"></div> }
+  }
+</div>
+
 <button type="button" class="logout-pill" (click)="logout()">Cerrar sesión</button>
 
 <footer class="app-version">
@@ -227,6 +239,8 @@
     </div>
   </ng-template>
 </ion-modal>
+
+<app-documento-sheet [documento]="documentoAbierto()" (cerrar)="documentoAbierto.set(null)" />
 
 <app-change-password-modal
   [isOpen]="passwordModalOpen()"
