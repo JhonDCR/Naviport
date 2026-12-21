@@ -46,7 +46,7 @@ const everyone: Manager = { id: allManagers, email: allManagers, name: 'Todos lo
     .recipients legend { margin-bottom: 6px; font-size: .82rem; font-weight: 600; }
     .recipients label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--g-line);
       border-radius: var(--web-control-radius); cursor: pointer; }
-    .recipients label:has(:checked) { border-color: var(--web-link); background: var(--navi-blue-soft-bg); }
+    .recipients label:has(:checked) { border-color: var(--g-ink); background: var(--g-bg); }
     .recipients span { display: grid; }
     .recipients small { color: var(--g-muted); }
   `,

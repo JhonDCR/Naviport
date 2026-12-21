@@ -24,9 +24,10 @@
   width: 44px;
   height: 44px;
   overflow: hidden;
+  border: 1px solid var(--m-line);
   border-radius: 50%;
-  background: var(--m-accent-soft);
-  color: var(--m-accent);
+  background: var(--m-surface-2);
+  color: var(--m-ink);
   font-size: 17px;
   font-weight: 700;
 

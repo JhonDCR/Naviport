@@ -7,7 +7,6 @@
   --camara-fondo: #0b1320;
   --camara-brillo: #1d2a40;
   --camara-linea: #8db4ff;
-  --camara-linea-halo: rgb(141 180 255 / 70%);
   --camara-ambar: #fcc94a;
 }
 
@@ -15,7 +14,6 @@
   --camara-fondo: #000000;
   --camara-brillo: #1a1a1a;
   --camara-linea: #7c9fdc;
-  --camara-linea-halo: rgb(124 159 220 / 45%);
   --camara-ambar: #c8a256;
 }
 
@@ -137,7 +135,6 @@
     left: 6%;
     height: 2px;
     background: var(--camara-linea);
-    box-shadow: 0 0 8px var(--camara-linea-halo);
     animation: scan-sweep 1.6s ease-in-out infinite alternate;
   }
 }
@@ -357,7 +354,7 @@
     gap: 12px;
 
     strong { color: var(--m-ink); font-size: 15px; font-weight: 650; }
-    span { color: var(--m-accent); font-size: 12.5px; font-weight: 650; }
+    span { color: var(--m-ink-2); font-size: 12.5px; font-weight: 650; }
   }
   .lookup-route { display: flex; align-items: center; gap: 6px; color: var(--m-ink-2); font-size: 13px; ion-icon { color: var(--m-ink-3); } }
   .lookup-meta { color: var(--m-ink-3); font-size: 12.5px; }

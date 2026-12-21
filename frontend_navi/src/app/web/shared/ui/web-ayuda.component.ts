@@ -47,7 +47,7 @@ import { DialogCloseComponent } from './dialog-close.component';
     p { margin: 0; color: var(--g-muted); line-height: 1.5; }
     ol, ul { display: grid; gap: 8px; margin: 14px 0 0; padding-left: 22px; line-height: 1.5; }
     ul { gap: 4px; margin-top: 0; color: var(--g-muted); }
-    li::marker { color: var(--web-link); font-weight: 700; }
+    li::marker { color: var(--g-muted); font-weight: 700; }
     footer { margin-top: 20px; }
   `,
 })

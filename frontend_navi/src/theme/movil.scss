@@ -171,14 +171,14 @@ ion-content.navi-mobile-backdrop {
   & + & { box-shadow: inset 0 1px 0 var(--m-line); }
 }
 
-// Bloque destacado: el único con fondo propio en cada pantalla. Dentro, los estados y el acento se
-// aclaran para leerse sobre la tinta, en claro y en oscuro.
+// Bloque destacado: el único con fondo propio en cada pantalla. Dentro, los estados se aclaran para
+// leerse sobre la tinta, pero apagados (sin efecto neón): todos ≥ 7:1 sobre #0c1a2e y sobre #16181c.
 .m-hero {
-  --m-accent: #8db4ff;
-  --m-ok: #5ee39a;
-  --m-warn: #fcc94a;
-  --m-danger: #ff8a9a;
-  --m-violet: #c4b1ff;
+  --m-accent: #9db3d9;
+  --m-ok: #7cc49a;
+  --m-warn: #d9b469;
+  --m-danger: #e48c93;
+  --m-violet: #b2a6dc;
   --m-ink: var(--m-hero-ink);
   --m-ink-2: var(--m-hero-ink-2);
   --m-ink-3: var(--m-hero-ink-2);
@@ -481,7 +481,7 @@ ion-toast.m-toast {
 
 .navi-btn--primary { background: var(--m-accent-fill); color: var(--m-accent-ink); }
 .navi-btn--secondary { background: var(--m-surface-2); color: var(--m-ink); }
-.navi-btn--tonal { background: var(--m-accent-soft); color: var(--m-accent); }
+.navi-btn--tonal { background: var(--m-surface-2); color: var(--m-ink); }
 .navi-btn--text { min-height: var(--m-touch); padding: 0 6px; }
 .navi-btn--danger { background: transparent; color: var(--m-danger); }
 .navi-btn--block { width: 100%; }

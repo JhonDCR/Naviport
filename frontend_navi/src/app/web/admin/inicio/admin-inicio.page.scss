@@ -71,9 +71,10 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 }
 .task-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .task-list li { animation: home-enter 220ms cubic-bezier(.2, .7, .3, 1) var(--enter-delay, 0ms) both; }
+// Tarea sin urgencia: neutra. Solo las de error o pendiente llevan color de estado.
 .task {
-  --tone: var(--web-status-info);
-  --tone-bg: var(--web-status-info-bg);
+  --tone: var(--g-muted);
+  --tone-bg: var(--g-bg);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -87,7 +88,7 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 }
 .task[data-tone='danger'] { --tone: var(--web-status-danger); --tone-bg: var(--web-status-danger-bg); }
 .task[data-tone='pending'] { --tone: var(--web-status-pending); --tone-bg: var(--web-status-pending-bg); }
-.task:hover { border-color: var(--tone); background: color-mix(in srgb, var(--tone-bg) 45%, transparent); }
+.task:hover { border-color: color-mix(in srgb, var(--tone) 50%, var(--g-line)); background: var(--g-bg); }
 .task-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--tone-bg); color: var(--tone); font-size: 1.05rem; }
 .task-text { display: grid; gap: 2px; min-width: 0; }
 .task-text strong { font-size: .92rem; font-weight: 650; }
@@ -107,7 +108,7 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
   text-decoration: none;
   transition: background-color var(--web-motion) ease-out;
 }
-.figures a:hover { background: var(--navi-blue-soft-bg); }
+.figures a:hover { background: color-mix(in srgb, var(--g-ink) 6%, var(--g-bg)); }
 .figures dt { color: var(--g-muted); font-size: .76rem; font-weight: 600; }
 .figures dd { margin: 0; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .figures a[data-alert] dd { color: var(--web-status-danger); }

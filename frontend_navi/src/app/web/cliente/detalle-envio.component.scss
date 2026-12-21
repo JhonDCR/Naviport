@@ -34,7 +34,7 @@
 .events :is(time span, small) { color: var(--g-muted); }
 .events time span { display: block; font-size: .8rem; }
 .manifest > header { display: flex; align-items: center; gap: 14px; }
-.manifest > header ion-icon { flex: none; padding: 11px; border-radius: 50%; background: var(--web-status-info-bg); color: var(--web-link); font-size: 1.35rem; }
+.manifest > header ion-icon { flex: none; padding: 10px; border: 1px solid var(--web-line); border-radius: 50%; background: transparent; color: var(--g-muted); font-size: 1.35rem; }
 .sentence::first-letter { text-transform: uppercase; }
 .sentence { display: inline-block; }
 

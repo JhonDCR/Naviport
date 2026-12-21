@@ -30,7 +30,8 @@ import { DialogCloseComponent } from './dialog-close.component';
     }
     dialog::backdrop { background: rgb(7 14 24 / 50%); }
     div { display: grid; justify-items: center; gap: 14px; padding: 26px 24px 22px; }
-    ion-icon { padding: 12px; border-radius: 50%; background: var(--web-status-danger-bg, #fde8ea); color: var(--web-status-danger, #b4232f); font-size: 1.5rem; }
+    /* Cerrar sesión no es un error: icono neutro con aro fino; el rojo queda solo en el botón que confirma. */
+    ion-icon { padding: 11px; border: 1px solid var(--web-line); border-radius: 50%; background: transparent; color: var(--navi-text-secundario, #6b7280); font-size: 1.5rem; }
     #sign-out-title { margin: 0; padding: 0; font-size: 1.1rem; line-height: 1.4; color: inherit; font-weight: 600; letter-spacing: -.01em; }
     #sign-out-detail { margin: -6px 0 0; color: var(--navi-text-secundario, #6b7280); font-size: .88rem; line-height: 1.45; }
     footer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 6px; }

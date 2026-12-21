@@ -69,7 +69,7 @@
   text-overflow: ellipsis;
   box-shadow: 0 1px 3px rgb(12 26 46 / 18%);
 
-  ion-icon { flex: 0 0 auto; color: var(--m-accent); font-size: 16px; }
+  ion-icon { flex: 0 0 auto; color: var(--m-ink-2); font-size: 16px; }
 }
 
 // ── Cuerpo ──
@@ -177,7 +177,8 @@
   background: var(--m-ink-3);
 }
 .timeline-item.is-done .timeline-dot { background: var(--m-ink); }
-.timeline-item.is-active .timeline-dot { background: var(--m-accent); box-shadow: 0 0 0 4px var(--m-accent-soft); }
+// Paso actual: punto sólido con un aro fino (sin halo difuso).
+.timeline-item.is-active .timeline-dot { background: var(--m-accent); box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 3px var(--m-accent); }
 .timeline-item.is-pending .timeline-dot { border: 1.5px solid var(--m-ink-3); background: var(--m-bg); }
 
 .timeline-copy {
@@ -198,7 +199,7 @@
   span { color: var(--m-ink-3); font-size: 12.5px; }
 }
 .timeline-item.is-pending .timeline-top strong { color: var(--m-ink-2); }
-.timeline-item.is-active .timeline-top span { color: var(--m-accent); }
+.timeline-item.is-active .timeline-top span { color: var(--m-ink); }
 
 .detail-manifest { margin-top: var(--m-section); }
 .detail-manifest-hint { margin-top: 8px; text-align: center; }
