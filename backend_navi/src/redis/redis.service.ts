@@ -78,10 +78,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const host = this.configService.get<string>('REDIS_HOST', 'localhost');
     const port = this.configService.get<number>('REDIS_PORT', 6379);
     const password = getOptionalSecretEnv(this.configService, 'REDIS_PASSWORD');
+    // Índice de base lógica: 0 en desarrollo y producción; las pruebas E2E usan otro (15) para no
+    // tocar las claves compartidas (kpi:resumen, alertas:activas, geo:flota:posiciones).
+    const db = Number(this.configService.get<string>('REDIS_DB', '0')) || 0;
 
     this.client = new Redis({
       host,
       port,
+      db,
       ...(password ? { password } : {}),
       lazyConnect: true,
       maxRetriesPerRequest: 1,
