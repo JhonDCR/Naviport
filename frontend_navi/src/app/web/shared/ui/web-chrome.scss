@@ -2,6 +2,9 @@
 
 .nav-web {
   @include web.tokens;
+  // Gris secundario de Figma (#6b7280) oscurecido un paso: sobre el fondo #f3f6f8 y la pista de los
+  // segmentos daba 4,45:1 y 4,2:1; con #5b6270 queda en 5,6:1 y 4,7:1 (AA). El oscuro lo redefine abajo.
+  --navi-text-secundario: #5b6270;
   --web-ink-on-navy: #f5f8fc;
   --web-muted-on-navy: #b8c8dc;
   --web-action: #0054e6;
