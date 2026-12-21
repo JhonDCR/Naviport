@@ -6,6 +6,7 @@ import {
 } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
+import { mensajeCambioPassword } from '../../../core/mensajes-sesion';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 
 interface ProfileDetails {
@@ -218,10 +219,12 @@ export class ProfilePage {
           : 'No pudimos actualizar tu contraseña. Verifica la contraseña actual.';
         throw new Error(msg);
       }
+      const payload: unknown = await response.json().catch(() => null);
+      const data = isRecord(payload) && isRecord(payload['data']) ? payload['data'] : null;
       form.reset();
       this.newPassword.set('');
       this.passwordVisible.set(false);
-      this.passwordNotice.set('Contraseña actualizada correctamente.');
+      this.passwordNotice.set(mensajeCambioPassword(data?.['otrasSesionesCerradas'] === true));
     } catch (error) {
       if (!this.lifetime.signal.aborted) {
         this.passwordError.set(error instanceof Error ? error.message : 'No pudimos actualizar tu contraseña.');

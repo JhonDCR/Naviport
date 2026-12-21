@@ -12,7 +12,13 @@ const ONE_MINUTE_MS = 60_000;
 export const DEFAULT_THROTTLE_LIMIT = 120;
 export const DEFAULT_THROTTLE_TTL = ONE_MINUTE_MS;
 
+/**
+ * Límites por IP (además del límite por cuenta de 5 intentos/60 s de `ratelimit:login:{correo}` en Redis):
+ * el de IP frena a quien prueba muchas cuentas distintas desde el mismo origen.
+ */
 const EXACT_STRICT_POLICIES: Record<string, { limit: number; ttl: number }> = {
+  '/auth/login': { limit: 10, ttl: ONE_MINUTE_MS },
+  '/auth/cambiar-password': { limit: 5, ttl: ONE_MINUTE_MS },
   '/auth/registro': { limit: 5, ttl: ONE_MINUTE_MS },
   '/auth/google': { limit: 10, ttl: ONE_MINUTE_MS },
   '/auth/google/config': { limit: 15, ttl: ONE_MINUTE_MS },
