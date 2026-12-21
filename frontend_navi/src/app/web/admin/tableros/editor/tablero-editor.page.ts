@@ -15,6 +15,7 @@ import { TableroEstadoComponent } from '../tablero-estado.component';
 import { boardStatusLabels, TablerosStore } from '../tableros.store';
 import { tripsResource } from '../trips-resource';
 import { TableroInspectorComponent } from './tablero-inspector.component';
+import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
 import { TableroPublicarDialogComponent } from './tablero-publicar-dialog.component';
 import { VisualCatalogComponent } from './visual-catalog.component';
 import { WidgetHistory } from './widget-history';
@@ -32,7 +33,7 @@ interface PanelPlacement { side: 'left' | 'right'; x: number; y: number }
  */
 @Component({
   selector: 'app-tablero-editor-page',
-  imports: [RouterLink, IonIcon, BoardCornersButtonComponent, BoardFiltersComponent, BoardGridComponent, TableroEstadoComponent, TableroInspectorComponent,
+  imports: [ConfirmDialogComponent, RouterLink, IonIcon, BoardCornersButtonComponent, BoardFiltersComponent, BoardGridComponent, TableroEstadoComponent, TableroInspectorComponent,
     TableroPublicarDialogComponent, VisualCatalogComponent, WebToastComponent],
   templateUrl: './tablero-editor.page.html',
   styleUrl: './tablero-editor.page.scss',
@@ -42,6 +43,7 @@ export class TableroEditorPage {
   private readonly sessions = inject(WebSessionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly publishDialog = viewChild(TableroPublicarDialogComponent);
+  private readonly leaveDialog = viewChild.required(ConfirmDialogComponent);
   private readonly inspectorPanel = viewChild<ElementRef<HTMLElement>>('inspectorPanel');
 
   readonly store = inject(TablerosStore);
@@ -105,7 +107,13 @@ export class TableroEditorPage {
   /** Guardia de salida: guarda lo pendiente y pregunta solo si el servidor lo rechazó. */
   async canLeave(): Promise<boolean> {
     if (await this.store.flush()) return true;
-    return confirm('No se pudieron guardar los últimos cambios. ¿Salir de todos modos?');
+    return this.leaveDialog().ask({
+      title: '¿Salir sin guardar?',
+      message: 'Los últimos cambios no se pudieron guardar.',
+      stay: 'Seguir editando',
+      accept: 'Salir sin guardar',
+      tone: 'danger',
+    });
   }
 
   // --- Edición de visualizaciones -------------------------------------------------------------------------

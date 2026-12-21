@@ -1,13 +1,17 @@
 import { afterNextRender, computed, DestroyRef, Directive, effect, inject, Injectable, signal } from '@angular/core';
+import { CLAVE_TEMA } from '../../../core/tema';
 
 const storageKey = 'naviport.web-theme';
-const mobileStorageKey = 'naviport_dark_mode';
+const mobileStorageKey = CLAVE_TEMA;
 
+/**
+ * Tema del panel web. Misma regla que la app (core/tema.ts): oscuro solo si se eligió en este dispositivo;
+ * sin elección, claro. No sigue el tema del sistema operativo, para que el panel no se abra oscuro sin pedirlo.
+ */
 @Injectable({ providedIn: 'root' })
 export class WebTheme {
   private readonly preference = signal(this.read());
-  private readonly systemDark = signal(false);
-  readonly dark = computed(() => this.preference() === 'dark' || (!this.preference() && this.systemDark()));
+  readonly dark = computed(() => this.preference() === 'dark');
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -15,20 +19,13 @@ export class WebTheme {
       this.syncDocument(this.dark());
     });
     afterNextRender(() => {
-      const media = matchMedia('(prefers-color-scheme: dark)');
-      const sync = () => this.systemDark.set(media.matches);
-      sync();
-      media.addEventListener('change', sync);
       const onStorage = (event: StorageEvent) => {
         if (event.key === storageKey || event.key === mobileStorageKey) {
           this.preference.set(this.read());
         }
       };
       window.addEventListener('storage', onStorage);
-      destroy.onDestroy(() => {
-        media.removeEventListener('change', sync);
-        window.removeEventListener('storage', onStorage);
-      });
+      destroy.onDestroy(() => window.removeEventListener('storage', onStorage));
     });
   }
 

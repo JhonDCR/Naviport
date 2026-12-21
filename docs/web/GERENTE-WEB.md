@@ -179,7 +179,7 @@ acceso/
 Tres puntos de partida para hacer cambios:
 
 - **Menú:** `gerente-navigation.ts`. Una sección nueva necesita además su ruta en `gerente.routes.ts`.
-- **Aspecto general:** `shared/ui/web-chrome.scss` (colores y marco) y `shared/ui/web-components.scss` (botones, listas, ventanas). También afectan a Administración.
+- **Aspecto general:** `shared/ui/web-chrome.scss` (colores y marco) y `shared/ui/web-components.scss` (botones y controles), `web-data.scss` (listas y tablas) y `web-overlays.scss` (ventanas). También afectan a Administración.
 - **Diferencias por rol:** las páginas comunes preguntan por `isAdmin()` antes de mostrar una acción exclusiva.
 
 Está hecho con Angular 22 (componentes independientes y signals) e Ionic 9. Las gráficas usan ECharts; el mapa de los tableros, Leaflet; el mapa en vivo, MapLibre; y los documentos, pdfmake y ExcelJS, que solo se descargan cuando hacen falta. El funcionamiento interno de los tableros está en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#tableros).

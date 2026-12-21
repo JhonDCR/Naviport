@@ -1,7 +1,7 @@
 <header class="g-page-head">
   <div>
     <h1>Reportes</h1>
-    <p>Resultados y evolución de la operación@if (updatedAt(); as updated) { · actualizado a las {{ updated | date:'HH:mm' }} }</p>
+    <p>Resultados de la operación@if (updatedAt(); as updated) { · actualizado {{ updated | date:'HH:mm' }} }</p>
   </div>
   <div class="g-actions">
     <button type="button" class="g-icon-button" aria-label="Actualizar reporte" title="Actualizar" (click)="reload()" [disabled]="loading() || exporting() !== null" [attr.aria-busy]="loading()">
@@ -21,19 +21,18 @@
   </div>
 </header>
 
-<div class="g-segments report-period" role="group" aria-label="Periodo del reporte">
-  @for (option of periods; track option.value) {
-    <button type="button" [attr.aria-pressed]="option.value === period()" [disabled]="exporting() !== null" (click)="setPeriod(option.value)">{{ option.label }}</button>
+<div class="report-bar">
+  <div class="g-segments report-period" role="group" aria-label="Periodo del reporte">
+    @for (option of periods; track option.value) {
+      <button type="button" [attr.aria-pressed]="option.value === period()" [disabled]="exporting() !== null" (click)="setPeriod(option.value)">{{ option.label }}</button>
+    }
+  </div>
+  @if (period() === 'rango') {
+    <app-board-date-filter [(range)]="draftRange" [disabled]="exporting() !== null" />
+    <button type="button" class="g-button" (click)="applyRange()" [disabled]="!validDraft() || exporting() !== null">Aplicar</button>
   }
 </div>
-
-@if (period() === 'rango') {
-  <div class="report-range">
-    <app-board-date-filter [(range)]="draftRange" [disabled]="exporting() !== null" />
-    <button type="button" class="g-button" (click)="applyRange()" [disabled]="!validDraft() || exporting() !== null">Aplicar fechas</button>
-  </div>
-  @if (rangePending()) { <p class="g-muted" role="status">Elige y aplica las dos fechas para consultar el reporte.</p> }
-}
+@if (rangePending()) { <p class="g-muted report-hint" role="status">Elige y aplica las dos fechas para consultar el reporte.</p> }
 
 @if (shareUrl()) { <p class="share-message" role="status">Selecciona y copia este enlace:</p> <input #link class="share-url" aria-label="Enlace al reporte" readonly [value]="shareUrl()" (focus)="link.select()"> }
 
@@ -54,7 +53,7 @@
   <dl class="g-panel g-figures" [attr.aria-label]="'Indicadores · ' + periodLabel()">
     <div><dt>Ingresos</dt><dd><strong>{{ formatCurrency(data.ingresosUSD) }}</strong><span>{{ periodLabel() }}</span></dd></div>
     <div><dt>Costos operativos</dt><dd><strong>{{ formatCurrency(data.costoOperativoUSD) }}</strong><span>{{ periodLabel() }}</span></dd></div>
-    <div><dt>Ganancia</dt><dd><strong>{{ formatCurrency(data.margenOperativoUSD) }}</strong><span>{{ formatPercent(data.margenPorcentaje) }} de los ingresos</span></dd></div>
+    <div><dt>Ganancia</dt><dd><strong>{{ formatCurrency(data.margenOperativoUSD) }}</strong><span>{{ formatPercent(data.margenPorcentaje) }} de ingresos</span></dd></div>
     <div><dt>Viajes completados</dt><dd><strong>{{ formatNumber(data.viajesCompletados) }}</strong><span>{{ punctualitySummary() }}</span></dd></div>
   </dl>
 
@@ -63,7 +62,7 @@
       <header class="g-panel-head">
         <div>
           <h2 id="report-trend-title">{{ metric().label }} por mes</h2>
-          <p class="g-muted">{{ trendRange() }}. No cambia con el periodo elegido.</p>
+          <p class="g-muted">{{ trendRange() }} · independiente del periodo</p>
         </div>
         <div class="g-segments" role="group" aria-label="Indicador de la gráfica">
           @for (option of metrics; track option.key) {

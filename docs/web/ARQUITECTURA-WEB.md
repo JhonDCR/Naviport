@@ -51,6 +51,70 @@ Regla: lo que usan dos roles vive en `shared/`; lo exclusivo de un rol, en su ca
 3. Un 401 de cualquier endpoint expira la sesión y vuelve a `/servicios?acceso=login`.
 4. El backend autoriza cada endpoint con `JwtAuthGuard` + `RolesGuard`; ocultar controles en la web no es una medida de seguridad.
 
+## Web y app móvil
+
+La web y la app móvil (`app/movil/`) comparten el árbol de rutas, pero son experiencias distintas. Quién ve cuál lo decide solo `prefersMobileUi()` en `core/plataforma.ts` (y `PlataformaService.modoMovil`, la misma decisión como señal, que cambia solo cuando cambia la pantalla):
+
+1. La app nativa (Capacitor) siempre ve la app móvil.
+2. El forzado `?vista=movil` o `?vista=web` manda mientras dure la pestaña; `?vista=auto` lo quita.
+3. Si no hay forzado, ve la app móvil un agente de usuario de teléfono (también un envoltorio WebView manejado con ratón) o una pantalla solo táctil (puntero grueso y sin hover) de hasta 1024 px de ancho o 500 px de alto, en cualquier orientación. Una laptop táctil con ratón o panel táctil tiene hover y sigue viendo la web.
+
+Las reglas de la ruta según la vista están en `core/cambio-de-vista.ts` (`destinoParaLaVista`). Se aplican al entrar, con el guard `seguirVistaMovil` (páginas públicas, `/portal-cliente`, `/gerente`, `/admin`) y el inicio de `/`, y también al cambiar de vista con la página abierta (pantalla, modo dispositivo de devtools o `?vista=` al navegar): `AppComponent` vuelve a evaluar la ruta activa en los dos sentidos.
+
+| Ruta activa | Al pasar a vista móvil | Al pasar a web |
+|---|---|---|
+| Páginas públicas, `/portal-cliente/*`, `/gerente/*`, `/admin/*` | `/introduccion`, con cualquier cuenta | Se queda |
+| `/cliente/*` | Se queda | Su pantalla de `/portal-cliente` |
+| `/introduccion` | Se queda | Panel de la cuenta web de la pestaña; sin ella, `/servicios` |
+| `/login-movil` | Se queda | Panel de la cuenta web de la pestaña; sin ella se queda (entrada del Operador en escritorio) |
+| `/operador/*` | Se queda | Se queda (no tiene versión web) |
+
+Cuándo se ve `/introduccion`: al pasar de la web a la vista móvil (también si un emulador o una extensión recarga el frame) y al abrir en vista móvil una página web. La introducción nunca navega sola; «comenzar» lleva al acceso, que entra al inicio si la sesión móvil es real y verificada. Al abrir la app en `/` con una sesión móvil vigente de Cliente u Operador se va directo a su inicio; sin ella, a la introducción. Al cerrar sesión en la web se va a `/introduccion` (en escritorio su guard lleva a `/servicios`).
+
+Roles en la vista móvil: solo Cliente y Operador tienen sesión móvil. Si Gerencia o Administración inician sesión en la app, solo queda su sesión web y el acceso muestra el aviso en ese momento (al volver al acceso se ve el formulario); una sesión móvil de esos roles guardada por versiones anteriores se descarta. «Abrir el panel web de todos modos» abre su panel con `?vista=web` (forzado de la pestaña; no aparece en la app nativa). Una pestaña trabaja con una sola cuenta: si su sesión web es de otra cuenta que la sesión móvil guardada, la móvil no se usa en esa pestaña (no se borra, porque puede ser de otra pestaña), y el login del Operador cierra en la pestaña la sesión web de otra cuenta. Si en un teléfono entra un Cliente o un Operador desde el acceso web, va al inicio de su app (`/cliente/inicio`, `/operador/inicio`).
+
+En sentido contrario, `redirectClientToWebOnDesktop` (en `core/mobile-auth.guard.ts`) manda `/cliente/*` a su pantalla de `/portal-cliente` cuando, en navegador, `prefersMobileUi()` es falso (escritorio o `?vista=web`). Conserva la subruta: `seguimiento` → `envios`, `detalle/:id` → `envios/:id`, `cotizaciones` → `cotizaciones`, `perfil?soporte=1` → `soporte`, `perfil` → `perfil`, y lo demás → el inicio del portal. En la app nativa no redirige. `/operador/*` no tiene equivalente web y no cambia.
+
+Sesión de la app móvil (`requireMobileClient`, `requireMobileOperator`):
+
+- Solo vale la sesión móvil (`localStorage`: `naviport_access_token` y `naviport_usuario`, leída con `getMobileSession()`). Una sesión del portal web (`sessionStorage`) no abre `/cliente` ni `/operador`. `getToken()` sigue usando la sesión web como respaldo para que las llamadas de la web funcionen.
+- Un JWT vencido (campo `exp`) se rechaza sin red. Si no, se confirma con `GET /auth/perfil`, guardado 60 s por token como en la web (`core/sesion-movil.ts`). `clearSession()` borra esa confirmación; también se llama en cualquier 401.
+- Si el perfil responde 401, 403 o 404, o trae otro rol, se borra la sesión y se va a `/login-movil` (`/login` en la app nativa). Mientras se verifica no se crea el shell, así que no aparece ningún dato del usuario. Sin conexión o con un error del servidor solo se entra con una sesión que la API ya aceptó en este equipo (marca `naviport_sesion_verificada`, que guarda solo el final de la firma y se borra con `clearSession()`); una sesión nunca verificada va al login sin borrarse.
+- Al abrir la app (`/`, `/home` o una ruta desconocida) se va al inicio del rol si hay una sesión móvil vigente, y si no a `/introduccion`, que lleva al login. Una ruta protegida sin sesión va directo al login. El login y la introducción solo saltan al inicio con una sesión ya verificada en el equipo.
+- En el navegador, `redirectIntroToWebOnDesktop` manda `/introduccion` a `/servicios` en escritorio o con `?vista=web`: la columna móvil no se muestra en escritorio salvo con `?vista=movil`.
+- La app no usa service worker: en el navegador, `main.ts` da de baja cualquiera que haya quedado en el origen, junto con su caché.
+- Cerrar sesión en la web (`WebSessionService.signOut`) también cierra la app móvil del navegador: borra su token, usuario y verificación en caché y el forzado `naviport_vista`, y revoca en la API el token móvil si era otro.
+- `logout()` revoca la sesión en la API y borra la local y el forzado `naviport_vista` de la pestaña. Los perfiles cierran con `cerrarSesionMovil` (`core/cierre-sesion.ts`), que abre el login como raíz (`navigateRoot` con `replaceUrl`): Ionic descarta las pantallas de la cuenta anterior, y volver atrás en el navegador pasa por el guard y regresa al login.
+- Las peticiones de `NaviportApiService` llevan solo el token móvil. Sin él, una ruta protegida no llega a la red: responde como un 401 y va al login, sin cerrar la sesión del portal web. Las pantallas muestran el usuario con `getMobileUser()`, que no usa el respaldo web.
+- Mientras un shell (`/cliente`, `/operador`) está abierto, `watchMobileSession` revisa la sesión al volver a la pestaña o a la app, al cambiar el almacenamiento en otra pestaña y cada 5 s. Si se borró o venció, va al login; si cambió de rol, al inicio de ese rol.
+
+La app móvil, `login/` y `shared/` no importan código de `web/`; la regla `no-restricted-imports` de `eslint.config.js` hace fallar el lint si ocurre. Lo común va a `core/` (sesión, API, plataforma, red) o a `shared/`: por ejemplo, el cálculo de rutas marítimas está en `shared/geo/rutas-maritimas.ts`, y `web/shared/geo/geo-math.ts` lo reexporta para el Geovisor. La sesión de la app se abre con `NaviportApiService.startSession`, que también la comparte con la web del mismo navegador. El acceso rápido de prueba vive en `shared/components/acceso-rapido/`.
+
+Servicios comunes de la app móvil:
+
+- `core/naviport-api.service.ts`: cada petición tiene tiempo de espera (15 s; 60 s si sube una foto). Una lectura (GET) que falla por la red se reintenta una vez; las escrituras no, para no duplicar datos.
+- `core/conexion.service.ts`: estado de la red e `isNetworkError` (sin conexión, servidor inalcanzable o sin respuesta a tiempo).
+- `core/registro-errores.ts`: registro central (`registrarError`, con origen, pantalla y contexto sin datos personales) y `NaviportErrorHandler`, el `ErrorHandler` global que se registra en `main.ts`. La API registra los fallos de red y los 5xx.
+- `movil/refresco-de-pagina.ts`: deslizar para recargar, conectado por cada shell a la pantalla activa.
+- `movil/operador/inspecciones-pendientes.service.ts`: cola de inspecciones sin conexión, por operador. No guarda dos veces la misma inspección pendiente, borra cada registro solo cuando el servidor lo confirma o lo rechaza con un 4xx, y ante un fallo pasajero con red reintenta con espera creciente (de 30 s hasta 5 min).
+- `movil/operador/scan-camara/barcode-reader.service.ts`: lee QR y códigos de barras con `BarcodeDetector` y, donde el navegador no lo trae, con ZXing (`@zxing/browser`), que se descarga solo al abrir la cámara.
+
+Flujos del Operador en `movil/operador/inicio-empleado/` (verificados contra los DTO de la API):
+
+| Acción | Petición | Notas |
+|---|---|---|
+| Iniciar o terminar turno | `PATCH /auth/turno` (`turnoActivo`, `turno`, `horarioTurno`) | Terminar pide confirmación; no se envía dos veces por un doble toque. |
+| Registrar hito | `POST /cargas/:idOCodigo/eventos` (`estado`, `ubicacion`, `descripcion`, `completado`) | Acepta el código con o sin `#`. |
+| Incidente | `POST /incidentes/reportar` (`viajeId`, `buqueId`, `tipo`, `gravedad`, `descripcion` ≥ 10, `codigoContenedor`) | Bloqueado mientras se envía. |
+
+Límites de la app móvil que dependen del backend o del hardware:
+
+- La API no define una meta diaria de escaneos; por eso la app no muestra meta ni porcentaje.
+- El nombre del turno se envía siempre como «Matutino»; la API no ofrece la lista de turnos del operador.
+- No hay notificaciones push: los avisos se leen dentro de la app.
+- Sin conexión, la inspección se guarda sin la foto. Evitar un duplicado cuando la respuesta se pierde necesita una clave de idempotencia en la API.
+- Linterna, cambio de cámara y lectura en vivo dependen del teléfono; con poca luz, la lectura de la etiqueta (OCR) puede fallar y el código se confirma a mano.
+
 ## Rutas de Administración
 
 | Ruta | Pantalla |
@@ -86,7 +150,7 @@ Código en `shared/geo/`; backend en `backend_navi/src/modules/geo/`.
 | Archivo | Responsabilidad |
 |---|---|
 | `geo.models.ts` | Tipos, etiquetas, puntos de respaldo y rutas de referencia (Shanghái → Guayaquil por el Pacífico; Miami → Guayaquil por el Paso de los Vientos y Panamá). |
-| `geo-math.ts` | Cálculo con Turf: ruta entre puertos (referencia, vía Canal de Panamá entre Caribe y Pacífico, u ortodrómica), posición y rumbo sobre la ruta, estela y tramo pendiente, desvío, geocercas y ETA. |
+| `geo-math.ts` | Cálculo con Turf (el trayecto sobre una ruta viene de `app/shared/geo/rutas-maritimas.ts`, compartido con la app móvil): ruta entre puertos (referencia, vía Canal de Panamá entre Caribe y Pacífico, u ortodrómica), posición y rumbo sobre la ruta, estela y tramo pendiente, desvío, geocercas y ETA. |
 | `geo-dibujo.ts` | Figuras con Turf: círculo, triángulo y pentágono regulares (`anilloRegular`, a partir de un centro y un radio), ancla de la etiqueta bajo la figura (`anclaEtiqueta`), validación del polígono libre (mínimo 3 vértices, sin lados cruzados con `kinks`), área, perímetro y centroide, normalización de longitudes para guardar la zona, punto dentro de zona (`booleanPointInPolygon`) y tramos de la medición. |
 | `geo-carga.ts` | Simulación de carga: rutas precalculadas (distancias acumuladas e interpolación por búsqueda binaria, sin Turf por paso), flota virtual reproducible con semilla y su GeoJSON para una única capa `circle`. Niveles Normal, Alta (300) y Estrés (1.500). |
 | `geo-lugares.ts` | Imágenes locales de los puntos (`assets/geo/lugares/*.svg`) y la imagen por defecto de cada tipo. |
@@ -174,7 +238,7 @@ Al guardar borradores se retiran las publicaciones de tableros eliminados. `GET 
 
 ## Interfaz
 
-- **Tokens.** `_web-public-theme.scss` y `shared/ui/web-chrome.scss` (las clases `g-*` y `web-dialog` están en `web-components.scss`) (`--web-*`, `--g-*`, `--board-*`), con tema claro y oscuro. No repetir hexadecimales en las pantallas.
+- **Tokens.** `_web-public-theme.scss` y `shared/ui/web-chrome.scss` (las clases `g-*` de página están en `web-components.scss`; listas, tablas y estados en `web-data.scss`; diálogos y paneles laterales en `web-overlays.scss`) (`--web-*`, `--g-*`, `--board-*`), con tema claro y oscuro. No repetir hexadecimales en las pantallas.
 - **Lienzo de tableros.** Tarjetas con borde de 1 px, radio de 12 px y sombra ligera sobre fondo neutro; una sola paleta de gráficas.
 - **Ancho de trabajo.** `--web-workspace: clamp(1400px, 88vw, 2240px)`: 1400 px en portátiles y más ancho en monitores grandes; los formularios conservan su propio ancho de lectura. El menú lateral agrupa sus secciones y el nombre de la cuenta abre el perfil; mide 224 px (72 px contraído; la preferencia se recuerda en el navegador) y se compacta en pantallas de poca altura.
 - **Listas.** `g-toolbar` (búsqueda y filtros) y `g-records` dentro de `g-list`: tabla que pasa a tarjetas cuando su contenedor mide 860 px o menos (cada celda lleva `data-label`). El detalle se abre en un `web-drawer`; las páginas de 12 filas usan `paginate` + `app-paginas`.
