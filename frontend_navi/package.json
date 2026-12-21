@@ -13,7 +13,10 @@
     "build:android": "node scripts/build-android.mjs",
     "android:dev": "node scripts/build-android.mjs --dev",
     "android:open": "cap open android",
-    "docs:contenido": "node --no-warnings scripts/generar-docs-contenido.mjs"
+    "docs:contenido": "node --no-warnings scripts/generar-docs-contenido.mjs",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "e2e:reporte": "playwright show-report"
   },
   "private": true,
   "dependencies": {
@@ -68,6 +71,7 @@
     "@angular/language-service": "22.1.7",
     "@capacitor/cli": "8.5.3",
     "@ionic/angular-toolkit": "^13.0.0",
+    "@playwright/test": "^1.66.1",
     "@types/leaflet": "^1.9.23",
     "@types/pdfmake": "^0.3.5",
     "angular-eslint": "22.5.0",
