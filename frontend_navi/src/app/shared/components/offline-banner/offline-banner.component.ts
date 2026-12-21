@@ -40,6 +40,16 @@ import { ConexionService } from '../../../core/conexion.service';
 
     ion-icon { flex: 0 0 auto; color: #fbbf24; font-size: 17px; }
 
+    /* Oscuro: carbón neutro con borde fino; el ámbar, apagado. */
+    :host-context(html.navi-dark) .offline-banner {
+      border: 1px solid #2f3336;
+      background: #16181c;
+      box-shadow: none;
+      color: #e7e9ea;
+    }
+
+    :host-context(html.navi-dark) ion-icon { color: #c8a256; }
+
     @keyframes entrar {
       from { opacity: 0; transform: translateY(-6px); }
     }

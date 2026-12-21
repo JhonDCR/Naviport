@@ -563,3 +563,27 @@ app-geo-mapa-page {
 @media (prefers-reduced-motion: reduce) {
   .geo, .geo-detalle, .geo-aviso, .geo-pulso { transition: none; animation: none; }
 }
+
+// ── Modo oscuro del panel ──────────────────────────────────────────────────────────────────────────────
+// El mapa base es gris claro en los dos temas, así que marcadores, etiquetas y ventanas sobre el mapa no
+// cambian. Lo que sí es interfaz (panel, filtros, avisos y botones flotantes) deja la tinta marina por
+// carbón neutro y usa los estados apagados del tema oscuro, en lugar de los tonos pensados para fondo blanco.
+html.nav-web-dark app-geo-mapa-page {
+  --geo-sombra: 0 0 0 1px var(--navi-dark-line);
+
+  .geo-fuente.sin-conexion, .geo-atencion { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+  .geo-fuente.demo { background: var(--navi-dark-raised); color: var(--g-muted); }
+  .geo-filtros button.activo { border-color: var(--g-ink); background: var(--g-ink); color: #000; b { color: rgb(0 0 0 / 68%); } }
+  .geo-nuevo.activo { background: var(--g-ink); color: #000; }
+  :is(.geo-indicacion, .geo-play, .geo-medida) { border: 1px solid var(--navi-dark-line); background: var(--navi-dark-raised); color: var(--g-ink); }
+  .geo-play:hover { background: #1d1f23; }
+
+  .geo-evento { border-left-color: var(--g-muted); }
+  .geo-evento.evento-geocerca_entrada, .geo-aviso { border-left-color: var(--brand-accent); }
+  .geo-evento.evento-desvio, .geo-aviso.alerta { border-left-color: var(--web-status-danger); }
+  .geo-evento.evento-punto_eliminado { border-left-color: var(--web-status-pending); }
+  .geo-kpis .kpi-aviso b { color: var(--web-status-pending); }
+  .geo-kpis .kpi-alerta b { color: var(--web-status-danger); }
+  .geo-peligro { color: var(--web-status-danger) !important; }
+  .geo-error { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
+}

@@ -42,6 +42,8 @@ import { DialogCloseComponent } from './dialog-close.component';
     .stay:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .leave { border-color: #c22f3d; background: #c22f3d; color: #fff; }
     .leave:hover { border-color: #a32431; background: #a32431; }
+    :host-context(html.nav-web-dark) .leave { border-color: #b4444d; background: #b4444d; }
+    :host-context(html.nav-web-dark) .leave:hover { border-color: #a94049; background: #a94049; }
     @media (prefers-reduced-motion: no-preference) {
       dialog[open] { animation: sign-out-in 150ms ease-out; }
       dialog[open]::backdrop { animation: sign-out-fade 150ms ease-out; }

@@ -71,27 +71,30 @@
   :root { --m-dock-h: 48px; --m-dock-space: calc(var(--m-dock-h) + var(--m-dock-bottom) + 16px); }
 }
 
+// Oscuro neutro (negro real, sin tinte azul): fondo #000, grupos en carbón y bordes finos en vez de sombras.
+// Estados con menos saturación para que no brillen sobre negro; todos ≥ 4,5:1 sobre #000, #111 y #16181c.
 html.navi-dark {
-  --m-bg: #0a111d;
-  --m-surface: #131c2c;
-  --m-surface-2: #1c2739;
-  --m-hero: #16243b;
-  --m-hero-ink: #f2f5fa;
-  --m-hero-ink-2: #a5b3c7;
-  --m-hero-line: rgb(255 255 255 / 10%);
-  --m-ink: #f2f5fa;
-  --m-ink-2: #a9b5c6;
-  --m-ink-3: #7a879b;
-  --m-line: #222e42;
-  --m-line-strong: #2f3d55;
-  --m-accent: #4d8dff;
-  --m-accent-fill: #2f6fe8;
-  --m-accent-soft: rgb(77 141 255 / 16%);
-  --m-ok: #4ade80;
-  --m-warn: #fbbf24;
-  --m-danger: #fb7185;
-  --m-violet: #b39bff;
-  --m-neutral: #94a3b8;
+  --m-bg: #000000;
+  --m-surface: #111111;
+  --m-surface-2: #16181c;
+  --m-hero: #16181c;
+  --m-hero-ink: #e7e9ea;
+  --m-hero-ink-2: #8f9398;
+  --m-hero-line: rgb(255 255 255 / 8%);
+  --m-ink: #e7e9ea;
+  --m-ink-2: #8f9398;
+  --m-ink-3: #7d8185;
+  --m-line: #2f3336;
+  --m-line-strong: #3e4246;
+  --m-accent: #7c9fdc;
+  --m-accent-ink: #ffffff;
+  --m-accent-fill: #3b66c9;
+  --m-accent-soft: rgb(124 159 220 / 14%);
+  --m-ok: #62b07f;
+  --m-warn: #c8a256;
+  --m-danger: #dc767d;
+  --m-violet: #9d8fd6;
+  --m-neutral: #8f9398;
 }
 
 // Las raíces móviles traducen los tokens a los nombres que todavía usan Ionic y las piezas antiguas.

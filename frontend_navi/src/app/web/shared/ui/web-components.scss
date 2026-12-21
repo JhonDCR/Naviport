@@ -89,6 +89,9 @@
   .g-button-secondary:hover:not(:disabled) { border-color: var(--web-link); background: var(--g-bg); }
   .g-button-danger { border-color: #c22f3d; background: #c22f3d; }
   .g-button-danger:hover:not(:disabled) { border-color: #a32431; background: #a32431; }
+  // Oscuro: rojo con menos saturación; el blanco encima sigue ≥ 5,4:1.
+  &.nav-web-dark .g-button-danger { border-color: #b4444d; background: #b4444d; }
+  &.nav-web-dark .g-button-danger:hover:not(:disabled) { border-color: #a94049; background: #a94049; }
 
   // Botón de solo ícono, para acciones secundarias como actualizar.
   .g-icon-button {
