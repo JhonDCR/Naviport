@@ -59,7 +59,14 @@ export class OperationListComponent {
     const value = this.query().get('estado') ?? '';
     return this.management()?.filter?.choices.some(([choice]) => choice === value) ? value : '';
   });
-  readonly customFilters = signal<Record<string, string>>({});
+  /** Filtros propios de la lista; `?rol=cliente` (o la clave de otro filtro) en la dirección lo preselecciona. */
+  readonly customFilters = linkedSignal<Record<string, string>>(() => {
+    const query = this.query();
+    return Object.fromEntries((this.source().filters ?? []).flatMap(field => {
+      const value = query.get(field.key);
+      return value ? [[field.key, value]] : [];
+    }));
+  });
   /** Filtros de fecha («Desde», «Hasta»), que se muestran juntos. */
   readonly dateFilters = computed(() => (this.source().filters ?? []).filter(field => field.type));
   readonly editor = signal<Editor | null>(null);

@@ -167,6 +167,13 @@
 
   .g-alert { margin: 0 0 16px; padding: 11px 14px; border-radius: var(--web-control-radius); background: var(--web-status-danger-bg); color: var(--web-status-danger); font-size: .88rem; line-height: 1.5; }
   .g-alert[data-tone='info'] { background: var(--web-status-info-bg); color: var(--web-status-info); }
+  // Acción en línea dentro de un aviso o un texto («Reintentar», «Volver a cargar»): hereda el color del aviso.
+  .g-link-button {
+    padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+    &:not(.g-alert *) { color: var(--web-link); }
+    &:disabled { cursor: default; opacity: .6; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+  }
 
   .g-empty {
     display: grid; justify-items: center; gap: 6px; padding: clamp(24px, 4vw, 48px) 20px; color: var(--g-muted); font-size: .9rem; line-height: 1.5; text-align: center;

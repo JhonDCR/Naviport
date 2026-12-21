@@ -44,7 +44,8 @@ export class WebMantenimientosPage {
   private readonly records = new Records<Mantenimiento>('mantenimientos', 'No se pudieron consultar los mantenimientos');
   readonly items = this.records.items;
   readonly ships = signal<readonly Buque[]>([]);
-  readonly filter = signal<'' | Situacion>('');
+  /** `?situacion=vencido` (desde Inicio) abre la lista ya filtrada. */
+  readonly filter = signal<'' | Situacion>(situacionInicial(inject(ActivatedRoute).snapshot.queryParamMap.get('situacion')));
   readonly search = signal('');
   readonly options = computed(() => {
     const items = this.items() ?? [];
@@ -130,4 +131,8 @@ export class WebMantenimientosPage {
       // La lista de mantenimientos sigue siendo útil sin ella.
     }
   }
+}
+
+function situacionInicial(value: string | null): '' | Situacion {
+  return value && Object.hasOwn(situaciones, value) ? value as Situacion : '';
 }

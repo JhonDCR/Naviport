@@ -121,7 +121,57 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 .board-line { margin: 10px 0 0; color: var(--g-muted); font-size: .88rem; }
 .board-line strong { color: var(--g-ink); font-size: 1.05rem; }
 
-.link-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+// Actividad reciente: una línea por evento, con la hora alineada a la derecha.
+.activity { display: grid; margin: 0; padding: 0; list-style: none; }
+.activity li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 4px;
+  animation: home-enter 220ms cubic-bezier(.2, .7, .3, 1) var(--enter-delay, 0ms) both;
+}
+.activity li + li { border-top: 1px solid var(--g-line); }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--g-ink) 30%, transparent); }
+.activity li:first-child .activity-dot { background: var(--web-link); }
+.activity-text { display: grid; gap: 1px; min-width: 0; }
+.activity-text strong { overflow: hidden; font-size: .88rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.activity-text small { overflow: hidden; color: var(--g-muted); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.activity-time { color: var(--g-muted); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty-line { padding: 10px 4px; color: var(--g-muted); font-size: .88rem; }
+.activity li.empty-line { display: block; }
+
+// Cuentas por rol: cuatro filas enlazadas a la lista filtrada.
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.roles a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--web-control-radius);
+  background: var(--g-bg);
+  color: inherit;
+  font-size: .82rem;
+  text-decoration: none;
+  transition: background-color var(--web-motion) ease-out;
+}
+.roles a:hover { background: color-mix(in srgb, var(--g-ink) 6%, var(--g-bg)); }
+.roles span { color: var(--g-muted); font-weight: 600; }
+.roles b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.suspended { color: var(--web-status-danger); font-weight: 600; }
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--web-link);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
 
 @keyframes home-enter { from { opacity: 0; transform: translateY(6px); } }
 @keyframes home-fade { from { opacity: 0; } }
@@ -137,6 +187,6 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
   .task-action { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .task-list li, .arrivals li, .hero-name { animation: none; }
+  .task-list li, .arrivals li, .activity li, .hero-name { animation: none; }
   .board-meter span { transition: none; }
 }
