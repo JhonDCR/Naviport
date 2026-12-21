@@ -1,3 +1,5 @@
+import { formatDate, formatTime } from '../shared/ui/format';
+
 /** Modelo y textos de un envío, compartidos por todas las pantallas del Cliente. */
 export interface Viaje {
   id?: string | null;
@@ -27,9 +29,6 @@ const states: Record<string, { label: string; tone: Tono }> = {
 const dayMs = 86_400_000;
 /** Ecuador continental: UTC−5 todo el año. */
 const ecuadorOffsetMs = 5 * 3_600_000;
-const timeZone = 'America/Guayaquil';
-const dayFormat = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric', timeZone });
-const timeFormat = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
 const minProgress = 0.05;
 const maxProgress = 0.95;
 
@@ -41,11 +40,11 @@ export function shipmentDate(value?: string | null): number | null {
 /** «2 dic 2026», en hora de Ecuador. */
 export function dayLabel(value: number | string | null | undefined): string {
   const date = typeof value === 'number' ? value : shipmentDate(value);
-  return date === null ? 'Por confirmar' : dayFormat.format(date);
+  return date === null ? 'Por confirmar' : formatDate(date);
 }
 
 export function timeLabel(value: number): string {
-  return timeFormat.format(value);
+  return formatTime(value);
 }
 
 /** Ciudad de un puerto: «Guayaquil (Puerto Marítimo - ECU)» → «Guayaquil». */

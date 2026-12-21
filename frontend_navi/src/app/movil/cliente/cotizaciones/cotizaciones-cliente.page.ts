@@ -1,4 +1,6 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
+import { FechaCortaPipe } from '../../../shared/fecha-corta.pipe';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -72,10 +74,10 @@ interface SimulatedReceipt {
   selector: 'app-cotizaciones-cliente',
   templateUrl: './cotizaciones-cliente.page.html',
   styleUrls: ['./cotizaciones-cliente.page.scss'],
-  imports: [
+  imports: [AyudaComponent, 
     FormsModule,
     CurrencyPipe,
-    DatePipe,
+    FechaCortaPipe,
     IonIcon,
     IonInput,
     IonModal,
@@ -316,7 +318,7 @@ export class CotizacionesClientePage implements Refrescable {
       await this.loadQuotes();
     } catch (error) {
       this.errorMessage.set(
-        error instanceof Error ? error.message : 'No se pudo completar la acción.',
+        error instanceof Error ? error.message : 'No pudimos completar la acción. Revisa la conexión y vuelve a intentarlo.',
       );
       void this.haptics.notifyError();
     } finally {

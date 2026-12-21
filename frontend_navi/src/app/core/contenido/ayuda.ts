@@ -1,0 +1,211 @@
+import type { SeccionPolitica } from './politicas';
+
+/**
+ * Ayuda contextual (botón «?») y manual de uso dentro de la app.
+ * `docs/MANUAL-USUARIO.md` es la versión completa para el equipo; este archivo es la versión breve que
+ * se muestra en pantalla y debe cambiar a la vez.
+ */
+
+export interface TemaAyuda {
+  readonly titulo: string;
+  /** Qué hace la pantalla, en una frase. */
+  readonly resumen: string;
+  /** De 2 a 3 pasos clave. */
+  readonly pasos: readonly string[];
+}
+
+export const AYUDA = {
+  'inicio-cliente': {
+    titulo: 'Tu inicio',
+    resumen: 'Resume tus embarques activos y te avisa de cualquier cambio.',
+    pasos: [
+      'Toca un embarque para ver su ruta, su posición y la fecha estimada de llegada.',
+      'La campana reúne los avisos; un punto indica que hay algo sin leer.',
+      'Desliza hacia abajo para actualizar los datos.',
+    ],
+  },
+  seguimiento: {
+    titulo: 'Seguimiento',
+    resumen: 'Todos tus embarques, con su estado y su avance.',
+    pasos: [
+      'Busca por código de contenedor o por buque.',
+      'Filtra por estado para ver solo lo que está en ruta o retrasado.',
+      'Toca un embarque para abrir su detalle.',
+    ],
+  },
+  'detalle-envio': {
+    titulo: 'Detalle del envío',
+    resumen: 'Dónde está el buque y qué ha pasado con tu carga.',
+    pasos: [
+      'En el mapa, la línea continua es lo recorrido y la punteada lo que falta.',
+      'La llegada es una estimación: puede cambiar por clima, puerto o aduana.',
+      'Más abajo, la línea de tiempo muestra cada evento con su fecha.',
+    ],
+  },
+  cotizaciones: {
+    titulo: 'Cotizaciones',
+    resumen: 'Pide un precio para tu ruta y acéptalo cuando llegue.',
+    pasos: [
+      'Toca «Solicitar cotización», elige la ruta y describe la carga.',
+      'Cuando el equipo responda, verás el precio y su vigencia en la tarjeta.',
+      'Acepta el precio y confirma el pago (simulado en este proyecto).',
+    ],
+  },
+  'inicio-operador': {
+    titulo: 'Tu turno',
+    resumen: 'Desde aquí inicias el turno y ves el trabajo pendiente.',
+    pasos: [
+      'Inicia el turno antes de inspeccionar; termínalo al salir.',
+      'Usa «Escanear» para registrar un contenedor o «Reportar incidente» si algo está mal.',
+      'Las inspecciones hechas sin conexión se envían solas al volver la red.',
+    ],
+  },
+  escaner: {
+    titulo: 'Escáner',
+    resumen: 'Lee el código del contenedor con la cámara y registra la inspección.',
+    pasos: [
+      'Encuadra el código dentro del marco; la lectura ocurre en el teléfono.',
+      'Revisa el código y el % de confianza; corrígelo si hace falta.',
+      'Sin cámara, escribe el código o elige una foto de la galería.',
+    ],
+  },
+  geovisor: {
+    titulo: 'Geovisor',
+    resumen: 'Mapa de la operación: puertos, geocercas, rutas y flota en vivo.',
+    pasos: [
+      'Activa o apaga capas desde «Capas».',
+      'Toca un punto para ver su geocerca; usa «Dibujar» para crear una zona nueva.',
+      'El simulador mueve buques de prueba para ensayar alertas de geocerca.',
+    ],
+  },
+  reportes: {
+    titulo: 'Reportes',
+    resumen: 'Indicadores de la operación por periodo, listos para exportar.',
+    pasos: [
+      'Elige el periodo y los filtros en la barra superior.',
+      'Las cifras se calculan en el servidor y se refrescan cada 5 minutos.',
+      '«Exportar» lo descarga en PDF o Excel para compartirlo.',
+    ],
+  },
+} as const satisfies Record<string, TemaAyuda>;
+
+export type ClaveAyuda = keyof typeof AYUDA;
+
+export type PublicoManual = 'cliente' | 'operador' | 'gestion';
+
+export interface ManualDeUso {
+  readonly publico: PublicoManual;
+  readonly titulo: string;
+  readonly entrada: string;
+  readonly secciones: readonly SeccionPolitica[];
+}
+
+const primerosPasos: SeccionPolitica = {
+  id: 'primeros-pasos',
+  titulo: 'Primeros pasos',
+  puntos: [
+    'Entra con tu correo y tu contraseña. Los clientes pueden crear su cuenta desde el inicio de sesión; las de operador las crea Administración.',
+    'En cada pantalla, el botón «?» explica qué hace y sus pasos clave.',
+    'Cambia el tema claro u oscuro y los avisos desde Perfil.',
+  ],
+};
+
+const cuenta: SeccionPolitica = {
+  id: 'cuenta',
+  titulo: 'Tu cuenta y tu sesión',
+  puntos: [
+    'Cierra sesión desde Perfil; la app te pide confirmarlo.',
+    'Cambiar la contraseña cierra tus otras sesiones abiertas.',
+    'Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis tickets».',
+  ],
+};
+
+export const MANUAL: Readonly<Record<PublicoManual, ManualDeUso>> = {
+  cliente: {
+    publico: 'cliente',
+    titulo: 'Manual de uso · Cliente',
+    entrada: 'Sigue tus importaciones de principio a fin.',
+    secciones: [
+      primerosPasos,
+      {
+        id: 'seguir-envio',
+        titulo: 'Seguir un envío',
+        puntos: [
+          'Inicio muestra tus embarques activos; Seguimiento, todos.',
+          'En el detalle verás el mapa, la llegada estimada y la línea de tiempo.',
+          'Activa los avisos en Perfil para enterarte de cada cambio de estado.',
+        ],
+      },
+      {
+        id: 'cotizar',
+        titulo: 'Cotizar un flete',
+        puntos: [
+          'En Cotizaciones toca «Solicitar cotización» y describe la carga.',
+          'Si cierras el formulario a medias, la app te pregunta antes de descartarlo.',
+          'Acepta el precio recibido y confirma el pago (simulado).',
+        ],
+      },
+      cuenta,
+    ],
+  },
+  operador: {
+    publico: 'operador',
+    titulo: 'Manual de uso · Operador',
+    entrada: 'Registra la operación en puerto desde el teléfono.',
+    secciones: [
+      primerosPasos,
+      {
+        id: 'turno',
+        titulo: 'Turno',
+        puntos: [
+          'Inicia el turno en Inicio antes de escanear o reportar.',
+          'Termínalo al salir; la app te pide confirmarlo.',
+        ],
+      },
+      {
+        id: 'inspeccion',
+        titulo: 'Inspeccionar un contenedor',
+        puntos: [
+          'Abre el escáner y acepta el permiso de cámara (puedes omitirlo y escribir el código).',
+          'Revisa el código leído y su % de confianza, elige el estado del precinto y guarda.',
+          'Adjunta una foto solo si es evidencia útil; sin conexión, la inspección queda pendiente y se envía sola.',
+        ],
+      },
+      {
+        id: 'incidente',
+        titulo: 'Reportar un incidente',
+        puntos: [
+          'Desde Inicio, «Reportar incidente»: contenedor, tipo, descripción y foto opcional.',
+          'Cada incidente crea una alerta para gerencia; uno de gravedad alta marca además el viaje como retrasado.',
+        ],
+      },
+      cuenta,
+    ],
+  },
+  gestion: {
+    publico: 'gestion',
+    titulo: 'Manual de uso · Gerencia y Administración',
+    entrada: 'Supervisa la operación y gestiona la plataforma desde la web.',
+    secciones: [
+      {
+        id: 'gerencia',
+        titulo: 'Gerencia',
+        puntos: [
+          'Panel: indicadores de puntualidad y toneladas (se refrescan cada 5 minutos).',
+          'Alertas: viajes retrasados, mantenimientos vencidos e incidentes; atiéndelas desde su tarjeta.',
+          'Geovisor: puedes marcar alertas y puntos de control; los puertos los gestiona Administración.',
+        ],
+      },
+      {
+        id: 'administracion',
+        titulo: 'Administración',
+        puntos: [
+          'Flota: buques, puertos (con su UN/LOCODE), viajes y mantenimientos.',
+          'Mover un puerto en el geovisor actualiza el puerto en Flota, y al revés.',
+          'Usuarios: alta, cambio de rol y suspensión; suspender cierra sus sesiones al instante.',
+        ],
+      },
+      cuenta,
+    ],
+  },
+};

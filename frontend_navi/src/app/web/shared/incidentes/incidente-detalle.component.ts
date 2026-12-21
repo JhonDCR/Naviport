@@ -89,7 +89,7 @@ export class IncidenteDetalleComponent {
     const accepted = !effects.length && incidente.gravedad !== 'alta' || await this.confirm().ask({
       title: `¿${action.label}?`,
       message: `${tipoIncidente(incidente)} de gravedad ${incidente.gravedad} en el viaje ${nombreDe(incidente.viajeId)}.${effects.length ? ' Además:' : ''}`,
-      effects, accept: action.label,
+      effects, accept: action.label, stay: 'Dejar como está',
     });
     if (!accepted || this.pending()) return;
     this.pending.set(action.estado);

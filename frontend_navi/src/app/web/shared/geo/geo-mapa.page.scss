@@ -36,6 +36,8 @@ app-geo-mapa-page {
   .geo-sin-panel & { visibility: hidden; border: 0; }
 }
 
+.geo-cabecera-acciones { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+
 .geo-panel-cabecera {
   display: flex;
   align-items: flex-start;

@@ -90,7 +90,7 @@
     @if (formError()) { <p class="alert" data-tone="danger" role="alert">{{ formError() }}</p> }
     <footer>
       @if (!quoteValid() && !formError()) { <p class="hint">Indica un origen y un destino.</p> }
-      <button type="button" class="btn" (click)="closeRequest()" [disabled]="saving()">Cancelar</button>
+      <button type="button" class="btn" (click)="closeRequest()" [disabled]="saving()">Descartar</button>
       <button type="submit" class="btn btn-primary" [disabled]="saving() || !quoteValid()">{{ saving() ? 'Enviando…' : 'Enviar solicitud' }}</button>
     </footer>
   </form>

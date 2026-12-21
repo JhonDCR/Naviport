@@ -30,12 +30,15 @@ A Mi perfil se entra desde el pie del menú, donde también están el tema claro
 
 ### Inicio
 
-1. **Estado operativo:** viajes en ruta, programados y retrasados, y cotizaciones pendientes.
-2. **Viajes que requieren atención:** hasta cinco viajes retrasados, con su ruta, buque y llegada prevista.
-3. **Tableros:** cuántos hay y cuántos están publicados.
-4. **Accesos rápidos** a las tareas frecuentes.
+1. **Requiere atención:** una sola lista, de lo más urgente a lo menos: viajes retrasados (hasta tres y «N más»), mantenimientos vencidos, cotizaciones por responder, solicitudes de soporte abiertas y tableros con cambios sin publicar. Cada fila abre la lista ya filtrada (`?estado=retrasado`, `?situacion=vencido`…).
+2. **Llegadas pendientes:** las cinco próximas (o más atrasadas), con buque y estado.
+3. **Actividad reciente:** los últimos seis eventos de auditoría con el nombre de la cuenta y la hora; «Ver auditoría» abre la lista completa.
+4. **Operación:** viajes en ruta, programados y retrasados (cada cifra filtra Viajes), buques en mantenimiento o fuera de servicio, mantenimientos programados esta semana y «Ver la flota en el mapa».
+5. **Usuarios y acceso:** cuentas por rol (cada una abre Usuarios filtrado con `?rol=`) y cuántas están suspendidas.
+6. **Tableros para Gerencia:** cuántos están publicados y cuántos en borrador.
+7. **Altas frecuentes:** Programar viaje, Registrar usuario y Nuevo tablero abren directamente el formulario.
 
-Los viajes y las cotizaciones se consultan por separado: si una consulta falla, la otra se muestra igual.
+Cada fuente se consulta por separado: si una falla, las demás se muestran igual, el bloque afectado ofrece «Reintentar» y un aviso arriba permite «Volver a cargar».
 
 ### Mapa y geocercas
 

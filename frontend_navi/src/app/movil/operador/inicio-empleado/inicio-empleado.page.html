@@ -6,7 +6,9 @@
   [shiftSchedule]="shiftStartedAt()"
   [showUnreadDot]="hasUnreadNotifications()"
   (bellClick)="openNotifications()"
-/>
+>
+  <app-ayuda tema="inicio-operador" />
+</app-mobile-header>
 
   <!-- Solo cuando falla la carga; el aviso de red y deslizar para recargar cubren el resto. -->
   @if (!apiConnected() && !loading()) {

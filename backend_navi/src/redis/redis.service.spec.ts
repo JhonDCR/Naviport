@@ -8,6 +8,8 @@ const mockRedisClient = {
   set: jest.fn(),
   del: jest.fn(),
   hset: jest.fn(),
+  hdel: jest.fn(),
+  multi: jest.fn(),
   expire: jest.fn(),
   hgetall: jest.fn(),
   get: jest.fn(),
@@ -28,7 +30,12 @@ jest.mock('ioredis', () => ({
   default: jest.fn(() => mockRedisClient),
 }));
 
-import { RedisService } from './redis.service';
+import {
+  esPosicionVigente,
+  POSICION_FLOTA_CLAVE_TTL_S,
+  POSICION_FLOTA_VIGENCIA_S,
+  RedisService,
+} from './redis.service';
 
 describe('RedisService', () => {
   let service: RedisService;
@@ -52,6 +59,26 @@ describe('RedisService', () => {
   });
 
   describe('in-memory fallback mode (Redis disconnected)', () => {
+    it('descarta y borra las posiciones de flota caducadas (sin buques fantasma)', async () => {
+      const ahora = Date.parse('2026-12-21T12:00:00.000Z');
+      const hace = (s: number) => new Date(ahora - s * 1000).toISOString();
+      await service.guardarPosicionBuque('vivo', { viajeId: 'vivo', actualizado: hace(60) });
+      await service.guardarPosicionBuque('viejo', { viajeId: 'viejo', actualizado: hace(POSICION_FLOTA_VIGENCIA_S + 1) });
+
+      expect(await service.obtenerPosicionesBuques(ahora)).toEqual([
+        { viajeId: 'vivo', actualizado: hace(60) },
+      ]);
+      // La caducada ya se borró: ni aunque el reloj retroceda vuelve a aparecer.
+      expect(await service.obtenerPosicionesBuques(ahora - 3_600_000)).toHaveLength(1);
+    });
+
+    it('esPosicionVigente: sin fecha o con fecha inválida cuenta como caducada', () => {
+      const ahora = Date.now();
+      expect(esPosicionVigente({ actualizado: new Date(ahora).toISOString() }, ahora)).toBe(true);
+      expect(esPosicionVigente({}, ahora)).toBe(false);
+      expect(esPosicionVigente({ actualizado: 'ayer' }, ahora)).toBe(false);
+    });
+
     it('stores, retrieves, and revokes sessions in memory', async () => {
       await service.guardarSesion('user-1', {
         token: 'jwt-abc',
@@ -184,6 +211,30 @@ describe('RedisService', () => {
   describe('connected Redis mode', () => {
     beforeEach(() => {
       listeners['connect']?.();
+    });
+
+    it('escribe la posición con EXPIRE de la clave y borra con HDEL las caducadas al leer', async () => {
+      const exec = jest.fn().mockResolvedValue([]);
+      const pipeline = { hset: jest.fn(), expire: jest.fn(), exec };
+      pipeline.hset.mockReturnValue(pipeline);
+      pipeline.expire.mockReturnValue(pipeline);
+      mockRedisClient.multi.mockReturnValue(pipeline);
+
+      await service.guardarPosicionBuque('v1', { viajeId: 'v1' });
+      expect(pipeline.hset).toHaveBeenCalledWith('geo:flota:posiciones', 'v1', expect.stringContaining('"actualizado"'));
+      expect(pipeline.expire).toHaveBeenCalledWith('geo:flota:posiciones', POSICION_FLOTA_CLAVE_TTL_S);
+      expect(exec).toHaveBeenCalled();
+
+      const ahora = Date.now();
+      mockRedisClient.hgetall.mockResolvedValueOnce({
+        v1: JSON.stringify({ viajeId: 'v1', actualizado: new Date(ahora).toISOString() }),
+        v2: JSON.stringify({ viajeId: 'v2', actualizado: '2020-01-01T00:00:00.000Z' }),
+        v3: JSON.stringify({ viajeId: 'v3' }),
+      });
+      expect(await service.obtenerPosicionesBuques(ahora)).toEqual([
+        expect.objectContaining({ viajeId: 'v1' }),
+      ]);
+      expect(mockRedisClient.hdel).toHaveBeenCalledWith('geo:flota:posiciones', 'v2', 'v3');
     });
 
     it('uses ioredis commands for Google challenge and webAlertEvents stream', async () => {

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -60,7 +61,7 @@ interface ContainerOption {
   selector: 'app-inicio-empleado',
   templateUrl: './inicio-empleado.page.html',
   styleUrls: ['./inicio-empleado.page.scss'],
-  imports: [
+  imports: [AyudaComponent, 
     DecimalPipe,
     FormsModule,
     IonBadge,

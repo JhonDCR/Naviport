@@ -1,4 +1,6 @@
 :host { display: block; min-width: 0; background: var(--web-rail); color: var(--web-ink-on-navy); }
+// Oscuro: el riel casi negro se separa del lienzo #000 con un filo, como las columnas de X.
+:host-context(html.nav-web-dark) .rail { box-shadow: inset -1px 0 0 var(--web-line); }
 
 .rail {
   position: sticky;

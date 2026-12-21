@@ -9,7 +9,10 @@
 </header>
 
 @if (summary(); as data) {
-  @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+  @if (error()) {
+    <p class="g-alert" role="alert">{{ error() }}
+      <button type="button" class="g-link-button" [disabled]="refreshing()" (click)="reload()">Volver a cargar</button></p>
+  }
 
   <dl class="g-panel g-figures" aria-label="Indicadores de la operación">
     <div>
@@ -75,11 +78,11 @@
           <li class="g-empty"><strong>No hay viajes en curso</strong></li>
         }
       </ul>
-      @if (hiddenArrivals()) { <p class="g-muted">y {{ plural(hiddenArrivals(), 'viaje más', 'viajes más') }}</p> }
+      @if (hiddenArrivals()) { <p class="g-muted"><a class="g-link" routerLink="/gerente/flota">Ver {{ plural(hiddenArrivals(), 'viaje más', 'viajes más') }}</a></p> }
     </section>
 
     <section class="g-panel wide map" aria-labelledby="map-title">
-      <header class="g-panel-head"><h2 id="map-title">Posición de los buques</h2></header>
+      <header class="g-panel-head"><h2 id="map-title">Posición de los buques</h2><a class="g-link" routerLink="/gerente/mapa">Abrir mapa en vivo</a></header>
       @if (active().length) { <app-board-map [trips]="active()" /> } @else { <p class="g-muted">No hay viajes en curso que ubicar.</p> }
     </section>
 

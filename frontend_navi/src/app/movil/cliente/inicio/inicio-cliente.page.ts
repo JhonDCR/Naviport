@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -27,7 +28,7 @@ interface ClientSummary {
   selector: 'app-inicio-cliente',
   templateUrl: './inicio-cliente.page.html',
   styleUrls: ['./inicio-cliente.page.scss'],
-  imports: [
+  imports: [AyudaComponent, 
     DecimalPipe,
     IonBadge,
     IonIcon,

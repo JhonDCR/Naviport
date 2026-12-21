@@ -37,10 +37,11 @@ export interface Confirmation {
       }
     </dialog>
   `,
+  // Con `:host` ganan a las reglas generales de `.web-dialog` (antes el margen del título y del pie no se aplicaba).
   styles: `
-    h2 { margin: 0 0 8px; }
+    :host .web-dialog h2 { margin: 0 0 8px; }
     ul { display: grid; gap: 6px; margin: 12px 0 0; padding: 12px 14px 12px 30px; border-radius: var(--web-control-radius); background: var(--web-status-pending-bg); color: var(--web-status-pending); font-size: .85rem; line-height: 1.5; }
-    footer { margin-top: 20px; }
+    :host .web-dialog footer { margin-top: 20px; }
   `,
 })
 export class ConfirmDialogComponent {

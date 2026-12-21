@@ -422,4 +422,45 @@ describe('AuthService', () => {
       }),
     );
   });
+
+  describe('cambiarPassword', () => {
+    const userId = '672f0b9f91a24d0012ab34cf';
+    const registro = (ids: string[]) =>
+      JSON.stringify({
+        v: 2,
+        sessions: Object.fromEntries(
+          ids.map((id) => [id, { token: `tok-${id}`, canal: 'web', createdAt: '2026-12-01T00:00:00.000Z' }]),
+        ),
+      });
+
+    beforeEach(async () => {
+      const hash = await bcrypt.hash('actual123', 4);
+      mockUsuarioModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: userId, password_hash: hash, save: jest.fn() }),
+      });
+    });
+
+    it('cierra las demás sesiones y conserva la del dispositivo que cambió la contraseña', async () => {
+      mockRedisService.obtenerSesion.mockResolvedValueOnce({ token: registro(['actual', 'movil', 'otra']), rol: 'cliente', activo: 'true' });
+      const result = await service.cambiarPassword(userId, { passwordActual: 'actual123', passwordNueva: 'NuevaSegura1' }, 'actual');
+
+      expect(result).toEqual({ actualizado: true, otrasSesionesCerradas: true });
+      const guardada = mockRedisService.guardarSesion.mock.calls.at(-1)?.[1] as { token: string };
+      expect(Object.keys(JSON.parse(guardada.token).sessions)).toEqual(['actual']);
+      expect(mockRedisService.revocarSesion).not.toHaveBeenCalled();
+    });
+
+    it('si no identifica la sesión actual, revoca todas por seguridad', async () => {
+      mockRedisService.obtenerSesion.mockResolvedValueOnce({ token: registro(['a', 'b']), rol: 'cliente', activo: 'true' });
+      await service.cambiarPassword(userId, { passwordActual: 'actual123', passwordNueva: 'NuevaSegura1' });
+      expect(mockRedisService.revocarSesion).toHaveBeenCalledWith(userId);
+    });
+
+    it('con una sola sesión (la actual) no cambia nada en Redis', async () => {
+      mockRedisService.obtenerSesion.mockResolvedValueOnce({ token: registro(['actual']), rol: 'cliente', activo: 'true' });
+      const result = await service.cambiarPassword(userId, { passwordActual: 'actual123', passwordNueva: 'NuevaSegura1' }, 'actual');
+      expect(result.otrasSesionesCerradas).toBe(false);
+      expect(mockRedisService.guardarSesion).not.toHaveBeenCalled();
+    });
+  });
 });

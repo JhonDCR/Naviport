@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -41,7 +42,7 @@ type InspectionState = 'ok' | 'sello_roto' | 'averia';
   templateUrl: './scan-camara.page.html',
   styleUrls: ['./scan-camara.page.scss'],
   providers: [LiveCameraService, BarcodeReaderService],
-  imports: [
+  imports: [AyudaComponent, 
     FormsModule,
     IonIcon,
     IonModal,

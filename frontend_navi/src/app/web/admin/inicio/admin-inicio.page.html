@@ -13,8 +13,8 @@
 </header>
 
 @if (failed()) {
-  <p class="g-alert" role="alert">Parte de la información no se pudo cargar.
-    <button type="button" class="link-button" (click)="reload()">Reintentar</button></p>
+  <p class="g-alert" role="alert">Una parte del inicio no cargó; lo demás está al día.
+    <button type="button" class="g-link-button" (click)="reload()">Volver a cargar</button></p>
 }
 
 <div class="layout">
@@ -37,7 +37,7 @@
             </a>
           </li>
         } @empty {
-          <li class="all-clear">Nada pendiente. Los viajes van en fecha y no hay solicitudes por responder.</li>
+          <li class="all-clear">Nada pendiente: los viajes van en fecha, los mantenimientos al día y no hay solicitudes por responder.</li>
         }
       </ul>
     }
@@ -52,7 +52,7 @@
     @if (trips().kind === 'loading') {
       <app-web-skeleton label="Cargando llegadas…" />
     } @else if (!next) {
-      <p class="g-muted">Viajes no disponibles.</p>
+      <p class="g-muted">No pudimos cargar los viajes. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
     } @else {
       <ol class="arrivals">
         @for (item of next; track item.code; let index = $index) {
@@ -64,7 +64,32 @@
             </a>
           </li>
         } @empty {
-          <li class="g-muted">No hay viajes pendientes de llegar.</li>
+          <li class="empty-line">No hay viajes pendientes de llegar. <a class="g-link" routerLink="/admin/viajes" [queryParams]="{ accion: 'nuevo' }">Programar viaje</a></li>
+        }
+      </ol>
+    }
+  </section>
+
+  <section class="g-panel" aria-labelledby="activity-title">
+    <div class="section-head">
+      <h2 id="activity-title">Actividad reciente</h2>
+      <a class="g-link" routerLink="/admin/auditoria">Ver auditoría</a>
+    </div>
+    @let events = activity();
+    @if (events.kind === 'loading') {
+      <app-web-skeleton label="Cargando actividad…" />
+    } @else if (events.kind === 'error') {
+      <p class="g-muted">No pudimos leer la auditoría. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
+    } @else {
+      <ol class="activity">
+        @for (event of events.value; track event.key; let index = $index) {
+          <li [style.--enter-delay]="index * 30 + 'ms'">
+            <span class="activity-dot" aria-hidden="true"></span>
+            <span class="activity-text"><strong>{{ event.action }}</strong><small>{{ event.who }}</small></span>
+            <time class="activity-time">{{ event.when }}</time>
+          </li>
+        } @empty {
+          <li class="empty-line">Aún no hay eventos registrados.</li>
         }
       </ol>
     }
@@ -81,7 +106,7 @@
       @if (trips().kind === 'loading') {
         <app-web-skeleton label="Cargando viajes…" />
       } @else if (!counts) {
-        <p class="g-muted">Viajes no disponibles.</p>
+        <p class="g-muted">No pudimos cargar los viajes. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
       } @else {
         <dl class="figures">
           <a routerLink="/admin/viajes" [queryParams]="{ estado: 'en_ruta' }"><dt>En ruta</dt><dd>{{ counts.enRuta }}</dd></a>
@@ -98,6 +123,38 @@
           @if (ships.value.inactivos) { · {{ ships.value.inactivos }} fuera de servicio }
         </a>
       }
+      @let works = maintenance();
+      @if (works.kind === 'ready' && works.value.thisWeek) {
+        <a class="fleet-line" routerLink="/admin/mantenimientos" [queryParams]="{ situacion: 'pendiente' }">
+          <strong>{{ works.value.thisWeek }}</strong> {{ works.value.thisWeek === 1 ? 'mantenimiento programado' : 'mantenimientos programados' }} esta semana
+        </a>
+      }
+      <a class="map-link" routerLink="/admin/mapa"><ion-icon [icon]="icons.map" aria-hidden="true" />Ver la flota en el mapa</a>
+    </section>
+
+    <section class="g-panel" aria-labelledby="accounts-title">
+      <div class="section-head">
+        <h2 id="accounts-title">Usuarios y acceso</h2>
+        <a class="g-link" routerLink="/admin/usuarios">Gestionar</a>
+      </div>
+      @let users = accounts();
+      @if (users.kind === 'loading') {
+        <app-web-skeleton label="Cargando cuentas…" />
+      } @else if (users.kind === 'error') {
+        <p class="g-muted">No pudimos cargar las cuentas. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
+      } @else {
+        <ul class="roles">
+          @for (item of users.value.roles; track item.role) {
+            <li><a routerLink="/admin/usuarios" [queryParams]="{ rol: item.role }"><span>{{ item.label }}</span><b>{{ item.count }}</b></a></li>
+          }
+        </ul>
+        <p class="board-line">
+          <strong>{{ users.value.total }}</strong> {{ users.value.total === 1 ? 'cuenta' : 'cuentas' }}
+          @if (users.value.suspended) {
+            · <span class="suspended">{{ users.value.suspended }} {{ users.value.suspended === 1 ? 'suspendida' : 'suspendidas' }}</span>
+          } @else { · ninguna suspendida }
+        </p>
+      }
     </section>
 
     <section class="g-panel" aria-labelledby="boards-title">
@@ -106,11 +163,11 @@
         <a class="g-link" routerLink="/admin/tableros">Gestionar</a>
       </div>
       @if (boards.loadError()) {
-        <p class="g-muted">No se pudieron cargar los tableros.</p>
+        <p class="g-muted">No pudimos cargar los tableros. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
       } @else if (!boards.layout()) {
         <app-web-skeleton label="Cargando tableros…" />
       } @else if (!boardSummary().total) {
-        <p class="g-muted">Aún no hay tableros.</p>
+        <p class="g-muted">Aún no hay tableros. <a class="g-link" routerLink="/admin/tableros" [queryParams]="{ accion: 'nuevo' }">Crear el primero</a></p>
       } @else {
         @let summary = boardSummary();
         <div class="board-meter" role="img" [attr.aria-label]="summary.published + ' de ' + summary.total + ' tableros publicados'">

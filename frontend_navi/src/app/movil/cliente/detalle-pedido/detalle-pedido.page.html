@@ -49,7 +49,10 @@
     <header class="detail-head">
       <div class="detail-head__top">
         <span class="m-eyebrow">Embarque</span>
-        <ion-badge [class]="'navi-badge ' + statusInfo[shipmentData.status].badge">{{ statusInfo[shipmentData.status].label }}</ion-badge>
+        <span class="detail-head__acciones">
+          <ion-badge [class]="'navi-badge ' + statusInfo[shipmentData.status].badge">{{ statusInfo[shipmentData.status].label }}</ion-badge>
+          <app-ayuda tema="detalle-envio" />
+        </span>
       </div>
       <h1 class="m-title m-code">
         {{ shipmentData.code | sinDemo }}
@@ -166,9 +169,17 @@
       <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
     </button>
     <div class="navi-empty">
-      <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-      <strong>{{ errorMessage() ?? 'No hay información disponible para este embarque.' }}</strong>
-      <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadShipment(id())">Reintentar</button>
+      @if (noDisponible()) {
+        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+        <strong>Este embarque no está disponible</strong>
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="verEnvios()">Ver mis envíos</button>
+      } @else {
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        <strong>No pudimos cargar este embarque</strong>
+        <p>{{ errorMessage() ?? 'No hay información disponible para este embarque.' }}</p>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadShipment(id())">Reintentar</button>
+      }
     </div>
   </section>
 }

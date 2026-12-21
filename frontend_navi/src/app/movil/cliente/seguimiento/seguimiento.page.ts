@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonBadge, IonIcon, IonModal, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/angular';
@@ -12,7 +13,7 @@ import { Refrescable } from '../../refresco-de-pagina';
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.page.html',
   styleUrls: ['./seguimiento.page.scss'],
-  imports: [IonSearchbar, IonBadge, IonIcon, IonModal, IonSelect, IonSelectOption, EsDemoPipe, SinDemoPipe, DecimalPipe],
+  imports: [AyudaComponent, IonSearchbar, IonBadge, IonIcon, IonModal, IonSelect, IonSelectOption, EsDemoPipe, SinDemoPipe, DecimalPipe],
 })
 export class SeguimientoPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */

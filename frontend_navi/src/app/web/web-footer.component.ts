@@ -16,6 +16,8 @@ import { NaviportLogoComponent } from './shared/ui/naviport-logo.component';
           <a routerLink="/contenedores">Contenedores</a>
           <a routerLink="/preparar-embarque">Preparar la carga</a>
           <a routerLink="/privacidad">Privacidad</a>
+          <a routerLink="/terminos">Términos</a>
+          <a routerLink="/seguridad">Seguridad</a>
         </nav>
       </div>
     </footer>

@@ -67,7 +67,7 @@ time, .numeric { white-space: nowrap; }
   vertical-align: middle;
 }
 .state-en_ruta { background: var(--board-series-1, #118DFF); }
-.state-programado { background: var(--board-status-warning, #FFB900); }
+.state-programado { background: var(--board-status-warning, #C98A00); }
 .state-finalizado { background: var(--board-status-success); }
 .state-retrasado { background: var(--board-status-danger); }
 .pagination small { margin-inline-end: auto; }

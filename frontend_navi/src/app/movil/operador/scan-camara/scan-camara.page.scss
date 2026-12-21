@@ -2,6 +2,21 @@
 // fuente de la lectura), el visor centrado en el área libre con la guía debajo y los controles abajo.
 // Debajo, la hoja de trabajo con tokens --m-*: acciones, código detectado, resultado y guardar.
 
+:host {
+  // Visor siempre oscuro. En claro conserva la tinta marina de la marca; en oscuro pasa a negro neutro.
+  --camara-fondo: #0b1320;
+  --camara-brillo: #1d2a40;
+  --camara-linea: #8db4ff;
+  --camara-ambar: #fcc94a;
+}
+
+:host-context(html.navi-dark) {
+  --camara-fondo: #000000;
+  --camara-brillo: #1a1a1a;
+  --camara-linea: #7c9fdc;
+  --camara-ambar: #c8a256;
+}
+
 .scanner-shell {
   box-sizing: border-box;
   display: flex;
@@ -10,7 +25,7 @@
   min-height: 100%;
   margin: 0 auto;
   padding-top: env(safe-area-inset-top, 0px);
-  background: #0b1320;
+  background: var(--camara-fondo);
 }
 
 // ── Cámara ──
@@ -19,7 +34,7 @@
   flex: 0 0 auto;
   height: 400px;
   overflow: hidden;
-  background: #0b1320;
+  background: var(--camara-fondo);
   color: #fff;
 }
 
@@ -36,14 +51,14 @@
 .camera-idle {
   position: absolute;
   inset: 0;
-  background: radial-gradient(120% 80% at 50% 45%, #1d2a40 0%, #0b1320 70%);
+  background: radial-gradient(120% 80% at 50% 45%, var(--camara-brillo) 0%, var(--camara-fondo) 70%);
 }
 
 .camera-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgb(11 19 32 / 55%) 0%, transparent 28%, transparent 70%, rgb(11 19 32 / 60%) 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--camara-fondo) 55%, transparent) 0%, transparent 28%, transparent 70%, color-mix(in srgb, var(--camara-fondo) 60%, transparent) 100%);
   pointer-events: none;
 }
 
@@ -119,8 +134,7 @@
     right: 6%;
     left: 6%;
     height: 2px;
-    background: #8db4ff;
-    box-shadow: 0 0 8px rgb(141 180 255 / 70%);
+    background: var(--camara-linea);
     animation: scan-sweep 1.6s ease-in-out infinite alternate;
   }
 }
@@ -172,13 +186,13 @@
   justify-items: center;
   gap: 10px;
   padding: 64px 32px 24px;
-  background: radial-gradient(120% 80% at 50% 45%, #1d2a40 0%, #0b1320 70%);
+  background: radial-gradient(120% 80% at 50% 45%, var(--camara-brillo) 0%, var(--camara-fondo) 70%);
   color: rgb(255 255 255 / 88%);
   font-size: 14px;
   line-height: 1.45;
   text-align: center;
 
-  ion-icon { color: #fcc94a; font-size: 34px; }
+  ion-icon { color: var(--camara-ambar); font-size: 34px; }
 }
 
 .permission-help {
@@ -205,7 +219,7 @@
     font-weight: 600;
     cursor: pointer;
   }
-  button:first-child { background: #fff; color: #0b1320; }
+  button:first-child { background: #fff; color: var(--camara-fondo); }
 }
 
 .camera-controls {
@@ -231,7 +245,7 @@
   cursor: pointer;
   backdrop-filter: blur(8px);
 
-  &.is-on { background: #fcc94a; color: #0b1320; }
+  &.is-on { background: var(--camara-ambar); color: var(--camara-fondo); }
 }
 
 // ── Hoja de trabajo ──
@@ -340,7 +354,7 @@
     gap: 12px;
 
     strong { color: var(--m-ink); font-size: 15px; font-weight: 650; }
-    span { color: var(--m-accent); font-size: 12.5px; font-weight: 650; }
+    span { color: var(--m-ink-2); font-size: 12.5px; font-weight: 650; }
   }
   .lookup-route { display: flex; align-items: center; gap: 6px; color: var(--m-ink-2); font-size: 13px; ion-icon { color: var(--m-ink-3); } }
   .lookup-meta { color: var(--m-ink-3); font-size: 12.5px; }

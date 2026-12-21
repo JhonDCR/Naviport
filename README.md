@@ -106,6 +106,19 @@ npm run start:dev
 
 En una base nueva, el servidor carga datos de demostración. Para consultar las cargas del cliente en Swagger, usa `POST /auth/login` con `correo` igual a `contacto@garyindustries.com` y `password` igual a `naviport123`, los valores locales definidos en los [datos iniciales](backend_navi/src/database/seeder.service.ts). Copia `data.accessToken` en el botón **Authorize** y ejecuta `GET /cargas/mis-cargas`.
 
+## Pruebas
+
+Antes de abrir un PR, corre lo mismo que corre GitHub Actions en cada PR a `develop` y a `main` (`.github/workflows/calidad.yml`). Las pruebas E2E necesitan MongoDB y Redis levantados (`docker compose up -d mongodb redis`). Usan la base `naviport_e2e` y el índice 15 de Redis, que vacían al empezar y al terminar, así que tus datos de desarrollo no se tocan.
+
+| Qué | Dónde | Comando |
+| --- | --- | --- |
+| Lint, unitarias y build | `backend_navi` | `npm run lint`, `npm test`, `npm run build` |
+| Lint, unitarias y build | `frontend_navi` | `npm run lint`, `npm test -- --watch=false`, `npm run build` |
+| E2E de la API: sesión, cargas, geo y push | `backend_navi` | `npm run test:e2e` |
+| E2E de navegador, web y vista móvil | `frontend_navi` | `npm run e2e` |
+
+`npm run e2e` levanta por su cuenta una API de prueba en el puerto 3100 y la app en el 4300; no usa el 3000 ni el 4200. En local usa el Chrome instalado; con `PW_CHANNEL=msedge` usa Edge. Si falla, `npm run e2e:reporte` abre el reporte con capturas y traza, y `npm run e2e:ui` permite ejecutar las pruebas paso a paso.
+
 ## Demostración web de cinco minutos
 
 Levanta MongoDB, Redis, NestJS y Angular con las instrucciones anteriores. En una terminal dentro de `backend_navi`, ejecuta `node test/seed-web-demo.cjs` para preparar una cotización pendiente y una aprobada para la cuenta local de Cliente. Si ya respondiste la cotización pendiente en un ensayo, crea otra desde el portal al comenzar.

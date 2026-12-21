@@ -1,22 +1,65 @@
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
-import { LngLatBounds, Map as MapaGl, Marker, setWorkerUrl } from 'maplibre-gl';
+import { LngLatBounds, Map as MapaGl, Marker, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
 import { type Coordenada, largoKm, posicionEn, recorridoDesdePosicion, tramos } from '../../../shared/geo/rutas-maritimas';
 
+/** Chevron blanco para teñir con `icon-color` (imagen SDF): marca el sentido del tramo pendiente. */
+function flechaSentido(): ImageData | null {
+  const lienzo = document.createElement('canvas');
+  lienzo.width = 40;
+  lienzo.height = 40;
+  const ctx = lienzo.getContext('2d');
+  if (!ctx) return null;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(14, 10);
+  ctx.lineTo(26, 20);
+  ctx.lineTo(14, 30);
+  ctx.stroke();
+  return ctx.getImageData(0, 0, 40, 40);
+}
+
+/** Base gris neutra en modo oscuro (sin tinte azul) y callejero desaturado en claro. */
+function fondoDelMapa(oscuro: boolean): StyleSpecification['sources'][string] {
+  return oscuro
+    ? { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: '© Esri' }
+    : { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' };
+}
+
 /**
- * Mapa de la ruta del embarque en la cabecera del detalle: tramo navegado, tramo pendiente y buque orientado por su rumbo.
+ * Mapa de la ruta del embarque en la cabecera del detalle: tramo navegado, tramo pendiente con flechas de sentido y
+ * buque orientado por su rumbo. Una etiqueta indica si la posición fue reportada o se estima por el avance del viaje.
  * En pantallas táctiles usa gestos cooperativos (dos dedos para mover el mapa) para no robar el desplazamiento de la página.
  * Si el dispositivo no puede dibujarlo (sin WebGL), emite `unavailable` y el detalle vuelve a la ilustración.
  */
 @Component({
   selector: 'app-ruta-mapa',
-  template: `<div #mapa class="ruta-mapa" role="img" [attr.aria-label]="'Ruta del buque ' + vessel() + ' de ' + origin() + ' a ' + destination()"></div>`,
+  template: `
+    <div #mapa class="ruta-mapa" role="img" [attr.aria-label]="'Ruta del buque ' + vessel() + ' de ' + origin() + ' a ' + destination()"></div>
+    <span class="ruta-fuente" [class.estimada]="!position()">{{ position() ? 'Última posición reportada' : 'Posición estimada por el avance' }}</span>
+  `,
   styles: `
     :host { position: absolute; inset: 0; display: block; }
     .ruta-mapa { position: absolute; inset: 0; background: #dfe9f1; }
+    :host-context(.navi-dark) .ruta-mapa { background: #1b1b1b; }
+    .ruta-fuente {
+      position: absolute; left: 12px; bottom: 40px; z-index: 1; padding: 3px 10px; border-radius: 12px;
+      background: rgb(255 255 255 / 92%); color: #418e4a; font: 600 11px/1.4 Poppins, sans-serif; box-shadow: 0 1px 4px rgb(17 24 39 / 18%);
+      pointer-events: none;
+    }
+    .ruta-fuente.estimada { color: #6b7280; }
+    :host-context(.navi-dark) .ruta-fuente { background: rgb(23 23 23 / 92%); color: #7bc488; box-shadow: 0 0 0 1px rgb(255 255 255 / 10%); }
+    :host-context(.navi-dark) .ruta-fuente.estimada { color: #a3a3a3; }
     :host ::ng-deep .ruta-buque { width: 18px; height: 34px; filter: drop-shadow(0 1px 2px rgb(17 24 39 / 45%)); }
     :host ::ng-deep .ruta-buque svg { display: block; width: 100%; height: 100%; }
     :host ::ng-deep .ruta-puerto { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px rgb(17 24 39 / 35%); }
     :host ::ng-deep .maplibregl-ctrl-attrib { font-size: 9px; }
+    /* La hoja del detalle se monta ~28 px sobre el mapa: la atribución sube para no quedar cortada. */
+    :host ::ng-deep .maplibregl-ctrl-bottom-right { bottom: 30px; }
+    :host-context(.navi-dark) ::ng-deep .maplibregl-ctrl-attrib { background: rgb(23 23 23 / 85%); color: #a3a3a3; }
+    :host-context(.navi-dark) ::ng-deep .maplibregl-ctrl-attrib-button { filter: invert(1); }
   `,
 })
 export class RutaMapaComponent {
@@ -46,6 +89,8 @@ export class RutaMapaComponent {
     const travelled = reported ? recorridoDesdePosicion(route, reported) : total * this.progress();
     const { recorrido, proyectado } = tramos(route, travelled);
     const ship = posicionEn(route, travelled);
+    const dark = document.documentElement.classList.contains('navi-dark');
+    const pending = dark ? '#d4d4d4' : '#334155';
     try {
       setWorkerUrl(new URL('assets/maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
       this.map = new MapaGl({
@@ -53,19 +98,21 @@ export class RutaMapaComponent {
         style: {
           version: 8,
           sources: {
-            osm: {
-              type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19,
-              attribution: '© OpenStreetMap',
-            },
+            base: fondoDelMapa(dark),
             navegado: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: recorrido } } },
             pendiente: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: proyectado } } },
           },
           layers: [
-            { id: 'fondo', type: 'background', paint: { 'background-color': '#dfe9f1' } },
-            { id: 'base', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.7, 'raster-brightness-min': 0.06 } },
-            // Pendiente: trazo oscuro discontinuo; recorrido: azul sólido con borde blanco, para que se distingan sobre el mapa gris.
-            { id: 'pendiente', type: 'line', source: 'pendiente', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#334155', 'line-width': 3, 'line-dasharray': [1.5, 2] } },
-            { id: 'navegado-borde', type: 'line', source: 'navegado', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 } },
+            { id: 'fondo', type: 'background', paint: { 'background-color': dark ? '#1b1b1b' : '#dfe9f1' } },
+            { id: 'base', type: 'raster', source: 'base', paint: dark ? {} : { 'raster-saturation': -0.7, 'raster-brightness-min': 0.06 } },
+            // Pendiente: trazo discontinuo con flechas; recorrido: azul sólido con borde, para que se distingan sobre el mapa gris.
+            { id: 'pendiente', type: 'line', source: 'pendiente', layout: { 'line-cap': 'round' }, paint: { 'line-color': pending, 'line-width': 3, 'line-dasharray': [1.5, 2] } },
+            {
+              id: 'pendiente-flechas', type: 'symbol', source: 'pendiente',
+              layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': 'flecha', 'icon-size': 0.6, 'icon-allow-overlap': true, 'icon-rotation-alignment': 'map' },
+              paint: { 'icon-color': pending },
+            },
+            { id: 'navegado-borde', type: 'line', source: 'navegado', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': dark ? '#0a0a0a' : '#ffffff', 'line-width': 7, 'line-opacity': 0.9 } },
             { id: 'navegado', type: 'line', source: 'navegado', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#005cff', 'line-width': 3.5 } },
           ],
         },
@@ -81,6 +128,8 @@ export class RutaMapaComponent {
       this.unavailable.emit();
       return;
     }
+    const arrow = flechaSentido();
+    if (arrow) this.map.addImage('flecha', arrow, { pixelRatio: 2, sdf: true });
     const port = (color: string) => Object.assign(document.createElement('span'), { className: 'ruta-puerto', style: `background:${color}` });
     new Marker({ element: port('#005cff') }).setLngLat(route[0]).addTo(this.map);
     new Marker({ element: port('#6b7280') }).setLngLat(route[route.length - 1]).addTo(this.map);

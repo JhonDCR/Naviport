@@ -15,7 +15,7 @@
     </div>
     <p class="board-state" role="status" [attr.data-state]="store.saveState()" [title]="audience()">
       <span class="save-dot" aria-hidden="true"></span>{{ saveLabel() }}
-      @if (store.saveState() === 'error') { · <button type="button" class="link-button" (click)="retrySave()">Reintentar</button> }
+      @if (store.saveState() === 'error') { · <button type="button" class="g-link-button" (click)="retrySave()">Reintentar</button> }
       <span class="state-sep" aria-hidden="true">·</span>
       <span class="publish-state" [attr.data-status]="status()">{{ statusLabels[status()] }}</span>
     </p>
@@ -68,7 +68,7 @@
                 <svg viewBox="0 0 48 30" aria-hidden="true" focusable="false"><path [attr.d]="item.miniature" /></svg>{{ item.label }}</button>
             }
           </div>
-          <button type="button" class="link-button" (click)="openCatalog()">Ver todas las visualizaciones</button>
+          <button type="button" class="g-link-button" (click)="openCatalog()">Ver todas las visualizaciones</button>
         </div>
       </app-board-grid>
     </section>

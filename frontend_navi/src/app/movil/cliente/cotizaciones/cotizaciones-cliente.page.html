@@ -1,6 +1,9 @@
 <main class="quotes-page">
   <header class="quotes-head">
-    <h1 class="m-title">Cotizaciones</h1>
+    <div class="m-titulo-con-ayuda">
+      <h1 class="m-title">Cotizaciones</h1>
+      <app-ayuda tema="cotizaciones" />
+    </div>
     <p class="m-body">Pide un precio para tu ruta; aquí llega la respuesta y la aceptas.</p>
   </header>
 
@@ -59,7 +62,7 @@
           <article class="quote">
             <div class="quote-top">
               <span class="m-status {{ toneClass[step.tone] }}">{{ step.label }}</span>
-              <span class="m-meta navi-num">{{ quote.createdAt | date: 'dd MMM yyyy' }}</span>
+              <span class="m-meta navi-num">{{ quote.createdAt | fechaCorta }}</span>
             </div>
 
             <h2 class="quote-route">

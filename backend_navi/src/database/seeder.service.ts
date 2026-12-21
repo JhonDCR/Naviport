@@ -148,18 +148,21 @@ export class SeederService implements OnApplicationBootstrap {
           nombre: 'Terminal Yangshan',
           pais: 'CHN',
           ciudad: 'Shanghai',
+          codigo: 'CNSHA',
           ubicacion: { type: 'Point', coordinates: [122.065, 30.626] },
         },
         {
           nombre: 'PortMiami Terminal',
           pais: 'USA',
           ciudad: 'Miami',
+          codigo: 'USMIA',
           ubicacion: { type: 'Point', coordinates: [-80.17, 25.774] },
         },
         {
           nombre: 'Puerto Marítimo de Guayaquil',
           pais: 'ECU',
           ciudad: 'Guayaquil',
+          codigo: 'ECGYE',
           ubicacion: { type: 'Point', coordinates: [-79.9, -2.28] },
         },
       ]);
