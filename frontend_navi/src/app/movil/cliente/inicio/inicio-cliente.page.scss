@@ -1,5 +1,6 @@
-// Inicio del Cliente: el embarque destacado manda (superficie con borde fino), debajo dos cifras sin cajas,
-// los atajos y la lista de otros embarques en un solo grupo con divisores.
+// Inicio del Cliente: el envío destacado (superficie con borde fino) con su seguimiento, dos accesos
+// compactos y una vista previa de los demás envíos en un grupo con divisores. Sin cifras sueltas: la
+// próxima llegada ya está en el destacado.
 
 .offline-note {
   align-items: center;
@@ -9,15 +10,17 @@
   .navi-btn { min-height: 36px; }
 }
 
-// ── Embarque destacado ──
+// ── Envío destacado ──
 .featured {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
-  padding: 22px 20px 16px;
+  padding: 20px 20px 18px;
   font: inherit;
   text-align: left;
   cursor: pointer;
+
+  .m-track { margin-top: 6px; }
 }
 
 .featured-top {
@@ -28,95 +31,32 @@
 }
 
 .featured-code {
-  margin-top: -8px;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 .featured-route {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-
-  > ion-icon { margin-top: 3px; font-size: 16px; color: var(--m-ink-3); }
-}
-
-.route-end {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-
-  strong { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
-  small { color: var(--m-ink-3); font-size: 12.5px; line-height: 1.35; }
-  &.is-right { text-align: right; }
-}
-
-.featured-dates {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-
-  > span { display: grid; gap: 2px; }
-  small { color: var(--m-ink-3); font-size: 12px; }
-  strong { font-size: 15px; font-weight: 650; }
-  .is-right { text-align: right; }
-}
-
-.featured-note { color: var(--m-ink-2); }
-
-.featured-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 -20px;
-  padding: 12px 20px 0;
-  box-shadow: inset 0 1px 0 var(--m-line);
+  gap: 8px;
+  margin-top: -4px;
   color: var(--m-ink-2);
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 600;
+
+  ion-icon { color: var(--m-ink-3); font-size: 15px; }
 }
 
-.featured-link {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 2px;
-  color: var(--m-accent);
-  font-weight: 650;
-}
-
-// ── Cifras ──
-.home-stats {
-  margin: 24px 0 0;
-
-  > button {
-    display: grid;
-    gap: 6px;
-    align-content: start;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    border: 0;
-    background: none;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  dd.is-pending { color: var(--m-ink-2); font-size: 20px; letter-spacing: -0.01em; }
-}
-
-// ── Atajos ──
+// ── Accesos ──
 .home-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 24px;
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
 
-  .navi-btn { justify-content: flex-start; }
-  .navi-btn ion-icon { color: var(--m-ink-2); }
+  .navi-btn { border-radius: 99px; background: var(--m-surface); }
+  .navi-btn ion-icon { font-size: 16px; color: var(--m-ink-2); }
 }
 
 // ── Otros embarques ──
@@ -128,26 +68,38 @@
 .shipment-row__main {
   display: grid;
   flex: 1;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .shipment-row__top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 10px;
+  min-width: 0;
 
-  strong { font-size: 15.5px; font-weight: 650; }
+  strong { flex: 0 0 auto; font-size: 15px; font-weight: 650; }
 }
 
-.shipment-row__route { color: var(--m-ink-2); font-size: 14px; }
+.shipment-row__route { min-width: 0; overflow: hidden; color: var(--m-ink-2); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+.shipment-row__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--m-ink-2);
+  font-size: 12.5px;
+
+  .is-late { color: var(--m-danger); }
+}
 
 .row-chevron { flex: 0 0 auto; color: var(--m-ink-3); font-size: 16px; }
 
 // ── Carga ──
 .home-skeleton { display: grid; gap: 14px; }
 .home-skeleton-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.m-section-head { margin-top: 24px; }
 
 // ── Notificaciones ──
 .notif-list { display: grid; }

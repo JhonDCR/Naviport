@@ -18,6 +18,7 @@ import { saludoPorHora } from '../../../core/saludo';
 import { fechaYHora } from '../../../shared/fecha-corta.pipe';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
 import { Refrescable } from '../../refresco-de-pagina';
+import { SinDemoPipe } from '../../demo.pipe';
 
 interface ClientSummary {
   totalContenedores: number;
@@ -29,8 +30,9 @@ interface ClientSummary {
   selector: 'app-inicio-cliente',
   templateUrl: './inicio-cliente.page.html',
   styleUrls: ['./inicio-cliente.page.scss'],
-  imports: [AyudaComponent, 
+  imports: [AyudaComponent,
     DecimalPipe,
+    SinDemoPipe,
     IonBadge,
     IonIcon,
     IonModal,
@@ -61,24 +63,11 @@ export class InicioClientePage implements Refrescable {
   readonly apiStatusMessage = signal('');
   readonly toastMessage = signal<string | null>(null);
   readonly hasShipmentData = computed(() => this.primaryShipment() !== null);
-  readonly nextArrivalDays = signal(0);
   readonly activeShipments = signal<MobileShipment[]>([]);
-  /** Envíos en curso con retraso: el mismo conteo que la web muestra en «Con retraso». */
-  readonly delayedCount = computed(() => this.activeShipments().filter((item) => item.status === 'RETRASADO').length);
   /** Envíos activos distintos del destacado, para no repetirlo en la lista. */
   readonly otherShipments = computed(() => {
     const featuredId = this.primaryShipment()?.id;
     return this.activeShipments().filter((item) => item.id !== featuredId).slice(0, 3);
-  });
-  /** La llegada prevista del destacado ya pasó y aún no hay una nueva fecha. */
-  readonly arrivalPending = computed(
-    () => !!this.primaryShipment()?.arrivalOverdue && this.nextArrivalDays() === 0,
-  );
-  readonly arrivalKpi = computed(() => {
-    const days = this.nextArrivalDays();
-    if (this.arrivalPending()) return 'Por confirmar';
-    if (days === 0) return 'Hoy';
-    return `${days} ${days === 1 ? 'día' : 'días'}`;
   });
   readonly quickActions = [
     { icon: 'pricetag-outline', label: 'Cotizar flete', hint: 'Pide un precio', route: '/cliente/cotizaciones', tone: 'blue' },
@@ -112,7 +101,6 @@ export class InicioClientePage implements Refrescable {
       this.apiConnected.set(true);
       this.apiStatusMessage.set('');
       this.activeShipments.set(mappedShipments.filter((item) => item.status !== 'ENTREGADO'));
-      this.nextArrivalDays.set(summary.proximoArriboDias ?? 0);
       this.primaryShipment.set(featured);
       if (Array.isArray(notifications)) {
         this.notifications.set(
@@ -140,7 +128,6 @@ export class InicioClientePage implements Refrescable {
       this.apiConnected.set(false);
       this.primaryShipment.set(null);
       this.activeShipments.set([]);
-      this.nextArrivalDays.set(0);
       this.apiStatusMessage.set(
         error instanceof NaviportApiError && error.status === 401
           ? 'Tu sesión no está activa. Inicia sesión para ver tus datos.'

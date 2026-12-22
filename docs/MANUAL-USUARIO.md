@@ -51,9 +51,9 @@ Resume tus envíos en curso y te avisa de cualquier cambio.
 
 Todos tus envíos, con su estado y su avance.
 
-1. Busca por código de contenedor o por buque.
-2. Filtra por estado para ver lo que está en curso, con retraso o completado.
-3. Toca un envío para abrir su detalle.
+1. Busca por código o buque, o filtra por estado: en curso, con retraso o entregados.
+2. Cada fila muestra el avance del viaje en %, el tramo actual y la llegada; en rojo, si va con retraso.
+3. Toca un envío para abrir su detalle: buque, puertos e historial.
 
 #### Detalle del envío
 
@@ -69,7 +69,7 @@ Pide un precio para tu ruta y acéptalo cuando llegue.
 
 1. Toca «Nueva», elige la ruta y describe la carga.
 2. Cuando el equipo responda, verás el precio en la tarjeta; toca «Aceptar».
-3. Luego «Pagar». La pasarela es de prueba: no se hace ningún cargo.
+3. Luego «Pagar»: revisa el resumen y toca «Confirmar pago». La pasarela es de prueba: no se hace ningún cargo.
 
 ## Manual de uso · Operador
 
@@ -110,7 +110,7 @@ Registra la operación en puerto desde el teléfono. *App móvil (rol Operador).
 Desde aquí inicias el turno y ves el trabajo pendiente.
 
 1. Inicia el turno antes de inspeccionar; termínalo al salir.
-2. Usa «Escanear» para registrar un contenedor o «Reportar incidente» si algo está mal.
+2. Usa «Escanear contenedor» para registrar una inspección; «Registrar hito» e «Incidente» quedan debajo.
 3. Las inspecciones hechas sin conexión se envían solas al volver la red.
 
 #### Escáner

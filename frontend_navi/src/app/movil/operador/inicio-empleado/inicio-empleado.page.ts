@@ -330,11 +330,10 @@ export class InicioEmpleadoPage implements Refrescable {
     return `${portLabel(voyage.origenId)} → ${portLabel(voyage.destinoId)}`;
   });
   /** Salida y llegada prevista del viaje en operación, en el formato corto de la app. */
+  /** Llegada prevista del viaje en curso (la salida ya pasó y se ve en el detalle del viaje). */
   readonly activeVoyageDates = computed(() => {
-    const fechas = this.activeVoyage()?.fechas;
-    const salida = fechaCorta(fechas?.salida);
-    const llegada = fechaCorta(fechas?.llegadaEstimada);
-    return salida && llegada ? { salida, llegada } : null;
+    const llegada = fechaCorta(this.activeVoyage()?.fechas?.llegadaEstimada);
+    return llegada ? { llegada } : null;
   });
   readonly activeVoyageProgress = computed(() => {
     const voyage = this.activeVoyage();
@@ -351,7 +350,7 @@ export class InicioEmpleadoPage implements Refrescable {
   });
   /** Inspecciones con sello roto o avería entre los registros cargados. */
   readonly visibleScans = computed(() =>
-    this.showAllScans() ? this.scans() : this.scans().slice(0, 2),
+    this.showAllScans() ? this.scans() : this.scans().slice(0, 3),
   );
 
   incidentContainer = '';

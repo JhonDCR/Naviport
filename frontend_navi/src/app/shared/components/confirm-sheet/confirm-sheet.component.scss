@@ -35,9 +35,9 @@
   &:active { background: #a32431; }
 }
 
-/* Oscuro: rojo puro, que destaca sobre el negro; el blanco encima queda en 4,9:1. */
+/* Oscuro: rojo sobrio, sin brillo sobre el negro; el blanco encima queda en 5,8:1. */
 :host-context(html.navi-dark) .confirmar-peligro {
-  background: #d32f3f;
+  background: #b9343f;
 
-  &:active { background: #bf2a39; }
+  &:active { background: #a32e37; }
 }

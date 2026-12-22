@@ -179,11 +179,24 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
           : status === 'EN ADUANA'
             ? 'En aduana'
             : 'En ruta');
+  const vessel = voyage?.buque || 'Buque pendiente de asignación';
+  // El tramo actual no repite la etiqueta de estado: si el último hito es «En ruta», se dice dónde va.
+  const hito = lastEvent?.estado?.trim() ?? '';
+  const hitoPropio = hito !== '' && !/^(en ruta|con retraso|retrasado|programado)$/i.test(hito);
+  const legLabel = status === 'ENTREGADO'
+    ? 'Entrega completada'
+    : hitoPropio
+      ? hito
+      : status === 'PROGRAMADO'
+        ? `Zarpa el ${dateLabel(departure)}`
+        : status === 'EN ADUANA'
+          ? 'En aduana'
+          : 'En el mar';
 
   return {
     id: shipment.id,
     code: shipment.codigoContenedor,
-    vessel: voyage?.buque || 'Buque pendiente de asignación',
+    vessel,
     status,
     originCity: origin.city,
     originTerminal: origin.terminal,
@@ -204,8 +217,8 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
           ? `Llegada ${dateLabel(arrival)} · por confirmar`
           : arrival
             ? remainingDays === 0
-              ? `Llega hoy (${dateLabel(arrival)})`
-              : `Llega en ${remainingDays} ${remainingDays === 1 ? 'día' : 'días'} (${dateLabel(arrival)})`
+              ? `Llega hoy · ${dateLabel(arrival)}`
+              : `Llega en ${remainingDays} ${remainingDays === 1 ? 'día' : 'días'} · ${dateLabel(arrival)}`
             : 'Llegada por confirmar',
     etaSummary: status === 'ENTREGADO'
       ? 'Entrega completada'
@@ -217,6 +230,7 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
             ? dateLabel(arrival)
             : 'Por confirmar',
     stageLabel,
+    legLabel,
     containersCount: 1,
     weightTons: Number(shipment.pesoToneladas ?? 0),
     timeline: withNextStep(mapTimeline(shipment.eventos, stageLabel, status === 'ENTREGADO'), shipment, {

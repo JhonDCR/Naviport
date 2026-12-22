@@ -72,8 +72,8 @@
 }
 
 // Oscuro neutro (negro real, sin tinte azul): fondo #000, grupos en carbón y bordes finos en vez de sombras.
-// Estados puros y con fuerza, para que destaquen sobre el negro como el blanco, pero sin llegar a neón:
-// todos ≥ 5,4:1 sobre #000, #111 y #16181c, y el texto blanco ≥ 4,5:1 sobre el relleno azul.
+// Estados en tonos medios, menos saturados que en claro (como pide Material para fondos oscuros): se leen
+// con claridad sin brillar. Todos ≥ 5,8:1 sobre #000, #111 y #16181c; el blanco sobre el relleno azul, 5,1:1.
 html.navi-dark {
   --m-bg: #000000;
   --m-surface: #111111;
@@ -83,18 +83,18 @@ html.navi-dark {
   --m-ink-3: #7d8185;
   --m-line: #2f3336;
   --m-line-strong: #3e4246;
-  --m-accent: #4d8dff;
+  --m-accent: #6f9ef0;
   --m-accent-ink: #ffffff;
-  --m-accent-fill: #1a66ff;
-  --m-accent-soft: rgb(77 141 255 / 16%);
-  --m-ok: #2fbf71;
-  --m-warn: #f5a524;
-  --m-danger: #ff5a5f;
-  --m-violet: #a78bfa;
+  --m-accent-fill: #2f68d8;
+  --m-accent-soft: rgb(111 158 240 / 14%);
+  --m-ok: #58b583;
+  --m-warn: #d9a347;
+  --m-danger: #e8716e;
+  --m-violet: #a294ec;
   --m-neutral: #8f9398;
-  --m-ok-soft: rgb(47 191 113 / 14%);
-  --m-warn-soft: rgb(245 165 36 / 14%);
-  --m-danger-soft: rgb(255 90 95 / 14%);
+  --m-ok-soft: rgb(88 181 131 / 12%);
+  --m-warn-soft: rgb(217 163 71 / 12%);
+  --m-danger-soft: rgb(232 113 110 / 12%);
 }
 
 // Las raíces móviles traducen los tokens a los nombres que todavía usan Ionic y las piezas antiguas.
@@ -122,14 +122,28 @@ ion-content.navi-mobile-backdrop {
   --background: var(--m-bg);
 }
 
-// Oscuro: las piezas de Ionic (barra de progreso, giradores, avisos) usan el mismo azul puro que la app,
-// no el azul apagado del tema global, que comparte la web.
+// Colores de Ionic dentro de la app (barra de progreso, giradores y avisos con color): los mismos tonos
+// sobrios de la app, no el verde y el ámbar brillantes por defecto. Relleno con texto blanco ≥ 4,6:1.
+@mixin ion-tono($nombre, $base, $rgb, $shade, $tint) {
+  --ion-color-#{$nombre}: #{$base};
+  --ion-color-#{$nombre}-rgb: #{$rgb};
+  --ion-color-#{$nombre}-contrast: #ffffff;
+  --ion-color-#{$nombre}-contrast-rgb: 255, 255, 255;
+  --ion-color-#{$nombre}-shade: #{$shade};
+  --ion-color-#{$nombre}-tint: #{$tint};
+}
+
+:is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion-action-sheet, ion-alert, ion-toast) {
+  @include ion-tono(success, #13804a, '19, 128, 74', #117141, #2b8d5c);
+  @include ion-tono(warning, #b45d09, '180, 93, 9', #9e5208, #bc6d22);
+  @include ion-tono(danger, #c42b3c, '196, 43, 60', #ac2635, #ca4050);
+}
+
 html.navi-dark :is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion-action-sheet, ion-alert, ion-toast) {
-  --ion-color-primary: #1a66ff;
-  --ion-color-primary-rgb: 26, 102, 255;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-shade: #175ae0;
-  --ion-color-primary-tint: #3175ff;
+  @include ion-tono(primary, #2f68d8, '47, 104, 216', #295cbe, #4477dc);
+  @include ion-tono(success, #2a7a4f, '42, 122, 79', #256b46, #3f8761);
+  @include ion-tono(warning, #9a5a12, '154, 90, 18', #874f10, #a46b2a);
+  @include ion-tono(danger, #b9343f, '185, 52, 63', #a32e37, #c04852);
 }
 
 .navi-mobile-shell,
@@ -181,20 +195,14 @@ html.navi-dark :is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion
   & + & { box-shadow: inset 0 1px 0 var(--m-line); }
 }
 
-// Bloque destacado (envío del Cliente, viaje del Operador): la misma superficie que el resto, con borde
-// fino y un acento azul arriba a la izquierda. Destaca por jerarquía (código grande, ruta, avance), no por
-// una caja oscura. En oscuro: carbón #111 con borde #2f3336.
+// Bloque destacado (envío del Cliente): la misma superficie que el resto, con borde fino. Destaca por
+// jerarquía (código grande, ruta, avance y llegada), no por una caja oscura ni un acento de color.
+// En oscuro: carbón #111 con borde #2f3336.
 .m-hero {
-  position: relative;
-  overflow: hidden;
   border: 1px solid var(--m-line);
   border-radius: var(--m-radius-lg);
   background: var(--m-surface);
   color: var(--m-ink);
-
-  // Acento: un trazo corto, no una franja completa.
-  &::before { content: ''; position: absolute; top: 0; left: 20px; width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: var(--m-accent); }
-  &.is-late::before { background: var(--m-danger); }
 }
 
 // Avance de un viaje: riel fino con el tramo recorrido y un punto en la posición actual (`--p` de 0 a 1).
@@ -221,6 +229,31 @@ html.navi-dark :is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion
 // «Con retraso» usa el mismo rojo en la barra, la etiqueta y la fecha, igual que en la web.
 .m-progress.is-late { --m-progress-fill: var(--m-danger); }
 .m-meta.is-late { color: var(--m-danger); }
+
+// Seguimiento de un vistazo (envíos y viajes): el riel con el % discreto al lado y, debajo, el tramo
+// actual a la izquierda y la llegada a la derecha. Lo que importa (cuándo llega) va en tinta; con
+// retraso, en rojo. El resto de datos vive en el detalle.
+.m-track { display: grid; gap: 8px; }
+.m-track__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .m-progress { flex: 1; }
+}
+.m-track__pct { flex: 0 0 auto; min-width: 2.6em; color: var(--m-ink-3); font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.m-track__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+
+  > :first-child { min-width: 0; overflow: hidden; color: var(--m-ink-3); text-overflow: ellipsis; white-space: nowrap; }
+  > :last-child { flex: 0 0 auto; color: var(--m-ink); font-weight: 600; }
+  > .is-late { color: var(--m-danger); }
+}
 
 // Encabezado de sección.
 .m-section-head,
@@ -344,14 +377,15 @@ html.navi-dark :is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion
 }
 
 // Chips de filtro: el activo en tinta (contraste) en lugar de azul.
-.m-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+// Sin recortes: si no caben en una fila, pasan a la siguiente (antes la última quedaba cortada en el borde).
+.m-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .m-chip {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
   border-radius: 99px;
   background: var(--m-surface-2);

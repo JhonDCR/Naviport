@@ -1,6 +1,6 @@
 // Cotizaciones del Cliente: título con «Nueva» y la ayuda a la derecha, chips de filtro y las solicitudes en
 // un solo grupo con divisores. En cada una manda la ruta y, si hay precio, la cifra con su acción en la
-// misma fila. Que el pago es de prueba lo dice una marca pequeña al pie; el detalle está en la ayuda «?».
+// misma fila. «Pagar» abre un resumen con «Volver» / «Confirmar pago»; ahí se dice que el pago es de prueba.
 
 .quotes-head {
   display: flex;
@@ -30,7 +30,33 @@
 
 .quotes-alert { margin-bottom: 14px; }
 
-.quote-filters { margin-bottom: 14px; }
+// Filtros como pestañas de texto con subrayado: los cuatro caben en una fila sin recortarse.
+.quote-filters {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  box-shadow: inset 0 -1px 0 var(--m-line);
+}
+
+.quote-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--m-touch);
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--m-ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &.is-active { color: var(--m-ink); box-shadow: inset 0 -2px 0 var(--m-ink); }
+}
+
+.quote-tab__count { color: var(--m-ink-3); font-size: 12px; }
 
 // ── Solicitud ──
 .quote {
@@ -69,9 +95,10 @@
 
 .quote-price-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
   margin-top: 6px;
 }
 
@@ -82,22 +109,18 @@
   min-width: 0;
   margin: 0;
 
-  .m-figure { font-size: 26px; }
+  .m-figure { font-size: 24px; }
 }
 
+// Si un precio largo no deja sitio, la acción baja a su propia fila en vez de salirse de la tarjeta.
 .quote-action {
   flex: 0 0 auto;
   min-width: 104px;
+  margin-left: auto;
+  padding: 0 16px;
   border-radius: 99px;
 }
 
-.quote-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: -10px;
-}
 
 .quote-hint {
   margin: 0;
@@ -106,26 +129,15 @@
   line-height: 1.45;
 }
 
-// Pasarela de prueba: una marca en tinta tenue al pie, sin caja ni color de alerta.
+// Herramienta de desarrollo («Probar rechazo del pago»), dentro de «Ver solicitud»: un enlace en tinta tenue.
 .pay-sandbox {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  min-height: var(--m-touch);
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--m-ink-3);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-
-  ion-icon { font-size: 14px; }
-}
-
-button.pay-sandbox {
   color: var(--m-ink-2);
+  font: inherit;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -134,13 +146,35 @@ button.pay-sandbox {
   &:disabled { opacity: 0.45; }
 }
 
+// ── Confirmar pago ──
+.pay-summary {
+  display: grid;
+  margin: 0;
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface-2);
+
+  > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 14px; }
+  > div + div { box-shadow: inset 0 1px 0 var(--m-line); }
+  dt { color: var(--m-ink-3); font-size: 13px; font-weight: 600; }
+  dd { margin: 0; color: var(--m-ink); font-size: 14px; font-weight: 600; text-align: right; }
+  .pay-total dd { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+}
+
+.pay-backing ion-icon { color: var(--m-ok); }
+
+.pay-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
 .quote-toggle {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 4px;
   min-height: var(--m-touch);
-  margin: 0;
+  margin: 0 0 -10px;
   padding: 0;
   border: 0;
   background: none;

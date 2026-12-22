@@ -32,52 +32,38 @@
     </p>
   }
 
-  <!-- Viaje en operación: el bloque destacado de la pantalla. -->
-  <section class="m-hero voyage" [class.is-late]="activeVoyage()?.estado === 'retrasado'" aria-label="Viaje en operación">
-    <div class="voyage-top">
-      <span class="m-eyebrow">{{ activeVoyage() ? 'Viaje en operación' : 'Sin viaje activo' }}</span>
-      @if (activeVoyage()) {
-        <ion-badge class="navi-badge" [class.badge-ruta]="activeVoyage()?.estado === 'en_ruta'" [class.badge-retraso]="activeVoyage()?.estado === 'retrasado'" [class.badge-puerto]="activeVoyage()?.estado !== 'en_ruta' && activeVoyage()?.estado !== 'retrasado'">
+  <!-- Arriba, el turno (cabecera) y el viaje en una franja compacta; luego la acción principal, tres
+       controles secundarios en una fila y los registros de hoy. Nada compite con «Escanear». -->
+  @let late = activeVoyage()?.estado === 'retrasado';
+  <section class="voyage" aria-label="Viaje en operación">
+    @if (loading() && !activeVoyage()) {
+      <span class="navi-skeleton" style="width: 50%; height: 18px"></span>
+      <span class="navi-skeleton" style="width: 70%; height: 12px"></span>
+    } @else if (activeVoyage()) {
+      <span class="voyage-top">
+        <strong class="voyage-code m-code">{{ activeVoyage()!.codigo | sinDemo }}</strong>
+        <ion-badge class="navi-badge" [class.badge-ruta]="activeVoyage()?.estado === 'en_ruta'" [class.badge-retraso]="late" [class.badge-puerto]="activeVoyage()?.estado !== 'en_ruta' && !late">
           {{ activeVoyageStatus() }}
         </ion-badge>
-      }
-    </div>
-    @if (loading() && !activeVoyage()) {
-      <span class="navi-skeleton" style="width: 60%; height: 26px"></span>
-      <span class="navi-skeleton" style="width: 45%; height: 13px"></span>
-    } @else {
-      <h2 class="voyage-code m-code">{{ (activeVoyage()?.codigo ?? 'Sin viaje disponible') | sinDemo }}</h2>
-      <p class="voyage-route">
-        {{ activeVoyageRoute() }}
-        @if (activeVoyage()) { <span class="voyage-vessel">· {{ activeVoyageName() | sinDemo }}</span> }
-      </p>
-    }
-    @if (activeVoyage()) {
-      <span class="m-progress" [class.is-late]="activeVoyage()?.estado === 'retrasado'" [style.--p]="activeVoyageProgress()" role="progressbar" aria-label="Avance del viaje"
-        [attr.aria-valuenow]="(activeVoyageProgress() * 100) | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"></span>
-      @if (activeVoyageDates(); as dates) {
-        <span class="voyage-dates">
-          <span><small>Salida</small><strong class="m-code">{{ dates.salida }}</strong></span>
-          <span class="is-right"><small>Llegada prevista</small><strong class="m-code" [class.is-late]="activeVoyage()?.estado === 'retrasado'">{{ dates.llegada }}</strong></span>
+      </span>
+      <span class="voyage-route">{{ activeVoyageRoute() }}</span>
+      <span class="m-track">
+        <span class="m-track__bar">
+          <span class="m-progress" [class.is-late]="late" [style.--p]="activeVoyageProgress()" role="progressbar" aria-label="Avance del viaje"
+            [attr.aria-valuenow]="(activeVoyageProgress() * 100) | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"></span>
+          <span class="m-track__pct" aria-hidden="true">{{ activeVoyageProgress() * 100 | number: '1.0-0' }} %</span>
         </span>
-      }
+        @if (activeVoyageDates(); as dates) {
+          <span class="m-track__foot">
+            <span>{{ activeVoyageName() | sinDemo }}</span>
+            <span [class.is-late]="late">Llega {{ dates.llegada }}</span>
+          </span>
+        }
+      </span>
+    } @else {
+      <span class="voyage-empty">Sin viaje asignado por ahora.</span>
     }
   </section>
-
-  <dl class="m-stats op-stats">
-    <div>
-      <dt>Escaneos hoy</dt>
-      <dd>{{ scanCount() }}</dd>
-    </div>
-    <div>
-      <dt>Correctos</dt>
-      <dd>{{ okToday() }}</dd>
-    </div>
-    <div [class.has-alert]="issuesToday() > 0">
-      <dt>Con novedad</dt>
-      <dd>{{ issuesToday() }}</dd>
-    </div>
-  </dl>
 
   <button type="button" class="navi-btn navi-btn--primary navi-btn--block scan-primary" (click)="quickAction('scan')">
     <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
@@ -94,8 +80,8 @@
   </nav>
 
   <div class="m-section-head">
-    <h2>Últimos registros</h2>
-    @if (scans().length > 2) {
+    <h2>Hoy</h2>
+    @if (scans().length > 3) {
       <button type="button" (click)="toggleViewAll()">
         {{ showAllScans() ? 'Ver menos' : 'Ver todos (' + scans().length + ')' }}
       </button>
@@ -103,6 +89,12 @@
       <button type="button" (click)="openStatistics()">Métricas</button>
     }
   </div>
+  <!-- Las cifras del día en una línea, no en tres bloques. -->
+  <p class="today-summary">
+    <span class="navi-num">{{ scanCount() }}</span> {{ scanCount() === 1 ? 'escaneo' : 'escaneos' }}
+    · <span class="navi-num">{{ okToday() }}</span> {{ okToday() === 1 ? 'correcto' : 'correctos' }}
+    · <span [class.has-alert]="issuesToday() > 0"><span class="navi-num">{{ issuesToday() }}</span> con novedad</span>
+  </p>
 
   @if (loading() && !scans().length) {
     <div class="m-group" role="status" aria-label="Cargando registros">
@@ -151,7 +143,7 @@
               >{{ scan.status }}</ion-badge>
             </div>
             <p class="record-info">{{ scan.info | sinDemo }}</p>
-            <p class="m-meta">{{ scan.vessel | sinDemo }} · {{ scan.timeAgo }}</p>
+            <p class="m-meta">{{ scan.timeAgo }}</p>
           </div>
         </article>
       }

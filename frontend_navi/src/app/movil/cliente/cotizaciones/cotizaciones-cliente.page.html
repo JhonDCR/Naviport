@@ -18,17 +18,19 @@
   }
 
   @if (quotes().length) {
-    <div class="m-chips quote-filters" role="tablist" aria-label="Filtrar cotizaciones">
+    <div class="quote-filters" role="tablist" aria-label="Filtrar cotizaciones">
       @for (filter of filters; track filter.id) {
         <button
           type="button"
           role="tab"
-          class="m-chip"
+          class="quote-tab"
           [class.is-active]="activeFilter() === filter.id"
           [attr.aria-selected]="activeFilter() === filter.id"
           (click)="activeFilter.set(filter.id)"
         >
-          {{ filter.label }} <span class="m-chip__count navi-num">{{ filterCounts()[filter.id] }}</span>
+          <!-- Sin el «0», para que los cuatro quepan en una fila desde 360 px. -->
+          {{ filter.label }}
+          @if (filterCounts()[filter.id]) { <span class="quote-tab__count navi-num">{{ filterCounts()[filter.id] }}</span> }
         </button>
       }
     </div>
@@ -88,12 +90,11 @@
                     {{ busy ? 'Aceptando…' : 'Aceptar' }}
                   </button>
                 } @else if (!paid) {
-                  <button type="button" class="navi-btn navi-btn--primary navi-btn--sm quote-action" [attr.aria-label]="'Pagar ' + price" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'aprobado')">
+                  <button type="button" class="navi-btn navi-btn--primary navi-btn--sm quote-action" [attr.aria-label]="'Pagar ' + price" [disabled]="busyQuoteId() !== null" (click)="reviewPayment(quote)">
                     {{ busy ? 'Pagando…' : 'Pagar' }}
                   </button>
                 } @else {
                   <button type="button" class="navi-btn navi-btn--secondary navi-btn--sm quote-action" [disabled]="busyQuoteId() !== null" (click)="downloadReceipt(quote)">
-                    <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
                     {{ busy ? 'Generando…' : 'Comprobante' }}
                   </button>
                 }
@@ -111,30 +112,17 @@
 
             @let hasDetails = quote.detalle || (quote.mensaje && quote.estado !== 'rechazada');
             @let awaitingPayment = quote.estado === 'aprobada' && !!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado';
-            @if (hasDetails || awaitingPayment) {
-              <div class="quote-foot">
-                @if (hasDetails) {
-                  <button
-                    type="button"
-                    class="quote-toggle"
-                    [attr.aria-expanded]="isExpanded(quote._id)"
-                    (click)="toggleExpanded(quote._id)"
-                  >
-                    {{ isExpanded(quote._id) ? 'Ocultar solicitud' : 'Ver solicitud' }}
-                    <ion-icon [name]="isExpanded(quote._id) ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon>
-                  </button>
-                }
-                <!-- La pasarela es de prueba: una marca discreta; la explicación está en la ayuda «?». -->
-                @if (awaitingPayment) {
-                  @if (sandboxTools) {
-                    <button type="button" class="pay-sandbox" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'rechazado')">Probar rechazo</button>
-                  } @else {
-                    <span class="pay-sandbox"><ion-icon name="flask-outline" aria-hidden="true"></ion-icon>Pago de prueba</span>
-                  }
-                }
-              </div>
-            }
-            @if (hasDetails) {
+            @let testTools = sandboxTools && awaitingPayment;
+            @if (hasDetails || testTools) {
+              <button
+                type="button"
+                class="quote-toggle"
+                [attr.aria-expanded]="isExpanded(quote._id)"
+                (click)="toggleExpanded(quote._id)"
+              >
+                {{ isExpanded(quote._id) ? 'Ocultar solicitud' : 'Ver solicitud' }}
+                <ion-icon [name]="isExpanded(quote._id) ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon>
+              </button>
               @if (isExpanded(quote._id)) {
                 <dl class="quote-details">
                   @if (quote.detalle) {
@@ -147,6 +135,13 @@
                     <div>
                       <dt>Respuesta de Administración</dt>
                       <dd>{{ quote.mensaje | sinDemo }}</dd>
+                    </div>
+                  }
+                  <!-- Solo en desarrollo, fuera del flujo de pago: simula una pasarela que rechaza. -->
+                  @if (testTools) {
+                    <div>
+                      <dt>Pruebas</dt>
+                      <dd><button type="button" class="pay-sandbox" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'rechazado')">Probar rechazo del pago</button></dd>
                     </div>
                   }
                 </dl>
@@ -169,6 +164,35 @@
     }
   </section>
 </main>
+
+<!-- Confirmar el pago: resumen corto, respaldo y dos botones. Nada se cobra hasta «Confirmar pago». -->
+<ion-modal [isOpen]="paymentQuote() !== null" (didDismiss)="paymentQuote.set(null)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    @if (paymentQuote(); as quote) {
+      <div class="m-sheet pay-review" role="document">
+        <div class="m-sheet-head">
+          <h2>Confirmar pago</h2>
+          <button type="button" class="m-icon-btn" aria-label="Cerrar" (click)="paymentQuote.set(null)">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <dl class="pay-summary">
+          <div><dt>Ruta</dt><dd>{{ quote.origen | sinDemo }} → {{ quote.destino | sinDemo }}</dd></div>
+          <div><dt>Carga</dt><dd><span class="navi-num">{{ quote.cantidad }}</span> {{ quote.cantidad === 1 ? 'contenedor' : 'contenedores' }} · {{ containerTypeLabel(quote.tipo) }}</dd></div>
+          <div class="pay-total"><dt>Total</dt><dd class="navi-num">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+        </dl>
+        <p class="m-note pay-backing">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          <span>Pago de prueba: no se hace ningún cargo. Al confirmar, el comprobante queda disponible en esta cotización.</span>
+        </p>
+        <div class="pay-actions">
+          <button type="button" class="navi-btn navi-btn--secondary" (click)="paymentQuote.set(null)">Volver</button>
+          <button type="button" class="navi-btn navi-btn--primary" [disabled]="busyQuoteId() !== null" (click)="confirmReviewedPayment()">Confirmar pago</button>
+        </div>
+      </div>
+    }
+  </ng-template>
+</ion-modal>
 
 <ion-modal [isOpen]="formOpen()" [canDismiss]="canDismissRequest" (didDismiss)="formOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
   <ng-template>

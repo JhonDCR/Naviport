@@ -26,6 +26,8 @@ export interface MobileShipment {
   etaText: string;
   etaSummary: string;
   stageLabel: string;
+  /** Tramo actual en pocas palabras (p. ej. «En el mar» o «Desembarque en puerto»), sin repetir la etiqueta de estado. */
+  legLabel: string;
   containersCount: number;
   weightTons: number;
   timeline: ShipmentTimelineEvent[];

@@ -291,6 +291,21 @@ export class CotizacionesClientePage implements Refrescable {
     });
   }
 
+  /** Cotización cuyo pago se está confirmando en la hoja de resumen; `null` con la hoja cerrada. */
+  readonly paymentQuote = signal<FreightQuote | null>(null);
+
+  /** «Pagar» no cobra de inmediato: abre un resumen con «Volver» y «Confirmar pago». */
+  reviewPayment(quote: FreightQuote): void {
+    this.paymentQuote.set(quote);
+  }
+
+  async confirmReviewedPayment(): Promise<void> {
+    const quote = this.paymentQuote();
+    if (!quote) return;
+    this.paymentQuote.set(null);
+    await this.confirmPayment(quote, 'aprobado');
+  }
+
   async confirmPayment(
     quote: FreightQuote,
     resultado: SimulatedPaymentResult = 'aprobado',

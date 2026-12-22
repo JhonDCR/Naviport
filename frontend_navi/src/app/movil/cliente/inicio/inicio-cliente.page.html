@@ -17,61 +17,32 @@
 }
 
 @if (primaryShipment(); as shipment) {
-<button type="button" class="m-hero featured" [class.is-late]="shipment.status === 'RETRASADO'" (click)="openDetail(shipment.id)" [attr.aria-label]="'Ver detalle del envío ' + shipment.code">
+@let late = shipment.status === 'RETRASADO';
+<!-- Envío destacado: código y estado, ruta y el seguimiento (avance, tramo actual y llegada). Terminales,
+     buque y fechas de salida viven en el detalle. -->
+<button type="button" class="m-hero featured" (click)="openDetail(shipment.id)" [attr.aria-label]="'Ver detalle del envío ' + shipment.code">
   <span class="featured-top">
-    <span class="m-eyebrow">Envío destacado</span>
+    <strong class="featured-code m-code">{{ shipment.code }}</strong>
     <ion-badge [class]="'navi-badge ' + statusBadgeClass(shipment.status)">{{ statusLabel(shipment.status) }}</ion-badge>
   </span>
-  <strong class="featured-code m-code">{{ shipment.code }}</strong>
-
   <span class="featured-route">
-    <span class="route-end">
-      <strong>{{ shipment.originCity }}</strong>
-      <small>{{ shipment.originTerminal }}</small>
-    </span>
-    <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-    <span class="route-end is-right">
-      <strong>{{ shipment.destinationCity }}</strong>
-      <small>{{ shipment.destinationTerminal }}</small>
-    </span>
+    {{ shipment.originCity }}<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>{{ shipment.destinationCity }}
   </span>
-
-  <span class="m-progress" [class.is-late]="shipment.status === 'RETRASADO'" [style.--p]="shipment.progress" role="img" [attr.aria-label]="'Avance del viaje ' + (shipment.progress * 100 | number: '1.0-0') + ' %'"></span>
-
-  <span class="featured-dates">
-    <span><small>Salida</small><strong class="m-code">{{ shipment.departureDate }}</strong></span>
-    <span class="is-right"><small>Llegada{{ shipment.arrivalOverdue ? ' prevista' : '' }}</small><strong class="m-code">{{ shipment.arrivalDate }}</strong></span>
-  </span>
-
-  @if (shipment.arrivalOverdue) {
-    <span class="m-note m-note--warn featured-note">
-      <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-      Fecha vencida: la naviera confirmará la nueva llegada.
+  <span class="m-track">
+    <span class="m-track__bar">
+      <span class="m-progress" [class.is-late]="late" [style.--p]="shipment.progress" role="img" [attr.aria-label]="'Avance del viaje ' + (shipment.progress * 100 | number: '1.0-0') + ' %'"></span>
+      <span class="m-track__pct" aria-hidden="true">{{ shipment.progress * 100 | number: '1.0-0' }} %</span>
     </span>
-  }
-
-  <span class="featured-foot">
-    <span>{{ shipment.vessel }}</span>
-    <span class="featured-link">Ver detalle <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon></span>
+    <span class="m-track__foot">
+      <span>{{ shipment.legLabel | sinDemo }}</span>
+      <span [class.is-late]="late || shipment.arrivalOverdue">{{ shipment.etaText }}</span>
+    </span>
   </span>
 </button>
 
-<dl class="m-stats home-stats">
-  <button type="button" (click)="navigate('/cliente/seguimiento')">
-    <dt>En curso</dt>
-    <dd>{{ activeShipments().length }}</dd>
-    <span class="m-meta" [class.is-late]="delayedCount() > 0">{{ delayedCount() ? delayedCount() + ' con retraso' : 'Todos a tiempo' }}</span>
-  </button>
-  <button type="button" (click)="openDetail(shipment.id)">
-    <dt>Próxima llegada</dt>
-    <dd [class.is-pending]="arrivalPending()">{{ arrivalKpi() }}</dd>
-    <span class="m-meta">{{ arrivalPending() ? 'La naviera dará la fecha' : 'a ' + shipment.destinationCity }}</span>
-  </button>
-</dl>
-
 <nav class="home-actions" aria-label="Acciones rápidas">
   @for (action of quickActions; track action.label) {
-    <button type="button" class="navi-btn navi-btn--secondary" (click)="navigateQuickAction(action)">
+    <button type="button" class="navi-btn navi-btn--secondary navi-btn--sm" (click)="navigateQuickAction(action)">
       <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
       <span>{{ action.label }}</span>
     </button>
@@ -80,22 +51,24 @@
 
 <section>
   <div class="m-section-head">
-    <h2>Otros envíos en curso</h2>
+    <h2>Otros envíos</h2>
     <button type="button" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
   </div>
 
   @if (otherShipments().length) {
     <div class="m-group">
       @for (item of otherShipments(); track item.id) {
+        <!-- Vista previa: una línea con código y ruta, y otra con la llegada; el avance completo está en Envíos. -->
         <button type="button" class="m-row shipment-row" (click)="openDetail(item.id)">
           <span class="shipment-row__main">
             <span class="shipment-row__top">
               <strong class="m-code">{{ item.code }}</strong>
-              <ion-badge [class]="'navi-badge ' + statusBadgeClass(item.status)">{{ statusLabel(item.status) }}</ion-badge>
+              <span class="shipment-row__route">{{ item.originCity }} → {{ item.destinationCity }}</span>
             </span>
-            <span class="shipment-row__route">{{ item.originCity }} → {{ item.destinationCity }}</span>
-            <span class="m-progress" [class.is-late]="item.status === 'RETRASADO'" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del envío ' + item.code"></span>
-            <span class="m-meta" [class.is-late]="item.status === 'RETRASADO'">{{ item.etaText }}</span>
+            <span class="shipment-row__meta">
+              <ion-badge [class]="'navi-badge ' + statusBadgeClass(item.status)">{{ statusLabel(item.status) }}</ion-badge>
+              <span [class.is-late]="item.status === 'RETRASADO'">{{ item.etaText }}</span>
+            </span>
           </span>
           <ion-icon class="row-chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
         </button>

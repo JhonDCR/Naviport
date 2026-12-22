@@ -83,10 +83,7 @@
   <ng-template>
     <div class="m-sheet filter-sheet">
       <div class="m-sheet-head">
-        <div>
-          <h2>Filtrar envíos</h2>
-          <p>Elige estado, buque o puertos.</p>
-        </div>
+        <h2>Filtrar envíos</h2>
         <button type="button" class="m-icon-btn" aria-label="Cerrar filtros" (click)="filterModalOpen.set(false)">
           <ion-icon name="close"></ion-icon>
         </button>
@@ -202,14 +199,18 @@
         <ion-badge [class]="'navi-badge ' + statusInfo[item.status].badge">{{ statusInfo[item.status].label }}</ion-badge>
       </span>
       <span class="tracking-route">
-        {{ item.originCity }} <small>{{ item.originCode }}</small>
-        <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-        {{ item.destinationCity }} <small>{{ item.destinationCode }}</small>
+        {{ item.originCity }}<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>{{ item.destinationCity }}
       </span>
-      <span class="m-progress" [class.is-late]="item.status === 'RETRASADO'" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del envío ' + (item.progress * 100 | number: '1.0-0') + ' %'"></span>
-      <span class="tracking-meta">
-        <span class="tracking-eta" [class.is-late]="item.status === 'RETRASADO'">{{ item.etaText }}</span>
-        <span>{{ item.vessel | sinDemo }}</span>
+      <!-- Seguimiento: avance con su %, tramo actual y llegada. Buque y puertos completos, en el detalle. -->
+      <span class="m-track">
+        <span class="m-track__bar">
+          <span class="m-progress" [class.is-late]="item.status === 'RETRASADO'" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del envío ' + (item.progress * 100 | number: '1.0-0') + ' %'"></span>
+          <span class="m-track__pct" aria-hidden="true">{{ item.progress * 100 | number: '1.0-0' }} %</span>
+        </span>
+        <span class="m-track__foot">
+          <span>{{ item.legLabel | sinDemo }}</span>
+          <span [class.is-late]="item.status === 'RETRASADO' || item.arrivalOverdue">{{ item.etaText }}</span>
+        </span>
       </span>
     </button>
   }

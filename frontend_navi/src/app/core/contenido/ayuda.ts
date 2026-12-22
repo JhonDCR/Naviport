@@ -28,9 +28,9 @@ export const AYUDA = {
     titulo: 'Seguimiento',
     resumen: 'Todos tus envíos, con su estado y su avance.',
     pasos: [
-      'Busca por código de contenedor o por buque.',
-      'Filtra por estado para ver lo que está en curso, con retraso o completado.',
-      'Toca un envío para abrir su detalle.',
+      'Busca por código o buque, o filtra por estado: en curso, con retraso o entregados.',
+      'Cada fila muestra el avance del viaje en %, el tramo actual y la llegada; en rojo, si va con retraso.',
+      'Toca un envío para abrir su detalle: buque, puertos e historial.',
     ],
   },
   'detalle-envio': {
@@ -48,7 +48,7 @@ export const AYUDA = {
     pasos: [
       'Toca «Nueva», elige la ruta y describe la carga.',
       'Cuando el equipo responda, verás el precio en la tarjeta; toca «Aceptar».',
-      'Luego «Pagar». La pasarela es de prueba: no se hace ningún cargo.',
+      'Luego «Pagar»: revisa el resumen y toca «Confirmar pago». La pasarela es de prueba: no se hace ningún cargo.',
     ],
   },
   'inicio-operador': {
@@ -56,7 +56,7 @@ export const AYUDA = {
     resumen: 'Desde aquí inicias el turno y ves el trabajo pendiente.',
     pasos: [
       'Inicia el turno antes de inspeccionar; termínalo al salir.',
-      'Usa «Escanear» para registrar un contenedor o «Reportar incidente» si algo está mal.',
+      'Usa «Escanear contenedor» para registrar una inspección; «Registrar hito» e «Incidente» quedan debajo.',
       'Las inspecciones hechas sin conexión se envían solas al volver la red.',
     ],
   },

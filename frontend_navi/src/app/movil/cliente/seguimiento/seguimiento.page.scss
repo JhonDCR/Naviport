@@ -1,5 +1,6 @@
-// Envíos del Cliente: título, búsqueda y chips, y la lista en un solo grupo con divisores. Cada fila: código
-// y estado, ruta, avance y llegada; los datos de prueba llevan una etiqueta «Demo» discreta.
+// Envíos del Cliente: título, búsqueda y chips (pasan a otra fila si no caben), y la lista en un solo grupo
+// con divisores. Cada fila: código y estado, ruta y el seguimiento (avance con %, tramo actual y llegada);
+// los datos de prueba llevan una etiqueta «Demo» discreta.
 
 .tracking-title { margin-bottom: 18px; }
 
@@ -64,9 +65,11 @@ ion-searchbar.navi-searchbar {
 // ── Lista ──
 .tracking-row {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   padding: 16px;
   cursor: pointer;
+
+  .m-track { margin-top: 6px; }
 }
 
 .tracking-row__top {
@@ -82,28 +85,14 @@ ion-searchbar.navi-searchbar {
 
 .tracking-route {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
-  color: var(--m-ink);
-  font-size: 14.5px;
-  font-weight: 600;
+  gap: 6px;
+  color: var(--m-ink-2);
+  font-size: 14px;
+  font-weight: 500;
 
-  small { color: var(--m-ink-3); font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; }
-  ion-icon { color: var(--m-ink-3); font-size: 14px; }
+  ion-icon { color: var(--m-ink-3); font-size: 13px; }
 }
-
-.tracking-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--m-ink-3);
-  font-size: 12.5px;
-
-  > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-
-.tracking-eta { flex: 0 0 auto; color: var(--m-ink-2); font-weight: 500; &.is-late { color: var(--m-danger); } }
 
 .tracking-skeleton { display: grid; gap: 10px; }
 
