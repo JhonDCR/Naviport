@@ -11,7 +11,8 @@ import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
-import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { cargarLogo, renderPdf } from '../../documentos/documento-pdf';
+import { type ManifiestoCarga, manifiestoPdf } from '../../documentos/manifiesto-pdf';
 import { rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
 import { RutaMapaComponent } from './ruta-mapa.component';
 import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
@@ -102,22 +103,7 @@ export class DetallePedidoPage {
     if (!this.shipment()) return;
     this.creatingManifest.set(true);
     try {
-      const manifest = await this.api.get<{
-        numeroDocumento: string;
-        fechaEmision: string;
-        partidaArancelaria: string;
-        estadoAduana: string;
-        consignatario: { nombre: string; empresa: string; ruc: string; direccionLegal: string };
-        contenedor: {
-          codigo: string;
-          tipo: string;
-          pesoToneladas: number;
-          numeroPrecinto: string;
-          valorFleteUSD: number;
-        };
-        embarque: { codigo?: string; buque?: string; origen?: string; destino?: string } | null;
-        eventos: Array<{ estado: string; ubicacion: string; fecha: string | Date }>;
-      }>(`/cargas/${encodeURIComponent(this.id())}/manifiesto`);
+      const manifest = await this.api.get<ManifiestoCarga>(`/cargas/${encodeURIComponent(this.id())}/manifiesto`);
       await this.downloadManifestPdf(manifest);
       this.toastMessage.set(`Manifiesto ${manifest.numeroDocumento} descargado.`);
     } catch (error) {
@@ -130,64 +116,10 @@ export class DetallePedidoPage {
     }
   }
 
-  private async downloadManifestPdf(manifest: {
-    numeroDocumento: string;
-    fechaEmision: string;
-    partidaArancelaria: string;
-    estadoAduana: string;
-    consignatario: { nombre: string; empresa: string; ruc: string; direccionLegal: string };
-    contenedor: {
-      codigo: string;
-      tipo: string;
-      pesoToneladas: number;
-      numeroPrecinto: string;
-      valorFleteUSD: number;
-    };
-    embarque: { codigo?: string; buque?: string; origen?: string; destino?: string } | null;
-    eventos: Array<{ estado: string; ubicacion: string; fecha: string | Date }>;
-  }): Promise<void> {
-    const [pdfMakeModule, { default: virtualFileSystem }] = await Promise.all([
-      import('pdfmake/build/pdfmake'),
-      import('pdfmake/build/vfs_fonts'),
-    ]);
-    const pdfMake = ('default' in pdfMakeModule
-      ? pdfMakeModule.default
-      : pdfMakeModule) as typeof import('pdfmake/build/pdfmake');
-    pdfMake.addVirtualFileSystem(virtualFileSystem);
-
-    const content: Content[] = [
-      { text: 'NaviPort · Manifiesto aduanero', style: 'header' },
-      { text: `Documento: ${manifest.numeroDocumento}`, margin: [0, 0, 0, 4] },
-      { text: `Emisión: ${new Date(manifest.fechaEmision).toLocaleDateString('es-EC')}` },
-      { text: `Estado aduanero: ${manifest.estadoAduana}`, margin: [0, 0, 0, 14] },
-      { text: 'Consignatario', style: 'section' },
-      `${manifest.consignatario.empresa} · ${manifest.consignatario.nombre}`,
-      `RUC: ${manifest.consignatario.ruc}`,
-      manifest.consignatario.direccionLegal,
-      { text: 'Contenedor', style: 'section' },
-      `Código: ${manifest.contenedor.codigo}`,
-      `Tipo: ${manifest.contenedor.tipo} · Peso: ${manifest.contenedor.pesoToneladas} t`,
-      `Precinto: ${manifest.contenedor.numeroPrecinto}`,
-      `Flete: USD ${manifest.contenedor.valorFleteUSD}`,
-      { text: 'Embarque', style: 'section' },
-      `Viaje: ${manifest.embarque?.codigo ?? 'N/D'} · Buque: ${manifest.embarque?.buque ?? 'N/D'}`,
-      `Ruta: ${manifest.embarque?.origen ?? 'N/D'} → ${manifest.embarque?.destino ?? 'N/D'}`,
-      { text: 'Historial de eventos', style: 'section' },
-      {
-        ul: manifest.eventos.map((event) =>
-          `${new Date(event.fecha).toLocaleDateString('es-EC')} · ${event.estado} · ${event.ubicacion}`,
-        ),
-      },
-    ];
-    const pdfDocument: TDocumentDefinitions = {
-      content,
-      defaultStyle: { fontSize: 10, color: '#253247' },
-      styles: {
-        header: { fontSize: 20, bold: true, color: '#005cff', margin: [0, 0, 0, 12] },
-        section: { fontSize: 13, bold: true, margin: [0, 16, 0, 6] },
-      },
-    };
-    const blob = await pdfMake.createPdf(pdfDocument).getBlob();
+  /** Manifiesto con estructura formal (encabezado con folio, bloques, validación y pie paginado). */
+  private async downloadManifestPdf(manifest: ManifiestoCarga): Promise<void> {
+    const definicion = await manifiestoPdf(manifest, { logoSvg: await cargarLogo() });
+    const blob = await renderPdf(definicion);
     await this.pdfExport.savePdf(
       blob,
       `${manifest.numeroDocumento}.pdf`,

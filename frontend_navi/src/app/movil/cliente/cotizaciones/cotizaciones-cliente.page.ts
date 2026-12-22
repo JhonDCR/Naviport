@@ -12,7 +12,8 @@ import {
   IonTextarea,
   IonToast,
 } from '@ionic/angular';
-import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { cargarLogo, renderPdf } from '../../documentos/documento-pdf';
+import { type ComprobantePago, comprobantePdf } from '../../documentos/comprobante-pdf';
 import { ConfirmacionService } from '../../../core/confirmacion.service';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
@@ -60,19 +61,7 @@ interface FreightQuote {
   };
 }
 
-interface SimulatedReceipt {
-  numero: string;
-  fechaEmision: string;
-  referenciaPago: string;
-  montoUSD: number;
-  aviso: string;
-  cliente: string;
-  origen: string;
-  destino: string;
-  tipo: string;
-  cantidad: number;
-  simulado: true;
-}
+type SimulatedReceipt = ComprobantePago & { simulado: true };
 
 @Component({
   selector: 'app-cotizaciones-cliente',
@@ -415,41 +404,10 @@ export class CotizacionesClientePage implements Refrescable {
     }[type];
   }
 
+  /** Comprobante con estructura formal (encabezado con folio, detalle del pago, validación y pie paginado). */
   private async createReceiptPdf(receipt: SimulatedReceipt): Promise<void> {
-    const [pdfMakeModule, { default: virtualFileSystem }] = await Promise.all([
-      import('pdfmake/build/pdfmake'),
-      import('pdfmake/build/vfs_fonts'),
-    ]);
-    const pdfMake = ('default' in pdfMakeModule
-      ? pdfMakeModule.default
-      : pdfMakeModule) as typeof import('pdfmake/build/pdfmake');
-    pdfMake.addVirtualFileSystem(virtualFileSystem);
-
-    const content: Content[] = [
-      { text: 'NaviPort · Comprobante de pago', style: 'header' },
-      { text: 'COMPROBANTE DE REFERENCIA · SIN VALIDEZ FISCAL', style: 'warning' },
-      { text: `Número: ${receipt.numero}`, margin: [0, 12, 0, 4] },
-      { text: `Emisión: ${new Date(receipt.fechaEmision).toLocaleString('es-EC')}` },
-      { text: `Referencia: ${receipt.referenciaPago}`, margin: [0, 0, 0, 14] },
-      { text: 'Cliente', style: 'section' },
-      receipt.cliente,
-      { text: 'Servicio cotizado', style: 'section' },
-      `Ruta: ${receipt.origen} → ${receipt.destino}`,
-      `Tipo: ${receipt.tipo} · Contenedores: ${receipt.cantidad}`,
-      { text: `Total: USD ${receipt.montoUSD.toFixed(2)}`, style: 'total' },
-      { text: receipt.aviso, style: 'warning', margin: [0, 16, 0, 0] },
-    ];
-    const document: TDocumentDefinitions = {
-      content,
-      styles: {
-        header: { fontSize: 18, bold: true, color: '#005cff', margin: [0, 0, 0, 12] },
-        section: { fontSize: 12, bold: true, margin: [0, 12, 0, 5] },
-        total: { fontSize: 15, bold: true, margin: [0, 18, 0, 0] },
-        warning: { fontSize: 10, bold: true, color: '#9a3412' },
-      },
-      defaultStyle: { fontSize: 11 },
-    };
-    const blob = await pdfMake.createPdf(document).getBlob();
+    const definicion = await comprobantePdf(receipt, { logoSvg: await cargarLogo() });
+    const blob = await renderPdf(definicion);
     await this.pdfExport.savePdf(
       blob,
       `${receipt.numero}.pdf`,
