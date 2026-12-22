@@ -34,3 +34,10 @@
 
   &:active { background: #a32431; }
 }
+
+/* Oscuro: el mismo rojo con menos saturación; blanco encima sigue en 5,4:1. */
+:host-context(html.navi-dark) .confirmar-peligro {
+  background: #b4444d;
+
+  &:active { background: #a94049; }
+}

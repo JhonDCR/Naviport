@@ -1,13 +1,10 @@
 import type { BoardWidget, SourceMetric } from './board-layout';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { isReportData } from '../reportes/report.models';
+import { ETIQUETAS_ESTADO_VIAJE } from '../../../shared/estados-viaje';
 
-export const tripStatusLabels = {
-  en_ruta: 'En ruta',
-  programado: 'Programado',
-  finalizado: 'Finalizado',
-  retrasado: 'Retrasado',
-} as const;
+/** Los mismos nombres que ve el Cliente («Con retraso», no «Retrasado»). */
+export const tripStatusLabels = ETIQUETAS_ESTADO_VIAJE;
 
 /** Estados del viaje en el orden del recorrido, con el color que los identifica en todas las gráficas. */
 export const tripStates: readonly { key: keyof typeof tripStatusLabels; label: string; color: string }[] = [

@@ -103,7 +103,7 @@ ion-searchbar.navi-searchbar {
   > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-.tracking-eta { flex: 0 0 auto; color: var(--m-ink-2); font-weight: 500; &.is-pending { color: var(--m-warn); } }
+.tracking-eta { flex: 0 0 auto; color: var(--m-ink-2); font-weight: 500; &.is-late { color: var(--m-danger); } }
 
 .tracking-skeleton { display: grid; gap: 10px; }
 

@@ -19,7 +19,7 @@ export interface Manager {
 /** Destinatario de una publicación: correo de un gerente activo o `*` para todos. */
 export const allManagers = '*';
 
-const fallbackMessage = 'No se pudo completar la operación.';
+const fallbackMessage = 'No pudimos completar la acción. Revisa la conexión y vuelve a intentarlo.';
 
 async function request(path: string, token: string, options: { signal?: AbortSignal; body?: unknown } = {}): Promise<unknown> {
   const response = await webRequest(path, {

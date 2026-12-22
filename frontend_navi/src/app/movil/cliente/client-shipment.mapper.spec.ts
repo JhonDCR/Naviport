@@ -57,7 +57,7 @@ describe('mapApiShipment', () => {
     });
 
     expect(mapped.status).toBe('RETRASADO');
-    expect(mapped.etaText.startsWith('Demorado')).toBe(true);
+    expect(mapped.etaText.startsWith('Con retraso')).toBe(true);
     expect(mapped.etaText.startsWith('0 días')).toBe(false);
   });
 
@@ -99,5 +99,20 @@ describe('mapApiShipment', () => {
     }, now);
     expect(shipment.status).toBe('PROGRAMADO');
     expect(shipment.progress).toBe(0);
+  });
+
+  it('cierra el historial con el siguiente paso cuando todo lo registrado ya ocurrió', () => {
+    const now = Date.parse('2026-12-21T12:00:00Z');
+    const shipment = mapApiShipment({
+      id: '11', codigoContenedor: '#C11',
+      viaje: { estado: 'en_ruta', destino: 'Guayaquil (Puerto Marítimo - Ecuador)', llegadaEstimada: '2026-12-26T15:00:00Z' },
+      eventos: [{ estado: 'A bordo de buque', fecha: '2026-12-15T23:03:00Z', completado: true }],
+    }, now);
+    expect(shipment.timeline.at(-1)).toEqual({
+      title: 'Arribo a Guayaquil',
+      timestamp: 'Previsto · 26 dic 2026',
+      description: 'Llegada estimada al puerto de destino.',
+      state: 'pending',
+    });
   });
 });

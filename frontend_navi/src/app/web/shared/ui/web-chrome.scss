@@ -2,6 +2,9 @@
 
 .nav-web {
   @include web.tokens;
+  // Gris secundario de Figma (#6b7280) oscurecido un paso: sobre el fondo #f3f6f8 y la pista de los
+  // segmentos daba 4,45:1 y 4,2:1; con #5b6270 queda en 5,6:1 y 4,7:1 (AA). El oscuro lo redefine abajo.
+  --navi-text-secundario: #5b6270;
   --web-ink-on-navy: #f5f8fc;
   --web-muted-on-navy: #b8c8dc;
   --web-action: #0054e6;
@@ -41,55 +44,77 @@
   --board-series-1: #118DFF;
   --board-status-success: #107C10;
   --board-status-danger: #D13438;
-  --board-status-warning: #FFB900;
+  --board-status-warning: #C98A00;
   --ion-text-color: var(--g-ink);
   color-scheme: light;
   font-family: Poppins, sans-serif;
   color: var(--g-ink);
 
+  // Oscuro neutro estilo X: negro real, carbón (#111 / #16181c) y bordes #2f3336; los colores de estado
+  // y de marca bajan de saturación para no brillar sobre negro (todos ≥ 4,5:1 sobre su fondo).
   &.nav-web-dark {
-    --navi-bg-app: #101722;
-    --brand-accent-strong: #6cc7dd;
-    --brand-on-accent-strong: #062f3d;
-    --brand-status-route: #12394a;
-    --brand-accent-ink: #bfeaf4;
-    --navi-surface-card: #1a2535;
-    --navi-text-principal: #edf3fa;
-    --navi-text-secundario: #b4c1d2;
-    --navi-blue-soft-bg: #213c65;
-    --navi-progress-track: #455369;
-    --navi-warning-bg: #342a15;
-    --navi-good-bg: #193a2a;
-    --navi-good-text: #78d8a0;
-    --web-status-success: #7bd89e;
-    --web-status-success-bg: #193a2a;
-    --web-status-danger: #ff9aa4;
-    --web-status-danger-bg: #49232a;
-    --web-status-pending: #ffd27a;
-    --web-status-pending-bg: #3f3219;
-    --web-status-info: #9ec1ff;
-    --web-status-info-bg: #203b62;
-    --web-link: #94baff;
-    --web-button: #dfe7f2;
-    --web-button-hover: #f3f6fa;
-    --web-button-ink: #101722;
-    --web-warning-ink: #ffcf78;
-    --segment-active: color-mix(in srgb, var(--g-ink) 16%, var(--g-white));
-    --web-rail: #0b111b;
-    --web-line: #3b4a60;
-    --board-canvas: #101722;
-    --board-surface: #1a2535;
-    --board-line: #3b4a60;
-    --board-ink: #edf3fa;
-    --board-muted: #b4c1d2;
-    --board-header-ink: #FFFFFF;
-    --board-header-muted: #D7E1EC;
-    --board-selected: color-mix(in srgb, var(--board-series-1) 18%, var(--board-surface));
-    --board-table-stripe: #202d40;
-    --board-table-head: #edf3fa;
-    --board-status-success: #78d8a0;
-    --board-status-danger: #ff9aa4;
-    --board-status-warning: #ffd27a;
+    --navi-bg-app: var(--navi-dark-bg);
+    --navi-surface-card: var(--navi-dark-surface);
+    --navi-text-principal: var(--navi-dark-ink);
+    --navi-text-secundario: var(--navi-dark-muted);
+    --navi-blue-soft-bg: #1a1d21;
+    --navi-progress-track: var(--navi-dark-line);
+    --navi-warning-bg: #2a2213;
+    --navi-good-bg: #13241a;
+    --navi-good-text: #62b07f;
+    --brand-navy: var(--navi-dark-surface);
+    --brand-navy-raised: var(--navi-dark-raised);
+    --brand-on-navy: var(--navi-dark-ink);
+    --brand-muted-on-navy: var(--navi-dark-muted);
+    --brand-line-on-navy: var(--navi-dark-line);
+    --brand-accent: #7fb3c2;
+    --brand-accent-soft: rgb(127 179 194 / 14%);
+    --brand-accent-strong: #7fb3c2;
+    --brand-on-accent-strong: #000000;
+    --brand-status-route: #172327;
+    --brand-accent-ink: #7fb3c2;
+    --brand-hero: var(--navi-dark-bg);
+    --brand-shadow: none;
+    --web-overlay-shadow: 0 0 0 1px var(--navi-dark-line), 0 16px 40px rgb(0 0 0 / 60%);
+    --web-dialog-shadow: 0 16px 40px rgb(0 0 0 / 60%);
+    // Velo neutro, sin el tinte azul del tema claro.
+    --web-dialog-backdrop: rgb(0 0 0 / 60%);
+    --web-ink-on-navy: var(--navi-dark-ink);
+    --web-muted-on-navy: var(--navi-dark-muted);
+    --web-action: #3459b1;
+    --web-action-hover: #2e4f9e;
+    --web-status-success: #62b07f;
+    --web-status-success-bg: #13241a;
+    --web-status-danger: #dc767d;
+    --web-status-danger-bg: #2a1517;
+    --web-status-pending: #c8a256;
+    --web-status-pending-bg: #2a2213;
+    --web-status-info: #93acd6;
+    --web-status-info-bg: #151d2b;
+    --web-link: #7c9fdc;
+    --web-focus: 2px solid #7c9fdc;
+    --web-button: var(--navi-dark-ink);
+    --web-button-hover: #ffffff;
+    --web-button-ink: #000000;
+    --web-warning-ink: #c8a256;
+    --segment-active: var(--navi-dark-raised);
+    --web-rail: #0a0a0a;
+    --web-line: var(--navi-dark-line);
+    --board-canvas: var(--navi-dark-bg);
+    --board-surface: var(--navi-dark-surface);
+    --board-line: var(--navi-dark-line);
+    --board-ink: var(--navi-dark-ink);
+    --board-muted: var(--navi-dark-muted);
+    --board-header: var(--navi-dark-raised);
+    --board-header-ink: var(--navi-dark-ink);
+    --board-header-muted: var(--navi-dark-muted);
+    --board-selected: color-mix(in srgb, var(--board-series-1) 14%, var(--board-surface));
+    --board-series-1: #5b8fd9;
+    --board-table-stripe: #16181c;
+    --board-table-head: var(--navi-dark-ink);
+    --board-status-success: #62b07f;
+    --board-status-danger: #dc767d;
+    --board-status-warning: #c8a256;
     color-scheme: dark;
   }
 

@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonBadge, IonIcon, IonModal, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/angular';
@@ -8,11 +9,20 @@ import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api
 import { ApiShipment, SHIPMENT_STATUS_INFO, SHIPMENT_STATUS_ORDER, mapApiShipment } from '../client-shipment.mapper';
 import { Refrescable } from '../../refresco-de-pagina';
 
+/** Pestañas de Envíos: las mismas que la web («En curso», «Con retraso», «Entregados»). */
+export type TrackingTab = 'en_curso' | 'retrasados' | 'completados';
+
+export const inTab: Record<TrackingTab, (item: MobileShipment) => boolean> = {
+  en_curso: (item) => item.status !== 'ENTREGADO',
+  retrasados: (item) => item.status === 'RETRASADO',
+  completados: (item) => item.status === 'ENTREGADO',
+};
+
 @Component({
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.page.html',
   styleUrls: ['./seguimiento.page.scss'],
-  imports: [IonSearchbar, IonBadge, IonIcon, IonModal, IonSelect, IonSelectOption, EsDemoPipe, SinDemoPipe, DecimalPipe],
+  imports: [AyudaComponent, IonSearchbar, IonBadge, IonIcon, IonModal, IonSelect, IonSelectOption, EsDemoPipe, SinDemoPipe, DecimalPipe],
 })
 export class SeguimientoPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -29,7 +39,7 @@ export class SeguimientoPage implements Refrescable {
   readonly loading = signal(true);
   readonly apiConnected = signal(false);
   readonly apiError = signal<string | null>(null);
-  readonly activeTab = signal<'en_curso' | 'completados'>('en_curso');
+  readonly activeTab = signal<TrackingTab>('en_curso');
   readonly searchQuery = signal('');
   readonly filterModalOpen = signal(false);
   readonly statusFilter = signal<'ALL' | MobileShipment['status']>('ALL');
@@ -49,10 +59,13 @@ export class SeguimientoPage implements Refrescable {
 
   readonly statusFilterHint = computed(() => {
     const status = this.statusFilter();
-    return status === 'ALL' ? 'Muestra embarques en cualquier estado.' : SHIPMENT_STATUS_INFO[status].hint;
+    return status === 'ALL' ? 'Muestra envíos en cualquier estado.' : SHIPMENT_STATUS_INFO[status].hint;
   });
   readonly inProgressCount = computed(
     () => this.shipments().filter((item) => item.status !== 'ENTREGADO').length,
+  );
+  readonly delayedCount = computed(
+    () => this.shipments().filter(inTab.retrasados).length,
   );
   readonly deliveredCount = computed(
     () => this.shipments().filter((item) => item.status === 'ENTREGADO').length,
@@ -75,8 +88,7 @@ export class SeguimientoPage implements Refrescable {
     const destination = this.destinationFilter();
 
     return this.shipments().filter((item) => {
-      const matchesTab =
-        tab === 'en_curso' ? item.status !== 'ENTREGADO' : item.status === 'ENTREGADO';
+      const matchesTab = inTab[tab](item);
       const matchesOrigin = origin === 'ALL' || item.originCity === origin;
       const matchesDestination =
         destination === 'ALL' || item.destinationCity === destination;
@@ -116,15 +128,15 @@ export class SeguimientoPage implements Refrescable {
       this.apiConnected.set(false);
       this.apiError.set(
         error instanceof NaviportApiError && error.status === 401
-          ? 'Tu sesión caducó. Inicia sesión para consultar tus embarques.'
-          : 'No se pudieron cargar tus embarques. Comprueba tu conexión e inténtalo de nuevo.',
+          ? 'Tu sesión caducó. Inicia sesión para consultar tus envíos.'
+          : 'No se pudieron cargar tus envíos. Comprueba tu conexión e inténtalo de nuevo.',
       );
     } finally {
       this.loading.set(false);
     }
   }
 
-  setTab(tab: 'en_curso' | 'completados'): void {
+  setTab(tab: TrackingTab): void {
     this.activeTab.set(tab);
   }
 

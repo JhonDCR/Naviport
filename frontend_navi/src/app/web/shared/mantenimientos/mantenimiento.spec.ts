@@ -21,3 +21,15 @@ describe('mantenimientos', () => {
     expect(buque({ ...item('a', ''), buqueId: undefined }).nombre).toBe('Buque sin asignar');
   });
 });
+
+describe('erroresMantenimiento', () => {
+  it('pide buque y fecha al programar, y solo la fecha al editar', async () => {
+    const { erroresMantenimiento } = await import('./mantenimiento-form.component');
+    expect(erroresMantenimiento({ buqueId: '', fechaProgramada: '', costoUSD: '' }, false)).toEqual({
+      buqueId: 'Elige el buque.', fechaProgramada: 'Indica la fecha programada.',
+    });
+    expect(erroresMantenimiento({ buqueId: '', fechaProgramada: '', costoUSD: '-5' }, true)).toEqual({
+      fechaProgramada: 'Indica la fecha programada.', costoUSD: 'El costo debe ser cero o más.',
+    });
+  });
+});

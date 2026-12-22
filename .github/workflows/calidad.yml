@@ -1,0 +1,108 @@
+# Verificación completa de NaviPort, reutilizable: la llaman ci-develop.yml (PR y push a develop)
+# y cd-main.yml (PR y push a main). Lint, pruebas unitarias, build y E2E de backend y frontend.
+name: Calidad (reutilizable)
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+  # Servicios de CI sin contraseña; las pruebas E2E usan la base naviport_e2e y Redis índice 15.
+  MONGO_URI: mongodb://127.0.0.1:27017/naviport
+  REDIS_HOST: 127.0.0.1
+  REDIS_PORT: 6379
+  JWT_SECRET: naviport_ci_jwt_secret_solo_pruebas
+
+jobs:
+  backend:
+    name: Backend · lint, unitarias y build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend_navi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend_navi/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --runInBand
+      - run: npm run build
+
+  frontend:
+    name: Frontend · lint, unitarias y build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend_navi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend_navi/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build -- --configuration production
+
+  e2e:
+    name: E2E · API (Jest) y navegador (Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.2-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend_navi/package-lock.json
+            frontend_navi/package-lock.json
+
+      - name: Instalar dependencias
+        run: |
+          npm ci --prefix backend_navi
+          npm ci --prefix frontend_navi
+
+      - name: E2E de la API
+        working-directory: backend_navi
+        run: npm run test:e2e
+
+      - name: Navegador para Playwright
+        working-directory: frontend_navi
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E de navegador (web y vista móvil)
+        working-directory: frontend_navi
+        run: npm run e2e
+
+      - name: Reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend_navi/playwright-report
+            frontend_navi/test-results
+          retention-days: 7

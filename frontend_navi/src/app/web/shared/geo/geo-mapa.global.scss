@@ -1,5 +1,8 @@
 // Hoja global del mapa (junto a maplibre-gl.css): marcadores y ventanas que MapLibre crea fuera de la plantilla,
 // y la adaptación a pantallas estrechas.
+// La ayuda «?» del panel va del mismo tamaño que el botón de contraer (32 px), no del de la barra de páginas.
+.nav-web .geo-cabecera-acciones .ayuda-boton { width: 32px; height: 32px; border-radius: 8px; font-size: .9rem; }
+
 .geo-buque {
   width: 18px;
   height: 36px;
@@ -15,7 +18,7 @@
   .puente { fill: #fff; }
   &.estado-transito { --color-buque: #0a6c8c; }
   &.estado-puerto { --color-buque: #4b5b70; }
-  &.estado-demorado { --color-buque: #b26a00; }
+  &.estado-demorado { --color-buque: #9a5b00; }
   &.estado-desviado { --color-buque: #c22f3d; }
   &.activo { width: 24px; height: 48px; z-index: 2; }
   &.activo .casco { stroke: #ffd66b; stroke-width: 2; }
@@ -85,7 +88,6 @@
   border-radius: 8px;
   font: .78rem/1.4 Poppins, sans-serif;
   color: #1c2a3e;
-  span { color: #4b5b70; }
 }
 
 // Controles de MapLibre con la estética del panel.
@@ -109,7 +111,7 @@
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulso) 55%, transparent);
   animation: geo-pulso 1.4s ease-out infinite;
   &.geo-pulso-desvio { --pulso: #c22f3d; }
-  &.geo-pulso-punto_eliminado { --pulso: #b26a00; }
+  &.geo-pulso-punto_eliminado { --pulso: #9a5b00; }
 }
 @keyframes geo-pulso { to { box-shadow: 0 0 0 22px transparent; } }
 
@@ -137,7 +139,7 @@ app-geo-mapa-page {
     b { display: flex; align-items: center; gap: 5px; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
     span { display: flex; align-items: center; gap: 4px; color: var(--g-muted); font-size: .66rem; line-height: 1.25; }
     i { flex: none; width: 7px; height: 7px; border-radius: 2px; }
-    .kpi-aviso b { color: #b26a00; }
+    .kpi-aviso b { color: #9a5b00; }
     .kpi-alerta b { color: #c22f3d; }
     .vacio b { color: var(--g-muted); }
   }
@@ -217,8 +219,8 @@ app-geo-mapa-page {
       align-items: center;
       gap: 9px;
       width: 100%;
-      min-height: 32px;
-      padding: 4px 8px;
+      min-height: 28px;
+      padding: 3px 8px;
       border: 0;
       border-radius: 6px;
       background: none;
@@ -236,8 +238,13 @@ app-geo-mapa-page {
     height: 10px;
     border-radius: 3px;
     &.muestra-geocercas { border: 1.5px dashed #6b4fbb; border-radius: 50%; background: rgb(107 79 187 / 14%); }
-    &.muestra-rutas { height: 0; border-top: 2.5px dashed #334155; border-radius: 0; }
+    &.muestra-rutas { height: 0; border-top: 2.5px dashed var(--g-ink); border-radius: 0; opacity: .75; }
     &.muestra-estelas { height: 4px; border-radius: 2px; background: #0a6c8c; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--g-line); }
+    &.muestra-corredores { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--g-ink) 14%, transparent); }
+    &.muestra-historial {
+      height: 8px;
+      background: radial-gradient(circle, #418e4a 2.5px, transparent 3px) 0 50% / 8px 8px repeat-x;
+    }
     &.muestra-puntos { width: 12px; height: 12px; margin: 0 5px; border: 2px solid #fff; border-radius: 50% 50% 50% 0; background: #1b365d; transform: rotate(-45deg); }
     &.muestra-calor { background: linear-gradient(90deg, rgb(0 92 255 / 35%), #ffd166, #ffb703, #b42318); }
   }
@@ -258,19 +265,30 @@ app-geo-mapa-page {
     background: linear-gradient(90deg, rgb(0 92 255 / 30%), rgb(84 160 255 / 60%), #ffd166, #ffb703, #e4572e, #b42318);
   }
   .geo-calor-escala-texto { display: flex; justify-content: space-between; margin-top: -4px; }
+  // Simbología compacta: dos columnas de muestras pequeñas, sin repetir lo que ya explican las capas.
   .geo-simbologia {
     display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 4px 12px;
-    margin: 0;
+    gap: 4px;
     padding: 8px 12px 10px;
     border-top: 1px solid var(--g-line);
-    list-style: none;
-    font-size: .7rem;
-    li { display: flex; align-items: center; gap: 6px; }
-    i { width: 9px; height: 9px; border-radius: 3px; }
+    ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px 10px;
+      margin: 0 0 4px;
+      padding: 0;
+      list-style: none;
+      font-size: .68rem;
+    }
+    li { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--g-ink); }
+    i { flex: none; width: 9px; height: 9px; border-radius: 3px; }
     i.buque { border-radius: 50%; }
+    .trazo { width: 18px; height: 0; border-radius: 0; border-top: 3px solid #0a6c8c; }
+    .trazo-simulado { border-top-style: dashed; }
+    .trazo-pendiente { border-top: 2px dashed var(--g-ink); opacity: .75; }
+    .trazo-estimada { border-top: 2.5px dotted var(--g-ink); opacity: .75; }
   }
+  .geo-simbologia-titulo { color: var(--g-muted); font-size: .62rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
 
   .geo-contenedores summary {
     display: flex;
@@ -559,4 +577,230 @@ app-geo-mapa-page {
 
 @media (prefers-reduced-motion: reduce) {
   .geo, .geo-detalle, .geo-aviso, .geo-pulso { transition: none; animation: none; }
+}
+
+// ── Modo oscuro del panel ──────────────────────────────────────────────────────────────────────────────
+// El mapa base «Neutro» pasa a gris oscuro (ver geo-estilo.ts) y las etiquetas sobre el mapa se adaptan al
+// final de esta hoja. La interfaz (panel, filtros, avisos y botones flotantes) deja la tinta marina por
+// carbón neutro y usa los estados apagados del tema oscuro, en lugar de los tonos pensados para fondo blanco.
+html.nav-web-dark app-geo-mapa-page {
+  --geo-sombra: 0 0 0 1px var(--navi-dark-line);
+
+  .geo-fuente.sin-conexion, .geo-atencion { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+  .geo-fuente.demo { background: var(--navi-dark-raised); color: var(--g-muted); }
+  .geo-filtros button.activo { border-color: var(--g-ink); background: var(--g-ink); color: #000; b { color: rgb(0 0 0 / 68%); } }
+  .geo-nuevo.activo { background: var(--g-ink); color: #000; }
+  :is(.geo-indicacion, .geo-play, .geo-medida) { border: 1px solid var(--navi-dark-line); background: var(--navi-dark-raised); color: var(--g-ink); }
+  .geo-play:hover { background: #1d1f23; }
+
+  .geo-evento { border-left-color: var(--g-muted); }
+  .geo-evento.evento-geocerca_entrada, .geo-aviso { border-left-color: var(--brand-accent); }
+  .geo-evento.evento-desvio, .geo-aviso.alerta { border-left-color: var(--web-status-danger); }
+  .geo-evento.evento-punto_eliminado { border-left-color: var(--web-status-pending); }
+  .geo-kpis .kpi-aviso b { color: var(--web-status-pending); }
+  .geo-kpis .kpi-alerta b { color: var(--web-status-danger); }
+  .geo-peligro { color: var(--web-status-danger) !important; }
+  .geo-error { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
+}
+
+// ── Ajustes del geovisor (trazado, fichas flotantes y estados) ─────────────────────────────────────────
+app-geo-mapa-page {
+  // La leyenda abierta ocupa la esquina inferior izquierda: el simulador se corre para no taparla.
+  .geo:not(.geo-con-detalle):has(.geo-leyenda.abierta) .geo-simulador { left: calc(228px + 24px); }
+  // Acciones de la ficha lateral siempre a la vista: el pie queda fijo al hacer scroll.
+  .geo-detalle > footer { position: sticky; bottom: -16px; z-index: 1; margin: auto -16px -16px; padding: 12px 16px 16px; background: var(--g-white); }
+  .geo-leyenda { width: 228px; }
+
+  .geo-fuente.simulada { background: #fff3dc; color: #774800; }
+  .geo-etiqueta-fuente {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 0 6px;
+    border: 1px solid color-mix(in srgb, #9a5b00 35%, var(--g-line));
+    border-radius: 6px;
+    color: #774800;
+    font-size: .64rem;
+    font-weight: 600;
+    line-height: 1.5;
+    vertical-align: 1px;
+    &.real { border-color: color-mix(in srgb, #418e4a 35%, var(--g-line)); color: #2f6b36; }
+  }
+  .geo-limpiar {
+    border-style: dashed !important;
+    color: var(--g-muted) !important;
+    ion-icon { font-size: .85rem; }
+  }
+  .geo-vacio-accion {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--g-line);
+    border-radius: var(--geo-radio);
+    p { margin: 0; }
+  }
+  .geo-historial dd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: .8rem; font-weight: 400; }
+  .geo-detalle-acciones { display: inline-flex; flex-wrap: wrap; gap: 8px; .g-button { gap: 6px; } }
+}
+
+// Fichas flotantes (popups de MapLibre): mismo lenguaje que las tarjetas del panel.
+.geo-popup-ficha .maplibregl-popup-content {
+  padding: 0;
+  border: 1px solid var(--g-line, #e5e7eb);
+  border-radius: 14px;
+  background: var(--g-white, #fff);
+  box-shadow: 0 12px 32px rgb(17 24 39 / 18%);
+}
+// Punta de la ficha del color de la ficha, se abra hacia donde se abra (MapLibre la dibuja con bordes).
+.geo-popup {
+  --geo-popup-fondo: var(--g-white, #fff);
+  &.maplibregl-popup-anchor-top, &.maplibregl-popup-anchor-top-left, &.maplibregl-popup-anchor-top-right { .maplibregl-popup-tip { border-bottom-color: var(--geo-popup-fondo); } }
+  &.maplibregl-popup-anchor-bottom, &.maplibregl-popup-anchor-bottom-left, &.maplibregl-popup-anchor-bottom-right { .maplibregl-popup-tip { border-top-color: var(--geo-popup-fondo); } }
+  &.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--geo-popup-fondo); }
+  &.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--geo-popup-fondo); }
+}
+.geo-ficha {
+  display: grid;
+  gap: 8px;
+  width: 268px;
+  padding: 12px 14px 14px;
+  color: var(--g-ink, #1f2937);
+  font: .78rem/1.4 Poppins, sans-serif;
+
+  &.geo-ficha-mini { width: auto; max-width: 240px; gap: 2px; padding: 0; span { color: var(--g-muted, #6b7280); } }
+}
+.geo-ficha-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.geo-ficha-insignias { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.geo-ficha-estado {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--estado) 13%, var(--g-white, #fff));
+  color: color-mix(in srgb, var(--estado) 85%, var(--g-ink, #1f2937));
+  font-size: .68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.geo-ficha-fuente, .geo-ficha-codigo {
+  padding: 1px 7px;
+  border: 1px solid var(--g-line, #e5e7eb);
+  border-radius: 6px;
+  color: var(--g-muted, #6b7280);
+  font-size: .66rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.geo-ficha-fuente.no-real { border-color: color-mix(in srgb, #9a5b00 40%, transparent); color: #8a5300; }
+.geo-ficha-codigo { font-family: ui-monospace, monospace; letter-spacing: .03em; }
+.geo-ficha-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--g-muted, #6b7280);
+  cursor: pointer;
+  svg { width: 16px; height: 16px; }
+  &:hover { background: var(--g-bg, #f3f6f8); color: var(--g-ink, #1f2937); }
+  &:focus-visible { outline: 2px solid var(--web-link, #005cff); outline-offset: 1px; }
+}
+.geo-ficha-titulo { font-size: .98rem; font-weight: 600; line-height: 1.25; }
+.geo-ficha-subtitulo {
+  display: -webkit-box;
+  margin-top: -6px;
+  overflow: hidden;
+  color: var(--g-muted, #6b7280);
+  font-size: .72rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  &:empty { display: none; }
+}
+.geo-ficha-ruta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--g-bg, #f3f6f8);
+  font-size: .74rem;
+  font-weight: 600;
+  > span:last-child { text-align: right; }
+}
+.geo-ficha-flecha { display: grid; color: var(--g-muted, #6b7280); svg { width: 16px; height: 16px; } }
+.geo-ficha-avance { display: grid; gap: 4px; }
+.geo-ficha-fila { display: flex; justify-content: space-between; color: var(--g-muted, #6b7280); font-size: .72rem; b { color: var(--g-ink, #1f2937); } }
+.geo-ficha-barra {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--navi-progress-track, #e6ebf1);
+  i { display: block; height: 100%; border-radius: inherit; transition: width .3s ease-out; }
+}
+.geo-ficha-datos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  div { display: grid; gap: 1px; }
+  dt { color: var(--g-muted, #6b7280); font-size: .62rem; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+  dd { margin: 0; font-size: .76rem; font-variant-numeric: tabular-nums; }
+}
+.geo-ficha-nota { margin: 0; color: #8a5300; font-size: .7rem; }
+.geo-ficha-buques {
+  display: grid;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--g-line, #e5e7eb);
+  ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: .74rem; }
+  .mas { color: var(--g-muted, #6b7280); }
+}
+.geo-ficha-etiqueta { color: var(--g-muted, #6b7280); font-size: .7rem; }
+.geo-ficha-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--g-line, #e5e7eb);
+}
+.geo-ficha-boton {
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--g-line, #e5e7eb);
+  border-radius: 99px;
+  background: var(--g-white, #fff);
+  color: var(--g-ink, #1f2937);
+  font: 500 .76rem/1.2 Poppins, sans-serif;
+  cursor: pointer;
+  &:hover { background: var(--g-bg, #f3f6f8); }
+  &.principal { border-color: #005cff; background: #005cff; color: #fff; &:hover { background: #004ad0; } }
+  &:focus-visible { outline: 2px solid var(--web-link, #005cff); outline-offset: 2px; }
+}
+
+// Tema oscuro sobre el mapa base gris oscuro: etiquetas y fichas en carbón neutro.
+html.nav-web-dark {
+  .geo-pin .geo-pin-nombre, .geo-figura-etiqueta { background: rgb(23 23 23 / 92%); color: #f5f5f5; box-shadow: 0 0 0 1px rgb(255 255 255 / 10%); }
+  .geo-figura-etiqueta span { color: #a3a3a3; }
+  .geo-popup .maplibregl-popup-content { background: #171717; color: #f5f5f5; box-shadow: 0 0 0 1px #2e2e2e, 0 12px 32px rgb(0 0 0 / 45%); }
+  .geo-popup-ficha .maplibregl-popup-content { border-color: #2e2e2e; }
+  .geo-popup { --geo-popup-fondo: #171717; }
+  // Chips de estado y tipo: el tono se aclara para leerse sobre carbón (el azul marino del puerto se perdía).
+  .geo-ficha-estado, app-geo-mapa-page .geo-estado {
+    background: color-mix(in srgb, var(--estado) 24%, #171717);
+    color: color-mix(in srgb, var(--estado) 40%, #ffffff);
+  }
+  .geo-ficha-boton.principal { border-color: #f5f5f5; background: #f5f5f5; color: #0a0a0a; &:hover { background: #e5e5e5; } }
+  .geo-ficha-fuente.no-real, .geo-ficha-nota { color: var(--web-status-pending, #f0b45b); }
+  app-geo-mapa-page {
+    .geo-fuente.simulada { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+    .geo-etiqueta-fuente { color: var(--web-status-pending); border-color: color-mix(in srgb, var(--web-status-pending) 35%, transparent); }
+    .geo-etiqueta-fuente.real { color: var(--web-status-success, #7bc488); border-color: color-mix(in srgb, var(--web-status-success, #7bc488) 35%, transparent); }
+  }
 }

@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsLngLat } from '../../../common/geo/wgs84';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -10,7 +11,9 @@ import {
   IsOptional,
   IsString,
   Min,
+  Matches,
 } from 'class-validator';
+import { PATRON_UNLOCODE } from '../../../database/schemas/puerto.schema';
 import {
   EstadoBuque,
   EstadoOperativoBuque,
@@ -140,6 +143,12 @@ export class CreatePuertoDto {
   @IsString()
   ciudad: string;
 
+  @ApiPropertyOptional({ example: 'ECGYE', description: 'UN/LOCODE (2 letras de país + 3 de lugar); enlaza el puerto con el geovisor' })
+  @IsOptional()
+  @IsString()
+  @Matches(PATRON_UNLOCODE, { message: 'El código UN/LOCODE tiene 5 caracteres, por ejemplo ECGYE.' })
+  codigo?: string;
+
   @ApiProperty({
     example: [-79.9, -2.28],
     description: '[longitud, latitud]',
@@ -148,6 +157,7 @@ export class CreatePuertoDto {
   @ArrayMinSize(2)
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
+  @IsLngLat()
   coordenadas: [number, number];
 }
 
@@ -167,6 +177,12 @@ export class UpdatePuertoDto {
   @IsString()
   ciudad?: string;
 
+  @ApiPropertyOptional({ example: 'ECGYE', description: 'UN/LOCODE (2 letras de país + 3 de lugar); enlaza el puerto con el geovisor' })
+  @IsOptional()
+  @IsString()
+  @Matches(PATRON_UNLOCODE, { message: 'El código UN/LOCODE tiene 5 caracteres, por ejemplo ECGYE.' })
+  codigo?: string;
+
   @ApiPropertyOptional({
     example: [-79.9, -2.28],
     description: '[longitud, latitud]',
@@ -176,6 +192,7 @@ export class UpdatePuertoDto {
   @ArrayMinSize(2)
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
+  @IsLngLat()
   coordenadas?: [number, number];
 }
 

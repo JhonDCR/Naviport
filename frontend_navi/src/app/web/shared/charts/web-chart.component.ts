@@ -340,7 +340,7 @@ export class WebChartComponent {
         series: [{
           type: 'funnel', data, sort: 'descending', left: '10%', width: '80%', top: 8, bottom: 8, gap: 2,
           label: {
-            show: true, position: 'inside', color: '#FFFFFF', fontSize: 12,
+            show: true, position: 'inside', color: theme.insideLabel, fontSize: 12,
             formatter: (params) => {
               const index = params.dataIndex;
               const ratio = previous(index) > 0 ? chartValues[index].value / previous(index) * 100 : 0;

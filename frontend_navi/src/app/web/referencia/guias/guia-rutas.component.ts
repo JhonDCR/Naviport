@@ -47,10 +47,9 @@ import { RutaDiagramaComponent } from '../ruta-diagrama.component';
     }
     .leg-mark {
       display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 4px;
-      border-radius: 50%; background: var(--web-action); color: #fff;
-      font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 5px var(--navi-surface-card);
+      border: 1px solid var(--web-line); border-radius: 50%; background: var(--navi-surface-card); color: var(--navi-text-principal);
+      font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums;
     }
-    .legs li:last-child .leg-mark { background: var(--brand-accent-strong); color: var(--brand-on-accent-strong); }
     .legs p { color: var(--navi-text-secundario); font-size: var(--web-small); }
     .leg-where {
       display: inline-flex; align-items: center; justify-self: start; margin-top: 6px; padding: 7px 12px;

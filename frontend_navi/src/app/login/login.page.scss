@@ -139,6 +139,26 @@ ion-input.navi-input {
   cursor: pointer;
 }
 
+.login-legal {
+  margin: 4px 0 0;
+  color: var(--m-ink-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--m-ink-2);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+}
+
 .login-demo {
   margin-top: auto;
   padding-top: 24px;

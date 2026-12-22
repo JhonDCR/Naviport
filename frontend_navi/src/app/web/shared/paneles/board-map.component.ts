@@ -36,7 +36,7 @@ const tileSources: Record<MapStyle, { url: string; attribution: string; maxZoom:
       <li><span class="map-dot state-en_ruta"></span>En ruta</li>
       <li><span class="map-dot state-programado"></span>Programado</li>
       <li><span class="map-dot state-finalizado"></span>Finalizado</li>
-      <li><span class="map-dot state-retrasado"></span>Retrasado</li>
+      <li><span class="map-dot state-retrasado"></span>Con retraso</li>
     </ul>
     <small>Última posición registrada</small>
   `,

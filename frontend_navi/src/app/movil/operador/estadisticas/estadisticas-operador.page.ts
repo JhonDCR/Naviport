@@ -1,4 +1,4 @@
-import { PercentPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
@@ -21,7 +21,7 @@ interface ScanStatistic {
   selector: 'app-estadisticas-operador',
   templateUrl: './estadisticas-operador.page.html',
   styleUrls: ['./estadisticas-operador.page.scss'],
-  imports: [IonIcon, PercentPipe, EsDemoPipe, SinDemoPipe],
+  imports: [IonIcon, DecimalPipe, EsDemoPipe, SinDemoPipe],
 })
 export class EstadisticasOperadorPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */

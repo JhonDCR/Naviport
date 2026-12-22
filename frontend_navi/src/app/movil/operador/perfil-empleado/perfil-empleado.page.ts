@@ -19,7 +19,11 @@ import {
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
+import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
+import { documentosParaPerfil, type DocumentoLegible } from '../../../core/contenido/indice';
 import { MobileScanRecord } from '../../mobile.models';
+import { erroresConsulta, type ErroresConsulta } from '../../../shared/formularios-cliente';
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
 
 interface OperatorProfile {
   nombre?: string;
@@ -74,6 +78,7 @@ interface SupportTicket {
     IonTextarea,
     IonToast,
     ChangePasswordModalComponent,
+    DocumentoSheetComponent,
   ],
 })
 export class PerfilEmpleadoPage {
@@ -95,6 +100,9 @@ export class PerfilEmpleadoPage {
   readonly scanHistoryOpen = signal(false);
   readonly shiftHistoryOpen = signal(false);
   readonly passwordModalOpen = signal(false);
+  /** Manual y políticas del bloque «Ayuda y legal». */
+  readonly documentos = documentosParaPerfil('operador');
+  readonly documentoAbierto = signal<DocumentoLegible | null>(null);
   readonly supportTicketsOpen = signal(false);
   readonly loadingSupportTickets = signal(false);
   readonly supportTickets = signal<SupportTicket[]>([]);
@@ -121,6 +129,13 @@ export class PerfilEmpleadoPage {
 
   bugSubject = '';
   bugDescription = '';
+  /** Mismas reglas que la consulta del Cliente (las del backend): error bajo cada campo tras el primer intento. */
+  readonly supportErrors = signal<ErroresConsulta>({});
+  private supportAttempted = false;
+
+  revalidateSupport(): void {
+    if (this.supportAttempted) this.supportErrors.set(erroresConsulta({ asunto: this.bugSubject, mensaje: this.bugDescription }));
+  }
 
   get operatorInitial(): string {
     return this.operatorName.trim().charAt(0).toUpperCase() || 'O';
@@ -231,6 +246,8 @@ export class PerfilEmpleadoPage {
 
   openSupportModal(type: 'supervisor' | 'fallo_app'): void {
     this.supportType.set(type);
+    this.supportAttempted = false;
+    this.supportErrors.set({});
     this.supportModalOpen.set(true);
   }
 
@@ -261,25 +278,21 @@ export class PerfilEmpleadoPage {
   }
 
   ticketDate(date?: string): string {
-    if (!date) return 'Fecha no disponible';
-    const timestamp = new Date(date);
-    return Number.isNaN(timestamp.getTime())
-      ? 'Fecha no disponible'
-      : new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' }).format(timestamp);
+    return fechaCorta(date) || 'Fecha no disponible';
   }
 
   async sendReport(): Promise<void> {
     if (this.sending()) return;
-    if (this.bugSubject.trim().length < 4 || this.bugDescription.trim().length < 10) {
-      this.toastMessage.set('Completa el asunto y describe el problema.');
-      return;
-    }
+    this.supportAttempted = true;
+    const errors = erroresConsulta({ asunto: this.bugSubject, mensaje: this.bugDescription });
+    this.supportErrors.set(errors);
+    if (Object.keys(errors).length) return;
     this.sending.set(true);
     try {
       const ticket = await this.api.post<SupportTicket>('/soporte', {
         tipo: this.supportType(),
-        asunto: this.bugSubject,
-        mensaje: this.bugDescription,
+        asunto: this.bugSubject.trim(),
+        mensaje: this.bugDescription.trim(),
       });
       this.toastMessage.set(
         `Ticket${ticket.codigo ? ` ${ticket.codigo}` : ''} enviado a ${

@@ -1,6 +1,9 @@
 <main class="quotes-page">
   <header class="quotes-head">
-    <h1 class="m-title">Cotizaciones</h1>
+    <div class="m-titulo-con-ayuda">
+      <h1 class="m-title">Cotizaciones</h1>
+      <app-ayuda tema="cotizaciones" />
+    </div>
     <p class="m-body">Pide un precio para tu ruta; aquí llega la respuesta y la aceptas.</p>
   </header>
 
@@ -59,7 +62,7 @@
           <article class="quote">
             <div class="quote-top">
               <span class="m-status {{ toneClass[step.tone] }}">{{ step.label }}</span>
-              <span class="m-meta navi-num">{{ quote.createdAt | date: 'dd MMM yyyy' }}</span>
+              <span class="m-meta navi-num">{{ quote.createdAt | fechaCorta }}</span>
             </div>
 
             <h2 class="quote-route">
@@ -169,23 +172,42 @@
       </div>
 
       <h3 class="m-eyebrow form-step">Ruta y contenedores</h3>
+      @let errors = fieldErrors();
 
+      @if (recentRoutes().length) {
+        <div class="m-chips recent-routes" role="group" aria-label="Rutas que ya pediste">
+          @for (route of recentRoutes(); track route.origen + route.destino) {
+            <button type="button" class="m-chip" (click)="useRoute(route)">{{ route.origen }} → {{ route.destino }}</button>
+          }
+        </div>
+      }
       <ion-input
         label="Origen"
         labelPlacement="floating"
         [(ngModel)]="request.origen"
+        (ngModelChange)="revalidate()"
         name="origen"
         maxlength="100"
-        required
+        autocapitalize="words"
+        [class.m-invalid]="!!errors.origen"
+        [attr.aria-invalid]="!!errors.origen"
       ></ion-input>
+      @if (errors.origen) { <p class="m-field-error" role="alert">{{ errors.origen }}</p> }
+      <button type="button" class="swap-ports" (click)="swapPorts()">
+        <ion-icon name="swap-vertical-outline" aria-hidden="true"></ion-icon>Intercambiar origen y destino
+      </button>
       <ion-input
         label="Destino"
         labelPlacement="floating"
         [(ngModel)]="request.destino"
+        (ngModelChange)="revalidate()"
         name="destino"
         maxlength="100"
-        required
+        autocapitalize="words"
+        [class.m-invalid]="!!errors.destino"
+        [attr.aria-invalid]="!!errors.destino"
       ></ion-input>
+      @if (errors.destino) { <p class="m-field-error" role="alert">{{ errors.destino }}</p> }
       <ion-select
         label="Tipo de contenedor"
         labelPlacement="floating"
@@ -197,56 +219,66 @@
         <ion-select-option value="especial">Especial</ion-select-option>
       </ion-select>
       <ion-input
-        label="Cantidad de contenedores"
+        label="Contenedores"
         labelPlacement="floating"
         [(ngModel)]="request.cantidad"
+        (ngModelChange)="revalidate()"
         name="cantidad"
         type="number"
+        inputmode="numeric"
         min="1"
         max="500"
-        required
+        [class.m-invalid]="!!errors.cantidad"
+        [attr.aria-invalid]="!!errors.cantidad"
       ></ion-input>
+      @if (errors.cantidad) { <p class="m-field-error" role="alert">{{ errors.cantidad }}</p> }
+      <ion-input
+        label="Peso total estimado (t)"
+        labelPlacement="floating"
+        [(ngModel)]="request.pesoEstimadoToneladas"
+        (ngModelChange)="revalidate()"
+        name="pesoEstimadoToneladas"
+        type="number"
+        inputmode="decimal"
+        min="0.01"
+        max="100000"
+        step="0.01"
+        [class.m-invalid]="!!errors.peso"
+        [attr.aria-invalid]="!!errors.peso"
+      ></ion-input>
+      @if (errors.peso) { <p class="m-field-error" role="alert">{{ errors.peso }}</p> }
+
       <h3 class="m-eyebrow form-step">Contenido de la carga</h3>
       <ion-select
-        label="Categoría de mercancía"
+        label="Mercancía"
         labelPlacement="floating"
         [(ngModel)]="request.categoriaMercancia"
-        name="categoriaMercancia" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Categoría de mercancía', cssClass: 'm-select-sheet' }"
+        name="categoriaMercancia" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Mercancía', cssClass: 'm-select-sheet' }"
       >
-        <ion-select-option value="alimentos">Alimentos y bebidas</ion-select-option>
-        <ion-select-option value="textiles">Textiles y confecciones</ion-select-option>
-        <ion-select-option value="maquinaria">Maquinaria y repuestos</ion-select-option>
-        <ion-select-option value="electronica">Electrónica</ion-select-option>
-        <ion-select-option value="materias_primas">Materias primas</ion-select-option>
-        <ion-select-option value="otros">Otros productos</ion-select-option>
+        @for (category of categories; track category.value) {
+          <ion-select-option [value]="category.value">{{ category.label }}</ion-select-option>
+        }
       </ion-select>
       <ion-textarea
         label="Productos"
         labelPlacement="floating"
         [(ngModel)]="request.descripcionMercancia"
+        (ngModelChange)="revalidate()"
         name="descripcionMercancia"
         maxlength="240"
         placeholder="Ej. café tostado, repuestos"
         [rows]="2"
-        required
+        [class.m-invalid]="!!errors.productos"
+        [attr.aria-invalid]="!!errors.productos"
       ></ion-textarea>
-      <ion-input
-        label="Peso estimado (t)"
-        labelPlacement="floating"
-        [(ngModel)]="request.pesoEstimadoToneladas"
-        name="pesoEstimadoToneladas"
-        type="number"
-        min="0.01"
-        max="100000"
-        step="0.01"
-        required
-      ></ion-input>
+      @if (errors.productos) { <p class="m-field-error" role="alert">{{ errors.productos }}</p> }
       <ion-textarea
         label="Requisitos especiales (opcional)"
         labelPlacement="floating"
         [(ngModel)]="request.indicaciones"
         name="indicaciones"
         maxlength="240"
+        placeholder="Fechas, temperatura, manejo o cuidados"
         [rows]="2"
       ></ion-textarea>
 

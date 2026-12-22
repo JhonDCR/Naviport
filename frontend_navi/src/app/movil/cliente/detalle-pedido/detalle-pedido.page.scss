@@ -69,7 +69,7 @@
   text-overflow: ellipsis;
   box-shadow: 0 1px 3px rgb(12 26 46 / 18%);
 
-  ion-icon { flex: 0 0 auto; color: var(--m-accent); font-size: 16px; }
+  ion-icon { flex: 0 0 auto; color: var(--m-ink-2); font-size: 16px; }
 }
 
 // ── Cuerpo ──
@@ -88,6 +88,7 @@
   gap: 6px;
 
   &__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  &__acciones { display: inline-flex; align-items: center; gap: 8px; }
   .m-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 }
 
@@ -135,7 +136,7 @@
   & + & { box-shadow: inset 0 1px 0 var(--m-line); }
   dt { color: var(--m-ink-2); font-size: 14px; }
   dd { margin: 0; color: var(--m-ink); font-size: 15px; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
-  dd.is-late { color: var(--m-warn); }
+  dd.is-late { color: var(--m-danger); }
 }
 
 .detail-eta-note { margin-top: 14px; }
@@ -176,7 +177,8 @@
   background: var(--m-ink-3);
 }
 .timeline-item.is-done .timeline-dot { background: var(--m-ink); }
-.timeline-item.is-active .timeline-dot { background: var(--m-accent); box-shadow: 0 0 0 4px var(--m-accent-soft); }
+// Paso actual: punto sólido con un aro fino (sin halo difuso).
+.timeline-item.is-active .timeline-dot { background: var(--m-accent); box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 3px var(--m-accent); }
 .timeline-item.is-pending .timeline-dot { border: 1.5px solid var(--m-ink-3); background: var(--m-bg); }
 
 .timeline-copy {
@@ -197,7 +199,7 @@
   span { color: var(--m-ink-3); font-size: 12.5px; }
 }
 .timeline-item.is-pending .timeline-top strong { color: var(--m-ink-2); }
-.timeline-item.is-active .timeline-top span { color: var(--m-accent); }
+.timeline-item.is-active .timeline-top span { color: var(--m-ink); }
 
 .detail-manifest { margin-top: var(--m-section); }
 .detail-manifest-hint { margin-top: 8px; text-align: center; }

@@ -150,12 +150,32 @@
     border: 1px solid var(--m-line-strong);
     border-radius: 14px;
     overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
+
+    &.m-invalid { --highlight-color-focused: var(--m-danger); border-color: var(--m-danger); }
   }
 
   > .navi-btn { margin-top: 8px; }
 }
 
 .form-step { margin-top: 10px; }
+.recent-routes { flex-wrap: wrap; margin-bottom: 2px; }
+// Intercambiar: enlace de texto con área táctil completa, entre origen y destino.
+.swap-ports {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: var(--m-touch);
+  margin: -6px 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--m-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  ion-icon { font-size: 18px; }
+}
 
 .field-hint {
   margin: -4px 4px 0;

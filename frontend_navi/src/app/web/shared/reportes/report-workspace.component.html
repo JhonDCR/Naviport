@@ -4,6 +4,7 @@
     <p>Resultados de la operación@if (updatedAt(); as updated) { · actualizado {{ updated | date:'HH:mm' }} }</p>
   </div>
   <div class="g-actions">
+    <app-web-ayuda tema="reportes" />
     <button type="button" class="g-icon-button" aria-label="Actualizar reporte" title="Actualizar" (click)="reload()" [disabled]="loading() || exporting() !== null" [attr.aria-busy]="loading()">
       <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
     </button>

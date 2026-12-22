@@ -16,7 +16,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
+    "e2e:servidor": "nest build && node test/e2e/servidor-e2e.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

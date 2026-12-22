@@ -8,6 +8,10 @@ import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { dayLabel, shipmentDate, type Tono } from '../envio';
 import { DialogCloseComponent } from '../../shared/ui/dialog-close.component';
 import { VacioComponent } from '../vacio.component';
+import {
+  CAMPOS_SOLICITUD, CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
+  type CampoSolicitud, type CategoriaMercancia, type ErroresSolicitud, type SolicitudCotizacion,
+} from '../../../shared/formularios-cliente';
 
 const tabs = [
   { value: 'todas', label: 'Todas' },
@@ -34,6 +38,15 @@ const cargoTypes = [
   { value: 'especial', label: 'Especial', hint: 'Maquinaria o piezas fuera de medida.' },
 ] as const;
 
+function readRequest(form: HTMLFormElement): SolicitudCotizacion {
+  const input = new FormData(form);
+  const text = (name: CampoSolicitud | 'categoria' | 'indicaciones') => String(input.get(name) ?? '');
+  return {
+    origen: text('origen'), destino: text('destino'), cantidad: text('cantidad'), peso: text('peso'),
+    categoria: (text('categoria') || 'otros') as CategoriaMercancia, productos: text('productos'), indicaciones: text('indicaciones'),
+  };
+}
+
 function stageOf(quote: Quote): Stage {
   if (quote.estado === 'aprobada') return quote.aceptadaEn ? 'aceptadas' : 'responder';
   return quote.estado === 'rechazada' ? 'rechazadas' : 'revision';
@@ -52,6 +65,14 @@ export class ClienteCotizacionesPage extends QuotesPage {
   readonly day = dayLabel;
   readonly steps = ['Solicitada', 'Cotizada', 'Aceptada'];
   readonly cargoTypes = cargoTypes;
+  readonly categories = CATEGORIAS_MERCANCIA;
+  /** Errores de todos los campos; solo se muestran los de campos ya visitados o tras intentar enviar. */
+  private readonly fieldErrors = signal<ErroresSolicitud>({});
+  private readonly touched = signal<ReadonlySet<string>>(new Set());
+  readonly shownErrors = computed(() => {
+    const touched = this.touched();
+    return Object.fromEntries(Object.entries(this.fieldErrors()).filter(([field]) => touched.has(field))) as ErroresSolicitud;
+  });
   readonly tab = signal<Tab>('todas');
   readonly search = signal('');
   /** Cotización que el cliente está a punto de aceptar. */
@@ -93,15 +114,49 @@ export class ClienteCotizacionesPage extends QuotesPage {
     });
   }
 
+  override openRequest(): void {
+    this.fieldErrors.set({});
+    this.touched.set(new Set());
+    super.openRequest();
+  }
+
+  /** Al salir de un campo, sus errores pasan a verse. */
+  touch(field: unknown): void {
+    if (typeof field === 'string' && field && !this.touched().has(field)) this.touched.update(set => new Set(set).add(field));
+  }
+
+  override validateQuote(form: HTMLFormElement): void {
+    this.fieldErrors.set(erroresSolicitud(readRequest(form)));
+    this.formError.set('');
+  }
+
   swapPorts(form: HTMLFormElement): void {
     const [origin, destination] = [form['origen'], form['destino']] as HTMLInputElement[];
     [origin.value, destination.value] = [destination.value, origin.value];
     this.validateQuote(form);
   }
 
+  /** Misma solicitud que la app móvil: ruta, contenedores, mercancía, productos y peso, validados campo a campo. */
   override async submitQuote(form: HTMLFormElement): Promise<void> {
-    await super.submitQuote(form);
-    if (!this.formError()) this.tab.set('todas');
+    if (this.saving()) return;
+    const request = readRequest(form);
+    const errors = erroresSolicitud(request);
+    this.fieldErrors.set(errors);
+    const first = CAMPOS_SOLICITUD.find(field => errors[field]);
+    if (first) {
+      this.touched.set(new Set(CAMPOS_SOLICITUD));
+      (form.elements.namedItem(first) as HTMLElement | null)?.focus();
+      return;
+    }
+    const payload = { origen: request.origen.trim(), destino: request.destino.trim(), tipo: new FormData(form).get('tipo'),
+      cantidad: Number(request.cantidad), detalle: detalleSolicitud(request) };
+    if (await this.save('cotizaciones', 'POST', payload)) {
+      form.reset();
+      this.requestDialog()?.nativeElement.close();
+      this.filter.set('');
+      this.tab.set('todas');
+      this.notice.set('Solicitud enviada. Puedes seguir su estado aquí.');
+    }
   }
 
   askAccept(quote: Quote): void {

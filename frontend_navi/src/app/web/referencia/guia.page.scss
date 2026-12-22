@@ -46,13 +46,13 @@
   text-decoration: none;
   transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
-.guide-next small { display: block; margin-bottom: 6px; color: var(--web-link); font-size: var(--web-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.guide-next small { display: block; margin-bottom: 6px; color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .guide-next ion-icon {
-  flex: none; padding: 12px; border-radius: 50%; background: var(--web-action);
-  color: #fff; font-size: 1.2rem; transition: translate 140ms ease-out, background-color 140ms ease-out;
+  flex: none; padding: 11px; border: 1px solid var(--web-line); border-radius: 50%; background: transparent;
+  color: var(--navi-text-principal); font-size: 1.2rem; transition: translate 140ms ease-out, background-color 140ms ease-out;
 }
-.guide-next:hover { border-color: var(--web-link); box-shadow: var(--brand-shadow); }
-.guide-next:hover ion-icon { translate: 3px 0; background: var(--web-action-hover); }
+.guide-next:hover { border-color: var(--navi-text-secundario); }
+.guide-next:hover ion-icon { translate: 3px 0; border-color: var(--navi-text-principal); }
 
 @media (max-width: 760px) {
   .guide-split { grid-template-columns: minmax(0, 1fr); }

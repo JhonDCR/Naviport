@@ -20,7 +20,7 @@ import { TableroPublicarDialogComponent } from './tablero-publicar-dialog.compon
 import { VisualCatalogComponent } from './visual-catalog.component';
 import { WidgetHistory } from './widget-history';
 
-const saveLabels = { saved: 'Guardado', pending: 'Guardando…', saving: 'Guardando…', error: 'Error al guardar' } as const;
+const saveLabels = { saved: 'Guardado', pending: 'Guardando…', saving: 'Guardando…', error: 'Cambios sin guardar' } as const;
 
 /** Lado y desplazamiento del panel flotante de propiedades (se arrastra desde su cabecera). */
 interface PanelPlacement { side: 'left' | 'right'; x: number; y: number }

@@ -37,10 +37,19 @@
 <section class="card" aria-labelledby="events-title">
   <header class="card-head">
     <h2 id="events-title">Historial</h2>
-    @if (timeline().length) { <p class="tally">{{ done() }} de {{ timeline().length }} completados</p> }
+    @if (steps()) { <p class="tally">{{ done() }} de {{ steps() }} completados</p> }
   </header>
-  @if (timeline().length) {
+  @if (steps()) {
     <ol class="events">
+      @if (nextStep(); as step) {
+        <li class="pending next" [class.late]="step.late">
+          @if (step.iso) {
+            <time [attr.datetime]="step.iso">{{ day(step.fecha) }}<span>{{ step.mark }}</span></time>
+          } @else { <small>Por confirmar</small> }
+          <div><h3>{{ step.titulo }}</h3><p class="next-tag">Siguiente paso</p></div>
+          <p>{{ step.detalle }}</p>
+        </li>
+      }
       @for (event of events(); track $index) {
         <li [class.pending]="!event.completado" [class.latest]="event === latest()">
           @if (event.date !== null) {

@@ -53,7 +53,7 @@
               <label class="g-control is-wide">Descripción (opcional)<textarea rows="2" [value]="form.descripcion" (input)="setEvent('descripcion', $any($event.target).value)"></textarea></label>
             </div>
             <footer>
-              <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="eventForm.set(null)">Cancelar</button>
+              <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="eventForm.set(null)">Descartar evento</button>
               <button type="submit" class="g-button" [disabled]="busy()">{{ busy() ? 'Guardando…' : 'Guardar evento' }}</button>
             </footer>
           </form>

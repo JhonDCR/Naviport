@@ -1,3 +1,5 @@
+import { ETIQUETAS_ESTADO_VIAJE } from '../../../shared/estados-viaje';
+
 /** Carga tal como la devuelve `GET /cargas?q=` (viaje, buque y puertos poblados). Solo se tipan los campos usados. */
 export interface ApiCargaBusqueda {
   codigoContenedor?: string;
@@ -23,12 +25,7 @@ export interface ContainerSummary {
   eta: string;
 }
 
-const statusLabels: Record<string, string> = {
-  en_ruta: 'En tránsito',
-  retrasado: 'Retrasado',
-  programado: 'Programado',
-  finalizado: 'Viaje finalizado',
-};
+const statusLabels: Record<string, string> = { ...ETIQUETAS_ESTADO_VIAJE, finalizado: 'Viaje finalizado' };
 
 const normalize = (code: string) => code.trim().toUpperCase().replace(/^#/, '').replace(/[\s-]/g, '');
 const place = (port?: { ciudad?: string; nombre?: string } | null) => port?.ciudad || port?.nombre || 'Por confirmar';

@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
-import { GeoPoint } from '../../database/schemas/puerto.schema';
+import { validadorPoligono } from '../../common/geo/wgs84';
+import { GeoPoint, PATRON_UNLOCODE } from '../../database/schemas/puerto.schema';
 
 export const tiposPuntoGeo = ['puerto', 'waypoint', 'control', 'alerta'] as const;
 export type TipoPuntoGeo = (typeof tiposPuntoGeo)[number];
@@ -15,7 +16,7 @@ export class ZonaGeo {
   @Prop({ type: String, enum: ['Polygon'], required: true })
   type: 'Polygon';
 
-  @Prop({ type: [[[Number]]], required: true })
+  @Prop({ type: [[[Number]]], required: true, validate: validadorPoligono })
   coordinates: number[][][];
 }
 export const ZonaGeoSchema = SchemaFactory.createForClass(ZonaGeo);
@@ -36,8 +37,8 @@ export class GeoPunto {
   @Prop({ required: true, trim: true, maxlength: 80 })
   nombre: string;
 
-  /** Código UN/LOCODE (por ejemplo, ECGYE); opcional en waypoints y alertas. */
-  @Prop({ trim: true, uppercase: true })
+  /** Código UN/LOCODE (por ejemplo, ECGYE); opcional en waypoints y alertas. En los puertos enlaza con `puertos.codigo`. */
+  @Prop({ trim: true, uppercase: true, match: PATRON_UNLOCODE })
   codigo?: string;
 
   @Prop({ required: true, type: String, enum: tiposPuntoGeo })
@@ -71,6 +72,7 @@ export type GeoPuntoDocument = HydratedDocument<GeoPunto>;
 export const GeoPuntoSchema = SchemaFactory.createForClass(GeoPunto);
 GeoPuntoSchema.index({ ubicacion: '2dsphere' });
 GeoPuntoSchema.index({ tipo: 1 });
+GeoPuntoSchema.index({ codigo: 1 }, { partialFilterExpression: { codigo: { $type: 'string' } } });
 
 /** Auditoría geográfica: cambios de puntos y cruces de geocercas o desvíos detectados en el seguimiento. */
 @Schema({ collection: 'geo_eventos', timestamps: { createdAt: true, updatedAt: false } })

@@ -16,7 +16,7 @@
   cursor: pointer; transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
 }
 .catalog button:hover:not(:disabled), .comparison button:hover { border-color: var(--web-link); color: var(--web-link); }
-.catalog button[aria-pressed='true'] { border-color: var(--web-link); background: var(--navi-blue-soft-bg); color: var(--navi-text-principal); }
+.catalog button[aria-pressed='true'] { border-color: var(--navi-text-principal); background: var(--navi-surface-card); color: var(--navi-text-principal); }
 .catalog button:disabled { background: var(--navi-bg-app); color: var(--navi-text-secundario); cursor: not-allowed; }
 
 .catalog-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--ref-line); border-radius: 12px; background: var(--navi-bg-app); }
@@ -36,9 +36,7 @@
 .equipment-card:hover { box-shadow: var(--brand-shadow); }
 .equipment-card.picked { border-color: var(--web-link); box-shadow: 0 0 0 1px var(--web-link); }
 .equipment-top { display: flex; justify-content: space-between; align-items: center; }
-.family { padding: 4px 9px; border-radius: 6px; background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: var(--web-label); font-weight: 700; }
-.family[data-family='Refrigerado'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
-.family[data-family='Especial'] { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+.family { padding: 3px 8px; border: 1px solid var(--web-line); border-radius: 6px; background: transparent; color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 700; }
 .feet { color: var(--navi-text-secundario); font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .equipment-card > p { flex: 1; color: var(--navi-text-secundario); font-size: var(--web-small); }
 

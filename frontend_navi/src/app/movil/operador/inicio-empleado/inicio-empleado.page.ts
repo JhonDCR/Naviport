@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +27,7 @@ import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { InspeccionesPendientesService } from '../inspecciones-pendientes.service';
 import { Refrescable } from '../../refresco-de-pagina';
+import { erroresHito, erroresIncidente, type CampoHito, type CampoIncidente } from '../formularios-operador';
 
 interface ApiVoyage {
   _id: string;
@@ -60,7 +62,7 @@ interface ContainerOption {
   selector: 'app-inicio-empleado',
   templateUrl: './inicio-empleado.page.html',
   styleUrls: ['./inicio-empleado.page.scss'],
-  imports: [
+  imports: [AyudaComponent, 
     DecimalPipe,
     FormsModule,
     IonBadge,
@@ -357,6 +359,28 @@ export class InicioEmpleadoPage implements Refrescable {
   timelineDescription = '';
   timelineCompleted = true;
 
+  /** Errores bajo cada campo: aparecen tras el primer intento de guardar y se actualizan mientras se corrige. */
+  readonly incidentErrors = signal<Partial<Record<CampoIncidente, string>>>({});
+  readonly timelineErrors = signal<Partial<Record<CampoHito, string>>>({});
+  private incidentAttempted = false;
+  private timelineAttempted = false;
+
+  private incidentData() {
+    return { viajeId: this.voyages().some((voyage) => voyage._id === this.incidentVoyageId) ? this.incidentVoyageId : '', detalle: this.incidentDetail };
+  }
+
+  private timelineData() {
+    return { contenedor: this.timelineManualContainer.trim() || this.timelineSelectedContainerId, estado: this.timelineState, ubicacion: this.timelineLocation };
+  }
+
+  revalidateIncident(): void {
+    if (this.incidentAttempted) this.incidentErrors.set(erroresIncidente(this.incidentData()));
+  }
+
+  revalidateTimeline(): void {
+    if (this.timelineAttempted) this.timelineErrors.set(erroresHito(this.timelineData()));
+  }
+
   async toggleShift(): Promise<void> {
     if (this.shiftBusy()) return;
     const next = !this.shiftActive();
@@ -448,6 +472,8 @@ export class InicioEmpleadoPage implements Refrescable {
     !this.incidentModalOpen() || (!this.submittingIncident() && (!this.incidentDirty() || this.confirmDiscardIncident()));
 
   openIncidentModal(): void {
+    this.incidentAttempted = false;
+    this.incidentErrors.set({});
     this.incidentModalOpen.set(true);
     void this.loadIncidentVoyages();
   }
@@ -473,12 +499,11 @@ export class InicioEmpleadoPage implements Refrescable {
     if (this.submittingIncident()) return;
     const description = this.incidentDetail.trim();
     const selectedVoyage = this.voyages().find((voyage) => voyage._id === this.incidentVoyageId);
-    if (!selectedVoyage) {
-      this.toastMessage.set('Selecciona un viaje para vincular el incidente.');
-      return;
-    }
-    if (description.length < 10) {
-      this.toastMessage.set('Describe el incidente con al menos 10 caracteres.');
+    this.incidentAttempted = true;
+    const errors = erroresIncidente(this.incidentData());
+    this.incidentErrors.set(errors);
+    if (!selectedVoyage || Object.keys(errors).length) {
+      void this.haptics.notifyWarning();
       return;
     }
     const shipId = typeof selectedVoyage.buqueId === 'string'
@@ -514,6 +539,8 @@ export class InicioEmpleadoPage implements Refrescable {
     const cleanedCode = preferredContainerCode?.trim() ?? '';
     this.timelineManualContainer = cleanedCode;
     this.timelineSelectedContainerId = '';
+    this.timelineAttempted = false;
+    this.timelineErrors.set({});
     this.timelineModalOpen.set(true);
     void this.loadContainers(cleanedCode || undefined);
   }
@@ -568,6 +595,7 @@ export class InicioEmpleadoPage implements Refrescable {
     if (this.timelineSelectedContainerId) {
       this.timelineManualContainer = '';
     }
+    this.revalidateTimeline();
   }
 
   onTimelineManualContainerChange(value: string | null | undefined): void {
@@ -575,10 +603,12 @@ export class InicioEmpleadoPage implements Refrescable {
     if (this.timelineManualContainer.trim()) {
       this.timelineSelectedContainerId = '';
     }
+    this.revalidateTimeline();
   }
 
   applyTimelinePreset(preset: string): void {
     this.timelineState = preset;
+    this.revalidateTimeline();
     void this.haptics.impactLight();
   }
 
@@ -589,19 +619,11 @@ export class InicioEmpleadoPage implements Refrescable {
     const ubicacion = this.timelineLocation.trim();
     const descripcion = this.timelineDescription.trim();
 
-    if (!containerRef) {
+    this.timelineAttempted = true;
+    const errors = erroresHito(this.timelineData());
+    this.timelineErrors.set(errors);
+    if (!containerRef || Object.keys(errors).length) {
       void this.haptics.notifyWarning();
-      this.toastMessage.set('Selecciona un contenedor o ingresa su código/ID.');
-      return;
-    }
-    if (estado.length < 3) {
-      void this.haptics.notifyWarning();
-      this.toastMessage.set('Indica el estado del hito (mínimo 3 caracteres).');
-      return;
-    }
-    if (ubicacion.length < 2) {
-      void this.haptics.notifyWarning();
-      this.toastMessage.set('Indica la ubicación del hito (mínimo 2 caracteres).');
       return;
     }
 

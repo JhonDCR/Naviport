@@ -5,7 +5,7 @@
           type="button"
           class="edit-badge"
           aria-label="Editar perfil empresarial"
-          (click)="companyModalOpen.set(true)"
+          (click)="openCompany()"
         >
           <ion-icon name="create-outline"></ion-icon>
         </button>
@@ -21,7 +21,7 @@
       <button
         type="button"
         class="menu-row"
-        (click)="companyModalOpen.set(true)"
+        (click)="openCompany()"
       >
         <span class="row-icon">
           <ion-icon name="business-outline"></ion-icon>
@@ -123,28 +123,23 @@
           <ion-icon name="chatbubbles-outline"></ion-icon>
         </span>
         <span class="row-copy">
-          <strong>Mis tickets de soporte</strong>
+          <strong>Mis consultas</strong>
           <span>Revisa el estado y las respuestas de tus consultas</span>
         </span>
         <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
       </button>
+    </div>
 
-      <div class="row-divider"></div>
-
-      <button
-        type="button"
-        class="menu-row"
-        (click)="termsModalOpen.set(true)"
-      >
-        <span class="row-icon">
-          <ion-icon name="document-text-outline"></ion-icon>
-        </span>
-        <span class="row-copy">
-          <strong>Términos y privacidad</strong>
-          <span>Cómo usamos tus datos y condiciones del servicio</span>
-        </span>
-        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
-      </button>
+    <h2 class="section-label">Ayuda y legal</h2>
+    <div class="menu-group">
+      @for (entrada of documentos; track entrada.id; let ultima = $last) {
+        <button type="button" class="menu-row" (click)="documentoAbierto.set(entrada.documento)">
+          <span class="row-icon"><ion-icon [name]="entrada.icono"></ion-icon></span>
+          <span class="row-copy"><strong>{{ entrada.titulo }}</strong><span>{{ entrada.detalle }}</span></span>
+          <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+        </button>
+        @if (!ultima) { <div class="row-divider"></div> }
+      }
     </div>
 
     <button type="button" class="logout-pill" (click)="logout()">Cerrar sesión</button>
@@ -163,20 +158,63 @@
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
-        <p class="modal-desc">Cuéntanos tu duda sobre un envío o un trámite aduanero (SENAE). La respuesta aparecerá en «Mis tickets de soporte».</p>
+        <p class="modal-desc">Cuéntanos tu duda. La respuesta aparecerá en «Mis consultas».</p>
+        @let errors = supportErrors();
+        <fieldset class="support-topics" [disabled]="sendingSupport()">
+          <legend>¿Sobre qué es tu consulta?</legend>
+          <div class="m-chips">
+            @for (type of supportTypes; track type.value) {
+              <button type="button" class="m-chip" [class.is-active]="supportType() === type.value" [attr.aria-pressed]="supportType() === type.value"
+                (click)="supportType.set(type.value)">{{ type.label }}</button>
+            }
+          </div>
+        </fieldset>
         <ion-input
-          aria-label="Asunto de tu consulta"
+          label="Asunto"
+          labelPlacement="floating"
           [(ngModel)]="supportSubject"
-          placeholder="Asunto de tu consulta"
+          (ngModelChange)="revalidateSupport()"
+          placeholder="Ej. Liberación aduanera"
+          maxlength="120"
           class="modal-input"
+          [class.m-invalid]="!!errors.asunto"
+          [attr.aria-invalid]="!!errors.asunto"
         ></ion-input>
+        @if (errors.asunto) { <p class="m-field-error" role="alert">{{ errors.asunto }}</p> }
         <ion-textarea
-          aria-label="Descripción de tu solicitud"
+          label="Mensaje"
+          labelPlacement="floating"
           [(ngModel)]="supportMessage"
-          placeholder="Incluye el código del contenedor si aplica"
+          (ngModelChange)="revalidateSupport()"
+          placeholder="Cuéntanos qué necesitas"
+          maxlength="1000"
           [rows]="5"
           class="modal-textarea"
+          [class.m-invalid]="!!errors.mensaje"
+          [attr.aria-invalid]="!!errors.mensaje"
         ></ion-textarea>
+        @if (errors.mensaje) { <p class="m-field-error" role="alert">{{ errors.mensaje }}</p> }
+        <ion-input
+          label="Contenedor (opcional)"
+          labelPlacement="floating"
+          [(ngModel)]="supportContainer"
+          placeholder="#CN-9823"
+          maxlength="20"
+          autocapitalize="characters"
+          class="modal-input"
+        ></ion-input>
+        <ion-select
+          label="Prioridad"
+          labelPlacement="floating"
+          [value]="supportPriority()"
+          (ionChange)="supportPriority.set($event.detail.value)"
+          interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Prioridad', cssClass: 'm-select-sheet' }"
+          class="modal-input"
+        >
+          @for (priority of supportPriorities; track priority.value) {
+            <ion-select-option [value]="priority.value">{{ priority.label }}</ion-select-option>
+          }
+        </ion-select>
         <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="sendingSupport()" (click)="sendSupportTicket()">
           {{ sendingSupport() ? 'Enviando…' : 'Enviar consulta' }}
         </button>
@@ -188,7 +226,7 @@
     <ng-template>
       <div class="support-modal tickets-modal">
         <div class="modal-head">
-          <h2>Mis tickets de soporte</h2>
+          <h2>Mis consultas</h2>
           <button type="button" class="close-btn" aria-label="Cerrar" (click)="supportTicketsOpen.set(false)">
             <ion-icon name="close"></ion-icon>
           </button>
@@ -223,49 +261,42 @@
               }
             </article>
           } @empty {
-            <p class="tickets-empty">Todavía no has enviado tickets de soporte.</p>
+            <p class="tickets-empty">Todavía no has enviado consultas.</p>
           }
         }
       </div>
     </ng-template>
   </ion-modal>
 
-  <ion-modal [isOpen]="companyModalOpen()" (didDismiss)="companyModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ion-modal [isOpen]="companyModalOpen()" [canDismiss]="canDismissCompany" (didDismiss)="companyModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
     <ng-template>
       <div class="support-modal">
         <div class="modal-head">
           <h2>Datos empresariales</h2>
-          <button type="button" class="close-btn" aria-label="Cerrar datos empresariales" (click)="companyModalOpen.set(false)">
+          <button type="button" class="close-btn" aria-label="Cerrar datos empresariales" (click)="closeCompany()">
             <ion-icon name="close"></ion-icon>
           </button>
         </div>
-        <ion-input [(ngModel)]="companyName" label="Empresa" labelPlacement="floating" class="modal-input"></ion-input>
-        <ion-input [(ngModel)]="companyTaxId" label="RUC" labelPlacement="floating" class="modal-input"></ion-input>
-        <ion-textarea [(ngModel)]="companyAddress" label="Dirección legal" labelPlacement="floating" [rows]="3" class="modal-textarea"></ion-textarea>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="saveCompany()">Guardar datos</button>
+        @let errors = companyErrors();
+        <ion-input [(ngModel)]="draftName" label="Empresa" labelPlacement="floating" maxlength="140" autocomplete="organization" class="modal-input"
+          [disabled]="savingCompany()" [class.m-invalid]="!!errors.name" [attr.aria-invalid]="!!errors.name"
+          (ngModelChange)="errors.name && validateCompany()"></ion-input>
+        @if (errors.name) { <p class="m-field-error" role="alert">{{ errors.name }}</p> }
+        <ion-input [(ngModel)]="draftTaxId" label="RUC (13 dígitos, opcional)" labelPlacement="floating" inputmode="numeric" maxlength="13"
+          class="modal-input"
+          [disabled]="savingCompany()" [class.m-invalid]="!!errors.ruc" [attr.aria-invalid]="!!errors.ruc"
+          (ngModelChange)="errors.ruc && validateCompany()"></ion-input>
+        @if (errors.ruc) { <p class="m-field-error" role="alert">{{ errors.ruc }}</p> }
+        <ion-textarea [(ngModel)]="draftAddress" label="Dirección legal (opcional)" labelPlacement="floating" maxlength="180" [rows]="3" class="modal-textarea"
+          [disabled]="savingCompany()"></ion-textarea>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="savingCompany()" (click)="saveCompany()">
+          {{ savingCompany() ? 'Guardando…' : 'Guardar datos' }}
+        </button>
       </div>
     </ng-template>
   </ion-modal>
 
-  <ion-modal [isOpen]="termsModalOpen()" (didDismiss)="termsModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      <div class="support-modal terms-modal">
-        <div class="modal-head">
-          <h2>Términos y privacidad</h2>
-          <button type="button" class="close-btn" aria-label="Cerrar términos y privacidad" (click)="termsModalOpen.set(false)">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
-        <div class="terms-copy">
-          <h3>Uso de NaviPort</h3>
-          <p>La plataforma permite consultar el estado de cargas, documentos aduaneros y comunicaciones de soporte.</p>
-          <h3>Protección de datos</h3>
-          <p>Los datos empresariales se usan para gestionar embarques y solicitudes relacionadas con tu cuenta.</p>
-        </div>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="termsModalOpen.set(false)">Entendido</button>
-      </div>
-    </ng-template>
-  </ion-modal>
+  <app-documento-sheet [documento]="documentoAbierto()" (cerrar)="documentoAbierto.set(null)" />
 
   <app-change-password-modal
     [isOpen]="passwordModalOpen()"

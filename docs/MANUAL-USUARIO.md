@@ -1,0 +1,166 @@
+<!-- Generado por frontend_navi/scripts/generar-docs-contenido.mjs desde src/app/core/contenido/ayuda.ts. No editar a mano: cambia el .ts y vuelve a generar. -->
+
+# Manual de usuario de NaviPort
+
+Guía por rol. En la app, el mismo contenido está en **Perfil › Ayuda y legal › Manual de uso**, y cada pantalla principal tiene un botón **«?»** con su explicación corta. En la web, el «?» del Geovisor y de Reportes abre la ayuda y, desde ella, el manual.
+
+- [Cliente](#manual-de-uso--cliente)
+- [Operador](#manual-de-uso--operador)
+- [Gerencia y Administración](#manual-de-uso--gerencia-y-administración)
+- [Políticas y seguridad](#políticas-y-seguridad)
+
+## Manual de uso · Cliente
+
+Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También existe el portal web de cliente.*
+
+### Primeros pasos
+
+- Entra con tu correo y tu contraseña. Los clientes pueden crear su cuenta desde el inicio de sesión; las de operador las crea Administración.
+- En cada pantalla, el botón «?» explica qué hace y sus pasos clave.
+- Cambia el tema claro u oscuro y los avisos desde Perfil.
+
+### Seguir un envío
+
+- Inicio muestra tus envíos en curso; Seguimiento, todos.
+- En el detalle verás el mapa, la llegada estimada y la línea de tiempo.
+- Activa los avisos en Perfil para enterarte de cada cambio de estado.
+
+### Cotizar un flete
+
+- En Cotizaciones toca «Solicitar cotización» y describe la carga.
+- Si cierras el formulario a medias, la app te pregunta antes de descartarlo.
+- Acepta el precio recibido y confirma el pago (simulado).
+
+### Tu cuenta y tu sesión
+
+- Cierra sesión desde Perfil; la app te pide confirmarlo.
+- Cambiar la contraseña cierra tus otras sesiones abiertas.
+- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».
+
+### Pantallas
+
+#### Tu inicio
+
+Resume tus envíos en curso y te avisa de cualquier cambio.
+
+1. Toca un envío para ver su ruta, su posición y la fecha estimada de llegada.
+2. La campana reúne los avisos; un punto indica que hay algo sin leer.
+3. Desliza hacia abajo para actualizar los datos.
+
+#### Seguimiento
+
+Todos tus envíos, con su estado y su avance.
+
+1. Busca por código de contenedor o por buque.
+2. Filtra por estado para ver lo que está en curso, con retraso o completado.
+3. Toca un envío para abrir su detalle.
+
+#### Detalle del envío
+
+Dónde está el buque y qué ha pasado con tu carga.
+
+1. En el mapa, la línea continua es lo recorrido y la punteada lo que falta.
+2. La llegada es una estimación: puede cambiar por clima, puerto o aduana.
+3. Más abajo, la línea de tiempo muestra cada evento con su fecha y cierra con el siguiente paso previsto.
+
+#### Cotizaciones
+
+Pide un precio para tu ruta y acéptalo cuando llegue.
+
+1. Toca «Solicitar cotización», elige la ruta y describe la carga.
+2. Cuando el equipo responda, verás el precio y su vigencia en la tarjeta.
+3. Acepta el precio y confirma el pago (simulado en este proyecto).
+
+## Manual de uso · Operador
+
+Registra la operación en puerto desde el teléfono. *App móvil (rol Operador).*
+
+### Primeros pasos
+
+- Entra con tu correo y tu contraseña. Los clientes pueden crear su cuenta desde el inicio de sesión; las de operador las crea Administración.
+- En cada pantalla, el botón «?» explica qué hace y sus pasos clave.
+- Cambia el tema claro u oscuro y los avisos desde Perfil.
+
+### Turno
+
+- Inicia el turno en Inicio antes de escanear o reportar.
+- Termínalo al salir; la app te pide confirmarlo.
+
+### Inspeccionar un contenedor
+
+- Abre el escáner y acepta el permiso de cámara (puedes omitirlo y escribir el código).
+- Revisa el código leído y su % de confianza, elige el estado del precinto y guarda.
+- Adjunta una foto solo si es evidencia útil; sin conexión, la inspección queda pendiente y se envía sola.
+
+### Reportar un incidente
+
+- Desde Inicio, «Reportar incidente»: contenedor, tipo, descripción y foto opcional.
+- Cada incidente crea una alerta para gerencia; uno de gravedad alta marca además el viaje «Con retraso».
+
+### Tu cuenta y tu sesión
+
+- Cierra sesión desde Perfil; la app te pide confirmarlo.
+- Cambiar la contraseña cierra tus otras sesiones abiertas.
+- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».
+
+### Pantallas
+
+#### Tu turno
+
+Desde aquí inicias el turno y ves el trabajo pendiente.
+
+1. Inicia el turno antes de inspeccionar; termínalo al salir.
+2. Usa «Escanear» para registrar un contenedor o «Reportar incidente» si algo está mal.
+3. Las inspecciones hechas sin conexión se envían solas al volver la red.
+
+#### Escáner
+
+Lee el código del contenedor con la cámara y registra la inspección.
+
+1. Encuadra el código dentro del marco; la lectura ocurre en el teléfono.
+2. Revisa el código y el % de confianza; corrígelo si hace falta.
+3. Sin cámara, escribe el código o elige una foto de la galería.
+
+## Manual de uso · Gerencia y Administración
+
+Supervisa la operación y gestiona la plataforma desde la web. *Panel web (roles Gerente y Administrador).*
+
+### Gerencia
+
+- Panel: indicadores de puntualidad y toneladas (se refrescan cada 5 minutos).
+- Alertas: viajes con retraso, mantenimientos vencidos e incidentes; atiéndelas desde su tarjeta.
+- Geovisor: puedes marcar alertas y puntos de control; los puertos los gestiona Administración.
+
+### Administración
+
+- Flota: buques, puertos (con su UN/LOCODE), viajes y mantenimientos.
+- Mover un puerto en el geovisor actualiza el puerto en Flota, y al revés.
+- Usuarios: alta, cambio de rol y suspensión; suspender cierra sus sesiones al instante.
+
+### Tu cuenta y tu sesión
+
+- Cierra sesión desde Perfil; la app te pide confirmarlo.
+- Cambiar la contraseña cierra tus otras sesiones abiertas.
+- Si algo falla, escribe a un agente desde Perfil y sigue la respuesta en «Mis consultas».
+
+### Pantallas
+
+#### Geovisor
+
+Mapa de la operación: puertos, geocercas, rutas y flota en vivo.
+
+1. Activa o apaga capas desde «Capas».
+2. Toca un punto para ver su geocerca; usa «Dibujar» para crear una zona nueva.
+3. El simulador mueve buques de prueba para ensayar alertas de geocerca.
+
+#### Reportes
+
+Indicadores de la operación por periodo, listos para exportar.
+
+1. Elige el periodo y los filtros en la barra superior.
+2. Las cifras se calculan en el servidor y se refrescan cada 5 minutos.
+3. «Exportar» lo descarga en PDF o Excel para compartirlo.
+
+## Políticas y seguridad
+
+Privacidad, términos de uso y seguridad de las sesiones: ver [POLITICAS.md](POLITICAS.md). Permisos del dispositivo (cámara y avisos): ver [MOVIL-PERMISOS.md](MOVIL-PERMISOS.md).
