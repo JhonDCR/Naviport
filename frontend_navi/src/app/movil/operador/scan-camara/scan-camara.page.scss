@@ -401,6 +401,8 @@ ion-progress-bar.ocr-progress-bar {
 .ocr-error { margin: 0; color: var(--m-danger); font-size: 13px; line-height: 1.45; }
 
 .inspection-notes { min-height: 72px; }
+// Con etiqueta flotante el interior de Ionic es cuadrado: se recorta para que no tape las esquinas redondeadas.
+.inspection-select, .inspection-notes { overflow: hidden; }
 
 .save-inspection-btn { margin-top: 6px; }
 

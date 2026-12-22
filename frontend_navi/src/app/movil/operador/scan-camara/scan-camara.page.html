@@ -176,7 +176,7 @@
         <div class="ocr-progress" role="status" aria-live="polite">
           <div class="ocr-progress-copy">
             <span>{{ ocrStatus() }}</span>
-            <span>{{ ocrProgress() }}%</span>
+            <span>{{ ocrProgress() }} %</span>
           </div>
           <ion-progress-bar
             class="ocr-progress-bar"
@@ -254,10 +254,10 @@
         <p class="ocr-error" role="status">{{ ocrError() }}</p>
       }
 
-      <label class="field-label" for="inspection-state">Resultado de inspección</label>
       <ion-select
         id="inspection-state"
-        aria-label="Resultado de inspección"
+        label="Resultado de inspección"
+        labelPlacement="floating"
         [ngModel]="inspectionState()"
         (ngModelChange)="inspectionState.set($event)"
         class="inspection-select"
@@ -269,12 +269,13 @@
       </ion-select>
 
       <ion-textarea
-        aria-label="Observaciones de inspección"
+        label="Observaciones (opcional)"
+        labelPlacement="floating"
         [(ngModel)]="inspectionObservations"
         [rows]="2"
         [autoGrow]="true"
         [disabled]="scanCaptured()"
-        placeholder="Observaciones opcionales (ej. daño en la puerta)"
+        placeholder="Ej. daño en la puerta"
         class="inspection-notes"
       ></ion-textarea>
 

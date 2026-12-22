@@ -113,19 +113,30 @@
       <p class="support-destination">
         Este formulario crea un ticket que recibirá {{ supportType() === 'fallo_app' ? 'Administración' : 'Gerencia' }}.
       </p>
+      @let errors = supportErrors();
       <ion-input
-        [attr.aria-label]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
+        label="Asunto"
+        labelPlacement="floating"
         [(ngModel)]="bugSubject"
-        [placeholder]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
+        (ngModelChange)="revalidateSupport()"
+        [placeholder]="supportType() === 'fallo_app' ? 'Ej. El escáner no abre la cámara' : 'Ej. Contenedor sin precinto en patio 3'"
+        maxlength="120"
         class="modal-input"
+        [class.m-invalid]="!!errors.asunto"
       ></ion-input>
+      @if (errors.asunto) { <p class="m-field-error" role="alert">{{ errors.asunto }}</p> }
       <ion-textarea
-        [attr.aria-label]="supportType() === 'fallo_app' ? 'Descripción del fallo' : 'Descripción de la solicitud'"
+        label="Mensaje"
+        labelPlacement="floating"
         [(ngModel)]="bugDescription"
-        [placeholder]="supportType() === 'fallo_app' ? 'Describe el problema de la aplicación...' : 'Describe tu solicitud al supervisor...'"
+        (ngModelChange)="revalidateSupport()"
+        [placeholder]="supportType() === 'fallo_app' ? 'Qué hacías y qué pasó' : 'Qué necesitas del supervisor'"
         [rows]="5"
+        maxlength="1000"
         class="modal-textarea"
+        [class.m-invalid]="!!errors.mensaje"
       ></ion-textarea>
+      @if (errors.mensaje) { <p class="m-field-error" role="alert">{{ errors.mensaje }}</p> }
       <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="sending()" (click)="sendReport()">
         {{ sending() ? 'Enviando…' : 'Crear ticket' }}
       </button>

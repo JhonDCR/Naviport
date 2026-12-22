@@ -193,6 +193,8 @@
   border: 1px solid var(--m-line-strong);
   border-radius: 14px;
   overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
+
+  &.m-invalid { --highlight-color-focused: var(--m-danger); border-color: var(--m-danger); }
 }
 
 .form-hint { margin: -2px 2px 0; color: var(--m-ink-3); font-size: 12.5px; }

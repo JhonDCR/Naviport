@@ -235,10 +235,11 @@
           </button>
         </div>
 
+        @let incidentErr = incidentErrors();
         <label class="field-label" for="inc-code">Contenedor (opcional)</label>
         <ion-input
           id="inc-code"
-          aria-label="Código de contenedor"
+          aria-label="Contenedor (opcional)"
           [(ngModel)]="incidentContainer"
           placeholder="Ej. CN-9823"
           class="modal-field"
@@ -249,7 +250,9 @@
           id="inc-voyage"
           aria-label="Viaje asociado"
           [(ngModel)]="incidentVoyageId"
+          (ngModelChange)="revalidateIncident()"
           class="modal-field"
+          [class.m-invalid]="!!incidentErr.viaje"
           [disabled]="loadingVoyages() || voyages().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Viaje asociado', cssClass: 'm-select-sheet' }">
           @for (voyage of voyages(); track voyage._id) {
             <ion-select-option [value]="voyage._id">{{ voyage.codigo }}</ion-select-option>
@@ -259,6 +262,8 @@
           <p class="form-hint">Cargando viajes…</p>
         } @else if (voyages().length === 0) {
           <p class="form-hint">Sin viajes activos: no se puede registrar el incidente.</p>
+        } @else if (incidentErr.viaje) {
+          <p class="m-field-error" role="alert">{{ incidentErr.viaje }}</p>
         }
 
         <label class="field-label" for="inc-type">Tipo de novedad</label>
@@ -280,10 +285,13 @@
           id="inc-desc"
           aria-label="Qué pasó"
           [(ngModel)]="incidentDetail"
+          (ngModelChange)="revalidateIncident()"
           [rows]="3"
-          placeholder="Mínimo 10 caracteres"
+          placeholder="Ej. Precinto roto en la puerta trasera"
           class="modal-textarea"
+          [class.m-invalid]="!!incidentErr.detalle"
         ></ion-textarea>
+        @if (incidentErr.detalle) { <p class="m-field-error" role="alert">{{ incidentErr.detalle }}</p> }
 
         <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" [disabled]="loadingVoyages() || voyages().length === 0 || submittingIncident()" (click)="submitIncident()">
           {{ submittingIncident() ? 'Registrando…' : 'Registrar incidente' }}
@@ -302,6 +310,7 @@
           </button>
         </div>
 
+        @let timelineErr = timelineErrors();
         <label class="field-label" for="tl-container">Contenedor activo</label>
         <ion-select
           id="tl-container"
@@ -310,6 +319,7 @@
           (ngModelChange)="onTimelineContainerSelect($event)"
           placeholder="Selecciona un contenedor…"
           class="modal-field"
+          [class.m-invalid]="!!timelineErr.contenedor"
           [disabled]="loadingContainers() || containers().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Contenedor activo', cssClass: 'm-select-sheet' }">
           @for (container of containers(); track container.id) {
             <ion-select-option [value]="container.id">{{ container.label }}</ion-select-option>
@@ -321,15 +331,17 @@
           <p class="form-hint">{{ containersLoadError() }}</p>
         }
 
-        <label class="field-label" for="tl-manual">O ingresa código / ID manualmente</label>
+        <label class="field-label" for="tl-manual">O escribe el código del contenedor</label>
         <ion-input
           id="tl-manual"
-          aria-label="Código o ID de contenedor manual"
+          aria-label="O escribe el código del contenedor"
           [ngModel]="timelineManualContainer"
           (ngModelChange)="onTimelineManualContainerChange($event)"
-          placeholder="Código de contenedor o ID de carga"
+          placeholder="Ej. #CN-9823"
           class="modal-field"
+          [class.m-invalid]="!!timelineErr.contenedor"
         ></ion-input>
+        @if (timelineErr.contenedor) { <p class="m-field-error" role="alert">{{ timelineErr.contenedor }}</p> }
 
         <label class="field-label" for="tl-state">Estado o hito</label>
         <div class="timeline-presets" aria-label="Hitos frecuentes">
@@ -348,23 +360,29 @@
           id="tl-state"
           aria-label="Estado o hito"
           [(ngModel)]="timelineState"
+          (ngModelChange)="revalidateTimeline()"
           placeholder="Ej. En aduana de destino"
           class="modal-field"
+          [class.m-invalid]="!!timelineErr.estado"
         ></ion-input>
+        @if (timelineErr.estado) { <p class="m-field-error" role="alert">{{ timelineErr.estado }}</p> }
 
-        <label class="field-label" for="tl-location">Ubicación / terminal</label>
+        <label class="field-label" for="tl-location">Ubicación o terminal</label>
         <ion-input
           id="tl-location"
           aria-label="Ubicación o terminal"
           [(ngModel)]="timelineLocation"
+          (ngModelChange)="revalidateTimeline()"
           placeholder="Ej. Puerto Marítimo de Guayaquil (ECU)"
           class="modal-field"
+          [class.m-invalid]="!!timelineErr.ubicacion"
         ></ion-input>
+        @if (timelineErr.ubicacion) { <p class="m-field-error" role="alert">{{ timelineErr.ubicacion }}</p> }
 
         <label class="field-label" for="tl-desc">Descripción operativa (opcional)</label>
         <ion-textarea
           id="tl-desc"
-          aria-label="Descripción operativa"
+          aria-label="Descripción operativa (opcional)"
           [(ngModel)]="timelineDescription"
           [rows]="3"
           placeholder="Detalle del movimiento, verificación de sello o inspección…"
