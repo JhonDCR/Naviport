@@ -1,24 +1,24 @@
 import { DecimalPipe } from '@angular/common';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
-  IonBadge,
   IonIcon,
   IonModal,
   IonToast,
 } from '@ionic/angular';
-import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
-  MobileNotificationItem,
+  AlertaCliente,
   MobileShipment,
 } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
-import { saludoPorHora } from '../../../core/saludo';
-import { fechaYHora } from '../../../shared/fecha-corta.pipe';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
-import { Refrescable } from '../../refresco-de-pagina';
+import { alertasPorDia, cuentaCorta } from '../alertas';
+import { ESTADO_CLASE, repartoPorEstado, shipmentSummary, titularLlegada } from '../envio-textos';
+import { FilaEnvioComponent } from '../piezas/fila-envio.component';
 import { SinDemoPipe } from '../../demo.pipe';
+import { Refrescable } from '../../refresco-de-pagina';
 
 interface ClientSummary {
   totalContenedores: number;
@@ -32,12 +32,11 @@ interface ClientSummary {
   styleUrls: ['./inicio-cliente.page.scss'],
   imports: [AyudaComponent,
     DecimalPipe,
-    SinDemoPipe,
-    IonBadge,
     IonIcon,
     IonModal,
     IonToast,
-    MobileHeaderComponent,
+    SinDemoPipe,
+    FilaEnvioComponent,
   ],
 })
 export class InicioClientePage implements Refrescable {
@@ -47,34 +46,33 @@ export class InicioClientePage implements Refrescable {
   }
 
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NaviportApiService);
 
-  /** Saludo de la cabecera según la hora («Buenas tardes»); el nombre de la empresa va debajo. */
-  readonly saludo = saludoPorHora();
   readonly clientName = signal(this.api.getMobileUser()?.nombre?.trim() || 'Cliente');
-  readonly clientAvatarLetter = computed(
-    () => this.clientName().trim().charAt(0).toUpperCase() || 'C',
-  );
+  readonly estadoClase = ESTADO_CLASE;
+  readonly titularLlegada = titularLlegada;
+  readonly shipmentSummary = shipmentSummary;
   readonly primaryShipment = signal<MobileShipment | null>(null);
-  readonly notifications = signal<MobileNotificationItem[]>([]);
+  readonly notifications = signal<AlertaCliente[]>([]);
   readonly notificationsOpen = signal(false);
   readonly loading = signal(true);
   readonly apiConnected = signal(false);
   readonly apiStatusMessage = signal('');
   readonly toastMessage = signal<string | null>(null);
-  readonly hasShipmentData = computed(() => this.primaryShipment() !== null);
   readonly activeShipments = signal<MobileShipment[]>([]);
+  readonly reparto = computed(() => repartoPorEstado(this.activeShipments()));
   /** Envíos activos distintos del destacado, para no repetirlo en la lista. */
   readonly otherShipments = computed(() => {
     const featuredId = this.primaryShipment()?.id;
     return this.activeShipments().filter((item) => item.id !== featuredId).slice(0, 3);
   });
-  readonly quickActions = [
-    { icon: 'pricetag-outline', label: 'Cotizar flete', hint: 'Pide un precio', route: '/cliente/cotizaciones', tone: 'blue' },
-    { icon: 'headset-outline', label: 'Soporte', hint: 'Escríbenos', route: '/cliente/perfil?soporte=1', tone: 'navy' },
-  ];
 
   constructor() {
+    // «Alertas» del menú lateral abre aquí la misma hoja que la campana.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.has('alertas')) this.notificationsOpen.set(true);
+    });
     void this.loadDashboard();
   }
 
@@ -104,22 +102,14 @@ export class InicioClientePage implements Refrescable {
       this.primaryShipment.set(featured);
       if (Array.isArray(notifications)) {
         this.notifications.set(
-          notifications.map((value, index): MobileNotificationItem => {
+          notifications.map((value, index): AlertaCliente => {
             const item = value as Record<string, unknown>;
-            const type = String(item['tipo'] ?? '');
-            const tone =
-              type.includes('retraso') || type.includes('alerta')
-                ? 'warning'
-                : type.includes('entregado')
-                  ? 'success'
-                  : 'info';
             return {
               id: String(item['id'] ?? `notif-${index}`),
               title: String(item['titulo'] ?? item['title'] ?? 'Actualización de carga'),
               detail: String(item['mensaje'] ?? item['detail'] ?? 'Nueva información disponible.'),
-              time: this.formatNotificationTime(item['fecha'] ?? item['tiempo'] ?? item['time']),
+              date: this.notificationDate(item['fecha'] ?? item['tiempo'] ?? item['time']),
               unread: item['leida'] === false || item['unread'] === true,
-              tone,
             };
           }),
         );
@@ -138,9 +128,15 @@ export class InicioClientePage implements Refrescable {
     }
   }
 
-  readonly hasUnreadNotifications = computed(() =>
-    this.notifications().some((item) => item.unread),
-  );
+  readonly unreadCount = computed(() => this.notifications().filter((item) => item.unread).length);
+  readonly cuentaCorta = cuentaCorta;
+  readonly alertas = computed(() => alertasPorDia(this.notifications()));
+  /** Fila de alertas repetidas que está desplegada. */
+  readonly filaAbierta = signal<string | null>(null);
+
+  alternarFila(id: string): void {
+    this.filaAbierta.update((abierta) => (abierta === id ? null : id));
+  }
 
   openDetail(id: string): void {
     void this.router.navigate(['/cliente/detalle', id], {
@@ -154,9 +150,11 @@ export class InicioClientePage implements Refrescable {
 
   closeNotifications(): void {
     this.notificationsOpen.set(false);
+    // Sin el parámetro, recargar no la reabre y el menú puede volver a pedirla.
+    if (this.route.snapshot.queryParamMap.has('alertas')) void this.router.navigate([], { relativeTo: this.route, replaceUrl: true });
   }
 
-  async markNotificationRead(notification: MobileNotificationItem): Promise<void> {
+  async markNotificationRead(notification: AlertaCliente): Promise<void> {
     if (!notification.unread) return;
     const previous = this.notifications();
     this.notifications.update((items) =>
@@ -192,24 +190,14 @@ export class InicioClientePage implements Refrescable {
     }
   }
 
-  private formatNotificationTime(value: unknown): string {
-    if (typeof value !== 'string' && !(value instanceof Date)) return 'Reciente';
+  private notificationDate(value: unknown): Date | null {
+    if (typeof value !== 'string' && !(value instanceof Date)) return null;
     const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? 'Reciente'
-      : fechaYHora(date);
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   navigate(route: string): void {
     void this.router.navigateByUrl(route);
-  }
-
-  navigateQuickAction(action: { label: string; route: string }): void {
-    this.navigate(action.route);
-  }
-
-  statusBadgeClass(status: MobileShipment['status']): string {
-    return SHIPMENT_STATUS_INFO[status].badge;
   }
 
   statusLabel(status: MobileShipment['status']): string {

@@ -1,185 +1,106 @@
-@if (errorMessage() && shipment()) {
-  <p class="m-note m-note--danger detail-api-status" role="status">
-    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-    <span>{{ errorMessage() }}</span>
-  </p>
-}
-
-@if (shipment(); as shipmentData) {
-<div class="detail">
-  <section class="detail-map">
-    @if (route(); as routePoints) {
-      @if (!mapUnavailable()) {
-        <app-ruta-mapa
-          [route]="routePoints"
-          [progress]="shipmentData.progress"
-          [position]="shipmentData.position"
-          [vessel]="shipmentData.vessel"
-          [origin]="shipmentData.originCity"
-          [destination]="shipmentData.destinationCity"
-          (unavailable)="mapUnavailable.set(true)"
-        />
-      }
+<div class="detalle">
+  <header class="barra">
+    <button type="button" class="c-icono" aria-label="Volver" (click)="goBack()"><ion-icon name="arrow-back" aria-hidden="true"></ion-icon></button>
+    @if (shipment(); as envio) {
+      <h1 class="c-codigo">{{ envio.code | sinDemo }}@if (envio.code | esDemo) { <span class="demo-tag">Demo</span> }</h1>
+      <app-ayuda tema="detalle-envio" />
     }
-    @if (!route() || mapUnavailable()) {
-      <svg class="map-fallback" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path class="map-fallback__done" d="M48,170 Q125,80 200,96" />
-        <path class="map-fallback__todo" d="M200,96 Q285,126 352,104" />
-        <circle class="map-fallback__end" cx="48" cy="170" r="5" />
-        <circle class="map-fallback__end is-todo" cx="352" cy="104" r="5" />
-        <circle class="map-fallback__ship" cx="200" cy="96" r="7" />
-      </svg>
-      <p class="map-fallback-note" role="status">
-        {{ route() ? 'No se pudo cargar el mapa.' : 'Aún no hay ruta en el mapa para este par de puertos.' }}
-      </p>
-    }
+  </header>
 
-    <div class="map-bar">
-      <button type="button" class="m-icon-btn map-back" aria-label="Volver" (click)="goBack()">
-        <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
-      </button>
-      <span class="map-vessel">
-        <ion-icon name="boat-outline" aria-hidden="true"></ion-icon>
-        {{ shipmentData.vessel | sinDemo }}
-      </span>
-    </div>
-  </section>
-
-  <section class="detail-body">
-    <header class="detail-head">
-      <div class="detail-head__top">
-        <span class="m-eyebrow">Envío</span>
-        <span class="detail-head__acciones">
-          <ion-badge [class]="'navi-badge ' + statusInfo[shipmentData.status].badge">{{ statusInfo[shipmentData.status].label }}</ion-badge>
-          <app-ayuda tema="detalle-envio" />
-        </span>
-      </div>
-      <h1 class="m-title m-code">
-        {{ shipmentData.code | sinDemo }}
-        @if (shipmentData.code | esDemo) {
-          <span class="demo-tag">Demo</span>
-        }
-      </h1>
-      <p class="m-body">{{ statusInfo[shipmentData.status].hint }}</p>
-    </header>
-
-    <section class="detail-route" aria-label="Resumen del viaje">
-      <div class="detail-route__ends">
-        <div>
-          <span class="m-meta">Origen</span>
-          <strong>{{ shipmentData.originCity }}</strong>
-        </div>
-        <div class="is-right">
-          <span class="m-meta">Destino</span>
-          <strong>{{ shipmentData.destinationCity }}</strong>
-        </div>
-      </div>
-      <span class="m-progress" [class.is-late]="shipmentData.status === 'RETRASADO'" [style.--p]="shipmentData.progress" role="progressbar"
-        [attr.aria-valuenow]="shipmentData.progress * 100 | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"
-        [attr.aria-label]="'Avance del viaje: ' + shipmentData.stageLabel"></span>
-      <p class="detail-route__stage">
-        <span>{{ shipmentData.stageLabel }}</span>
-        <span class="navi-num">{{ shipmentData.progress * 100 | number: '1.0-0' }} %</span>
-      </p>
+  @if (shipment(); as envio) {
+    @let titular = titularLlegada(envio);
+    <section class="situacion">
+      <span class="c-estado {{ estadoClase[envio.status] }}">{{ statusInfo[envio.status].label }}</span>
+      <p class="situacion__cifra" [class.es-texto]="titular.cifra.length > 8">{{ titular.cifra }}</p>
+      @if (titular.frase) { <p class="situacion__frase">{{ titular.frase }}</p> }
     </section>
 
-    <dl class="m-group detail-facts">
-      <div class="detail-fact">
-        <dt>Salida</dt>
-        <dd class="navi-num">{{ shipmentData.departureDate }}</dd>
-      </div>
-      <div class="detail-fact">
-        <dt>{{ shipmentData.status === 'ENTREGADO' ? 'Entregado' : 'Llegada prevista' }}</dt>
-        <dd class="navi-num" [class.is-late]="shipmentData.status === 'RETRASADO'">{{ shipmentData.arrivalDate }}</dd>
-      </div>
-      <div class="detail-fact">
-        <dt>Buque</dt>
-        <dd>{{ shipmentData.vessel | sinDemo }}</dd>
-      </div>
-      <div class="detail-fact">
-        <dt>Peso</dt>
-        <dd class="navi-num">{{ shipmentData.weightTons | number: '1.0-1' }} t</dd>
-      </div>
-    </dl>
-
-    @if (shipmentData.arrivalOverdue || shipmentData.status === 'RETRASADO') {
-      <p class="m-note detail-eta-note" [class.m-note--danger]="shipmentData.status === 'RETRASADO'" [class.m-note--warn]="shipmentData.status !== 'RETRASADO'">
-        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
-        <span>{{ shipmentData.status === 'RETRASADO'
-          ? 'El viaje va con retraso. La naviera confirmará la nueva fecha de llegada.'
-          : 'La fecha prevista ya pasó; la naviera confirmará la nueva llegada.' }}</span>
-      </p>
+    <!-- Sin ruta conocida o sin mapa no se dibuja uno de adorno: la bitácora ya cuenta el viaje. -->
+    @if (route(); as puntos) {
+      @if (!mapUnavailable()) {
+        <figure class="mapa">
+          <app-ruta-mapa
+            [route]="puntos"
+            [progress]="envio.progress"
+            [position]="envio.position"
+            [vessel]="envio.vessel"
+            [origin]="envio.originCity"
+            [destination]="envio.destinationCity"
+            (unavailable)="mapUnavailable.set(true)"
+          />
+        </figure>
+      }
     }
 
-    <div class="m-section-head">
-      <h2>Historial</h2>
-    </div>
-    <ol class="timeline">
-      @for (event of shipmentData.timeline; track event.title) {
-        <li class="timeline-item" [class]="'timeline-item is-' + event.state">
-          <span class="timeline-dot" aria-hidden="true"></span>
-          <div class="timeline-copy">
-            <div class="timeline-top">
-              <strong>{{ event.title }}</strong>
-              <span class="navi-num">{{ event.timestamp }}</span>
-            </div>
-            <p>{{ event.description | sinDemo }}</p>
-          </div>
-        </li>
+    <section class="c-grupo">
+      <h2 class="c-grupo__titulo">
+        <span>{{ routeText(envio) }}</span>
+      </h2>
+      <div class="c-tarjeta">
+      @if (envio.status !== 'PROGRAMADO' && envio.status !== 'ENTREGADO') {
+        <div class="c-avance">
+          <span class="c-avance__texto"><span>Avance del viaje</span><strong>{{ envio.progress * 100 | number: '1.0-0' }} %</strong></span>
+          <span class="c-avance__barra" [class.es-retraso]="envio.status === 'RETRASADO'" [style.--p]="envio.progress"><span></span></span>
+        </div>
       }
-    </ol>
+      <!-- Un solo recorrido: lo que pasó, dónde va y lo que falta. Los pasos antiguos se abren a pedido. -->
+      @if (hiddenEvents() > 0) {
+        <button type="button" class="anteriores" (click)="showAllEvents.set(true)">
+          Ver {{ hiddenEvents() }} {{ hiddenEvents() === 1 ? 'paso anterior' : 'pasos anteriores' }}
+        </button>
+      }
+      <ol class="c-ruta" [class.es-retraso]="envio.status === 'RETRASADO'">
+        @for (paso of visibleEvents(); track $index) {
+          <li class="c-parada" [class.es-hoy]="paso.state === 'active'" [class.es-pendiente]="paso.state === 'pending'" [attr.aria-current]="paso.state === 'active' ? 'step' : null">
+            <strong>{{ paso.title }}</strong>
+            <span>{{ paso.timestamp }}</span>
+            @if (paso.description) { <p>{{ paso.description | sinDemo }}</p> }
+          </li>
+        }
+      </ol>
+      </div>
+    </section>
 
-    <button
-      type="button"
-      class="navi-btn navi-btn--secondary navi-btn--block detail-manifest"
-      [disabled]="creatingManifest()"
-      (click)="downloadManifest()"
-    >
-      <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
-      {{ creatingManifest() ? 'Generando manifiesto…' : 'Descargar manifiesto (PDF)' }}
-    </button>
-    <p class="m-meta detail-manifest-hint">Datos aduaneros e historial del contenedor.</p>
-  </section>
-</div>
-
-  <ion-toast
-    class="m-toast"
-    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
-    [isOpen]="toastOpen()"
-    [message]="toastMessage()"
-    [duration]="2500"
-    position="top"
-    (didDismiss)="toastOpen.set(false)"
-  ></ion-toast>
-} @else if (loading()) {
-  <section class="detail-skeleton" role="status" aria-label="Sincronizando posición del buque…">
-    <span class="navi-skeleton detail-skeleton-map"></span>
-    <div class="detail-skeleton-body">
-      <span class="navi-skeleton" style="width: 25%; height: 12px"></span>
-      <span class="navi-skeleton" style="width: 55%; height: 28px"></span>
-      <span class="navi-skeleton" style="width: 100%; height: 4px; margin-top: 12px"></span>
-      <span class="navi-skeleton" style="width: 100%; height: 160px; margin-top: 8px"></span>
-      <span class="navi-skeleton" style="width: 90%; height: 13px"></span>
-      <span class="navi-skeleton" style="width: 80%; height: 13px"></span>
+    <section class="c-grupo">
+      <h2 class="c-grupo__titulo"><span>Datos del envío</span></h2>
+      <div class="c-tarjeta datos"><dl class="c-datos">
+        <div><dt>Buque</dt><dd>{{ envio.vessel | sinDemo }}</dd></div>
+        <div><dt>Salida</dt><dd>{{ envio.departureDate }}<br />{{ envio.originTerminal | sinDemo }}</dd></div>
+        <div><dt>{{ envio.status === 'ENTREGADO' ? 'Llegada' : 'Llegada prevista' }}</dt><dd>{{ envio.arrivalDate }}<br />{{ envio.destinationTerminal | sinDemo }}</dd></div>
+        <div><dt>Peso</dt><dd>{{ envio.weightTons | number: '1.0-1' }} toneladas</dd></div>
+      </dl></div>
+      <button type="button" class="navi-btn navi-btn--secondary navi-btn--block manifiesto" [disabled]="creatingManifest()" (click)="downloadManifest()">
+        {{ creatingManifest() ? 'Generando PDF…' : 'Descargar manifiesto' }}
+      </button>
+    </section>
+  } @else if (loading()) {
+    <div class="c-carga" role="status" aria-label="Cargando el envío">
+      <span class="navi-skeleton" style="width: 30%; height: 18px"></span>
+      <span class="navi-skeleton" style="width: 60%; height: 52px"></span>
+      <span class="navi-skeleton" style="width: 100%; height: 200px"></span>
+      <span class="navi-skeleton" style="width: 100%; height: 140px"></span>
     </div>
-  </section>
-} @else {
-  <section class="detail-load-state" role="alert">
-    <button type="button" class="m-icon-btn" aria-label="Volver" (click)="goBack()">
-      <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
-    </button>
-    <div class="navi-empty">
+  } @else {
+    <div class="c-mensaje" role="alert">
       @if (noDisponible()) {
-        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
         <strong>Este envío no está disponible</strong>
         <p>{{ errorMessage() }}</p>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="verEnvios()">Ver mis envíos</button>
+        <button type="button" class="navi-btn navi-btn--primary" (click)="verEnvios()">Ver mis envíos</button>
       } @else {
-        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
         <strong>No pudimos cargar este envío</strong>
-        <p>{{ errorMessage() ?? 'No hay información disponible para este envío.' }}</p>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadShipment(id())">Reintentar</button>
+        <p>{{ errorMessage() ?? 'No hay información de este envío.' }}</p>
+        <button type="button" class="navi-btn navi-btn--primary" (click)="loadShipment(id())">Reintentar</button>
       }
     </div>
-  </section>
-}
+  }
+</div>
+
+<ion-toast
+  class="m-toast"
+  [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
+  [isOpen]="toastOpen()"
+  [message]="toastMessage()"
+  [duration]="2500"
+  position="top"
+  (didDismiss)="toastOpen.set(false)"
+></ion-toast>

@@ -1,150 +1,64 @@
-// Envíos del Cliente: título, búsqueda y chips (pasan a otra fila si no caben), y la lista en un solo grupo
-// con divisores. Cada fila: código y estado, ruta y el seguimiento (avance con %, tramo actual y llegada);
-// los datos de prueba llevan una etiqueta «Demo» discreta.
+// Envíos del Cliente: una agenda de llegadas agrupada por mes. El título hace de cambio de lista.
 
-.tracking-title { margin-bottom: 18px; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.search-toolbar {
+.listas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  min-width: 0;
+
+  button { min-height: var(--m-touch); padding: 0; border: 0; background: none; color: var(--m-ink-3); font: inherit; font-size: clamp(18px, 5.9vw, 26px); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }
+  .es-activa { color: var(--m-ink); }
+}
+
+.buscador {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--m-touch);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-top: 14px;
+
+  &.con-filtro { grid-template-columns: minmax(0, 1fr) auto; }
 }
 
 ion-searchbar.navi-searchbar {
   --background: var(--m-surface);
   --color: var(--m-ink);
-  --placeholder-color: var(--m-ink-3);
+  --placeholder-color: var(--m-ink-2);
   --placeholder-opacity: 1;
-  --icon-color: var(--m-ink-3);
-  --clear-button-color: var(--m-ink-3);
-  --border-radius: 14px;
+  --icon-color: var(--m-ink-2);
+  --clear-button-color: var(--m-ink-2);
+  --border-radius: 12px;
   --box-shadow: none;
-  height: 46px;
+  height: 44px;
   padding: 0;
+
+  // La lupa ocupa menos y no crece con la letra grande: nunca pisa el texto.
+  ::ng-deep .searchbar-search-icon { width: 20px; height: 20px; }
+  ::ng-deep .searchbar-input { padding-inline: 44px 36px; }
 }
 
-.filter-icon-btn {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--m-touch);
-  height: var(--m-touch);
-  padding: 0;
-  border: 0;
-  border-radius: 14px;
-  background: var(--m-surface);
-  color: var(--m-ink);
-  font-size: 20px;
-  cursor: pointer;
-
-  &.is-filtered { background: var(--m-ink); color: var(--m-bg); }
-}
-
-.filter-count {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 99px;
-  background: var(--m-accent-fill);
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-.tracking-chips { margin-bottom: 18px; }
-.clear-chip { margin-left: auto; color: var(--m-ink); ion-icon { font-size: 14px; } }
-.tracking-error { margin: -6px 0 14px; }
-
-// ── Lista ──
-.tracking-row {
-  display: grid;
-  gap: 6px;
-  padding: 16px;
-  cursor: pointer;
-
-  .m-track { margin-top: 6px; }
-}
-
-.tracking-row__top {
+.filtros-puestos {
   display: flex;
   align-items: center;
-  gap: 8px;
-
-  ion-badge { margin-left: auto; }
-}
-
-.tracking-code { font-size: 16px; font-weight: 650; }
-
-
-.tracking-route {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 -18px;
   color: var(--m-ink-2);
   font-size: 14px;
-  font-weight: 500;
 
-  ion-icon { color: var(--m-ink-3); font-size: 13px; }
+  span { min-width: 0; overflow-wrap: anywhere; }
 }
 
-.tracking-skeleton { display: grid; gap: 10px; }
-
-// ── Hoja de filtros ──
-ion-modal.tracking-filter-modal {
-  --height: auto;
-  --width: min(430px, 100vw);
-  --max-width: min(430px, 100vw);
-  --border-radius: 22px 22px 0 0;
-  --background: var(--m-surface);
-  align-items: flex-end;
-}
-
-.filter-sheet { gap: 22px; }
-
-.filter-section {
-  display: grid;
-  gap: 10px;
-
-  h3 { margin: 0; color: var(--m-ink-2); font-size: 13px; font-weight: 600; }
-}
-
-.status-options { flex-wrap: wrap; overflow: visible; }
-
-.status-explainer { margin: 0; color: var(--m-ink-3); font-size: 12.5px; line-height: 1.45; }
-
-.native-select {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: 12px;
-  background: var(--m-surface-2);
-
-  ion-icon { flex: 0 0 auto; color: var(--m-ink-3); font-size: 18px; }
-}
-
-ion-select.filter-ion-select {
+.criterio {
   --padding-start: 0;
   --padding-end: 0;
-  flex: 1;
-  min-width: 0;
+  --highlight-height: 0;
+  min-height: 54px;
+  border-bottom: 1px solid var(--m-line);
   color: var(--m-ink);
-  font-size: 14.5px;
-}
+  font-size: 16px;
 
-.filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-
-.filter-actions {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-  padding-top: 4px;
+  &::part(text) { font-weight: 600; text-align: right; }
 }

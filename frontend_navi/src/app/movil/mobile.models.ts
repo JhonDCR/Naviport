@@ -52,3 +52,12 @@ export interface MobileNotificationItem {
   unread: boolean;
   tone: 'info' | 'warning' | 'success';
 }
+
+/** Alerta del Cliente: guarda la fecha para agruparla por día. */
+export interface AlertaCliente {
+  id: string;
+  title: string;
+  detail: string;
+  date: Date | null;
+  unread: boolean;
+}

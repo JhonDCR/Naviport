@@ -1,157 +1,64 @@
-// Inicio del Cliente: el envío destacado (superficie con borde fino) con su seguimiento, dos accesos
-// compactos y una vista previa de los demás envíos en un grupo con divisores. Sin cifras sueltas: la
-// próxima llegada ya está en el destacado.
+// Inicio del Cliente: cuánto falta para la próxima llegada, cómo van los envíos y lo que llega después.
 
-.offline-note {
-  align-items: center;
-  margin-bottom: 16px;
+// Una razón social larga ocupa hasta dos líneas; completa está en Perfil.
+.empresa { display: -webkit-box; overflow: hidden; min-width: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; color: var(--m-ink); font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 
-  span { flex: 1; }
-  .navi-btn { min-height: 36px; }
-}
+.c-icono .c-cuenta { position: absolute; top: 2px; left: 20px; box-shadow: 0 0 0 2px var(--m-bg); }
 
-// ── Envío destacado ──
-.featured {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  padding: 20px 20px 18px;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  .m-track { margin-top: 6px; }
-}
-
-.featured-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.featured-code {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.featured-route {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: -4px;
-  color: var(--m-ink-2);
-  font-size: 15px;
+// ── Próxima llegada ──
+.proxima { display: grid; margin-top: 14px; padding: 18px; }
+.proxima__id { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; font-size: 15px; }
+.proxima__cifra {
+  margin: 14px 0 0 -2px;
+  font-size: clamp(56px, 18vw, 76px);
   font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
 
-  ion-icon { color: var(--m-ink-3); font-size: 15px; }
+  // Un titular con palabras («Sin nueva fecha») necesita menos cuerpo que una cifra.
+  &.es-texto { margin-left: -1px; font-size: clamp(32px, 9.4vw, 40px); line-height: 1.1; letter-spacing: -0.04em; text-wrap: balance; }
 }
+.proxima__frase { margin-top: 10px; color: var(--m-ink-2); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.proxima .c-avance { margin-top: 20px; }
 
-// ── Accesos ──
-.home-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
+.c-reparto { display: grid; margin-top: 12px; padding: 18px; h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; } }
 
-  .navi-btn { border-radius: 99px; background: var(--m-surface); }
-  .navi-btn ion-icon { font-size: 16px; color: var(--m-ink-2); }
-}
-
-// ── Otros embarques ──
-.shipment-row {
-  align-items: center;
-  cursor: pointer;
-}
-
-.shipment-row__main {
+// ── Alertas: por día; un punto señala lo que falta por leer y las repetidas ocupan una sola fila ──
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.alertas__resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: -12px 0 -8px; color: var(--m-ink-2); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.alertas__dia { margin: 0 0 2px; color: var(--m-ink-2); font-size: 14px; font-weight: 500; line-height: 1.5; }
+.alerta {
+  position: relative;
   display: grid;
-  flex: 1;
-  gap: 6px;
-  min-width: 0;
-}
-
-.shipment-row__top {
-  display: flex;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-
-  strong { flex: 0 0 auto; font-size: 15px; font-weight: 650; }
-}
-
-.shipment-row__route { min-width: 0; overflow: hidden; color: var(--m-ink-2); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
-
-.shipment-row__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--m-ink-2);
-  font-size: 12.5px;
-
-  .is-late { color: var(--m-danger); }
-}
-
-.row-chevron { flex: 0 0 auto; color: var(--m-ink-3); font-size: 16px; }
-
-// ── Carga ──
-.home-skeleton { display: grid; gap: 14px; }
-.home-skeleton-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.m-section-head { margin-top: 24px; }
-
-// ── Notificaciones ──
-.notif-list { display: grid; }
-
-.notif-row {
-  display: flex;
-  gap: 12px;
+  gap: 2px 12px;
   width: 100%;
-  padding: 14px 0;
+  min-height: 56px;
+  padding: 12px 0;
   border: 0;
   background: none;
-  color: var(--m-ink);
+  color: var(--m-ink-2);
   font: inherit;
+  font-size: 14.5px;
+  line-height: 1.45;
   text-align: left;
+  overflow-wrap: anywhere;
 
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-  &:disabled { opacity: 1; cursor: default; }
-  &:not(.is-unread) .notif-body strong { font-weight: 500; }
+  & ~ & { border-top: 1px solid var(--m-line); }
+  strong { font-size: 15.5px; font-weight: 500; }
+  > span { grid-column: 1 / -1; }
+  small { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  ion-icon { align-self: center; font-size: 18px; }
+  &.sin-abrir { padding-left: 18px; strong { color: var(--m-ink); font-weight: 600; } }
+  &.sin-abrir::before { content: ''; position: absolute; top: 19px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--m-accent); }
+  &:active { opacity: 0.6; }
 }
-
-.notif-dot {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--m-ink-3);
-
-  &.tone-info { background: var(--m-accent); }
-  &.tone-success { background: var(--m-ok); }
-  &.tone-warning { background: var(--m-warn); }
-}
-
-.notif-row:not(.is-unread) .notif-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--m-line-strong); }
-
-.notif-body {
+.alerta__lista {
   display: grid;
-  gap: 4px;
-  min-width: 0;
+  margin: 0 0 10px 18px;
 
-  strong { font-size: 14.5px; font-weight: 650; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
+  button { position: relative; min-height: var(--m-touch); padding: 8px 0; border: 0; border-top: 1px solid var(--m-line); background: none; color: var(--m-ink-2); font: inherit; font-size: 14.5px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+  .sin-abrir { color: var(--m-ink); }
 }
-
-.notif-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--m-ink-3);
-  font-size: 12px;
-}
-
-.notif-mark-pill { color: var(--m-accent); font-weight: 600; }
-.notif-empty { margin: 8px 0; color: var(--m-ink-2); font-size: 14px; }
-.mark-read-btn { margin-top: 4px; }

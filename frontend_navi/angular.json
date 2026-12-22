@@ -68,7 +68,8 @@
               "src/app/web/shared/geo/geo-mapa.global.scss",
               "src/global.scss",
               "src/theme/variables.scss",
-              "src/theme/movil.scss"
+              "src/theme/movil.scss",
+              "src/theme/cliente.scss"
             ],
             "scripts": [],
             "browser": "src/main.ts"

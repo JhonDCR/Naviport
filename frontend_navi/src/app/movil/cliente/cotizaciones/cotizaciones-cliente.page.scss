@@ -1,258 +1,109 @@
-// Cotizaciones del Cliente: título con «Nueva» y la ayuda a la derecha, chips de filtro y las solicitudes en
-// un solo grupo con divisores. En cada una manda la ruta y, si hay precio, la cifra con su acción en la
-// misma fila. «Pagar» abre un resumen con «Volver» / «Confirmar pago»; ahí se dice que el pago es de prueba.
+// Cotizaciones del Cliente, ordenadas por a quién le toca: lo suyo lleva el precio y un botón; lo que
+// espera a Administración y lo cerrado, en tarjetas cortas. Todas abren la cotización completa.
 
-.quotes-head {
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// Cuántas hay por atender y, al lado, la acción de la pantalla con su ancho natural.
+.resumen {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 12px 16px;
+  margin-top: 6px;
+
+  p { min-width: 0; margin: 0; color: var(--m-ink-2); font-size: 14.5px; line-height: 1.45; }
+  .navi-btn { flex: none; }
 }
 
-.quotes-head__actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-}
-
-// Acción de crear en la cabecera: compacta, no un bloque a todo el ancho.
-.request-button {
-  min-height: 38px;
-  padding: 0 14px 0 10px;
-  border-radius: 99px;
-  font-size: 14px;
+// ── Lo que espera al cliente: el botón que abre la hoja se estira sobre toda la tarjeta; el de pagar queda encima ──
+.oferta { position: relative; display: grid; gap: 10px; transition: background-color 120ms var(--m-ease); &:has(.oferta__abrir:active) { background: var(--m-surface-2); } }
+.oferta__abrir {
+  display: grid;
   gap: 4px;
-
-  ion-icon { font-size: 18px; }
-}
-
-.quotes-alert { margin-bottom: 14px; }
-
-// Filtros como pestañas de texto con subrayado: los cuatro caben en una fila sin recortarse.
-.quote-filters {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  box-shadow: inset 0 -1px 0 var(--m-line);
-}
-
-.quote-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: var(--m-touch);
-  padding: 0 6px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--m-ink-2);
+  color: inherit;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+  text-align: left;
 
-  &.is-active { color: var(--m-ink); box-shadow: inset 0 -2px 0 var(--m-ink); }
+  &::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+  // Lleva `navi-sin-presion`: si se encogiera al presionar, su zona ampliada desaparecería antes de soltar.
+  &:focus-visible { outline: none; &::after { outline: 2px solid var(--m-accent); outline-offset: 2px; } }
 }
-
-.quote-tab__count { color: var(--m-ink-3); font-size: 12px; }
-
-// ── Solicitud ──
-.quote {
-  display: grid;
-  gap: 8px;
-  padding: 18px 16px;
-
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-}
-
-.quote--skeleton { gap: 10px; }
-
-.quote-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 2px;
-}
-
-.quote-route {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
+.oferta__ruta { display: -webkit-box; overflow: hidden; color: var(--m-ink); font-size: 16px; font-weight: 500; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.oferta__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; .navi-btn { position: relative; z-index: 1; margin-left: auto; } }
+.oferta__precio {
   margin: 0;
   color: var(--m-ink);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+
+  &.es-total { font-size: clamp(30px, 9.5vw, 38px); }
 }
 
-.quote-arrow { color: var(--m-ink-3); font-weight: 500; }
+// ── Solicitudes en espera o cerradas ──
+.solicitud {
+  display: grid;
+  gap: 4px;
 
-.quote-price-row {
+  strong { display: -webkit-box; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+}
+.solicitud__pie { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; color: var(--m-ink-2); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.solicitud__precio { color: var(--m-ink); font-size: 16px; font-weight: 600; }
+
+// ── Hoja de una cotización ──
+.estado-hoja { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; }
+.respuesta { margin: 0; color: var(--m-ink); font-size: 15.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.prueba { color: var(--m-ink-2); font-size: 13.5px; font-weight: 500; white-space: normal; }
+
+// ── Pago ──
+.cuenta {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--m-line-strong);
+  font-variant-numeric: tabular-nums;
+
+  > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-top: 10px; }
+  dt { color: var(--m-ink-2); font-size: 15px; }
+  dd { margin: 0; font-size: 15px; font-weight: 600; }
+}
+.cuenta .cuenta__total {
+  margin-top: 12px;
+  border-top: 1px solid var(--m-line-strong);
+
+  dt { color: var(--m-ink); font-weight: 600; }
+  dd { font-size: clamp(28px, 9vw, 36px); line-height: 1.15; letter-spacing: -0.04em; }
+}
+.pago .c-hoja__texto strong { color: var(--m-ink); font-weight: 600; }
+.oferta__precio + .c-hoja__texto { margin-top: 10px; }
+.c-estado + .oferta__precio { margin-top: 6px; }
+.pago__acciones { display: flex; flex-wrap: wrap; gap: 10px; .navi-btn { flex: 1 1 auto; } .navi-btn--primary { flex-grow: 3; } }
+
+// ── Pedir precio ──
+.recientes {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+
+  > span { flex: 1 0 100%; color: var(--m-ink-2); font-size: 14px; }
+  button { max-width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--m-line-strong); border-radius: 12px; background: var(--m-surface); color: var(--m-ink); font: inherit; font-size: 13.5px; font-weight: 500; line-height: 1.35; text-align: left; overflow-wrap: anywhere; &:active { background: var(--m-surface-2); } }
+}
+.invertir { justify-self: start; min-height: 36px; margin: -8px 0; padding: 0; }
+.dos { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); align-items: start; > div { display: grid; gap: 14px; min-width: 0; } }
+.resumen-ruta {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 12px;
-  margin-top: 6px;
-}
-
-.quote-price {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-
-  .m-figure { font-size: 24px; }
-}
-
-// Si un precio largo no deja sitio, la acción baja a su propia fila en vez de salirse de la tarjeta.
-.quote-action {
-  flex: 0 0 auto;
-  min-width: 104px;
-  margin-left: auto;
-  padding: 0 16px;
-  border-radius: 99px;
-}
-
-
-.quote-hint {
-  margin: 0;
-  color: var(--m-ink-2);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-
-// Herramienta de desarrollo («Probar rechazo del pago»), dentro de «Ver solicitud»: un enlace en tinta tenue.
-.pay-sandbox {
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--m-ink-2);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-
-  &:disabled { opacity: 0.45; }
-}
-
-// ── Confirmar pago ──
-.pay-summary {
-  display: grid;
-  margin: 0;
-  border-radius: var(--m-radius-sm);
-  background: var(--m-surface-2);
-
-  > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 14px; }
-  > div + div { box-shadow: inset 0 1px 0 var(--m-line); }
-  dt { color: var(--m-ink-3); font-size: 13px; font-weight: 600; }
-  dd { margin: 0; color: var(--m-ink); font-size: 14px; font-weight: 600; text-align: right; }
-  .pay-total dd { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-}
-
-.pay-backing ion-icon { color: var(--m-ok); }
-
-.pay-actions {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-}
-
-.quote-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 4px;
-  min-height: var(--m-touch);
-  margin: 0 0 -10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--m-accent);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  ion-icon { font-size: 15px; }
-}
-
-.quote-details {
-  display: grid;
   gap: 12px;
-  margin: 10px 0 0;
-  padding: 12px 0 0;
-  box-shadow: inset 0 1px 0 var(--m-line);
+  margin: -6px 0 0;
+  color: var(--m-ink-2);
+  font-size: 14.5px;
+  line-height: 1.5;
 
-  div { display: grid; gap: 3px; }
-  dt { color: var(--m-ink-3); font-size: 12px; font-weight: 600; }
-  dd { margin: 0; color: var(--m-ink); font-size: 13.5px; line-height: 1.5; }
-}
-
-// ── Hoja de solicitud ──
-// El ion-modal vive fuera del árbol de la página; el estilo de esta plantilla sigue aplicándose.
-.quote-request {
-  gap: 12px;
-  height: 100%;
-  max-height: none;
-  box-sizing: border-box;
-  padding-top: calc(20px + env(safe-area-inset-top, 0px));
-
-  .m-sheet-head { margin-bottom: 4px; }
-
-  ion-input,
-  ion-select,
-  ion-textarea {
-    --background: var(--m-surface);
-    --color: var(--m-ink);
-    --placeholder-color: var(--m-ink-3);
-    --highlight-color-focused: var(--m-accent);
-    --border-radius: 14px;
-    --padding-start: 14px;
-    --padding-end: 14px;
-    border: 1px solid var(--m-line-strong);
-    border-radius: 14px;
-    overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
-
-    &.m-invalid { --highlight-color-focused: var(--m-danger); border-color: var(--m-danger); }
-  }
-
-  > .navi-btn { margin-top: 8px; }
-}
-
-.form-step { margin-top: 10px; }
-.recent-routes { flex-wrap: wrap; margin-bottom: 2px; }
-// Intercambiar: enlace de texto con área táctil completa, entre origen y destino.
-.swap-ports {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 6px;
-  min-height: var(--m-touch);
-  margin: -6px 0;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--m-accent);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  ion-icon { font-size: 18px; }
-}
-
-.field-hint {
-  margin: -4px 4px 0;
-  color: var(--m-ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  span { min-width: 0; overflow-wrap: anywhere; }
 }

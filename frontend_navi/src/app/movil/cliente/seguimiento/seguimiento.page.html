@@ -1,259 +1,120 @@
-<div class="m-titulo-con-ayuda tracking-title">
-  <h1 class="m-title">Envíos</h1>
-  <app-ayuda tema="seguimiento" />
-</div>
-
-<div class="search-toolbar">
-  <ion-searchbar
-    class="navi-searchbar"
-    aria-label="Buscar por código, buque o puerto"
-    placeholder="Código o buque"
-    [value]="searchQuery()"
-    (ionInput)="onSearchInput($event)"
-  ></ion-searchbar>
-
-  <button
-    type="button"
-    class="filter-icon-btn"
-    [class.is-filtered]="activeFilterCount() > 0"
-    aria-label="Abrir filtros de envíos"
-    (click)="openFilters()"
-  >
-    <ion-icon name="options-outline"></ion-icon>
-    @if (activeFilterCount() > 0) {
-      <span class="filter-count">{{ activeFilterCount() }}</span>
+<header class="c-cabecera">
+  <!-- El título es también el cambio de lista: qué viene en camino y qué ya llegó. -->
+  <h1 class="solo-lector">Envíos</h1>
+  <div class="listas" role="tablist" aria-label="Envíos">
+    @for (lista of listas; track lista.id) {
+      <button type="button" role="tab" [class.es-activa]="activeTab() === lista.id" [attr.aria-selected]="activeTab() === lista.id" (click)="setTab(lista.id)">{{ lista.nombre }}</button>
     }
-  </button>
-</div>
+  </div>
+  <div class="c-cabecera__acciones"><app-ayuda tema="seguimiento" /></div>
+</header>
 
-<div class="m-chips tracking-chips" role="tablist" aria-label="Estado de los envíos">
-  <button
-    type="button"
-    role="tab"
-    class="m-chip"
-    [class.is-active]="activeTab() === 'en_curso'"
-    [attr.aria-selected]="activeTab() === 'en_curso'"
-    (click)="setTab('en_curso')"
-  >
-    En curso <span class="m-chip__count">{{ inProgressCount() }}</span>
-  </button>
-  @if (delayedCount() || activeTab() === 'retrasados') {
-    <button
-      type="button"
-      role="tab"
-      class="m-chip"
-      [class.is-active]="activeTab() === 'retrasados'"
-      [attr.aria-selected]="activeTab() === 'retrasados'"
-      (click)="setTab('retrasados')"
-    >
-      Con retraso <span class="m-chip__count">{{ delayedCount() }}</span>
-    </button>
-  }
-  <button
-    type="button"
-    role="tab"
-    class="m-chip"
-    [class.is-active]="activeTab() === 'completados'"
-    [attr.aria-selected]="activeTab() === 'completados'"
-    (click)="setTab('completados')"
-  >
-    Entregados <span class="m-chip__count">{{ deliveredCount() }}</span>
-  </button>
-
-  @if (activeFilterCount() > 0) {
-    <button type="button" class="m-chip clear-chip" (click)="clearFilters()" aria-label="Quitar filtros">
-      {{ activeFilterCount() }} filtro{{ activeFilterCount() === 1 ? '' : 's' }}
-      <ion-icon name="close" aria-hidden="true"></ion-icon>
-    </button>
-  }
-</div>
-
-@if (apiError()) {
-  <p class="m-note m-note--danger tracking-error" role="status"><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{{ apiError() }}</p>
+<!-- Buscar y filtrar solo aportan con una lista larga; con pocos envíos se ven todos de una vez. -->
+@if (listaLarga()) {
+  <div class="buscador" [class.con-filtro]="canFilter()">
+    <ion-searchbar
+      class="navi-searchbar"
+      aria-label="Buscar por código, buque o puerto"
+      placeholder="Buscar"
+      [value]="searchQuery()"
+      (ionInput)="onSearchInput($event)"
+    ></ion-searchbar>
+    @if (canFilter()) {
+      <button type="button" class="navi-btn navi-btn--secondary" (click)="openFilters()">Filtrar</button>
+    }
+  </div>
 }
 
-<ion-modal
-  [isOpen]="filterModalOpen()"
-  (didDismiss)="filterModalOpen.set(false)"
-  class="m-sheet-modal tracking-filter-modal"
-  [breakpoints]="[0, 1]"
-  [initialBreakpoint]="1"
-  [backdropDismiss]="true"
->
-  <ng-template>
-    <div class="m-sheet filter-sheet">
-      <div class="m-sheet-head">
-        <h2>Filtrar envíos</h2>
-        <button type="button" class="m-icon-btn" aria-label="Cerrar filtros" (click)="filterModalOpen.set(false)">
-          <ion-icon name="close"></ion-icon>
-        </button>
+@if (activeFilterCount() > 0) {
+  <p class="filtros-puestos">
+    <span>{{ filterSummary() }}</span>
+    <button type="button" class="navi-btn navi-btn--text" (click)="clearFilters()">Quitar</button>
+  </p>
+}
+
+@if (filteredShipments().length) {
+  @for (grupo of agenda(); track grupo.titulo) {
+    <section class="c-grupo">
+      <h2 class="c-grupo__titulo">
+        <span>{{ grupo.titulo }}</span>
+        @if (grupo.envios.length > 1) { <span>{{ grupo.envios.length }}<span class="solo-lector"> envíos</span></span> }
+      </h2>
+      <div class="c-tarjetas">
+        @for (item of grupo.envios; track item.id) {
+          <app-fila-envio [envio]="item" (abrir)="openDetail($event)" />
+        }
       </div>
+    </section>
+  }
+} @else if (loading()) {
+  <div class="c-carga" role="status" aria-label="Cargando tus envíos">
+    <span class="navi-skeleton" style="width: 40%; height: 16px"></span>
+    @for (fila of [1, 2, 3]; track fila) {
+      <span class="navi-skeleton" style="width: 100%; height: 68px"></span>
+    }
+  </div>
+} @else {
+  <div class="c-mensaje">
+    @if (apiError()) {
+      <strong>No pudimos cargar tus envíos</strong>
+      <p>{{ apiError() }}</p>
+      <button type="button" class="navi-btn navi-btn--primary" (click)="loadShipments()">Reintentar</button>
+    } @else if (searchQuery().trim() || activeFilterCount() > 0) {
+      <strong>Ningún envío coincide</strong>
+      <p>Prueba con otro código, buque o puerto.</p>
+      <button type="button" class="navi-btn navi-btn--primary" (click)="resetSearch()">Ver todos los envíos</button>
+    } @else if (activeTab() === 'completados') {
+      <strong>Aún no hay entregas</strong>
+      <p>Los envíos que lleguen a destino quedarán aquí.</p>
+    } @else {
+      <strong>Nada en camino</strong>
+      <p>Cuando te asignen una carga, la verás aquí con su fecha de llegada.</p>
+    }
+  </div>
+}
 
-      <section class="filter-section">
-        <h3>Estado</h3>
-        <div class="m-chips status-options">
-          <button
-            type="button"
-            class="m-chip"
-            [class.is-active]="statusFilter() === 'ALL'"
-            (click)="setStatusFilter('ALL')"
-          >Todos</button>
-          @for (status of statusOrder; track status) {
-            <button
-              type="button"
-              class="m-chip"
-              [class.is-active]="statusFilter() === status"
-              (click)="setStatusFilter(status)"
-            >{{ statusInfo[status].label }}</button>
-          }
-        </div>
-        <p class="status-explainer">
-          {{ statusFilterHint() }}
-        </p>
-      </section>
-
-      <section class="filter-section">
-        <h3 id="filter-vessel-label">Buque</h3>
-        <div class="native-select">
-          <ion-icon name="boat-outline" aria-hidden="true"></ion-icon>
-          <ion-select
-            aria-labelledby="filter-vessel-label"
-            class="filter-ion-select"
-            [value]="vesselFilter()"
-            (ionChange)="setVesselFilter($event)"
-            interface="action-sheet"
-            cancelText="Cerrar"
-            [interfaceOptions]="{ header: 'Buque', cssClass: 'm-select-sheet' }"
-          >
-            <ion-select-option value="ALL">Todos los buques</ion-select-option>
-            @for (vessel of vesselOptions(); track vessel) {
-              <ion-select-option [value]="vessel">{{ vessel }}</ion-select-option>
-            }
+<ion-modal [isOpen]="filterModalOpen()" (didDismiss)="filterModalOpen.set(false)" class="m-sheet-modal" [breakpoints]="[0, 1]" [initialBreakpoint]="1">
+  <ng-template>
+    <div class="c-hoja">
+      <div class="c-hoja__titulo">
+        <h2>Filtrar envíos</h2>
+        <button type="button" class="c-icono" aria-label="Cerrar filtros" (click)="filterModalOpen.set(false)"><ion-icon name="close"></ion-icon></button>
+      </div>
+      <!-- Una línea por criterio y solo los que tienen más de una opción. -->
+      <div>
+        @if (canPick(statusOptions(), statusFilter())) {
+          <ion-select class="criterio" label="Estado" [value]="statusFilter()" (ionChange)="setStatusFilter($event.detail.value)" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Estado', cssClass: 'm-select-sheet' }">
+            <ion-select-option value="ALL">Todos</ion-select-option>
+            @for (status of statusOptions(); track status) { <ion-select-option [value]="status">{{ statusInfo[status].label }}</ion-select-option> }
           </ion-select>
-        </div>
-      </section>
-
-      <section class="filter-grid">
-        <div class="filter-section">
-          <h3 id="filter-origin-label">Origen</h3>
-          <div class="native-select">
-            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
-            <ion-select
-              aria-labelledby="filter-origin-label"
-              class="filter-ion-select"
-              [value]="originFilter()"
-              (ionChange)="setOriginFilter($event)"
-            interface="action-sheet"
-            cancelText="Cerrar"
-            [interfaceOptions]="{ header: 'Origen', cssClass: 'm-select-sheet' }"
-          >
-              <ion-select-option value="ALL">Todos</ion-select-option>
-              @for (origin of originOptions(); track origin) {
-                <ion-select-option [value]="origin">{{ origin }}</ion-select-option>
-              }
-            </ion-select>
-          </div>
-        </div>
-
-        <div class="filter-section">
-          <h3 id="filter-destination-label">Destino</h3>
-          <div class="native-select">
-            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
-            <ion-select
-              aria-labelledby="filter-destination-label"
-              class="filter-ion-select"
-              [value]="destinationFilter()"
-              (ionChange)="setDestinationFilter($event)"
-            interface="action-sheet"
-            cancelText="Cerrar"
-            [interfaceOptions]="{ header: 'Destino', cssClass: 'm-select-sheet' }"
-          >
-              <ion-select-option value="ALL">Todos</ion-select-option>
-              @for (destination of destinationOptions(); track destination) {
-                <ion-select-option [value]="destination">{{ destination }}</ion-select-option>
-              }
-            </ion-select>
-          </div>
-        </div>
-      </section>
-
-      <div class="filter-actions">
-        <button type="button" class="navi-btn navi-btn--secondary" (click)="clearFilters()">Limpiar</button>
+        }
+        @if (canPick(vesselOptions(), vesselFilter())) {
+          <ion-select class="criterio" label="Buque" [value]="vesselFilter()" (ionChange)="setVesselFilter($event)" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Buque', cssClass: 'm-select-sheet' }">
+            <ion-select-option value="ALL">Todos</ion-select-option>
+            @for (vessel of vesselOptions(); track vessel) { <ion-select-option [value]="vessel">{{ vessel | sinDemo }}</ion-select-option> }
+          </ion-select>
+        }
+        @if (canPick(originOptions(), originFilter())) {
+          <ion-select class="criterio" label="Origen" [value]="originFilter()" (ionChange)="setOriginFilter($event)" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Origen', cssClass: 'm-select-sheet' }">
+            <ion-select-option value="ALL">Todos</ion-select-option>
+            @for (origin of originOptions(); track origin) { <ion-select-option [value]="origin">{{ origin }}</ion-select-option> }
+          </ion-select>
+        }
+        @if (canPick(destinationOptions(), destinationFilter())) {
+          <ion-select class="criterio" label="Destino" [value]="destinationFilter()" (ionChange)="setDestinationFilter($event)" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Destino', cssClass: 'm-select-sheet' }">
+            <ion-select-option value="ALL">Todos</ion-select-option>
+            @for (destination of destinationOptions(); track destination) { <ion-select-option [value]="destination">{{ destination }}</ion-select-option> }
+          </ion-select>
+        }
+      </div>
+      <div class="c-acciones">
         <button type="button" class="navi-btn navi-btn--primary" (click)="applyFilters()">
-          Mostrar {{ filteredShipments().length }}
-          envío{{ filteredShipments().length === 1 ? '' : 's' }}
+          Ver {{ filteredShipments().length }} {{ filteredShipments().length === 1 ? 'envío' : 'envíos' }}
         </button>
+        @if (activeFilterCount() > 0) {
+          <button type="button" class="navi-btn navi-btn--text" (click)="clearFilters()">Quitar filtros</button>
+        }
       </div>
     </div>
   </ng-template>
 </ion-modal>
-
-<div class="shipments-list">
-  @if (filteredShipments().length) {
-  <div class="m-group">
-  @for (item of filteredShipments(); track item.id) {
-    <button type="button" class="m-row tracking-row" (click)="openDetail(item.id)">
-      <span class="tracking-row__top">
-        <strong class="tracking-code m-code">{{ item.code | sinDemo }}</strong>
-        @if (item.code | esDemo) { <span class="demo-tag">Demo</span> }
-        <ion-badge [class]="'navi-badge ' + statusInfo[item.status].badge">{{ statusInfo[item.status].label }}</ion-badge>
-      </span>
-      <span class="tracking-route">
-        {{ item.originCity }}<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>{{ item.destinationCity }}
-      </span>
-      <!-- Seguimiento: avance con su %, tramo actual y llegada. Buque y puertos completos, en el detalle. -->
-      <span class="m-track">
-        <span class="m-track__bar">
-          <span class="m-progress" [class.is-late]="item.status === 'RETRASADO'" [style.--p]="item.progress" role="img" [attr.aria-label]="'Avance del envío ' + (item.progress * 100 | number: '1.0-0') + ' %'"></span>
-          <span class="m-track__pct" aria-hidden="true">{{ item.progress * 100 | number: '1.0-0' }} %</span>
-        </span>
-        <span class="m-track__foot">
-          <span>{{ item.legLabel | sinDemo }}</span>
-          <span [class.is-late]="item.status === 'RETRASADO' || item.arrivalOverdue">{{ item.etaText }}</span>
-        </span>
-      </span>
-    </button>
-  }
-  </div>
-  } @else {
-    @if (loading()) {
-      <div class="tracking-skeleton" role="status" aria-label="Cargando tus envíos…">
-      @for (fila of [1, 2, 3]; track fila) {
-        <div class="navi-skeleton-card">
-          <span class="navi-skeleton" style="width: 45%; height: 18px"></span>
-          <span class="navi-skeleton" style="width: 30%; height: 12px"></span>
-          <span class="navi-skeleton" style="width: 100%; height: 7px; margin-top: 10px"></span>
-        </div>
-      }
-    </div>
-    } @else {
-      <div class="navi-empty">
-        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
-        @if (apiError()) {
-          <strong>No pudimos cargar tus envíos</strong>
-          <p>{{ apiError() }}</p>
-          <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadShipments()">Reintentar</button>
-        } @else if (searchQuery().trim() || activeFilterCount() > 0) {
-          <strong>Ningún envío coincide</strong>
-          <p>Prueba con otro código, buque o puerto, o quita los filtros.</p>
-          <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="resetSearch()">Quitar búsqueda y filtros</button>
-        } @else {
-          @switch (activeTab()) {
-            @case ('en_curso') {
-              <strong>No tienes envíos en curso</strong>
-              <p>Cuando se asigne una carga a tu cuenta, la verás aquí.</p>
-            }
-            @case ('retrasados') {
-              <strong>Ningún envío va con retraso</strong>
-              <p>Si un viaje se demora, aparecerá en esta pestaña y te avisaremos.</p>
-            }
-            @default {
-              <strong>Aún no tienes envíos entregados</strong>
-              <p>Los envíos que lleguen a destino aparecerán en esta pestaña.</p>
-            }
-          }
-        }
-      </div>
-    }
-  }
-</div>

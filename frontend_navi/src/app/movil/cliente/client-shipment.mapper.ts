@@ -110,7 +110,7 @@ function mapTimeline(
     return [{
       title: stageLabel,
       timestamp: 'Estado actual',
-      description: 'Consulta el detalle del envío para ver sus próximas actualizaciones.',
+      description: '',
       state: 'active',
     }];
   }
@@ -129,8 +129,7 @@ function mapTimeline(
     return {
       title: event.estado || 'Actualización del envío',
       timestamp: date ? fechaYHora(date) : 'Fecha no disponible',
-      description: [event.ubicacion, event.descripcion].filter(Boolean).join(' · ')
-        || 'Actualización registrada para este envío.',
+      description: [event.ubicacion, event.descripcion].filter(Boolean).join(' · '),
       state,
     };
   });

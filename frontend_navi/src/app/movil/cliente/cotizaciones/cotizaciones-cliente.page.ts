@@ -12,14 +12,14 @@ import {
   IonTextarea,
   IonToast,
 } from '@ionic/angular';
-import { cargarLogo, renderPdf } from '../../documentos/documento-pdf';
-import { type ComprobantePago, comprobantePdf } from '../../documentos/comprobante-pdf';
+import { cargarLogo, renderPdf } from '../../../shared/documentos/documento-pdf';
+import { type ComprobantePago, comprobantePdf } from '../../../shared/documentos/comprobante-pdf';
 import { ConfirmacionService } from '../../../core/confirmacion.service';
 import { NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { environment } from '../../../../environments/environment';
-import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { esDemo, EsDemoPipe, SinDemoPipe, sinDemo } from '../../demo.pipe';
 import { Refrescable } from '../../refresco-de-pagina';
 import {
   CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
@@ -28,14 +28,15 @@ import {
 
 type QuoteState = 'pendiente' | 'aprobada' | 'rechazada';
 type SimulatedPaymentResult = 'aprobado' | 'rechazado';
-type QuoteFilter = 'todas' | 'accion' | 'revision' | 'cerradas';
+/** A quién le toca: al cliente, a Administración o a nadie (cerrada). */
+type QuoteGroup = 'accion' | 'revision' | 'cerradas';
 type QuoteTone = 'info' | 'action' | 'ok' | 'danger';
 
 interface QuoteStep {
   label: string;
   hint: string;
   tone: QuoteTone;
-  filter: Exclude<QuoteFilter, 'todas'>;
+  filter: QuoteGroup;
 }
 
 type CargoCategory = CategoriaMercancia;
@@ -107,49 +108,46 @@ export class CotizacionesClientePage implements Refrescable {
     const seen = new Set<string>();
     return this.quotes().flatMap((quote) => {
       const key = `${quote.origen}→${quote.destino}`.toLocaleLowerCase('es');
-      if (seen.has(key)) return [];
+      // Las rutas de las pruebas automáticas no son puertos: no se ofrecen para repetir.
+      if (seen.has(key) || esDemo(key)) return [];
       seen.add(key);
       return [{ origen: quote.origen, destino: quote.destino }];
     }).slice(0, 3);
   });
   readonly toastMessage = signal<string | null>(null);
   readonly busyQuoteId = signal<string | null>(null);
-  readonly activeFilter = signal<QuoteFilter>('todas');
   /** Acciones de la pasarela de prueba (forzar un pago rechazado): solo en desarrollo. */
   readonly sandboxTools = !environment.production;
-  /** El estado se lee por color: «por hacer» en el acento; «en revisión», neutro. */
-  readonly toneClass: Record<QuoteTone, string> = {
-    info: '',
-    action: 'm-status--info',
-    ok: 'm-status--ok',
-    danger: 'm-status--danger',
+  readonly stateClass: Record<QuoteTone, string> = {
+    info: 'es-previsto',
+    action: 'es-mar',
+    ok: 'es-ok',
+    danger: 'es-retraso',
   };
-  readonly expanded = signal<ReadonlySet<string>>(new Set());
-  readonly filters: ReadonlyArray<{ id: QuoteFilter; label: string }> = [
-    { id: 'todas', label: 'Todas' },
-    { id: 'accion', label: 'Por hacer' },
-    { id: 'revision', label: 'En revisión' },
-    { id: 'cerradas', label: 'Cerradas' },
-  ];
-  readonly filterCounts = computed(() => {
-    const counts: Record<QuoteFilter, number> = { todas: 0, accion: 0, revision: 0, cerradas: 0 };
-    for (const quote of this.quotes()) {
-      counts.todas++;
-      counts[this.quoteStep(quote).filter]++;
-    }
-    return counts;
+  readonly containerTypes: ReadonlyArray<FreightQuote['tipo']> = ['seco', 'refrigerado', 'especial'];
+  readonly groups = computed(() => {
+    const groups: Record<QuoteGroup, FreightQuote[]> = { accion: [], revision: [], cerradas: [] };
+    for (const quote of this.quotes()) groups[this.quoteStep(quote).filter].push(quote);
+    return groups;
   });
-  readonly visibleQuotes = computed(() => {
-    const filter = this.activeFilter();
-    if (filter !== 'todas') {
-      return this.quotes().filter((quote) => this.quoteStep(quote).filter === filter);
-    }
-    // En «Todas», primero lo que requiere una acción del cliente; dentro de cada grupo se respeta el orden por fecha.
-    const priority: Record<Exclude<QuoteFilter, 'todas'>, number> = { accion: 0, revision: 1, cerradas: 2 };
-    return [...this.quotes()].sort(
-      (a, b) => priority[this.quoteStep(a).filter] - priority[this.quoteStep(b).filter],
-    );
+  /** Una línea bajo el título: qué hay por atender. */
+  readonly resumen = computed(() => {
+    if (!this.quotes().length) return '';
+    const { accion, revision } = this.groups();
+    if (accion.length) return `${accion.length} por atender`;
+    return revision.length ? `${revision.length} en revisión` : 'Nada pendiente';
   });
+  readonly waitingGroups = computed(() =>
+    [
+      { titulo: 'Esperan precio', quotes: this.groups().revision },
+      { titulo: 'Cerradas', quotes: this.groups().cerradas },
+    ].filter((group) => group.quotes.length),
+  );
+  /** Cotización abierta en su hoja; se lee de la lista para que siempre muestre lo último. */
+  private readonly detailId = signal<string | null>(null);
+  readonly detailQuote = computed(() => this.quotes().find((quote) => quote._id === this.detailId()) ?? null);
+  /** Paso de la solicitud: 1, la ruta y los contenedores; 2, la mercancía. */
+  readonly requestStep = signal<1 | 2>(1);
 
   request = {
     origen: '',
@@ -186,7 +184,26 @@ export class CotizacionesClientePage implements Refrescable {
     this.errorMessage.set(null);
     this.fieldErrors.set({});
     this.attempted.set(false);
+    this.requestStep.set(1);
     this.formOpen.set(true);
+  }
+
+  openQuote(quote: FreightQuote): void {
+    this.errorMessage.set(null);
+    this.detailId.set(quote._id);
+  }
+
+  closeQuote(): void {
+    this.detailId.set(null);
+  }
+
+  /** Continúa si la ruta, los contenedores y el peso son válidos; la mercancía se revisa al enviar. */
+  nextStep(): void {
+    const { productos: _pendiente, ...errors } = erroresSolicitud(this.solicitud());
+    this.fieldErrors.set(errors);
+    this.attempted.set(Object.keys(errors).length > 0);
+    if (Object.keys(errors).length) void this.haptics.notifyError();
+    else this.requestStep.set(2);
   }
 
   /** Tras el primer intento, cada cambio vuelve a validar para que el error desaparezca al corregirlo. */
@@ -245,6 +262,7 @@ export class CotizacionesClientePage implements Refrescable {
     this.fieldErrors.set(errors);
     this.errorMessage.set(null);
     if (Object.keys(errors).length) {
+      if (Object.keys(errors).some((campo) => campo !== 'productos')) this.requestStep.set(1);
       void this.haptics.notifyError();
       return;
     }
@@ -287,23 +305,47 @@ export class CotizacionesClientePage implements Refrescable {
     await this.runQuoteAction(quote, async () => {
       await this.api.patch(`/cotizaciones/${encodeURIComponent(quote._id)}/aceptar`, {});
       void this.haptics.notifySuccess();
-      this.toastMessage.set('Cotización aceptada. Ya puedes continuar con el pago.');
+      this.toastMessage.set('Precio aceptado. Ya puedes revisar y pagar.');
     });
   }
 
   /** Cotización cuyo pago se está confirmando en la hoja de resumen; `null` con la hoja cerrada. */
   readonly paymentQuote = signal<FreightQuote | null>(null);
 
-  /** «Pagar» no cobra de inmediato: abre un resumen con «Volver» y «Confirmar pago». */
+  /** El pago quedó registrado: la misma hoja pasa a mostrar el cierre con el comprobante. */
+  readonly paymentDone = signal(false);
+  readonly paymentFailed = signal(false);
+
+  /** «Revisar y pagar» no registra nada: abre el resumen con «Volver» y «Confirmar pago». */
   reviewPayment(quote: FreightQuote): void {
+    this.errorMessage.set(null);
+    this.paymentDone.set(false);
+    this.paymentFailed.set(false);
     this.paymentQuote.set(quote);
   }
 
+  closePayment(): void {
+    this.paymentQuote.set(null);
+    this.errorMessage.set(null);
+  }
+
+  /** La hoja sigue abierta mientras se confirma y solo da el pago por hecho si la cotización vuelve pagada. */
   async confirmReviewedPayment(): Promise<void> {
     const quote = this.paymentQuote();
-    if (!quote) return;
-    this.paymentQuote.set(null);
+    if (!quote || this.busyQuoteId()) return;
+    this.paymentFailed.set(false);
     await this.confirmPayment(quote, 'aprobado');
+    const updated = this.quotes().find((item) => item._id === quote._id);
+    const paid = updated?.pagoSimulado?.estado === 'aprobado';
+    if (updated) this.paymentQuote.set(updated);
+    this.paymentDone.set(paid);
+    this.paymentFailed.set(!paid);
+  }
+
+  /** Solo en desarrollo: registra un pago rechazado y vuelve a la lista, donde se ve el resultado. */
+  async simulateRejection(quote: FreightQuote): Promise<void> {
+    await this.confirmPayment(quote, 'rechazado');
+    if (!this.errorMessage()) this.closeQuote();
   }
 
   async confirmPayment(
@@ -316,7 +358,6 @@ export class CotizacionesClientePage implements Refrescable {
       });
       if (resultado === 'aprobado') {
         void this.haptics.notifySuccess();
-        this.toastMessage.set('Pago registrado. Ya puedes descargar el comprobante.');
       } else {
         void this.haptics.notifyWarning();
         this.toastMessage.set('El pago no se completó. Puedes volver a intentarlo.');
@@ -398,24 +439,29 @@ export class CotizacionesClientePage implements Refrescable {
     };
   }
 
-  isExpanded(id: string): boolean {
-    return this.expanded().has(id);
+  cargoText(cargo: Pick<FreightQuote, 'cantidad' | 'tipo'>): string {
+    return `${cargo.cantidad} ${cargo.cantidad === 1 ? 'contenedor' : 'contenedores'}, ${this.containerTypeLabel(cargo.tipo).toLocaleLowerCase('es')}`;
   }
 
-  toggleExpanded(id: string): void {
-    this.expanded.update((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  /** El texto que envió el cliente («Mercancía: … · Productos: …») en líneas con nombre. */
+  requestDetails(quote: FreightQuote): Array<{ nombre: string; valor: string }> {
+    const details: Array<{ nombre: string; valor: string }> = [];
+    // «DEMO · » y los sellos de las pruebas automáticas no son datos de la solicitud.
+    for (const part of sinDemo(quote.detalle).split(' · ')) {
+      const match = /^(Mercancía|Productos|Peso total estimado|Manejo e indicaciones): (.+)$/s.exec(part);
+      const last = details[details.length - 1];
+      if (match) details.push({ nombre: { 'Peso total estimado': 'Peso', 'Manejo e indicaciones': 'Cuidados' }[match[1]] ?? match[1], valor: match[2] });
+      else if (last) last.valor += ` · ${part}`;
+      else if (part.trim() && part !== 'Ruta de prueba') details.push({ nombre: 'Solicitud', valor: sinDemo(part) });
+    }
+    return details;
   }
 
   containerTypeLabel(type: FreightQuote['tipo']): string {
     return {
       seco: 'Seco',
       refrigerado: 'Refrigerado',
-      especial: 'Carga especial',
+      especial: 'Especial',
     }[type];
   }
 

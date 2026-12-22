@@ -1,12 +1,13 @@
-import { DecimalPipe } from '@angular/common';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonBadge, IonIcon, IonModal, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/angular';
-import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { IonIcon, IonModal, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/angular';
+import { SinDemoPipe, sinDemo } from '../../demo.pipe';
 import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, SHIPMENT_STATUS_INFO, SHIPMENT_STATUS_ORDER, mapApiShipment } from '../client-shipment.mapper';
+import { agendaDeLlegadas } from '../envio-textos';
+import { FilaEnvioComponent } from '../piezas/fila-envio.component';
 import { Refrescable } from '../../refresco-de-pagina';
 
 /** Pestañas de Envíos: las mismas que la web («En curso», «Con retraso», «Entregados»). */
@@ -22,7 +23,7 @@ export const inTab: Record<TrackingTab, (item: MobileShipment) => boolean> = {
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.page.html',
   styleUrls: ['./seguimiento.page.scss'],
-  imports: [AyudaComponent, IonSearchbar, IonBadge, IonIcon, IonModal, IonSelect, IonSelectOption, EsDemoPipe, SinDemoPipe, DecimalPipe],
+  imports: [AyudaComponent, IonSearchbar, IonIcon, IonModal, IonSelect, IonSelectOption, FilaEnvioComponent, SinDemoPipe],
 })
 export class SeguimientoPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -34,7 +35,11 @@ export class SeguimientoPage implements Refrescable {
   private readonly api = inject(NaviportApiService);
 
   readonly statusInfo = SHIPMENT_STATUS_INFO;
-  readonly statusOrder = SHIPMENT_STATUS_ORDER;
+  /** Las dos listas de la pantalla. Lo retrasado no tiene pestaña: encabeza «En camino». */
+  readonly listas: ReadonlyArray<{ id: TrackingTab; nombre: string }> = [
+    { id: 'en_curso', nombre: 'En camino' },
+    { id: 'completados', nombre: 'Entregados' },
+  ];
   readonly shipments = signal<MobileShipment[]>([]);
   readonly loading = signal(true);
   readonly apiConnected = signal(false);
@@ -57,19 +62,29 @@ export class SeguimientoPage implements Refrescable {
     [...new Set(this.shipments().map((item) => item.destinationCity))].sort(),
   );
 
-  readonly statusFilterHint = computed(() => {
-    const status = this.statusFilter();
-    return status === 'ALL' ? 'Muestra envíos en cualquier estado.' : SHIPMENT_STATUS_INFO[status].hint;
+  /** Estados que existen en la pestaña abierta (y el elegido): así ninguna opción lleva a una lista vacía. */
+  readonly statusOptions = computed(() => {
+    const present = new Set(this.shipments().filter(inTab[this.activeTab()]).map((item) => item.status));
+    return SHIPMENT_STATUS_ORDER.filter((status) => present.has(status) || status === this.statusFilter());
   });
-  readonly inProgressCount = computed(
-    () => this.shipments().filter((item) => item.status !== 'ENTREGADO').length,
+  /** El botón de filtros solo aparece si hay algo que elegir. */
+  readonly canFilter = computed(
+    () =>
+      this.canPick(this.statusOptions(), this.statusFilter()) ||
+      this.canPick(this.vesselOptions(), this.vesselFilter()) ||
+      this.canPick(this.originOptions(), this.originFilter()) ||
+      this.canPick(this.destinationOptions(), this.destinationFilter()),
   );
-  readonly delayedCount = computed(
-    () => this.shipments().filter(inTab.retrasados).length,
-  );
-  readonly deliveredCount = computed(
-    () => this.shipments().filter((item) => item.status === 'ENTREGADO').length,
-  );
+
+  /** Con cinco envíos o menos no hace falta buscar ni filtrar. */
+  readonly listaLarga = computed(() => this.shipments().length > 5);
+  readonly agenda = computed(() => agendaDeLlegadas(this.filteredShipments()));
+  /** Los filtros puestos, con su nombre («En ruta · Miami»), para no tener que recordarlos. */
+  readonly filterSummary = computed(() => {
+    const status = this.statusFilter();
+    return [status === 'ALL' ? 'ALL' : SHIPMENT_STATUS_INFO[status].label, this.vesselFilter(), this.originFilter(), this.destinationFilter()]
+      .filter((value) => value !== 'ALL').map((value) => sinDemo(value)).join(' · ');
+  });
 
   readonly activeFilterCount = computed(
     () =>
@@ -129,11 +144,16 @@ export class SeguimientoPage implements Refrescable {
       this.apiError.set(
         error instanceof NaviportApiError && error.status === 401
           ? 'Tu sesión caducó. Inicia sesión para consultar tus envíos.'
-          : 'No se pudieron cargar tus envíos. Comprueba tu conexión e inténtalo de nuevo.',
+          : 'Comprueba tu conexión e inténtalo de nuevo.',
       );
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Un filtro con una sola opción no filtra nada; si ya está puesto, sigue visible para poder quitarlo. */
+  canPick(options: string[], current: string): boolean {
+    return options.length > 1 || current !== 'ALL';
   }
 
   setTab(tab: TrackingTab): void {

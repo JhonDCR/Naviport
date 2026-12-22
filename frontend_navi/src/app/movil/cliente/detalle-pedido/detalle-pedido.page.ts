@@ -3,16 +3,16 @@ import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonBadge,
   IonIcon,
   IonToast,
 } from '@ionic/angular';
 import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
+import { ESTADO_CLASE, routeText, titularLlegada } from '../envio-textos';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
-import { cargarLogo, renderPdf } from '../../documentos/documento-pdf';
-import { type ManifiestoCarga, manifiestoPdf } from '../../documentos/manifiesto-pdf';
+import { cargarLogo, renderPdf } from '../../../shared/documentos/documento-pdf';
+import { type ManifiestoCarga, manifiestoPdf } from '../../../shared/documentos/manifiesto-pdf';
 import { rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
 import { RutaMapaComponent } from './ruta-mapa.component';
 import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
@@ -21,7 +21,7 @@ import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
   selector: 'app-detalle-pedido',
   templateUrl: './detalle-pedido.page.html',
   styleUrls: ['./detalle-pedido.page.scss'],
-  imports: [AyudaComponent, DecimalPipe, IonBadge, IonIcon, IonToast, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
+  imports: [AyudaComponent, DecimalPipe, IonIcon, IonToast, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
 })
 export class DetallePedidoPage {
   private readonly router = inject(Router);
@@ -30,6 +30,9 @@ export class DetallePedidoPage {
 
   readonly id = input<string>('');
   readonly statusInfo = SHIPMENT_STATUS_INFO;
+  readonly estadoClase = ESTADO_CLASE;
+  readonly titularLlegada = titularLlegada;
+  readonly routeText = routeText;
   readonly toastOpen = signal(false);
   readonly toastMessage = signal('');
   readonly shipment = signal<MobileShipment | null>(null);
@@ -38,12 +41,19 @@ export class DetallePedidoPage {
   /** 400/403/404: el código no existe o no es de esta cuenta; reintentar no ayuda. */
   readonly noDisponible = signal(false);
   readonly creatingManifest = signal(false);
-  /** Ruta marítima real para las rutas conocidas (Shanghái, Miami ↔ Guayaquil); si no, se muestra la ilustración. */
+  /** Ruta marítima real para las rutas conocidas (Shanghái, Miami ↔ Guayaquil); si no, no hay mapa. */
   readonly route = computed(() => {
     const shipment = this.shipment();
     return shipment ? rutaDeReferencia(shipment.originCity, shipment.destinationCity)?.puntos ?? null : null;
   });
   readonly mapUnavailable = signal(false);
+  /** Los pasos ya cumplidos, salvo el último, quedan plegados hasta que el cliente los pide. */
+  readonly showAllEvents = signal(false);
+  readonly hiddenEvents = computed(() => {
+    const done = this.shipment()?.timeline.filter((event) => event.state === 'done').length ?? 0;
+    return this.showAllEvents() || done < 3 ? 0 : done - 1;
+  });
+  readonly visibleEvents = computed(() => this.shipment()?.timeline.slice(this.hiddenEvents()) ?? []);
   private requestSequence = 0;
 
   constructor() {
@@ -63,6 +73,7 @@ export class DetallePedidoPage {
     this.loading.set(true);
     this.errorMessage.set(null);
     this.noDisponible.set(false);
+    this.showAllEvents.set(false);
     try {
       const details = await this.api.get<ApiShipment>(`/cargas/${encodeURIComponent(id)}`);
       if (requestId !== this.requestSequence) return;

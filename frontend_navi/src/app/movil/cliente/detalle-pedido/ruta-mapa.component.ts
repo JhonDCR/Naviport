@@ -32,7 +32,7 @@ function fondoDelMapa(oscuro: boolean): StyleSpecification['sources'][string] {
  * Mapa de la ruta del embarque en la cabecera del detalle: tramo navegado, tramo pendiente con flechas de sentido y
  * buque orientado por su rumbo. Una etiqueta indica si la posición fue reportada o se estima por el avance del viaje.
  * En pantallas táctiles usa gestos cooperativos (dos dedos para mover el mapa) para no robar el desplazamiento de la página.
- * Si el dispositivo no puede dibujarlo (sin WebGL), emite `unavailable` y el detalle vuelve a la ilustración.
+ * Si el dispositivo no puede dibujarlo (sin WebGL), emite `unavailable` y el detalle se queda sin mapa.
  */
 @Component({
   selector: 'app-ruta-mapa',
@@ -45,19 +45,17 @@ function fondoDelMapa(oscuro: boolean): StyleSpecification['sources'][string] {
     .ruta-mapa { position: absolute; inset: 0; background: #dfe9f1; }
     :host-context(.navi-dark) .ruta-mapa { background: #1b1b1b; }
     .ruta-fuente {
-      position: absolute; left: 12px; bottom: 40px; z-index: 1; padding: 3px 10px; border-radius: 12px;
-      background: rgb(255 255 255 / 92%); color: #418e4a; font: 600 11px/1.4 Poppins, sans-serif; box-shadow: 0 1px 4px rgb(17 24 39 / 18%);
+      position: absolute; left: var(--m-page-x); bottom: 10px; z-index: 1; padding: 3px 10px; border-radius: 4px;
+      background: #fff; color: #2f6f38; font: 600 12px/1.4 Poppins, sans-serif;
       pointer-events: none;
     }
-    .ruta-fuente.estimada { color: #6b7280; }
-    :host-context(.navi-dark) .ruta-fuente { background: rgb(23 23 23 / 92%); color: #7bc488; box-shadow: 0 0 0 1px rgb(255 255 255 / 10%); }
+    .ruta-fuente.estimada { color: #4b5563; }
+    :host-context(.navi-dark) .ruta-fuente { background: #121314; color: #7bc488; }
     :host-context(.navi-dark) .ruta-fuente.estimada { color: #a3a3a3; }
     :host ::ng-deep .ruta-buque { width: 18px; height: 34px; filter: drop-shadow(0 1px 2px rgb(17 24 39 / 45%)); }
     :host ::ng-deep .ruta-buque svg { display: block; width: 100%; height: 100%; }
     :host ::ng-deep .ruta-puerto { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px rgb(17 24 39 / 35%); }
     :host ::ng-deep .maplibregl-ctrl-attrib { font-size: 9px; }
-    /* La hoja del detalle se monta ~28 px sobre el mapa: la atribución sube para no quedar cortada. */
-    :host ::ng-deep .maplibregl-ctrl-bottom-right { bottom: 30px; }
     :host-context(.navi-dark) ::ng-deep .maplibregl-ctrl-attrib { background: rgb(23 23 23 / 85%); color: #a3a3a3; }
     :host-context(.navi-dark) ::ng-deep .maplibregl-ctrl-attrib-button { filter: invert(1); }
   `,
@@ -117,7 +115,7 @@ export class RutaMapaComponent {
           ],
         },
         bounds: route.reduce((bounds, point) => bounds.extend(point), new LngLatBounds(route[0], route[0])),
-        fitBoundsOptions: { padding: { top: 76, bottom: 44, left: 28, right: 28 } },
+        fitBoundsOptions: { padding: { top: 30, bottom: 44, left: 28, right: 28 } },
         attributionControl: { compact: true },
         cooperativeGestures: true,
         dragRotate: false,

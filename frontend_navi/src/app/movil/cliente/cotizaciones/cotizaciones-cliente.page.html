@@ -1,336 +1,240 @@
-<main class="quotes-page">
-  <header class="quotes-head">
-    <h1 class="m-title">Cotizaciones</h1>
-    <div class="quotes-head__actions">
-      <button type="button" class="navi-btn navi-btn--primary request-button" aria-label="Nueva cotización" (click)="openRequest()">
-        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
-        Nueva
-      </button>
-      <app-ayuda tema="cotizaciones" />
-    </div>
-  </header>
+<header class="c-cabecera">
+  <h1>Cotizaciones</h1>
+  <div class="c-cabecera__acciones"><app-ayuda tema="cotizaciones" /></div>
+</header>
 
-  @if (errorMessage() && quotes().length) {
-    <p class="m-note m-note--danger quotes-alert" role="alert">
-      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-      <span>{{ errorMessage() }}</span>
-    </p>
-  }
+@if (loading() || quotes().length) {
+  <div class="resumen">
+    <p>{{ resumen() }}</p>
+    <button type="button" class="navi-btn navi-btn--secondary" (click)="openRequest()"><ion-icon name="add" aria-hidden="true"></ion-icon>Pedir precio</button>
+  </div>
+}
 
-  @if (quotes().length) {
-    <div class="quote-filters" role="tablist" aria-label="Filtrar cotizaciones">
-      @for (filter of filters; track filter.id) {
-        <button
-          type="button"
-          role="tab"
-          class="quote-tab"
-          [class.is-active]="activeFilter() === filter.id"
-          [attr.aria-selected]="activeFilter() === filter.id"
-          (click)="activeFilter.set(filter.id)"
-        >
-          <!-- Sin el «0», para que los cuatro quepan en una fila desde 360 px. -->
-          {{ filter.label }}
-          @if (filterCounts()[filter.id]) { <span class="quote-tab__count navi-num">{{ filterCounts()[filter.id] }}</span> }
-        </button>
-      }
-    </div>
-  }
+@if (errorMessage() && quotes().length && !formOpen() && !paymentQuote() && !detailQuote()) {
+  <p class="c-error" role="alert">{{ errorMessage() }}</p>
+}
 
-  <section class="quote-list" aria-label="Solicitudes de cotización">
-    @if (loading() && !quotes().length) {
-      <div class="m-group" role="status" aria-label="Cargando">
-        @for (fila of [1, 2, 3]; track fila) {
-          <div class="quote quote--skeleton">
-            <span class="navi-skeleton" style="width: 30%; height: 12px"></span>
-            <span class="navi-skeleton" style="width: 70%; height: 18px"></span>
-            <span class="navi-skeleton" style="width: 45%; height: 12px"></span>
-          </div>
-        }
-      </div>
-    } @else if (errorMessage() && !quotes().length) {
-      <div class="navi-empty">
-        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-        <strong>No se pudieron cargar tus cotizaciones</strong>
-        <p>Revisa la conexión e inténtalo de nuevo.</p>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" (click)="loadQuotes()">Reintentar</button>
-      </div>
-    } @else if (visibleQuotes().length) {
-      <div class="m-group">
-        @for (quote of visibleQuotes(); track quote._id) {
+@if (quotes().length) {
+  <!-- Lo que espera al cliente: su precio y un solo botón. La tarjeta entera abre la cotización: la carga, el mensaje y las fechas. -->
+  @if (groups().accion.length) {
+    <section class="c-grupo">
+      <h2 class="c-grupo__titulo"><span>Te toca a ti</span></h2>
+      <div class="c-tarjetas">
+        @for (quote of groups().accion; track quote._id) {
           @let step = quoteStep(quote);
-          @let busy = busyQuoteId() === quote._id;
-          <article class="quote">
-            <div class="quote-top">
-              <span class="m-status {{ toneClass[step.tone] }}">{{ step.label }}</span>
-              <span class="m-meta navi-num">{{ quote.createdAt | fechaCorta }}</span>
+          <article class="c-tarjeta oferta">
+            <button type="button" class="oferta__abrir navi-sin-presion" [attr.aria-label]="'Ver cotización de ' + quote.origen + ' a ' + quote.destino" (click)="openQuote(quote)">
+              <span class="c-estado {{ stateClass[step.tone] }}">{{ step.label }}</span>
+              <span class="oferta__ruta">{{ quote.origen | sinDemo }} – {{ quote.destino | sinDemo }}</span>
+            </button>
+            <div class="oferta__pie">
+            @if (quote.montoUSD !== undefined) { <strong class="oferta__precio">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</strong> }
+            @if (quote.aceptadaEn) {
+              <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" [disabled]="busyQuoteId() !== null" (click)="reviewPayment(quote)">Revisar y pagar</button>
+            } @else {
+              <button type="button" class="navi-btn navi-btn--primary navi-btn--sm" [disabled]="busyQuoteId() !== null" (click)="acceptQuote(quote)">{{ busyQuoteId() === quote._id ? 'Aceptando…' : 'Aceptar precio' }}</button>
+            }
             </div>
-
-            <h2 class="quote-route">
-              {{ quote.origen | sinDemo }}<span class="quote-arrow" aria-hidden="true"> → </span>{{ quote.destino | sinDemo }}
-              @if ((quote.origen + ' ' + quote.destino) | esDemo) {
-                <span class="demo-tag">Demo</span>
-              }
-            </h2>
-            <p class="m-meta">
-              <span class="navi-num">{{ quote.cantidad }}</span> {{ quote.cantidad === 1 ? 'contenedor' : 'contenedores' }}
-              · {{ containerTypeLabel(quote.tipo) }}
-            </p>
-
-            <!-- Precio y su acción en la misma fila: la cifra manda y el botón la acompaña. -->
-            @if (quote.estado === 'aprobada' && quote.montoUSD !== undefined) {
-              @let price = quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2';
-              @let paid = quote.pagoSimulado?.estado === 'aprobado';
-              <div class="quote-price-row">
-                <p class="quote-price">
-                  <span class="m-figure">{{ price }}</span>
-                  <span class="m-meta">total</span>
-                </p>
-                @if (!quote.aceptadaEn && !paid) {
-                  <button type="button" class="navi-btn navi-btn--primary navi-btn--sm quote-action" [disabled]="busyQuoteId() !== null" (click)="acceptQuote(quote)">
-                    {{ busy ? 'Aceptando…' : 'Aceptar' }}
-                  </button>
-                } @else if (!paid) {
-                  <button type="button" class="navi-btn navi-btn--primary navi-btn--sm quote-action" [attr.aria-label]="'Pagar ' + price" [disabled]="busyQuoteId() !== null" (click)="reviewPayment(quote)">
-                    {{ busy ? 'Pagando…' : 'Pagar' }}
-                  </button>
-                } @else {
-                  <button type="button" class="navi-btn navi-btn--secondary navi-btn--sm quote-action" [disabled]="busyQuoteId() !== null" (click)="downloadReceipt(quote)">
-                    {{ busy ? 'Generando…' : 'Comprobante' }}
-                  </button>
-                }
-              </div>
-            }
-
-            @if (quote.estado === 'rechazada' && quote.mensaje) {
-              <p class="m-note m-note--danger">
-                <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
-                <span>{{ quote.mensaje | sinDemo }}</span>
-              </p>
-            } @else if (step.hint) {
-              <p class="quote-hint">{{ step.hint }}</p>
-            }
-
-            @let hasDetails = quote.detalle || (quote.mensaje && quote.estado !== 'rechazada');
-            @let awaitingPayment = quote.estado === 'aprobada' && !!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado';
-            @let testTools = sandboxTools && awaitingPayment;
-            @if (hasDetails || testTools) {
-              <button
-                type="button"
-                class="quote-toggle"
-                [attr.aria-expanded]="isExpanded(quote._id)"
-                (click)="toggleExpanded(quote._id)"
-              >
-                {{ isExpanded(quote._id) ? 'Ocultar solicitud' : 'Ver solicitud' }}
-                <ion-icon [name]="isExpanded(quote._id) ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon>
-              </button>
-              @if (isExpanded(quote._id)) {
-                <dl class="quote-details">
-                  @if (quote.detalle) {
-                    <div>
-                      <dt>Tu solicitud</dt>
-                      <dd>{{ quote.detalle }}</dd>
-                    </div>
-                  }
-                  @if (quote.mensaje && quote.estado !== 'rechazada') {
-                    <div>
-                      <dt>Respuesta de Administración</dt>
-                      <dd>{{ quote.mensaje | sinDemo }}</dd>
-                    </div>
-                  }
-                  <!-- Solo en desarrollo, fuera del flujo de pago: simula una pasarela que rechaza. -->
-                  @if (testTools) {
-                    <div>
-                      <dt>Pruebas</dt>
-                      <dd><button type="button" class="pay-sandbox" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'rechazado')">Probar rechazo del pago</button></dd>
-                    </div>
-                  }
-                </dl>
-              }
-            }
           </article>
         }
       </div>
-    } @else {
-      <div class="navi-empty">
-        <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
-        @if (quotes().length) {
-          <strong>Nada en este filtro</strong>
-          <p>Cambia de filtro para ver tus otras solicitudes.</p>
-        } @else {
-          <strong>Aún no tienes solicitudes</strong>
-          <p>Pide un precio para una ruta y Administración te responderá aquí.</p>
+    </section>
+  }
+
+  @for (grupo of waitingGroups(); track grupo.titulo) {
+    <section class="c-grupo">
+      <h2 class="c-grupo__titulo"><span>{{ grupo.titulo }}</span><span>{{ grupo.quotes.length }}<span class="solo-lector"> cotizaciones</span></span></h2>
+      <div class="c-tarjetas">
+        @for (quote of grupo.quotes; track quote._id) {
+          @let step = quoteStep(quote);
+          <button type="button" class="c-tarjeta solicitud" (click)="openQuote(quote)">
+            <strong>{{ quote.origen | sinDemo }} – {{ quote.destino | sinDemo }}</strong>
+            <span class="solicitud__pie">
+              <!-- El título del grupo ya dice que esperan precio: ahí va la carga en vez del estado. -->
+              @if (quote.estado === 'pendiente') { <span>{{ cargoText(quote) }}</span> } @else { <span class="c-estado {{ stateClass[step.tone] }}">{{ step.label }}</span> }
+              @if (quote.montoUSD !== undefined && quote.estado === 'aprobada') { <span class="solicitud__precio">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</span> }
+            </span>
+          </button>
         }
       </div>
-    }
-  </section>
-</main>
+    </section>
+  }
+} @else if (loading()) {
+  <div class="c-carga" role="status" aria-label="Cargando tus cotizaciones">
+    <span class="navi-skeleton" style="width: 36%; height: 16px"></span>
+    <span class="navi-skeleton" style="width: 74%; height: 26px"></span>
+    <span class="navi-skeleton" style="width: 54%; height: 44px"></span>
+    <span class="navi-skeleton" style="width: 100%; height: 48px"></span>
+  </div>
+} @else if (errorMessage()) {
+  <div class="c-mensaje" role="alert">
+    <strong>No pudimos cargar tus cotizaciones</strong>
+    <p>Revisa la conexión e inténtalo de nuevo.</p>
+    <button type="button" class="navi-btn navi-btn--primary" (click)="loadQuotes()">Reintentar</button>
+  </div>
+} @else {
+  <div class="c-mensaje">
+    <strong>Aún no has pedido precios</strong>
+    <p>Dinos la ruta y la carga. Administración te responderá aquí con un precio.</p>
+    <button type="button" class="navi-btn navi-btn--primary" (click)="openRequest()">Pedir precio</button>
+  </div>
+}
 
-<!-- Confirmar el pago: resumen corto, respaldo y dos botones. Nada se cobra hasta «Confirmar pago». -->
-<ion-modal [isOpen]="paymentQuote() !== null" (didDismiss)="paymentQuote.set(null)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+<!-- Una cotización completa: lo pedido, la respuesta y su comprobante. -->
+<ion-modal [isOpen]="detailQuote() !== null" (didDismiss)="closeQuote()" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
   <ng-template>
-    @if (paymentQuote(); as quote) {
-      <div class="m-sheet pay-review" role="document">
-        <div class="m-sheet-head">
-          <h2>Confirmar pago</h2>
-          <button type="button" class="m-icon-btn" aria-label="Cerrar" (click)="paymentQuote.set(null)">
-            <ion-icon name="close-outline"></ion-icon>
-          </button>
+    @if (detailQuote(); as quote) {
+      @let step = quoteStep(quote);
+      <div class="c-hoja">
+        <div>
+          <div class="c-hoja__titulo">
+            <h2>{{ quote.origen | sinDemo }} – {{ quote.destino | sinDemo }}</h2>
+            <button type="button" class="c-icono" aria-label="Cerrar" (click)="closeQuote()"><ion-icon name="close"></ion-icon></button>
+          </div>
+          <p class="estado-hoja">
+            <span class="c-estado {{ stateClass[step.tone] }}">{{ step.label }}</span>
+            @if ((quote.origen + ' ' + quote.destino) | esDemo) { <span class="demo-tag">Demo</span> }
+          </p>
         </div>
-        <dl class="pay-summary">
-          <div><dt>Ruta</dt><dd>{{ quote.origen | sinDemo }} → {{ quote.destino | sinDemo }}</dd></div>
-          <div><dt>Carga</dt><dd><span class="navi-num">{{ quote.cantidad }}</span> {{ quote.cantidad === 1 ? 'contenedor' : 'contenedores' }} · {{ containerTypeLabel(quote.tipo) }}</dd></div>
-          <div class="pay-total"><dt>Total</dt><dd class="navi-num">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</dd></div>
+        @if (quote.montoUSD !== undefined) { <p class="oferta__precio es-total">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</p> }
+        @if (quote.mensaje || step.hint) { <p class="respuesta">{{ quote.mensaje ? (quote.mensaje | sinDemo) : step.hint }}</p> }
+        <dl class="c-datos">
+          <div><dt>Carga</dt><dd>{{ cargoText(quote) }}</dd></div>
+          @for (dato of requestDetails(quote); track $index) {
+            <div><dt>{{ dato.nombre }}</dt><dd>{{ dato.valor }}</dd></div>
+          }
+          <div><dt>Pedida el</dt><dd>{{ quote.createdAt | fechaCorta }}</dd></div>
+          @if (quote.pagoSimulado?.estado === 'aprobado') {
+            <div><dt>Pagada el</dt><dd>{{ quote.pagoSimulado.fecha | fechaCorta }}</dd></div>
+            <div><dt>Referencia</dt><dd>{{ quote.pagoSimulado.referencia }}</dd></div>
+          }
         </dl>
-        <p class="m-note pay-backing">
-          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
-          <span>Pago de prueba: no se hace ningún cargo. Al confirmar, el comprobante queda disponible en esta cotización.</span>
-        </p>
-        <div class="pay-actions">
-          <button type="button" class="navi-btn navi-btn--secondary" (click)="paymentQuote.set(null)">Volver</button>
-          <button type="button" class="navi-btn navi-btn--primary" [disabled]="busyQuoteId() !== null" (click)="confirmReviewedPayment()">Confirmar pago</button>
-        </div>
+        @if (errorMessage()) { <p class="c-error" role="alert">{{ errorMessage() }}</p> }
+        @if (quote.pagoSimulado?.estado === 'aprobado') {
+          <button type="button" class="navi-btn navi-btn--primary navi-btn--block" [disabled]="busyQuoteId() !== null" (click)="downloadReceipt(quote)">
+            {{ busyQuoteId() === quote._id ? 'Generando PDF…' : 'Descargar comprobante' }}
+          </button>
+        }
+        <!-- Solo en desarrollo y fuera del flujo de pago: simula una pasarela que rechaza. -->
+        @if (sandboxTools && quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
+          <button type="button" class="navi-btn navi-btn--text prueba" [disabled]="busyQuoteId() !== null" (click)="simulateRejection(quote)">Desarrollo: simular un pago rechazado</button>
+        }
       </div>
     }
   </ng-template>
 </ion-modal>
 
+<!-- Pagar en dos momentos: revisar (nada se registra todavía) y el cierre con el comprobante. -->
+<ion-modal [isOpen]="paymentQuote() !== null" [canDismiss]="busyQuoteId() === null" (didDismiss)="closePayment()" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    @if (paymentQuote(); as quote) {
+      @let total = quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2';
+      @let busy = busyQuoteId() !== null;
+      <div class="c-hoja pago">
+        @if (!paymentDone()) {
+          <div class="c-hoja__titulo"><h2>Revisa antes de pagar</h2></div>
+          <ol class="c-ruta">
+            <li class="c-parada"><strong>{{ quote.origen | sinDemo }}</strong><span>Origen</span></li>
+            <li class="c-parada"><strong>{{ quote.destino | sinDemo }}</strong><span>Destino</span></li>
+          </ol>
+          <dl class="cuenta">
+            <div><dt>Contenedores</dt><dd>{{ quote.cantidad }}</dd></div>
+            <div><dt>Tipo</dt><dd>{{ containerTypeLabel(quote.tipo) }}</dd></div>
+            <div class="cuenta__total"><dt>Total</dt><dd>{{ total }}</dd></div>
+          </dl>
+          <p class="c-hoja__texto"><strong>Es un pago de prueba: no se cobra nada.</strong> Al confirmar, el comprobante en PDF queda guardado en esta cotización.</p>
+          @if (errorMessage() || paymentFailed()) { <p class="c-error" role="alert">{{ errorMessage() ?? 'El pago no se completó. Puedes intentarlo otra vez.' }}</p> }
+          <div class="pago__acciones">
+            <button type="button" class="navi-btn navi-btn--secondary" [disabled]="busy" (click)="closePayment()">Volver</button>
+            <button type="button" class="navi-btn navi-btn--primary" [disabled]="busy" (click)="confirmReviewedPayment()">{{ busy ? 'Confirmando…' : 'Confirmar pago' }}</button>
+          </div>
+        } @else {
+          <div role="status">
+            <span class="c-estado es-ok">Pagada</span>
+            <p class="oferta__precio es-total">{{ total }}</p>
+            <p class="c-hoja__texto">Registramos el pago de {{ quote.origen | sinDemo }} – {{ quote.destino | sinDemo }}. {{ quoteStep(quote).hint }}</p>
+          </div>
+          @if (errorMessage()) { <p class="c-error" role="alert">{{ errorMessage() }}</p> }
+          <div class="c-acciones">
+            <button type="button" class="navi-btn navi-btn--primary" [disabled]="busy" (click)="downloadReceipt(quote)">{{ busy ? 'Generando PDF…' : 'Descargar comprobante' }}</button>
+            <button type="button" class="navi-btn navi-btn--text" [disabled]="busy" (click)="closePayment()">Listo</button>
+          </div>
+        }
+      </div>
+    }
+  </ng-template>
+</ion-modal>
+
+<!-- Pedir precio en dos pasos cortos: la ruta con sus contenedores y qué va dentro. -->
 <ion-modal [isOpen]="formOpen()" [canDismiss]="canDismissRequest" (didDismiss)="formOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
   <ng-template>
-    <form class="m-sheet quote-request" (ngSubmit)="submitRequest()">
-      <div class="m-sheet-head">
-        <h2>Solicitar cotización</h2>
-        <button type="button" class="m-icon-btn" aria-label="Cerrar" (click)="closeRequest()">
-          <ion-icon name="close-outline"></ion-icon>
-        </button>
+    <form class="c-hoja" (ngSubmit)="requestStep() === 1 ? nextStep() : submitRequest()">
+      @let errors = fieldErrors();
+      <div class="c-hoja__titulo">
+        <h2>{{ requestStep() === 1 ? 'Ruta y contenedores' : '¿Qué vas a enviar?' }}</h2>
+        <button type="button" class="c-icono" aria-label="Cerrar" (click)="closeRequest()"><ion-icon name="close"></ion-icon></button>
       </div>
 
-      <h3 class="m-eyebrow form-step">Ruta y contenedores</h3>
-      @let errors = fieldErrors();
-
-      @if (recentRoutes().length) {
-        <div class="m-chips recent-routes" role="group" aria-label="Rutas que ya pediste">
-          @for (route of recentRoutes(); track route.origen + route.destino) {
-            <button type="button" class="m-chip" (click)="useRoute(route)">{{ route.origen }} → {{ route.destino }}</button>
+      @if (requestStep() === 1) {
+        <div class="c-campos">
+          @if (recentRoutes().length) {
+            <div class="recientes" role="group" aria-labelledby="recientes-titulo">
+              <span id="recientes-titulo">Repetir una ruta</span>
+              @for (route of recentRoutes(); track route.origen + route.destino) {
+                <button type="button" (click)="useRoute(route)">{{ route.origen }} – {{ route.destino }}</button>
+              }
+            </div>
+          }
+          <ion-input label="Origen" labelPlacement="stacked" placeholder="Ej. Shanghái" [(ngModel)]="request.origen" (ngModelChange)="revalidate()" name="origen" maxlength="100" autocapitalize="words" [class.m-invalid]="!!errors.origen" [attr.aria-invalid]="!!errors.origen"></ion-input>
+          @if (errors.origen) { <p class="m-field-error" role="alert">{{ errors.origen }}</p> }
+          <ion-input label="Destino" labelPlacement="stacked" placeholder="Ej. Guayaquil" [(ngModel)]="request.destino" (ngModelChange)="revalidate()" name="destino" maxlength="100" autocapitalize="words" [class.m-invalid]="!!errors.destino" [attr.aria-invalid]="!!errors.destino"></ion-input>
+          @if (errors.destino) { <p class="m-field-error" role="alert">{{ errors.destino }}</p> }
+          @if (request.origen || request.destino) {
+            <button type="button" class="navi-btn navi-btn--text invertir" (click)="swapPorts()">Invertir la ruta</button>
           }
         </div>
-      }
-      <ion-input
-        label="Origen"
-        labelPlacement="floating"
-        [(ngModel)]="request.origen"
-        (ngModelChange)="revalidate()"
-        name="origen"
-        maxlength="100"
-        autocapitalize="words"
-        [class.m-invalid]="!!errors.origen"
-        [attr.aria-invalid]="!!errors.origen"
-      ></ion-input>
-      @if (errors.origen) { <p class="m-field-error" role="alert">{{ errors.origen }}</p> }
-      <button type="button" class="swap-ports" (click)="swapPorts()">
-        <ion-icon name="swap-vertical-outline" aria-hidden="true"></ion-icon>Intercambiar origen y destino
-      </button>
-      <ion-input
-        label="Destino"
-        labelPlacement="floating"
-        [(ngModel)]="request.destino"
-        (ngModelChange)="revalidate()"
-        name="destino"
-        maxlength="100"
-        autocapitalize="words"
-        [class.m-invalid]="!!errors.destino"
-        [attr.aria-invalid]="!!errors.destino"
-      ></ion-input>
-      @if (errors.destino) { <p class="m-field-error" role="alert">{{ errors.destino }}</p> }
-      <ion-select
-        label="Tipo de contenedor"
-        labelPlacement="floating"
-        [(ngModel)]="request.tipo"
-        name="tipo" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Tipo de contenedor', cssClass: 'm-select-sheet' }"
-      >
-        <ion-select-option value="seco">Seco</ion-select-option>
-        <ion-select-option value="refrigerado">Refrigerado</ion-select-option>
-        <ion-select-option value="especial">Especial</ion-select-option>
-      </ion-select>
-      <ion-input
-        label="Contenedores"
-        labelPlacement="floating"
-        [(ngModel)]="request.cantidad"
-        (ngModelChange)="revalidate()"
-        name="cantidad"
-        type="number"
-        inputmode="numeric"
-        min="1"
-        max="500"
-        [class.m-invalid]="!!errors.cantidad"
-        [attr.aria-invalid]="!!errors.cantidad"
-      ></ion-input>
-      @if (errors.cantidad) { <p class="m-field-error" role="alert">{{ errors.cantidad }}</p> }
-      <ion-input
-        label="Peso total estimado (t)"
-        labelPlacement="floating"
-        [(ngModel)]="request.pesoEstimadoToneladas"
-        (ngModelChange)="revalidate()"
-        name="pesoEstimadoToneladas"
-        type="number"
-        inputmode="decimal"
-        min="0.01"
-        max="100000"
-        step="0.01"
-        [class.m-invalid]="!!errors.peso"
-        [attr.aria-invalid]="!!errors.peso"
-      ></ion-input>
-      @if (errors.peso) { <p class="m-field-error" role="alert">{{ errors.peso }}</p> }
-
-      <h3 class="m-eyebrow form-step">Contenido de la carga</h3>
-      <ion-select
-        label="Mercancía"
-        labelPlacement="floating"
-        [(ngModel)]="request.categoriaMercancia"
-        name="categoriaMercancia" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Mercancía', cssClass: 'm-select-sheet' }"
-      >
-        @for (category of categories; track category.value) {
-          <ion-select-option [value]="category.value">{{ category.label }}</ion-select-option>
-        }
-      </ion-select>
-      <ion-textarea
-        label="Productos"
-        labelPlacement="floating"
-        [(ngModel)]="request.descripcionMercancia"
-        (ngModelChange)="revalidate()"
-        name="descripcionMercancia"
-        maxlength="240"
-        placeholder="Ej. café tostado, repuestos"
-        [rows]="2"
-        [class.m-invalid]="!!errors.productos"
-        [attr.aria-invalid]="!!errors.productos"
-      ></ion-textarea>
-      @if (errors.productos) { <p class="m-field-error" role="alert">{{ errors.productos }}</p> }
-      <ion-textarea
-        label="Requisitos especiales (opcional)"
-        labelPlacement="floating"
-        [(ngModel)]="request.indicaciones"
-        name="indicaciones"
-        maxlength="240"
-        placeholder="Fechas, temperatura, manejo o cuidados"
-        [rows]="2"
-      ></ion-textarea>
-
-      @if (errorMessage()) {
-        <p class="m-note m-note--danger" role="alert">
-          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-          <span>{{ errorMessage() }}</span>
+        <fieldset class="c-opciones">
+          <legend>Tipo de contenedor</legend>
+          <div>
+            @for (tipo of containerTypes; track tipo) {
+              <button type="button" [class.es-elegida]="request.tipo === tipo" [attr.aria-pressed]="request.tipo === tipo" (click)="request.tipo = tipo">{{ containerTypeLabel(tipo) }}</button>
+            }
+          </div>
+        </fieldset>
+        <div class="c-campos dos">
+          <div>
+            <ion-input label="Contenedores" labelPlacement="stacked" [(ngModel)]="request.cantidad" (ngModelChange)="revalidate()" name="cantidad" type="number" inputmode="numeric" min="1" max="500" [class.m-invalid]="!!errors.cantidad" [attr.aria-invalid]="!!errors.cantidad"></ion-input>
+            @if (errors.cantidad) { <p class="m-field-error" role="alert">{{ errors.cantidad }}</p> }
+          </div>
+          <div>
+            <ion-input label="Peso total (t)" labelPlacement="stacked" [(ngModel)]="request.pesoEstimadoToneladas" (ngModelChange)="revalidate()" name="pesoEstimadoToneladas" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" [class.m-invalid]="!!errors.peso" [attr.aria-invalid]="!!errors.peso"></ion-input>
+            @if (errors.peso) { <p class="m-field-error" role="alert">{{ errors.peso }}</p> }
+          </div>
+        </div>
+        <button type="submit" class="navi-btn navi-btn--primary navi-btn--block">Continuar</button>
+      } @else {
+        <p class="resumen-ruta">
+          <span>{{ request.origen }} – {{ request.destino }}<br />{{ cargoText({ cantidad: +request.cantidad, tipo: request.tipo }) }}, {{ request.pesoEstimadoToneladas }} t</span>
+          <button type="button" class="navi-btn navi-btn--text" [disabled]="submitting()" (click)="requestStep.set(1)">Cambiar</button>
         </p>
+        <div class="c-campos">
+          <ion-select label="Mercancía" labelPlacement="stacked" [(ngModel)]="request.categoriaMercancia" name="categoriaMercancia" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Mercancía', cssClass: 'm-select-sheet' }">
+            @for (category of categories; track category.value) { <ion-select-option [value]="category.value">{{ category.label }}</ion-select-option> }
+          </ion-select>
+          <ion-textarea label="Productos" labelPlacement="stacked" [(ngModel)]="request.descripcionMercancia" (ngModelChange)="revalidate()" name="descripcionMercancia" maxlength="240" placeholder="Ej. café tostado, repuestos" [rows]="2" [class.m-invalid]="!!errors.productos" [attr.aria-invalid]="!!errors.productos"></ion-textarea>
+          @if (errors.productos) { <p class="m-field-error" role="alert">{{ errors.productos }}</p> }
+          <ion-textarea label="Cuidados o fechas (opcional)" labelPlacement="stacked" [(ngModel)]="request.indicaciones" name="indicaciones" maxlength="240" placeholder="Ej. mantener a 4 °C" [rows]="2"></ion-textarea>
+        </div>
+        @if (errorMessage()) { <p class="c-error" role="alert">{{ errorMessage() }}</p> }
+        <button type="submit" class="navi-btn navi-btn--primary navi-btn--block" [disabled]="submitting()">{{ submitting() ? 'Enviando…' : 'Enviar solicitud' }}</button>
       }
-      <button type="submit" class="navi-btn navi-btn--primary navi-btn--block" [disabled]="submitting()">
-        {{ submitting() ? 'Enviando…' : 'Enviar solicitud' }}
-      </button>
     </form>
   </ng-template>
 </ion-modal>
 
 <ion-toast
-    class="m-toast"
-    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
+  class="m-toast"
+  [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
   [isOpen]="toastMessage() !== null"
   [message]="toastMessage() ?? ''"
   [duration]="3500"
