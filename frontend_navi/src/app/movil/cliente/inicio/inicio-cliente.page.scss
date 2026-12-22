@@ -1,4 +1,4 @@
-// Inicio del Cliente: el embarque destacado manda (bloque de tinta), debajo dos cifras sin cajas,
+// Inicio del Cliente: el embarque destacado manda (superficie con borde fino), debajo dos cifras sin cajas,
 // los atajos y la lista de otros embarques en un solo grupo con divisores.
 
 .offline-note {
@@ -14,8 +14,7 @@
   display: grid;
   gap: 16px;
   width: 100%;
-  padding: 20px;
-  border: 0;
+  padding: 22px 20px 16px;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -29,8 +28,8 @@
 }
 
 .featured-code {
-  margin-top: -6px;
-  font-size: 26px;
+  margin-top: -8px;
+  font-size: 28px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -42,7 +41,7 @@
   align-items: start;
   gap: 12px;
 
-  > ion-icon { margin-top: 4px; font-size: 18px; color: var(--m-ink-2); }
+  > ion-icon { margin-top: 3px; font-size: 16px; color: var(--m-ink-3); }
 }
 
 .route-end {
@@ -50,8 +49,8 @@
   gap: 3px;
   min-width: 0;
 
-  strong { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
-  small { color: var(--m-ink-2); font-size: 12.5px; line-height: 1.35; }
+  strong { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  small { color: var(--m-ink-3); font-size: 12.5px; line-height: 1.35; }
   &.is-right { text-align: right; }
 }
 
@@ -60,9 +59,9 @@
   justify-content: space-between;
   gap: 12px;
 
-  > span { display: grid; gap: 3px; }
-  small { color: var(--m-ink-2); font-size: 12px; }
-  strong { font-size: 16px; font-weight: 650; }
+  > span { display: grid; gap: 2px; }
+  small { color: var(--m-ink-3); font-size: 12px; }
+  strong { font-size: 15px; font-weight: 650; }
   .is-right { text-align: right; }
 }
 
@@ -73,7 +72,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 14px;
+  margin: 0 -20px;
+  padding: 12px 20px 0;
   box-shadow: inset 0 1px 0 var(--m-line);
   color: var(--m-ink-2);
   font-size: 13px;

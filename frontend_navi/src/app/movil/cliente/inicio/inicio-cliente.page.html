@@ -17,7 +17,7 @@
 }
 
 @if (primaryShipment(); as shipment) {
-<button type="button" class="m-hero featured" (click)="openDetail(shipment.id)" [attr.aria-label]="'Ver detalle del envío ' + shipment.code">
+<button type="button" class="m-hero featured" [class.is-late]="shipment.status === 'RETRASADO'" (click)="openDetail(shipment.id)" [attr.aria-label]="'Ver detalle del envío ' + shipment.code">
   <span class="featured-top">
     <span class="m-eyebrow">Envío destacado</span>
     <ion-badge [class]="'navi-badge ' + statusBadgeClass(shipment.status)">{{ statusLabel(shipment.status) }}</ion-badge>
@@ -46,7 +46,7 @@
   @if (shipment.arrivalOverdue) {
     <span class="m-note m-note--warn featured-note">
       <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-      La fecha prevista ya pasó; la naviera confirmará la nueva llegada.
+      Fecha vencida: la naviera confirmará la nueva llegada.
     </span>
   }
 

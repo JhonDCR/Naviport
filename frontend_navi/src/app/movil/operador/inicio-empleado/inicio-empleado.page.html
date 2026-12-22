@@ -32,8 +32,8 @@
     </p>
   }
 
-  <!-- Viaje en operación: el único bloque con fondo propio. -->
-  <section class="m-hero voyage" aria-label="Viaje en operación">
+  <!-- Viaje en operación: el bloque destacado de la pantalla. -->
+  <section class="m-hero voyage" [class.is-late]="activeVoyage()?.estado === 'retrasado'" aria-label="Viaje en operación">
     <div class="voyage-top">
       <span class="m-eyebrow">{{ activeVoyage() ? 'Viaje en operación' : 'Sin viaje activo' }}</span>
       @if (activeVoyage()) {
@@ -53,8 +53,14 @@
       </p>
     }
     @if (activeVoyage()) {
-      <span class="m-progress" [style.--p]="activeVoyageProgress()" role="progressbar" aria-label="Avance del viaje"
+      <span class="m-progress" [class.is-late]="activeVoyage()?.estado === 'retrasado'" [style.--p]="activeVoyageProgress()" role="progressbar" aria-label="Avance del viaje"
         [attr.aria-valuenow]="(activeVoyageProgress() * 100) | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"></span>
+      @if (activeVoyageDates(); as dates) {
+        <span class="voyage-dates">
+          <span><small>Salida</small><strong class="m-code">{{ dates.salida }}</strong></span>
+          <span class="is-right"><small>Llegada prevista</small><strong class="m-code" [class.is-late]="activeVoyage()?.estado === 'retrasado'">{{ dates.llegada }}</strong></span>
+        </span>
+      }
     }
   </section>
 

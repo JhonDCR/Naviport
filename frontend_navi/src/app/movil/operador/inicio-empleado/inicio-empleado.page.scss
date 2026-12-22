@@ -1,4 +1,4 @@
-// Inicio del Operador: el viaje en operación en el bloque de tinta, tres cifras del día sin cajas,
+// Inicio del Operador: el viaje en operación en el bloque destacado, tres cifras del día sin cajas,
 // la acción de escanear, tres atajos y los últimos registros en un grupo con divisores. Las hojas
 // (foto, avisos, incidente, hito) usan la misma superficie y el mismo ritmo.
 
@@ -14,9 +14,22 @@
 .voyage {
   display: grid;
   gap: 6px;
-  padding: 20px 20px 22px;
+  padding: 22px 20px 20px;
 
-  .m-progress { margin-top: 14px; }
+  .m-progress { margin-top: 16px; }
+}
+
+.voyage-dates {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+
+  > span { display: grid; gap: 2px; }
+  small { color: var(--m-ink-3); font-size: 12px; }
+  strong { font-size: 15px; font-weight: 650; }
+  strong.is-late { color: var(--m-danger); }
+  .is-right { text-align: right; }
 }
 
 .voyage-top {
@@ -29,8 +42,8 @@
 
 .voyage-code {
   margin: 0;
-  color: var(--m-hero-ink);
-  font-size: 26px;
+  color: var(--m-ink);
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -38,7 +51,7 @@
 
 .voyage-route {
   margin: 0;
-  color: var(--m-hero-ink-2);
+  color: var(--m-ink-2);
   font-size: 14px;
   line-height: 1.4;
 }

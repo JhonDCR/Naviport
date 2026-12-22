@@ -27,6 +27,7 @@ import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { InspeccionesPendientesService } from '../inspecciones-pendientes.service';
 import { Refrescable } from '../../refresco-de-pagina';
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
 import { erroresHito, erroresIncidente, type CampoHito, type CampoIncidente } from '../formularios-operador';
 
 interface ApiVoyage {
@@ -327,6 +328,13 @@ export class InicioEmpleadoPage implements Refrescable {
       return [port.ciudad, port.pais].filter(Boolean).join(' ');
     };
     return `${portLabel(voyage.origenId)} → ${portLabel(voyage.destinoId)}`;
+  });
+  /** Salida y llegada prevista del viaje en operación, en el formato corto de la app. */
+  readonly activeVoyageDates = computed(() => {
+    const fechas = this.activeVoyage()?.fechas;
+    const salida = fechaCorta(fechas?.salida);
+    const llegada = fechaCorta(fechas?.llegadaEstimada);
+    return salida && llegada ? { salida, llegada } : null;
   });
   readonly activeVoyageProgress = computed(() => {
     const voyage = this.activeVoyage();

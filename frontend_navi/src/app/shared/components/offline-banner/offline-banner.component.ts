@@ -48,7 +48,7 @@ import { ConexionService } from '../../../core/conexion.service';
       color: #e7e9ea;
     }
 
-    :host-context(html.navi-dark) ion-icon { color: #c8a256; }
+    :host-context(html.navi-dark) ion-icon { color: #f5a524; }
 
     @keyframes entrar {
       from { opacity: 0; transform: translateY(-6px); }
