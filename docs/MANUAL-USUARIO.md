@@ -17,7 +17,7 @@ Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También 
 
 - Entra con tu correo y tu contraseña. Los clientes pueden crear su cuenta desde el inicio de sesión; las de operador las crea Administración.
 - En cada pantalla, el botón «?» explica qué hace y sus pasos clave.
-- Cambia el tema claro u oscuro y los avisos desde Perfil.
+- Cambia el tema claro u oscuro, los avisos y la barra de navegación («Editar barra y navegación») desde Perfil.
 
 ### Seguir un envío
 
@@ -41,18 +41,18 @@ Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También 
 
 #### Tu inicio
 
-Resume tus envíos en curso y te avisa de cualquier cambio.
+Dice cuánto falta para tu próxima llegada y qué viene después.
 
-1. Toca un envío para ver su ruta, su posición y la fecha estimada de llegada.
-2. La campana reúne los avisos; un punto indica que hay algo sin leer.
+1. Arriba está tu próxima llegada. Toca la tarjeta para ver su recorrido y sus datos.
+2. La campana abre tus alertas por día; el número dice cuántas faltan por leer. Las repetidas se juntan: toca la fila para verlas.
 3. Desliza hacia abajo para actualizar los datos.
 
 #### Seguimiento
 
-Todos tus envíos, con su estado y su avance.
+La agenda de tus llegadas, por fecha.
 
-1. Busca por código o buque, o filtra por estado: en curso, con retraso o entregados.
-2. Cada fila muestra el avance del viaje en %, el tramo actual y la llegada; en rojo, si va con retraso.
+1. Toca «En camino» o «Entregados» para cambiar de lista. Con más de cinco envíos aparecen el buscador y «Filtrar».
+2. A la izquierda está el día de llegada. Una fecha tachada ya pasó: la naviera debe confirmar la nueva.
 3. Toca un envío para abrir su detalle: buque, puertos e historial.
 
 #### Detalle del envío
@@ -61,15 +61,15 @@ Dónde está el buque y qué ha pasado con tu carga.
 
 1. En el mapa, la línea continua es lo recorrido y la punteada lo que falta.
 2. La llegada es una estimación: puede cambiar por clima, puerto o aduana.
-3. Más abajo, la línea de tiempo muestra cada evento con su fecha y cierra con el siguiente paso previsto.
+3. Más abajo está el recorrido: lo que pasó, el paso actual y lo que falta. «Ver pasos anteriores» abre el resto.
 
 #### Cotizaciones
 
 Pide un precio para tu ruta y acéptalo cuando llegue.
 
-1. Toca «Nueva», elige la ruta y describe la carga.
-2. Cuando el equipo responda, verás el precio en la tarjeta; toca «Aceptar».
-3. Luego «Pagar»: revisa el resumen y toca «Confirmar pago». La pasarela es de prueba: no se hace ningún cargo.
+1. Toca «Pedir precio», escribe la ruta y los contenedores y, después, qué vas a enviar.
+2. Lo que espera tu respuesta está en «Te toca a ti». Toca la tarjeta para ver los datos o «Aceptar precio» si te sirve.
+3. Luego «Revisar y pagar»: comprueba la ruta y el total y toca «Confirmar pago». Es un pago de prueba: no se cobra nada.
 
 ## Manual de uso · Operador
 
@@ -79,7 +79,7 @@ Registra la operación en puerto desde el teléfono. *App móvil (rol Operador).
 
 - Entra con tu correo y tu contraseña. Los clientes pueden crear su cuenta desde el inicio de sesión; las de operador las crea Administración.
 - En cada pantalla, el botón «?» explica qué hace y sus pasos clave.
-- Cambia el tema claro u oscuro y los avisos desde Perfil.
+- Cambia el tema claro u oscuro, los avisos y la barra de navegación («Editar barra y navegación») desde Perfil.
 
 ### Turno
 
