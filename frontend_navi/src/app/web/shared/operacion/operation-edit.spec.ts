@@ -70,4 +70,11 @@ describe('Formularios de operación', () => {
       coordenadas: [-79.9, -2.28],
     });
   });
+
+  it('dice qué falta en cada campo, no un mensaje genérico', () => {
+    const field = (key: string) => [...tripEdit.fields, ...accountEdit.fields].find(item => item.key === key)!;
+    expect(fieldError(field('buqueId'), '')).toBe('Elige el buque.');
+    expect(fieldError(field('fechaSalida'), '')).toBe('Indica la fecha de salida.');
+    expect(fieldError(field('correo'), '  ')).toBe('Escribe el correo.');
+  });
 });

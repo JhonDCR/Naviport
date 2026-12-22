@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { ApiError, SessionApi } from '../api/session-api';
 import { DialogCloseComponent } from '../ui/dialog-close.component';
 import { aduana, referenceId, type Carga, type EstadoAduana, type Opcion, type TipoCarga } from './carga';
@@ -22,15 +22,19 @@ const empty: Values = {
   partidaArancelaria: '8471.30.00.00', estadoAduana: 'declarado', ubicacionInicial: '', cotizacionId: '',
 };
 
-function errorIn(values: Values): string {
+export type CampoCarga = 'viajeId' | 'clienteId' | 'codigoContenedor' | 'pesoToneladas' | 'valorFleteUSD';
+
+/** Error de cada campo, en el orden del formulario; vacío si todo está bien. */
+export function erroresCarga(values: Pick<Values, CampoCarga>): Partial<Record<CampoCarga, string>> {
   const positive = (value: string) => value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
-  if (!values.viajeId) return 'Elige el viaje.';
-  if (!values.clienteId.trim()) return 'Elige el cliente.';
-  if (!/^[a-f\d]{24}$/iu.test(values.clienteId.trim())) return 'El identificador del cliente debe tener 24 caracteres.';
-  if (values.codigoContenedor.trim().length < 3) return 'El contenedor debe tener al menos 3 caracteres.';
-  if (!positive(values.pesoToneladas)) return 'Escribe el peso en toneladas.';
-  if (values.valorFleteUSD.trim() && !positive(values.valorFleteUSD)) return 'El flete debe ser un número mayor o igual a cero.';
-  return '';
+  const errores: Partial<Record<CampoCarga, string>> = {};
+  if (!values.viajeId) errores.viajeId = 'Elige el viaje.';
+  if (values.codigoContenedor.trim().length < 3) errores.codigoContenedor = 'Escribe el código del contenedor (3 caracteres o más).';
+  if (!values.clienteId.trim()) errores.clienteId = 'Elige el cliente.';
+  else if (!/^[a-f\d]{24}$/iu.test(values.clienteId.trim())) errores.clienteId = 'El identificador del cliente tiene 24 caracteres.';
+  if (!positive(values.pesoToneladas)) errores.pesoToneladas = 'Escribe el peso en toneladas.';
+  if (values.valorFleteUSD.trim() && !positive(values.valorFleteUSD)) errores.valorFleteUSD = 'El flete debe ser cero o más.';
+  return errores;
 }
 
 /** Ventana para registrar o editar una carga. */
@@ -58,6 +62,10 @@ export class CargaFormComponent {
   readonly otherClient = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
+  /** Los errores por campo aparecen tras el primer intento de guardar y se van al corregir. */
+  private readonly attempted = signal(false);
+  private readonly injector = inject(Injector);
+  readonly shownErrors = computed(() => this.attempted() ? erroresCarga(this.values()) : {});
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
@@ -96,9 +104,12 @@ export class CargaFormComponent {
   async submit(): Promise<void> {
     if (this.busy()) return;
     const values = this.values();
-    const error = errorIn(values);
-    this.error.set(error);
-    if (error) return;
+    this.error.set('');
+    if (Object.keys(erroresCarga(values)).length) {
+      this.attempted.set(true);
+      afterNextRender(() => this.dialogRef().nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), { injector: this.injector });
+      return;
+    }
 
     const editing = this.editing();
     const optional = { numeroPrecinto: values.numeroPrecinto.trim(), partidaArancelaria: values.partidaArancelaria.trim(), cotizacionId: values.cotizacionId.trim() };
@@ -129,6 +140,7 @@ export class CargaFormComponent {
     this.values.set(values);
     this.otherClient.set(!this.isAdmin() && !!values.clienteId && !this.clientes().some(option => option.id === values.clienteId));
     this.error.set('');
+    this.attempted.set(false);
     const dialog = this.dialogRef().nativeElement;
     if (!dialog.open) dialog.showModal();
   }

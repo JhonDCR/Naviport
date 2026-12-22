@@ -12,7 +12,7 @@
     }
     @case ('ready') {
       <div class="g-toolbar">
-        <input #query type="search" [attr.aria-label]="'Buscar en ' + source().name.toLowerCase()" placeholder="Buscar" [value]="search()" (input)="search.set(query.value)">
+        <input #query type="search" [attr.aria-label]="'Buscar en ' + source().name.toLowerCase()" [placeholder]="management()?.searchHint ?? 'Buscar'" [value]="search()" (input)="search.set(query.value)">
         @for (field of source().filters ?? []; track field.key) {
           @if (field.options) {
             <select [attr.aria-label]="field.label" (change)="setCustomFilter(field.key, $any($event.target).value)">

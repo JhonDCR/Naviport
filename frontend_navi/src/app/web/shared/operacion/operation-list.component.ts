@@ -263,6 +263,8 @@ export class OperationListComponent {
     if (!editor || !this.admin() || !account || this.busy() || this.lookupBusy() || this.lookupFailed()) return;
     if (this.invalid()) {
       this.touched.set(new Set(this.fields().map(field => field.key)));
+      // Al primer campo con error, para corregir sin buscarlo en un formulario largo.
+      afterNextRender(() => this.dialog()?.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), { injector: this.injector });
       return;
     }
     if (this.fields().some(field => field.lookup && !this.options()[field.lookup]?.some(([id]) => id === this.values()[field.key]))) {

@@ -24,6 +24,8 @@ export interface Field {
 
 export interface OperationEdit {
   singular: string;
+  /** Qué se puede buscar en la lista, para el texto del buscador («Buscar viaje, buque o puerto»). */
+  searchHint?: string;
   fields: readonly Field[];
   filter?: { key: string; choices: readonly Choice[]; read?: (row: OperationRow) => string };
   remove?: (row: OperationRow) => boolean;
@@ -32,13 +34,13 @@ export interface OperationEdit {
   editLabel?: string;
 }
 
-const tripStates = [['programado', 'Programado'], ['en_ruta', 'En ruta'], ['finalizado', 'Finalizado'], ['retrasado', 'Retrasado']] as const;
+const tripStates = [['programado', 'Programado'], ['en_ruta', 'En ruta'], ['finalizado', 'Finalizado'], ['retrasado', 'Con retraso']] as const;
 const shipStates = [['activo', 'Activo'], ['mantenimiento', 'Mantenimiento'], ['inactivo', 'Inactivo']] as const;
 const shipOperations = [['en_puerto', 'En puerto'], ['en_ruta', 'En ruta'], ['retraso', 'Con retraso'], ['mantenimiento', 'Mantenimiento'], ['inactivo', 'Inactivo']] as const;
 const roles = [['cliente', 'Cliente'], ['operador', 'Operador'], ['gerente', 'Gerente'], ['admin', 'Administrador']] as const;
 
 export const tripEdit: OperationEdit = {
-  singular: 'viaje',
+  singular: 'viaje', searchHint: 'Buscar viaje, buque o puerto',
   filter: { key: 'Estado', choices: tripStates, read: row => String(row['estado']) },
   remove: row => {
     const summary = row['resumenCarga'];
@@ -64,7 +66,7 @@ export const tripEdit: OperationEdit = {
 };
 
 export const shipEdit: OperationEdit = {
-  singular: 'buque',
+  singular: 'buque', searchHint: 'Buscar buque, IMO o capitán',
   filter: { key: 'Estado operativo', choices: shipOperations, read: row => String(row['estadoOperativo'] ?? row['estado']) },
   remove: () => true,
   fields: [
@@ -78,7 +80,7 @@ export const shipEdit: OperationEdit = {
 };
 
 export const gerenteShipEdit: OperationEdit = {
-  singular: 'buque',
+  singular: 'buque', searchHint: 'Buscar buque, IMO o capitán',
   allowCreate: false,
   editLabel: 'Editar estado',
   filter: shipEdit.filter,
@@ -89,7 +91,7 @@ export const gerenteShipEdit: OperationEdit = {
 };
 
 export const portEdit: OperationEdit = {
-  singular: 'puerto', remove: () => true,
+  singular: 'puerto', searchHint: 'Buscar puerto, ciudad o país', remove: () => true,
   fields: [
     { key: 'nombre', label: 'Nombre' }, { key: 'ciudad', label: 'Ciudad' }, { key: 'pais', label: 'País' },
     { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ubicacion', 'coordinates', '0'], placeholder: 'Ej. -79.9 (oeste negativo)' },
@@ -98,7 +100,7 @@ export const portEdit: OperationEdit = {
 };
 
 export const accountEdit: OperationEdit = {
-  singular: 'usuario', accounts: true,
+  singular: 'usuario', searchHint: 'Buscar nombre o correo', accounts: true,
   filter: { key: 'Estado', choices: [['true', 'Activo'], ['false', 'Suspendido']], read: row => String(row['activo']) },
   fields: [
     { key: 'nombre', label: 'Nombre', min: 2 },
@@ -137,9 +139,24 @@ export function fieldValue(field: Field, row?: OperationRow): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
 
+/** Qué falta, dicho del campo concreto: «Elige el buque.» en vez de un «Completa este campo.» repetido en todo el formulario. */
+const missing: Readonly<Record<string, string>> = {
+  codigo: 'Escribe el código del viaje.', buqueId: 'Elige el buque.',
+  origenId: 'Elige el puerto de origen.', destinoId: 'Elige el puerto de destino.',
+  fechaSalida: 'Indica la fecha de salida.', fechaLlegadaEstimada: 'Indica la llegada estimada.',
+  nombre: 'Escribe el nombre.', imo: 'Escribe el número IMO.', tipo: 'Escribe el tipo de buque.', bandera: 'Escribe la bandera.',
+  capacidadToneladas: 'Indica la capacidad en toneladas.', ciudad: 'Escribe la ciudad.', pais: 'Escribe el país.',
+  longitud: 'Indica la longitud.', latitud: 'Indica la latitud.',
+  correo: 'Escribe el correo.', password: 'Escribe una contraseña inicial.',
+};
+
+export function requiredMessage(field: Field): string {
+  return missing[field.key] ?? (field.lookup || field.options ? `Elige una opción en «${field.label}».` : `Completa «${field.label}».`);
+}
+
 export function fieldError(field: Field, value: string): string {
   if (field.type !== 'password') value = value.trim();
-  if (!value) return field.optional ? '' : 'Completa este campo.';
+  if (!value) return field.optional ? '' : requiredMessage(field);
   if (field.type === 'number') {
     const number = Number(value);
     if (!Number.isFinite(number) || number < (field.min ?? -Infinity) || number > (field.max ?? Infinity)) {
