@@ -1,6 +1,6 @@
-// Escáner del Operador (pantalla completa). Arriba, la cámara: siempre oscura, con una barra (volver y
-// fuente de la lectura), el visor centrado en el área libre con la guía debajo y los controles abajo.
-// Debajo, la hoja de trabajo con tokens --m-*: acciones, código detectado, resultado y guardar.
+// Escáner del Operador (a sangre arriba, con la barra inferior de la app). Arriba, la cámara: siempre oscura,
+// con la fuente de la lectura, el visor centrado y los controles abajo. Debajo, la hoja de trabajo con tokens
+// --m-*: una fila de tres formas de leer (Cámara, Galería, Código), el código, el resultado en línea y guardar.
 
 :host {
   // Visor siempre oscuro. En claro conserva la tinta marina de la marca; en oscuro pasa a negro neutro.
@@ -13,8 +13,8 @@
 :host-context(html.navi-dark) {
   --camara-fondo: #000000;
   --camara-brillo: #1a1a1a;
-  --camara-linea: #7c9fdc;
-  --camara-ambar: #c8a256;
+  --camara-linea: #4d8dff;
+  --camara-ambar: #f5a524;
 }
 
 .scanner-shell {
@@ -32,7 +32,7 @@
 .camera-viewport {
   position: relative;
   flex: 0 0 auto;
-  height: 400px;
+  height: 340px;
   overflow: hidden;
   background: var(--camara-fondo);
   color: #fff;
@@ -72,11 +72,9 @@
   left: var(--m-page-x);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
 }
-
-.back-circle-btn { background: rgb(255 255 255 / 14%); color: #fff; backdrop-filter: blur(8px); }
 
 .source-pill {
   display: inline-flex;
@@ -96,9 +94,9 @@
 .viewfinder {
   position: absolute;
   z-index: 2;
-  top: 72px;
+  top: 56px;
   right: 0;
-  bottom: 76px;
+  bottom: 64px;
   left: 0;
   display: flex;
   flex-direction: column;
@@ -225,7 +223,7 @@
 .camera-controls {
   position: absolute;
   z-index: 4;
-  bottom: 40px;
+  bottom: 32px;
   left: 50%;
   display: flex;
   gap: 14px;
@@ -257,7 +255,8 @@
   flex-direction: column;
   gap: 12px;
   margin-top: -20px;
-  padding: 24px var(--m-page-x) calc(28px + env(safe-area-inset-bottom, 0px));
+  // Abajo deja libre la barra de la app.
+  padding: 22px var(--m-page-x) var(--m-dock-space);
   border-radius: var(--m-radius-lg) var(--m-radius-lg) 0 0;
   background: var(--m-bg);
   color: var(--m-ink);
@@ -269,29 +268,99 @@
   margin-bottom: 6px;
 
   h1 { margin: 0; color: var(--m-ink); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.45; }
+  p { margin: 0; color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
 }
 
-.action-buttons {
+// Tres acciones del mismo alto y estilo: icono sobre una etiqueta corta. La primera (la cámara) lleva el
+// icono en el acento; con la cámara abierta pasa a relleno, porque «Leer» es la acción del momento.
+.scan-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-
-  .navi-btn { min-width: 0; padding: 0 12px; }
-  .manual-btn { background: var(--m-surface); }
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.gallery-btn { align-self: center; }
+.scan-action {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 64px;
+  padding: 0 8px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--m-motion) var(--m-ease), border-color var(--m-motion) var(--m-ease);
+
+  ion-icon { font-size: 21px; color: var(--m-ink-2); }
+  &.is-primary ion-icon { color: var(--m-accent); }
+  &:disabled { opacity: 0.45; cursor: default; }
+}
+
+// Con la cámara abierta, «Leer» en relleno de marca.
+.scan-action.is-live {
+  border-color: transparent;
+  background: var(--m-accent-fill);
+  color: var(--m-accent-ink);
+
+  ion-icon { color: inherit; }
+}
 
 .field-label {
-  margin: 8px 2px -4px;
+  margin: 0 2px;
   color: var(--m-ink-2);
   font-size: 13px;
   font-weight: 600;
 }
 
+// Resultado de inspección: control segmentado. El elegido lleva borde, fondo tenue y punto del tono;
+// el texto sigue en tinta para leerse igual en los tres.
+.inspection-result { display: grid; gap: 8px; margin-top: 4px; }
+
+// Cada opción mide lo que su texto: así «Sin anomalías» y «Daño o avería» caben en una línea.
+.segments {
+  display: flex;
+  gap: 6px;
+}
+
+.segment {
+  --tono: var(--m-ink-3);
+  --tono-suave: var(--m-surface-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+  color: var(--m-ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--m-motion) var(--m-ease), border-color var(--m-motion) var(--m-ease), color var(--m-motion) var(--m-ease);
+
+  &::before { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--tono); }
+  &.is-selected { border-color: var(--tono); background: var(--tono-suave); color: var(--m-ink); box-shadow: inset 0 0 0 1px var(--tono); }
+  &:disabled { cursor: default; }
+  &:disabled:not(.is-selected) { opacity: 0.45; }
+}
+.segment--ok { --tono: var(--m-ok); --tono-suave: var(--m-ok-soft); }
+.segment--warn { --tono: var(--m-warn); --tono-suave: var(--m-warn-soft); }
+.segment--danger { --tono: var(--m-danger); --tono-suave: var(--m-danger-soft); }
+
 .detected-code-input,
-.inspection-select,
 .inspection-notes,
 .manual-input {
   --background: var(--m-surface);
@@ -402,17 +471,9 @@ ion-progress-bar.ocr-progress-bar {
 
 .inspection-notes { min-height: 72px; }
 // Con etiqueta flotante el interior de Ionic es cuadrado: se recorta para que no tape las esquinas redondeadas.
-.inspection-select, .inspection-notes { overflow: hidden; }
+.detected-code-input, .inspection-notes { overflow: hidden; }
 
-.save-inspection-btn { margin-top: 6px; }
-
-.helper-caption {
-  margin: 0;
-  color: var(--m-ink-3);
-  font-size: 12px;
-  line-height: 1.45;
-  text-align: center;
-}
+.save-inspection-btn { margin-top: 4px; }
 
 .registered-card {
   display: grid;

@@ -17,8 +17,6 @@ import {
   IonInput,
   IonModal,
   IonProgressBar,
-  IonSelect,
-  IonSelectOption,
   IonTextarea,
   IonToast,
 } from '@ionic/angular';
@@ -49,8 +47,6 @@ type InspectionState = 'ok' | 'sello_roto' | 'averia';
     IonInput,
     IonProgressBar,
     IonToast,
-    IonSelect,
-    IonSelectOption,
     IonTextarea,
   ],
 })
@@ -95,6 +91,12 @@ export class ScanCamaraPage implements OnDestroy {
   readonly photoPreview = signal<string | null>(null);
   readonly photoFile = signal<File | null>(null);
   readonly inspectionState = signal<InspectionState>('ok');
+  /** Opciones del resultado, en el orden en que se ven; el tono colorea el punto y el borde del elegido. */
+  readonly inspectionOptions: readonly { value: InspectionState; label: string; tone: 'ok' | 'warn' | 'danger' }[] = [
+    { value: 'ok', label: 'Sin anomalías', tone: 'ok' },
+    { value: 'sello_roto', label: 'Sello roto', tone: 'warn' },
+    { value: 'averia', label: 'Daño o avería', tone: 'danger' },
+  ];
   readonly submitError = signal<string | null>(null);
 
   /** Contenedor encontrado para el código leído: ruta, estado y llegada antes de guardar la inspección. */
@@ -139,14 +141,7 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   get inspectionStateLabel(): string {
-    switch (this.inspectionState()) {
-      case 'sello_roto':
-        return 'Sello roto';
-      case 'averia':
-        return 'Daño o avería';
-      default:
-        return 'Sin anomalías';
-    }
+    return this.inspectionOptions.find((option) => option.value === this.inspectionState())?.label ?? 'Sin anomalías';
   }
 
   ngOnDestroy(): void {
@@ -233,10 +228,6 @@ export class ScanCamaraPage implements OnDestroy {
     }
     void this.haptics.impactLight();
     this.processPhoto(file);
-  }
-
-  goBack(): void {
-    void this.router.navigateByUrl('/operador/inicio');
   }
 
   selectPhoto(input: HTMLInputElement): void {
