@@ -3,7 +3,8 @@
  *
  * Invariante de seguridad: los datos viven en `src/environments/acceso-demo.ts`, que el build de producción
  * sustituye por `acceso-demo.prod.ts` (`fileReplacements` en `angular.json`). Así la contraseña y los correos
- * de prueba no llegan al bundle publicable y el acceso rápido desaparece de la interfaz.
+ * de prueba no llegan al bundle publicable y el acceso rápido desaparece de la interfaz. La excepción es explícita:
+ * la configuración `demo` (`npm run android:demo`) quita esa sustitución para presentar la app sin escribir correos.
  */
 export type ContextoAcceso = 'web' | 'movil';
 

@@ -74,6 +74,9 @@ Requiere Android Studio. Los comandos compilan la web y la copian al proyecto An
 | Emulador | `npm run android:dev` (la app llega a la API de tu PC en `10.0.2.2:3000`) |
 | Teléfono en la misma wifi | `npm run android:dev -- --api=http://IP-DE-TU-PC:3000/api/v1` |
 | Versión publicable | `npm run build:android -- --api=https://tu-api/api/v1` (exige https) |
+| Demo para presentar | `npm run android:demo -- --api=https://tu-api/api/v1`: igual que la publicable, pero el login muestra «Acceso de prueba: Cliente · Operador» para entrar sin escribir correo. No la subas a la tienda. |
+
+`android:dev` y `android:demo` muestran el acceso de prueba en el login; `build:android` no lo incluye, ni la contraseña de prueba.
 
 Después, `npm run android:open` abre el proyecto en Android Studio.
 
