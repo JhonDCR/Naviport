@@ -67,9 +67,9 @@ Dónde está el buque y qué ha pasado con tu carga.
 
 Pide un precio para tu ruta y acéptalo cuando llegue.
 
-1. Toca «Solicitar cotización», elige la ruta y describe la carga.
-2. Cuando el equipo responda, verás el precio y su vigencia en la tarjeta.
-3. Acepta el precio y confirma el pago (simulado en este proyecto).
+1. Toca «Nueva», elige la ruta y describe la carga.
+2. Cuando el equipo responda, verás el precio en la tarjeta; toca «Aceptar».
+3. Luego «Pagar». La pasarela es de prueba: no se hace ningún cargo.
 
 ## Manual de uso · Operador
 
@@ -117,9 +117,9 @@ Desde aquí inicias el turno y ves el trabajo pendiente.
 
 Lee el código del contenedor con la cámara y registra la inspección.
 
-1. Encuadra el código dentro del marco; la lectura ocurre en el teléfono.
-2. Revisa el código y el % de confianza; corrígelo si hace falta.
-3. Sin cámara, escribe el código o elige una foto de la galería.
+1. Lee el código con «Cámara», una foto de «Galería» o escríbelo en «Código». Todo se analiza en el teléfono.
+2. La lectura solo sugiere el código: revísalo y corrígelo si hace falta.
+3. Marca el resultado y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.
 
 ## Manual de uso · Gerencia y Administración
 

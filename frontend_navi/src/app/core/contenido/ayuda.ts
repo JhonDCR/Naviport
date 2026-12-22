@@ -46,9 +46,9 @@ export const AYUDA = {
     titulo: 'Cotizaciones',
     resumen: 'Pide un precio para tu ruta y acéptalo cuando llegue.',
     pasos: [
-      'Toca «Solicitar cotización», elige la ruta y describe la carga.',
-      'Cuando el equipo responda, verás el precio y su vigencia en la tarjeta.',
-      'Acepta el precio y confirma el pago (simulado en este proyecto).',
+      'Toca «Nueva», elige la ruta y describe la carga.',
+      'Cuando el equipo responda, verás el precio en la tarjeta; toca «Aceptar».',
+      'Luego «Pagar». La pasarela es de prueba: no se hace ningún cargo.',
     ],
   },
   'inicio-operador': {
@@ -64,9 +64,9 @@ export const AYUDA = {
     titulo: 'Escáner',
     resumen: 'Lee el código del contenedor con la cámara y registra la inspección.',
     pasos: [
-      'Encuadra el código dentro del marco; la lectura ocurre en el teléfono.',
-      'Revisa el código y el % de confianza; corrígelo si hace falta.',
-      'Sin cámara, escribe el código o elige una foto de la galería.',
+      'Lee el código con «Cámara», una foto de «Galería» o escríbelo en «Código». Todo se analiza en el teléfono.',
+      'La lectura solo sugiere el código: revísalo y corrígelo si hace falta.',
+      'Marca el resultado y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.',
     ],
   },
   geovisor: {

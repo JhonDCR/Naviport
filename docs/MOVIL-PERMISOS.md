@@ -16,7 +16,7 @@ Código: `frontend_navi/src/app/core/permisos/` y `shared/components/permiso-she
 
 | Permiso | Disparador | Alternativa si no se concede |
 | --- | --- | --- |
-| Cámara | «Activar cámara» en el escáner (`ScanCamaraPage.startLiveCamera`) | «Escribir código» / galería |
+| Cámara | «Cámara» en el escáner (`ScanCamaraPage.startLiveCamera`) | «Código» / «Galería» |
 | Notificaciones | Interruptor de avisos en Perfil (Cliente y Operador) | El interruptor vuelve a apagado; no se guarda la preferencia |
 
 La hoja (`<app-permiso-sheet />`) se monta una vez en `ClienteShellComponent` y `OperadorShellComponent`.
