@@ -119,6 +119,8 @@ Antes de abrir un PR, corre lo mismo que corre GitHub Actions en cada PR a `deve
 
 `npm run e2e` levanta por su cuenta una API de prueba en el puerto 3100 y la app en el 4300; no usa el 3000 ni el 4200. En local usa el Chrome instalado; con `PW_CHANNEL=msedge` usa Edge. Si falla, `npm run e2e:reporte` abre el reporte con capturas y traza, y `npm run e2e:ui` permite ejecutar las pruebas paso a paso.
 
+Cubren los cuatro roles: Cliente (web y móvil), Operador (móvil), Gerencia y Administración (web). La API limita `/auth/login` a 10 intentos por minuto y toda la suite comparte ese límite: hoy suma 7 entradas. Por eso Operador, Gerencia y Administración entran una sola vez y sus pasos van como `test.step` dentro de esa prueba. Si agregas un caso, súmalo como paso a la prueba del rol en lugar de abrir otra sesión.
+
 ## Demostración web de cinco minutos
 
 Levanta MongoDB, Redis, NestJS y Angular con las instrucciones anteriores. En una terminal dentro de `backend_navi`, ejecuta `node test/seed-web-demo.cjs` para preparar una cotización pendiente y una aprobada para la cuenta local de Cliente. Si ya respondiste la cotización pendiente en un ensayo, crea otra desde el portal al comenzar.

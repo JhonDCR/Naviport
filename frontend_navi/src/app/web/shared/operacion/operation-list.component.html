@@ -164,7 +164,7 @@
                   [attr.min]="field.type === 'number' ? field.min : null" [attr.max]="field.max" [attr.step]="field.type === 'number' ? 'any' : null"
                   (input)="change(field.key, $any($event.target).value)">
               }
-              @if (error) { <small [id]="'operation-error-' + field.key" class="field-error">{{ error }}</small> }
+              @if (error) { <small [id]="'operation-error-' + field.key" class="field-error" aria-hidden="true">{{ error }}</small> }
             </label>
           }
         </div>
