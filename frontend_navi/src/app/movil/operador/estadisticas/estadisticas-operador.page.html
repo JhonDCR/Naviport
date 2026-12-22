@@ -7,32 +7,40 @@
 </header>
 
 @let s = summary();
-<!-- La cifra que manda: el total del periodo; debajo, cómo se reparte. -->
+<!-- La cifra que manda; debajo, la gráfica de los siete días y el reparto por resultado con sus números. -->
 <section class="stats-total" aria-label="Resumen del periodo">
   <p class="stats-total__figure">
     <span class="navi-num">{{ s.total }}</span>
-    <span class="m-meta">{{ s.total === 1 ? 'contenedor inspeccionado' : 'contenedores inspeccionados' }}</span>
+    <span>{{ s.total === 1 ? 'contenedor inspeccionado' : 'contenedores inspeccionados' }}</span>
   </p>
+  @if (period() === 'Semana' && s.total) {
+    <ol class="dias" aria-label="Inspecciones por día">
+      @for (dia of days(); track dia.clave) {
+        <li [attr.aria-label]="dia.nombre + ': ' + dia.total">
+          <span class="dias__total">{{ dia.total || '' }}</span>
+          <span class="dias__columna"><span [style.height.%]="dia.alto"></span></span>
+          <span class="dias__nombre" [class.es-hoy]="dia.hoy">{{ dia.nombre }}</span>
+        </li>
+      }
+    </ol>
+  }
   @if (s.total) {
-    <div class="stats-split" aria-hidden="true">
-      <span class="is-ok" [style.flex-grow]="s.successful"></span>
-      <span class="is-seal" [style.flex-grow]="s.seals"></span>
-      <span class="is-damage" [style.flex-grow]="s.damage"></span>
+    <div class="reparto">
+      <div class="reparto__barra" aria-hidden="true">
+        @if (s.successful) { <span class="is-ok" [style.flex-grow]="s.successful"></span> }
+        @if (s.seals) { <span class="is-seal" [style.flex-grow]="s.seals"></span> }
+        @if (s.damage) { <span class="is-damage" [style.flex-grow]="s.damage"></span> }
+      </div>
+      <dl>
+        <div class="is-ok"><dt>Correctos</dt><dd>{{ s.successful }}</dd></div>
+        <div class="is-seal"><dt>Sello roto</dt><dd>{{ s.seals }}</dd></div>
+        <div class="is-damage"><dt>Avería</dt><dd>{{ s.damage }}</dd></div>
+      </dl>
     </div>
   }
-  <dl class="m-stats stats-row">
-    <div>
-      <dt>Correctos</dt>
-      <dd>{{ s.successful }}</dd>
-    </div>
-    <div [class.has-alert]="s.issues > 0">
-      <dt>Novedades</dt>
-      <dd>{{ s.issues }}</dd>
-    </div>
-    <div>
-      <dt>Éxito</dt>
-      <dd>{{ s.okShare === null ? '—' : (s.okShare * 100 | number: '1.0-0') + ' %' }}</dd>
-    </div>
+  <dl class="exito">
+    <dt>Éxito</dt>
+    <dd>{{ s.okShare === null ? '—' : (s.okShare * 100 | number: '1.0-0') + ' %' }}</dd>
   </dl>
 </section>
 
@@ -70,36 +78,9 @@
     <button type="button" class="navi-btn navi-btn--text navi-btn--sm" (click)="loadStatistics()">Reintentar</button>
   </p>
 } @else if (filteredScans().length) {
-  <div class="m-group">
+  <div class="m-tarjetas">
     @for (scan of filteredScans(); track scan.id) {
-      <article class="result-row">
-        @if (scan.image) {
-          <img
-            class="result-thumb"
-            [src]="scan.image"
-            [alt]="'Foto de inspección de ' + scan.code"
-            (error)="onScanPhotoError(scan.id)"
-          />
-        } @else {
-          <span class="result-thumb is-empty" aria-hidden="true">
-            <ion-icon name="cube-outline"></ion-icon>
-          </span>
-        }
-        <div class="result-copy">
-          <div class="result-top">
-            <strong class="m-code">{{ scan.code | sinDemo }}</strong>
-            @if (scan.code | esDemo) { <span class="demo-tag">Demo</span> }
-            <span
-              class="m-status"
-              [class.m-status--ok]="scan.result === 'OK'"
-              [class.m-status--warn]="scan.result === 'Sello'"
-              [class.m-status--danger]="scan.result === 'Avería'"
-            >{{ scan.result }}</span>
-          </div>
-          <span class="result-detail">{{ scan.detail | sinDemo }}</span>
-          <span class="m-meta">{{ scan.vessel | sinDemo }} · {{ scan.time }} · <span class="navi-num">{{ scan.confidence }} %</span> de lectura</span>
-        </div>
-      </article>
+      <app-tarjeta-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" (fotoRota)="onScanPhotoError($event)" />
     }
   </div>
 } @else {
@@ -109,3 +90,5 @@
     <p>Los contenedores que inspecciones aparecerán aquí con su resultado.</p>
   </div>
 }
+
+<app-hoja-inspeccion [inspeccion]="selectedScan()" (cerrar)="selectedScan.set(null)" (fotoRota)="onScanPhotoError($event)" />

@@ -13,6 +13,7 @@
 // ── Viaje ──
 .voyage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); // sin esto, una ruta larga ensancha la tarjeta
   gap: 4px;
   padding: 14px 16px 16px;
   border-radius: var(--m-radius);
@@ -136,31 +137,9 @@
 
 .record-skeleton-lines { display: grid; flex: 1; gap: 8px; }
 
-.record-body { display: grid; flex: 1; gap: 3px; min-width: 0; }
-
-.record-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-
-  strong { min-width: 0; overflow: hidden; color: var(--m-ink); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-  ion-badge { margin-left: auto; }
-}
-
-.record-info {
-  margin: 0;
-  overflow: hidden;
-  color: var(--m-ink-2);
-  font-size: 13.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 // ── Hojas ──
 .incident-modal,
-.operator-notifications-modal,
-.photo-preview-modal {
+.operator-notifications-modal {
   display: grid;
   align-content: start;
   gap: 12px;
@@ -182,13 +161,6 @@
   h2 { margin: 0; color: var(--m-ink); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
   span { color: var(--m-ink-3); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
   .close-btn { background: var(--m-surface-2); }
-}
-
-.photo-preview-modal > img {
-  width: 100%;
-  border-radius: var(--m-radius);
-  object-fit: contain;
-  background: var(--m-surface-2);
 }
 
 .field-label {
@@ -306,4 +278,9 @@
   text-align: center;
 
   &.is-error { color: var(--m-danger); }
+}
+
+// En 320 px «Terminar turno» no cabe a su tamaño normal.
+@media (max-width: 340px) {
+  .op-action span { font-size: 11.5px; letter-spacing: -0.01em; }
 }

@@ -1,5 +1,5 @@
-// Métricas del Operador: el total del periodo como cifra grande, una barra que lo reparte por
-// resultado, tres cifras sin cajas y la lista de resultados en un grupo con divisores.
+// Métricas del Operador: el total del periodo, la gráfica por día, el reparto por resultado y una tarjeta por
+// inspección, que abre su hoja.
 
 .stats-head {
   display: flex;
@@ -19,7 +19,7 @@
 
   button {
     min-width: 64px;
-    min-height: 34px;
+    min-height: 40px;
     padding: 0 12px;
     border: 0;
     border-radius: 9px;
@@ -37,8 +37,9 @@
 
 .stats-total {
   display: grid;
-  gap: 16px;
+  gap: 22px;
   padding: 20px;
+  border: 1px solid var(--m-line);
   border-radius: var(--m-radius-lg);
   background: var(--m-surface);
 }
@@ -47,28 +48,64 @@
   display: grid;
   gap: 4px;
   margin: 0;
+  color: var(--m-ink-2);
+  font-size: 14.5px;
 
-  .navi-num { color: var(--m-ink); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+  .navi-num { color: var(--m-ink); font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
 }
 
-// Reparto por resultado: un riel con tres tramos proporcionales.
-.stats-split {
+// Siete columnas sobre una misma base, con su número arriba y el día debajo.
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+}
+.dias__total { min-height: 18px; color: var(--m-ink); font-size: 13px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
+.dias__columna {
   display: flex;
-  gap: 2px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--m-line);
+  align-items: flex-end;
+  width: 100%;
+  max-width: 28px;
+  height: 104px;
+  border-bottom: 2px solid var(--m-line-strong);
 
-  span { flex: 0 1 0; min-width: 0; }
-  .is-ok { background: var(--m-ok); }
-  .is-seal { background: var(--m-warn); }
-  .is-damage { background: var(--m-danger); }
+  span { width: 100%; border-radius: 4px 4px 0 0; background: var(--m-accent-fill); }
 }
+.dias__nombre { color: var(--m-ink-2); font-size: 12.5px; &.es-hoy { color: var(--m-ink); font-weight: 700; } }
 
-.stats-row {
-  dd { font-size: 24px; }
-  .has-alert dd { color: var(--m-warn); }
+// Reparto por resultado: una barra y, debajo, qué es cada color con su cantidad.
+.reparto {
+  display: grid;
+  gap: 12px;
+
+  .is-ok { --tono: var(--m-ok); }
+  .is-seal { --tono: var(--m-warn); }
+  .is-damage { --tono: var(--m-danger); }
+
+  dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px; margin: 0; }
+  dt { display: flex; align-items: center; gap: 6px; color: var(--m-ink-2); font-size: 13px; }
+  dt::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 2px; background: var(--tono); }
+  dd { margin: 2px 0 0; color: var(--m-ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+}
+.reparto__barra { display: flex; gap: 3px; height: 14px; span { flex: 1 1 0; min-width: 8px; border-radius: 4px; background: var(--tono); } }
+
+.exito {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-ink-2);
+  font-size: 14.5px;
+
+  dd { margin: 0; color: var(--m-ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
 }
 
 .result-filters { margin-bottom: 12px; }
@@ -96,21 +133,3 @@
 }
 
 .result-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
-
-.result-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-
-  strong { min-width: 0; overflow: hidden; color: var(--m-ink); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-  .m-status { margin-left: auto; }
-}
-
-.result-detail {
-  overflow: hidden;
-  color: var(--m-ink-2);
-  font-size: 13.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

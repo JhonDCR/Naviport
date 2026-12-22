@@ -15,7 +15,7 @@ import {
   IonToast,
   IonToggle,
 } from '@ionic/angular';
-import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { SinDemoPipe } from '../../demo.pipe';
 import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
 import {
   MobileNotificationItem,
@@ -59,11 +59,13 @@ interface ContainerOption {
   label: string;
 }
 
+import { HojaInspeccionComponent, type InspeccionVista, TarjetaInspeccionComponent } from '../piezas/inspeccion.component';
+
 @Component({
   selector: 'app-inicio-empleado',
   templateUrl: './inicio-empleado.page.html',
   styleUrls: ['./inicio-empleado.page.scss'],
-  imports: [AyudaComponent, 
+  imports: [TarjetaInspeccionComponent, HojaInspeccionComponent, AyudaComponent, 
     DecimalPipe,
     FormsModule,
     IonBadge,
@@ -76,7 +78,6 @@ interface ContainerOption {
     IonToast,
     IonToggle,
     MobileHeaderComponent,
-    EsDemoPipe,
     SinDemoPipe,
   ],
 })
@@ -106,7 +107,8 @@ export class InicioEmpleadoPage implements Refrescable {
   readonly activeVoyage = signal<ApiVoyage | null>(null);
   readonly showAllScans = signal(false);
   readonly scans = signal<MobileScanRecord[]>([]);
-  readonly selectedPhoto = signal<MobileScanRecord | null>(null);
+  /** Inspección abierta en su hoja. */
+  readonly selectedScan = signal<InspeccionVista | null>(null);
   readonly notifications = signal<MobileNotificationItem[]>([]);
   readonly notificationsOpen = signal(false);
   readonly notificationsLoading = signal(false);
@@ -436,15 +438,15 @@ export class InicioEmpleadoPage implements Refrescable {
     this.showAllScans.update((prev) => !prev);
   }
 
-  openPhotoPreview(scan: MobileScanRecord): void {
-    if (scan.image) this.selectedPhoto.set(scan);
+  vista(scan: MobileScanRecord): InspeccionVista {
+    return { id: scan.id, codigo: scan.code, resultado: scan.status, cuando: scan.timeAgo, detalle: scan.info, confianza: scan.confidence, imagen: scan.image ?? null };
   }
 
   onScanPhotoError(scanId: string): void {
     this.scans.update((items) =>
       items.map((item) => item.id === scanId ? { ...item, image: null } : item),
     );
-    if (this.selectedPhoto()?.id === scanId) this.selectedPhoto.set(null);
+    this.selectedScan.update((scan) => (scan?.id === scanId ? { ...scan, imagen: null } : scan));
   }
 
   openScanner(): void {

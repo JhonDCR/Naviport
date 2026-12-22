@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
-import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { HojaInspeccionComponent, type InspeccionVista, TarjetaInspeccionComponent } from '../piezas/inspeccion.component';
 import { Refrescable } from '../../refresco-de-pagina';
 
 interface ScanStatistic {
@@ -21,7 +21,7 @@ interface ScanStatistic {
   selector: 'app-estadisticas-operador',
   templateUrl: './estadisticas-operador.page.html',
   styleUrls: ['./estadisticas-operador.page.scss'],
-  imports: [IonIcon, DecimalPipe, EsDemoPipe, SinDemoPipe],
+  imports: [IonIcon, DecimalPipe, TarjetaInspeccionComponent, HojaInspeccionComponent],
 })
 export class EstadisticasOperadorPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -47,7 +47,11 @@ export class EstadisticasOperadorPage implements Refrescable {
     const now = new Date();
     const start = new Date(now);
     if (this.period() === 'Hoy') start.setHours(0, 0, 0, 0);
-    else start.setDate(start.getDate() - 7);
+    else {
+      // Siete días de calendario con hoy, los mismos que dibuja la gráfica.
+      start.setDate(start.getDate() - 6);
+      start.setHours(0, 0, 0, 0);
+    }
     return this.scans().filter((scan) => {
       const timestamp = new Date(scan.timestamp);
       return !Number.isNaN(timestamp.getTime()) && timestamp >= start;
@@ -73,6 +77,31 @@ export class EstadisticasOperadorPage implements Refrescable {
       /** Parte exitosa del total (0..1); sin escaneos no hay tasa. */
       okShare: counts.total ? counts.successful / counts.total : null,
     };
+  });
+
+  /** Inspección abierta en su hoja. */
+  readonly selectedScan = signal<InspeccionVista | null>(null);
+
+  /** Últimos siete días, del más antiguo a hoy, con la altura de su columna en % del día con más inspecciones. */
+  readonly days = computed(() => {
+    const totals = new Map<string, number>();
+    for (const scan of this.periodScans()) {
+      const key = new Date(scan.timestamp).toDateString();
+      totals.set(key, (totals.get(key) ?? 0) + 1);
+    }
+    const max = Math.max(1, ...totals.values());
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - index));
+      const total = totals.get(date.toDateString()) ?? 0;
+      return {
+        clave: date.toDateString(),
+        nombre: index === 6 ? 'Hoy' : date.toLocaleDateString('es-EC', { weekday: 'short' }).replace('.', ''),
+        hoy: index === 6,
+        total,
+        alto: (total / max) * 100,
+      };
+    });
   });
 
   readonly filteredScans = computed(() => {
@@ -164,6 +193,10 @@ export class EstadisticasOperadorPage implements Refrescable {
     }
   }
 
+  vista(scan: ScanStatistic): InspeccionVista {
+    return { id: scan.id, codigo: scan.code, resultado: scan.result, cuando: scan.time, detalle: scan.detail, confianza: scan.confidence, imagen: scan.image, buque: scan.vessel };
+  }
+
   setFilter(filter: 'todos' | 'ok' | 'sello' | 'averia'): void {
     this.selectedFilter.set(filter);
   }
@@ -176,5 +209,6 @@ export class EstadisticasOperadorPage implements Refrescable {
     this.scans.update((items) =>
       items.map((item) => item.id === scanId ? { ...item, image: null } : item),
     );
+    this.selectedScan.update((scan) => (scan?.id === scanId ? { ...scan, imagen: null } : scan));
   }
 }

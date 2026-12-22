@@ -109,43 +109,9 @@
       }
     </div>
   } @else if (visibleScans().length) {
-    <div class="m-group">
+    <div class="m-tarjetas">
       @for (scan of visibleScans(); track scan.id) {
-        <article class="record">
-          @if (scan.image) {
-            <button
-              type="button"
-              class="record-thumb"
-              [attr.aria-label]="'Ampliar foto del contenedor ' + scan.code"
-              (click)="openPhotoPreview(scan)"
-            >
-              <img
-                [src]="scan.image"
-                [alt]="'Foto de inspección del contenedor ' + scan.code"
-                (error)="onScanPhotoError(scan.id)"
-              />
-            </button>
-          } @else {
-            <span class="record-thumb is-empty" aria-hidden="true">
-              <ion-icon name="cube-outline"></ion-icon>
-            </span>
-          }
-
-          <div class="record-body">
-            <div class="record-top">
-              <strong class="m-code">{{ scan.code | sinDemo }}</strong>
-              @if (scan.code | esDemo) { <span class="demo-tag">Demo</span> }
-              <ion-badge
-                class="navi-badge"
-                [class.badge-ok]="scan.status === 'OK'"
-                [class.badge-sello]="scan.status === 'Sello'"
-                [class.badge-retraso]="scan.status === 'Avería'"
-              >{{ scan.status }}</ion-badge>
-            </div>
-            <p class="record-info">{{ scan.info | sinDemo }}</p>
-            <p class="m-meta">{{ scan.timeAgo }}</p>
-          </div>
-        </article>
+        <app-tarjeta-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" (fotoRota)="onScanPhotoError($event)" />
       }
     </div>
   } @else {
@@ -156,28 +122,7 @@
     </div>
   }
 
-  <ion-modal [isOpen]="selectedPhoto() !== null" (didDismiss)="selectedPhoto.set(null)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      @if (selectedPhoto(); as photo) {
-        <div class="photo-preview-modal">
-          <div class="modal-head">
-            <div>
-              <span>Foto de inspección</span>
-              <h2>{{ photo.code }}</h2>
-            </div>
-            <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar foto" (click)="selectedPhoto.set(null)">
-              <ion-icon name="close"></ion-icon>
-            </button>
-          </div>
-          <img
-            [src]="photo.image ?? ''"
-            [alt]="'Foto de inspección del contenedor ' + photo.code"
-            (error)="onScanPhotoError(photo.id)"
-          />
-        </div>
-      }
-    </ng-template>
-  </ion-modal>
+  <app-hoja-inspeccion [inspeccion]="selectedScan()" (cerrar)="selectedScan.set(null)" (fotoRota)="onScanPhotoError($event)" />
 
   <ion-modal [isOpen]="notificationsOpen()" (didDismiss)="notificationsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
     <ng-template>
