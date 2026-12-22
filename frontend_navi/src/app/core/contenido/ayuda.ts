@@ -176,7 +176,7 @@ export const MANUAL: Readonly<Record<PublicoManual, ManualDeUso>> = {
         titulo: 'Reportar un incidente',
         puntos: [
           'Desde Inicio, «Reportar incidente»: contenedor, tipo, descripción y foto opcional.',
-          'Cada incidente crea una alerta para gerencia; uno de gravedad alta marca además el viaje como retrasado.',
+          'Cada incidente crea una alerta para gerencia; uno de gravedad alta marca además el viaje «Con retraso».',
         ],
       },
       cuenta,
@@ -192,7 +192,7 @@ export const MANUAL: Readonly<Record<PublicoManual, ManualDeUso>> = {
         titulo: 'Gerencia',
         puntos: [
           'Panel: indicadores de puntualidad y toneladas (se refrescan cada 5 minutos).',
-          'Alertas: viajes retrasados, mantenimientos vencidos e incidentes; atiéndelas desde su tarjeta.',
+          'Alertas: viajes con retraso, mantenimientos vencidos e incidentes; atiéndelas desde su tarjeta.',
           'Geovisor: puedes marcar alertas y puntos de control; los puertos los gestiona Administración.',
         ],
       },

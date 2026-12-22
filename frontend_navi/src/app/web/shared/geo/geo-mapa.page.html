@@ -24,7 +24,7 @@
           <b>{{ conteos().transito }}</b><span>En tránsito</span>
         </button>
         <button type="button" class="kpi-aviso" [class.activo]="filtro() === 'demorado'" [class.vacio]="!conteos().demorado" (click)="verEstado('demorado')">
-          <b>{{ conteos().demorado }}</b><span>Demorados</span>
+          <b>{{ conteos().demorado }}</b><span>Con retraso</span>
         </button>
         <button type="button" class="kpi-alerta" [class.activo]="filtro() === 'desviado'" [class.vacio]="!conteos().desviado" (click)="verEstado('desviado')">
           <b>{{ conteos().desviado }}</b><span>Desviados</span>

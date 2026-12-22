@@ -18,7 +18,7 @@ const carga = {
 describe('summarizeContainer', () => {
   it('resume el contenedor que coincide aunque se lea sin «#» ni guion', () => {
     expect(summarizeContainer([carga], 'cn9823', now)).toEqual({
-      code: '#CN-9823', cargo: 'Seco · 24.5 t', vessel: 'Maersk Horizon', route: 'Shanghai → Guayaquil', status: 'En tránsito', eta: 'Llega en 3 días',
+      code: '#CN-9823', cargo: 'Seco · 24.5 t', vessel: 'Maersk Horizon', route: 'Shanghai → Guayaquil', status: 'En ruta', eta: 'Llega en 3 días',
     });
   });
 

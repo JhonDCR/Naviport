@@ -112,7 +112,7 @@
           <a routerLink="/admin/viajes" [queryParams]="{ estado: 'en_ruta' }"><dt>En ruta</dt><dd>{{ counts.enRuta }}</dd></a>
           <a routerLink="/admin/viajes" [queryParams]="{ estado: 'programado' }"><dt>Programados</dt><dd>{{ counts.programados }}</dd></a>
           <a routerLink="/admin/viajes" [queryParams]="{ estado: 'retrasado' }" [attr.data-alert]="counts.retrasados > 0 || null">
-            <dt>Retrasados</dt><dd>{{ counts.retrasados }}</dd></a>
+            <dt>Con retraso</dt><dd>{{ counts.retrasados }}</dd></a>
         </dl>
       }
       @let ships = fleet();

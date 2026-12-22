@@ -95,7 +95,7 @@ Registra la operación en puerto desde el teléfono. *App móvil (rol Operador).
 ### Reportar un incidente
 
 - Desde Inicio, «Reportar incidente»: contenedor, tipo, descripción y foto opcional.
-- Cada incidente crea una alerta para gerencia; uno de gravedad alta marca además el viaje como retrasado.
+- Cada incidente crea una alerta para gerencia; uno de gravedad alta marca además el viaje «Con retraso».
 
 ### Tu cuenta y tu sesión
 
@@ -128,7 +128,7 @@ Supervisa la operación y gestiona la plataforma desde la web. *Panel web (roles
 ### Gerencia
 
 - Panel: indicadores de puntualidad y toneladas (se refrescan cada 5 minutos).
-- Alertas: viajes retrasados, mantenimientos vencidos e incidentes; atiéndelas desde su tarjeta.
+- Alertas: viajes con retraso, mantenimientos vencidos e incidentes; atiéndelas desde su tarjeta.
 - Geovisor: puedes marcar alertas y puntos de control; los puertos los gestiona Administración.
 
 ### Administración

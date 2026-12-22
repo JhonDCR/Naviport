@@ -13,7 +13,7 @@ export type Base = 'neutro' | 'estandar' | 'satelital';
 export const coloresEstado: Record<EstadoMapa, string> = {
   transito: '#0a6c8c',
   puerto: '#5b6573',
-  demorado: '#b26a00',
+  demorado: '#9a5b00',
   desviado: '#c22f3d',
 };
 

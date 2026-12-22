@@ -112,7 +112,7 @@ export class AdminInicioPage {
       const delayed = trips.value.filter(trip => trip.estado === 'retrasado');
       for (const trip of delayed.slice(0, delayedLimit)) {
         tasks.push({
-          key: 'trip-' + trip.codigo, tone: 'danger', icon: boatOutline, title: `Viaje ${trip.codigo} retrasado`,
+          key: 'trip-' + trip.codigo, tone: 'danger', icon: boatOutline, title: `Viaje ${trip.codigo} con retraso`,
           detail: `${tripRoute(trip)} · llegada prevista ${this.eta(trip.fechas?.llegadaEstimada)}`,
           link: '/admin/viajes', query: { estado: 'retrasado', q: trip.codigo }, action: 'Revisar viaje',
         });

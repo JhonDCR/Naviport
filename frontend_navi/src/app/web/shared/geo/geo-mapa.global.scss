@@ -18,7 +18,7 @@
   .puente { fill: #fff; }
   &.estado-transito { --color-buque: #0a6c8c; }
   &.estado-puerto { --color-buque: #4b5b70; }
-  &.estado-demorado { --color-buque: #b26a00; }
+  &.estado-demorado { --color-buque: #9a5b00; }
   &.estado-desviado { --color-buque: #c22f3d; }
   &.activo { width: 24px; height: 48px; z-index: 2; }
   &.activo .casco { stroke: #ffd66b; stroke-width: 2; }
@@ -111,7 +111,7 @@
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulso) 55%, transparent);
   animation: geo-pulso 1.4s ease-out infinite;
   &.geo-pulso-desvio { --pulso: #c22f3d; }
-  &.geo-pulso-punto_eliminado { --pulso: #b26a00; }
+  &.geo-pulso-punto_eliminado { --pulso: #9a5b00; }
 }
 @keyframes geo-pulso { to { box-shadow: 0 0 0 22px transparent; } }
 
@@ -139,7 +139,7 @@ app-geo-mapa-page {
     b { display: flex; align-items: center; gap: 5px; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
     span { display: flex; align-items: center; gap: 4px; color: var(--g-muted); font-size: .66rem; line-height: 1.25; }
     i { flex: none; width: 7px; height: 7px; border-radius: 2px; }
-    .kpi-aviso b { color: #b26a00; }
+    .kpi-aviso b { color: #9a5b00; }
     .kpi-alerta b { color: #c22f3d; }
     .vacio b { color: var(--g-muted); }
   }
@@ -617,7 +617,7 @@ app-geo-mapa-page {
     align-items: center;
     margin-left: 6px;
     padding: 0 6px;
-    border: 1px solid color-mix(in srgb, #b26a00 35%, var(--g-line));
+    border: 1px solid color-mix(in srgb, #9a5b00 35%, var(--g-line));
     border-radius: 6px;
     color: #774800;
     font-size: .64rem;
@@ -690,7 +690,7 @@ app-geo-mapa-page {
   font-weight: 600;
   white-space: nowrap;
 }
-.geo-ficha-fuente.no-real { border-color: color-mix(in srgb, #b26a00 40%, transparent); color: #8a5300; }
+.geo-ficha-fuente.no-real { border-color: color-mix(in srgb, #9a5b00 40%, transparent); color: #8a5300; }
 .geo-ficha-codigo { font-family: ui-monospace, monospace; letter-spacing: .03em; }
 .geo-ficha-cerrar {
   display: grid;

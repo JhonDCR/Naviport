@@ -55,7 +55,7 @@ export type EstadoMapa = typeof estadosMapa[number];
 export const etiquetasEstado: Record<EstadoMapa, string> = {
   transito: 'En tránsito',
   puerto: 'En puerto',
-  demorado: 'Demorado',
+  demorado: 'Con retraso',
   desviado: 'Desviado',
 };
 
