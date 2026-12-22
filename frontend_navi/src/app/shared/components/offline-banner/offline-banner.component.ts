@@ -17,7 +17,7 @@ import { ConexionService } from '../../../core/conexion.service';
   styles: `
     :host {
       position: absolute;
-      inset: calc(env(safe-area-inset-top, 0px) + 8px) 12px auto;
+      inset: calc(var(--m-menu-h, 0px) + env(safe-area-inset-top, 0px) + 8px) 12px auto;
       z-index: 30;
       pointer-events: none;
     }

@@ -26,6 +26,7 @@ import {
 } from '../../../shared/formularios-cliente';
 import { DeviceUiNativeService } from '../../../core/native/device-ui-native.service';
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
+import { EstiloNavegacionComponent } from '../../../shared/components/estilo-navegacion/estilo-navegacion.component';
 import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
 import { documentosParaPerfil, type DocumentoLegible } from '../../../core/contenido/indice';
 
@@ -70,7 +71,7 @@ interface ClientProfile {
     IonTextarea,
     IonToast,
     ChangePasswordModalComponent,
-    DocumentoSheetComponent,
+    EstiloNavegacionComponent, DocumentoSheetComponent,
   ],
 })
 export class PerfilClientePage {

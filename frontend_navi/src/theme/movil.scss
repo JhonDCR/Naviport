@@ -53,6 +53,7 @@
   // Movimiento
   --m-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --m-motion: 160ms;
+  --m-ease-cajon: cubic-bezier(0.32, 0.72, 0, 1); // paneles que entran desde un borde
 
   // Compatibilidad con los nombres anteriores que aún usan algunas piezas.
   --navi-line: var(--m-line);
@@ -74,7 +75,23 @@
 // Oscuro neutro (negro real, sin tinte azul): fondo #000, grupos en carbón y bordes finos en vez de sombras.
 // Estados en tonos medios, menos saturados que en claro (como pide Material para fondos oscuros): se leen
 // con claridad sin brillar. Todos ≥ 5,8:1 sobre #000, #111 y #16181c; el blanco sobre el relleno azul, 5,1:1.
+// Espacio que ocupa cada estilo de navegación (`core/navegacion.ts`, elegido en Perfil). La barra con indicador
+// y la cápsula usan los valores base.
+html[data-navegacion='dock'] {
+  --m-dock-aire: max(18px, calc(env(safe-area-inset-bottom, 0px) + 8px)); // hueco real bajo la barra flotante
+  --m-dock-space: calc(var(--m-dock-h) + var(--m-dock-aire) + 36px);
+}
+html[data-navegacion='drawer'] {
+  --m-menu-h: 52px;
+  --m-dock-space: calc(28px + env(safe-area-inset-bottom, 0px));
+
+  // La barra del menú va fija arriba; el detalle de un envío no la lleva (ahí se vuelve con la flecha).
+  .navi-mobile-shell { padding-top: calc(var(--m-menu-h) + 12px + env(safe-area-inset-top, 0px)); }
+  .navi-mobile-fullbleed:has(> app-mobile-navbar) { padding-top: var(--m-menu-h); }
+}
+
 html.navi-dark {
+  --m-nav-flotante: #1e2022;
   --m-bg: #000000;
   --m-surface: #111111;
   --m-surface-2: #16181c;
@@ -193,6 +210,27 @@ html.navi-dark :is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion
   text-decoration: none;
 
   & + & { box-shadow: inset 0 1px 0 var(--m-line); }
+}
+
+// Tarjeta de lista (registros del Operador): una por elemento, separadas; tocarla abre su detalle.
+.m-tarjetas { display: grid; gap: 10px; }
+.m-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+
+  &:is(button):active { background: var(--m-surface-2); }
 }
 
 // Bloque destacado (envío del Cliente): la misma superficie que el resto, con borde fino. Destaca por
@@ -450,7 +488,7 @@ ion-modal.m-sheet-modal {
   --max-width: 430px;
   --height: auto;
   --max-height: none;
-  --border-radius: 22px;
+  --border-radius: 22px 22px 0 0; // pegada al borde inferior: abajo no deja ver la página por las esquinas
   --backdrop-opacity: 0.4;
   --handle-background: var(--m-line-strong);
   align-items: flex-end;
