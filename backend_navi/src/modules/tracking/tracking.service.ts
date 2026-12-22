@@ -290,7 +290,10 @@ export class TrackingService {
             fecha: new Date(),
             leida: leidasIds.has(id),
           });
-        } else if (viajePop?.fechas?.llegadaEstimada) {
+        } else if (
+          viajePop?.estado !== 'finalizado' &&
+          viajePop?.fechas?.llegadaEstimada
+        ) {
           const diffDias = Math.max(
             0,
             Math.ceil(
