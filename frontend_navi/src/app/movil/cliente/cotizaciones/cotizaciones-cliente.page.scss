@@ -1,14 +1,32 @@
-// Cotizaciones del Cliente: título, una acción principal, chips de filtro y las solicitudes en un solo
-// grupo con divisores. En cada una manda la ruta y, si hay precio, la cifra. El pago pasa por una
-// pasarela de prueba, dicho en una línea discreta bajo el botón.
+// Cotizaciones del Cliente: título con «Nueva» y la ayuda a la derecha, chips de filtro y las solicitudes en
+// un solo grupo con divisores. En cada una manda la ruta y, si hay precio, la cifra con su acción en la
+// misma fila. Que el pago es de prueba lo dice una marca pequeña al pie; el detalle está en la ayuda «?».
 
 .quotes-head {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
-.request-button { margin-bottom: 20px; }
+.quotes-head__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+// Acción de crear en la cabecera: compacta, no un bloque a todo el ancho.
+.request-button {
+  min-height: 38px;
+  padding: 0 14px 0 10px;
+  border-radius: 99px;
+  font-size: 14px;
+  gap: 4px;
+
+  ion-icon { font-size: 18px; }
+}
 
 .quotes-alert { margin-bottom: 14px; }
 
@@ -21,7 +39,6 @@
   padding: 18px 16px;
 
   & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-  > .navi-btn { margin-top: 6px; }
 }
 
 .quote--skeleton { gap: 10px; }
@@ -50,13 +67,36 @@
 
 .quote-arrow { color: var(--m-ink-3); font-weight: 500; }
 
+.quote-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
 .quote-price {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin: 6px 0 0;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
 
-  .m-figure { font-size: 28px; }
+  .m-figure { font-size: 26px; }
+}
+
+.quote-action {
+  flex: 0 0 auto;
+  min-width: 104px;
+  border-radius: 99px;
+}
+
+.quote-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: -10px;
 }
 
 .quote-hint {
@@ -66,33 +106,32 @@
   line-height: 1.45;
 }
 
-// Pasarela de prueba: una línea en tinta tenue, sin caja ni color de alerta.
+// Pasarela de prueba: una marca en tinta tenue al pie, sin caja ni color de alerta.
 .pay-sandbox {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px;
+  margin-left: auto;
+  min-height: var(--m-touch);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--m-ink-3);
+  font: inherit;
   font-size: 12px;
-  line-height: 1.4;
+  font-weight: 500;
 
-  ion-icon { flex: 0 0 auto; font-size: 14px; }
-  span { flex: 1; min-width: 0; }
+  ion-icon { font-size: 14px; }
+}
 
-  button {
-    min-height: 32px;
-    padding: 0 2px;
-    border: 0;
-    background: none;
-    color: var(--m-ink-2);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
+button.pay-sandbox {
+  color: var(--m-ink-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 
-    &:disabled { opacity: 0.45; }
-  }
+  &:disabled { opacity: 0.45; }
 }
 
 .quote-toggle {
@@ -101,7 +140,7 @@
   justify-self: start;
   gap: 4px;
   min-height: var(--m-touch);
-  margin: 0 0 -10px;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;

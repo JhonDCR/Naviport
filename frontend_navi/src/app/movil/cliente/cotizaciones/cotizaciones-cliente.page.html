@@ -1,16 +1,14 @@
 <main class="quotes-page">
   <header class="quotes-head">
-    <div class="m-titulo-con-ayuda">
-      <h1 class="m-title">Cotizaciones</h1>
+    <h1 class="m-title">Cotizaciones</h1>
+    <div class="quotes-head__actions">
+      <button type="button" class="navi-btn navi-btn--primary request-button" aria-label="Nueva cotización" (click)="openRequest()">
+        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+        Nueva
+      </button>
       <app-ayuda tema="cotizaciones" />
     </div>
-    <p class="m-body">Pide un precio para tu ruta; aquí llega la respuesta y la aceptas.</p>
   </header>
-
-  <button type="button" class="navi-btn navi-btn--primary navi-btn--block request-button" (click)="openRequest()">
-    <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
-    Solicitar cotización
-  </button>
 
   @if (errorMessage() && quotes().length) {
     <p class="m-note m-note--danger quotes-alert" role="alert">
@@ -76,11 +74,30 @@
               · {{ containerTypeLabel(quote.tipo) }}
             </p>
 
+            <!-- Precio y su acción en la misma fila: la cifra manda y el botón la acompaña. -->
             @if (quote.estado === 'aprobada' && quote.montoUSD !== undefined) {
-              <p class="quote-price">
-                <span class="m-figure">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
-                <span class="m-meta">precio total</span>
-              </p>
+              @let price = quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2';
+              @let paid = quote.pagoSimulado?.estado === 'aprobado';
+              <div class="quote-price-row">
+                <p class="quote-price">
+                  <span class="m-figure">{{ price }}</span>
+                  <span class="m-meta">total</span>
+                </p>
+                @if (!quote.aceptadaEn && !paid) {
+                  <button type="button" class="navi-btn navi-btn--primary navi-btn--sm quote-action" [disabled]="busyQuoteId() !== null" (click)="acceptQuote(quote)">
+                    {{ busy ? 'Aceptando…' : 'Aceptar' }}
+                  </button>
+                } @else if (!paid) {
+                  <button type="button" class="navi-btn navi-btn--primary navi-btn--sm quote-action" [attr.aria-label]="'Pagar ' + price" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'aprobado')">
+                    {{ busy ? 'Pagando…' : 'Pagar' }}
+                  </button>
+                } @else {
+                  <button type="button" class="navi-btn navi-btn--secondary navi-btn--sm quote-action" [disabled]="busyQuoteId() !== null" (click)="downloadReceipt(quote)">
+                    <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+                    {{ busy ? 'Generando…' : 'Comprobante' }}
+                  </button>
+                }
+              </div>
             }
 
             @if (quote.estado === 'rechazada' && quote.mensaje) {
@@ -88,44 +105,36 @@
                 <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
                 <span>{{ quote.mensaje | sinDemo }}</span>
               </p>
-            } @else {
+            } @else if (step.hint) {
               <p class="quote-hint">{{ step.hint }}</p>
             }
 
-            @if (quote.estado === 'aprobada' && quote.montoUSD !== undefined) {
-              @if (!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
-                <button type="button" class="navi-btn navi-btn--primary navi-btn--block" [disabled]="busyQuoteId() !== null" (click)="acceptQuote(quote)">
-                  {{ busy ? 'Aceptando precio…' : 'Aceptar precio' }}
-                </button>
-              } @else if (quote.pagoSimulado?.estado !== 'aprobado') {
-                <button type="button" class="navi-btn navi-btn--primary navi-btn--block" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'aprobado')">
-                  {{ busy ? 'Confirmando pago…' : 'Pagar ' + (quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2') }}
-                </button>
-                <div class="pay-sandbox">
-                  <ion-icon name="flask-outline" aria-hidden="true"></ion-icon>
-                  <span>Pasarela de prueba: no se hace ningún cargo.</span>
+            @let hasDetails = quote.detalle || (quote.mensaje && quote.estado !== 'rechazada');
+            @let awaitingPayment = quote.estado === 'aprobada' && !!quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado';
+            @if (hasDetails || awaitingPayment) {
+              <div class="quote-foot">
+                @if (hasDetails) {
+                  <button
+                    type="button"
+                    class="quote-toggle"
+                    [attr.aria-expanded]="isExpanded(quote._id)"
+                    (click)="toggleExpanded(quote._id)"
+                  >
+                    {{ isExpanded(quote._id) ? 'Ocultar solicitud' : 'Ver solicitud' }}
+                    <ion-icon [name]="isExpanded(quote._id) ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon>
+                  </button>
+                }
+                <!-- La pasarela es de prueba: una marca discreta; la explicación está en la ayuda «?». -->
+                @if (awaitingPayment) {
                   @if (sandboxTools) {
-                    <button type="button" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'rechazado')">Probar rechazo</button>
+                    <button type="button" class="pay-sandbox" [disabled]="busyQuoteId() !== null" (click)="confirmPayment(quote, 'rechazado')">Probar rechazo</button>
+                  } @else {
+                    <span class="pay-sandbox"><ion-icon name="flask-outline" aria-hidden="true"></ion-icon>Pago de prueba</span>
                   }
-                </div>
-              } @else {
-                <button type="button" class="navi-btn navi-btn--secondary navi-btn--block" [disabled]="busyQuoteId() !== null" (click)="downloadReceipt(quote)">
-                  <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
-                  {{ busy ? 'Generando…' : 'Descargar comprobante' }}
-                </button>
-              }
+                }
+              </div>
             }
-
-            @if (quote.detalle || (quote.mensaje && quote.estado !== 'rechazada')) {
-              <button
-                type="button"
-                class="quote-toggle"
-                [attr.aria-expanded]="isExpanded(quote._id)"
-                (click)="toggleExpanded(quote._id)"
-              >
-                {{ isExpanded(quote._id) ? 'Ocultar solicitud' : 'Ver solicitud' }}
-                <ion-icon [name]="isExpanded(quote._id) ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon>
-              </button>
+            @if (hasDetails) {
               @if (isExpanded(quote._id)) {
                 <dl class="quote-details">
                   @if (quote.detalle) {

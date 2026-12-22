@@ -18,13 +18,13 @@
 <div class="menu-group">
   <button type="button" class="menu-row" (click)="shiftHistoryOpen.set(true)">
     <span class="row-icon"><ion-icon name="time-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Mi turno actual</strong><span>Horario asignado</span></span>
+    <span class="row-copy"><strong>Mi turno actual</strong></span>
     <ion-badge class="shift-badge">{{ currentShift() }}</ion-badge>
   </button>
   <div class="row-divider"></div>
   <button type="button" class="menu-row" (click)="passwordModalOpen.set(true)">
     <span class="row-icon"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Cambiar contraseña</strong><span>Actualiza tu clave de acceso</span></span>
+    <span class="row-copy"><strong>Cambiar contraseña</strong></span>
     <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
   </button>
   <div class="row-divider"></div>
@@ -51,7 +51,7 @@
   <div class="row-divider"></div>
   <div class="menu-row">
     <span class="row-icon"><ion-icon name="moon-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Modo oscuro</strong><span>Fondo oscuro para usar la app de noche</span></span>
+    <span class="row-copy"><strong>Modo oscuro</strong></span>
     <ion-toggle
       class="navi-toggle"
       aria-label="Modo oscuro"

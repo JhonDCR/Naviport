@@ -356,7 +356,7 @@ export class CotizacionesClientePage implements Refrescable {
     if (quote.estado === 'rechazada') {
       return {
         label: 'Rechazada',
-        hint: 'Administración no puede ofrecer esta ruta por ahora.',
+        hint: 'Esta ruta no está disponible por ahora.',
         tone: 'danger',
         filter: 'cerradas',
       };
@@ -364,7 +364,7 @@ export class CotizacionesClientePage implements Refrescable {
     if (quote.estado === 'pendiente') {
       return {
         label: 'En revisión',
-        hint: 'Administración está preparando el precio. Te avisaremos cuando esté listo.',
+        hint: 'Te avisaremos cuando tenga precio.',
         tone: 'info',
         filter: 'revision',
       };
@@ -372,7 +372,7 @@ export class CotizacionesClientePage implements Refrescable {
     if (quote.pagoSimulado?.estado === 'aprobado') {
       return {
         label: 'Pagada',
-        hint: 'Pago registrado. La asignación del viaje y los contenedores se coordina aparte.',
+        hint: 'El viaje y los contenedores se asignan aparte.',
         tone: 'ok',
         filter: 'cerradas',
       };
@@ -380,16 +380,15 @@ export class CotizacionesClientePage implements Refrescable {
     if (quote.aceptadaEn) {
       return {
         label: 'Falta el pago',
-        hint: quote.pagoSimulado?.estado === 'rechazado'
-          ? 'El último pago no se completó. Puedes intentarlo de nuevo.'
-          : 'Aceptaste el precio. Registra el pago para reservar el servicio.',
+        // El estado ya dice «Falta el pago»: solo se explica si el último intento falló.
+        hint: quote.pagoSimulado?.estado === 'rechazado' ? 'El último pago no se completó; inténtalo de nuevo.' : '',
         tone: 'action',
         filter: 'accion',
       };
     }
     return {
       label: 'Precio listo',
-      hint: 'Revisa el precio propuesto y acéptalo para continuar con el pago.',
+      hint: '',
       tone: 'action',
       filter: 'accion',
     };
