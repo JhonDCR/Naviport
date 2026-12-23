@@ -155,7 +155,7 @@ export class GerenteInicioPage {
     this.refreshing.set(false);
     this.openTickets.set(tickets.status === 'fulfilled' ? tickets.value.filter(ticket => ticket['estado'] === 'abierto').length : null);
     if (summary.status === 'rejected' || trips.status === 'rejected') {
-      this.error.set(this.summary() ? 'No se pudo actualizar. Se muestra la última consulta.' : 'No se pudo cargar el resumen de la operación.');
+      this.error.set(this.summary() ? 'No pudimos actualizar. Se muestra la última consulta.' : 'No pudimos cargar el resumen de la operación.');
       return;
     }
     this.error.set('');

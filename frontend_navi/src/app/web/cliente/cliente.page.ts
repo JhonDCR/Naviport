@@ -182,14 +182,14 @@ export class ClientePage {
     if (response.status === 403 || response.status === 404) {
       throw new RegistroNoDisponible();
     }
-    if (!response.ok) throw new Error('No pudimos completar la consulta. Vuelve a intentar.');
+    if (!response.ok) throw new Error('No pudimos completar la consulta. Inténtalo de nuevo.');
     return ((await response.json()) as { data: T }).data;
   }
 
   private message(error: unknown): string {
     return error instanceof Error && !(error instanceof TypeError || error instanceof DOMException)
       ? error.message
-      : 'No pudimos conectar con el servicio. Intenta de nuevo.';
+      : 'No pudimos conectar con el servicio. Inténtalo de nuevo.';
   }
 }
 

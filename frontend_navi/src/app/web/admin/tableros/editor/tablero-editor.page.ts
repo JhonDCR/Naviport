@@ -294,7 +294,7 @@ export class TableroEditorPage {
       await this.store.rename(board.id, name);
       this.notice.show('Nombre actualizado.');
     } catch (failure) {
-      this.nameError.set(failure instanceof Error ? failure.message : 'No se pudo guardar el nombre.');
+      this.nameError.set(failure instanceof Error ? failure.message : 'No pudimos guardar el nombre.');
     }
   }
 

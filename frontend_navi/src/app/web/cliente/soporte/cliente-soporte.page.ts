@@ -201,7 +201,7 @@ export class ClienteSoportePage {
       }
       if (!response.ok) {
         const errBody: unknown = await response.json().catch(() => null);
-        throw new Error(apiError(errBody, 'No pudimos enviar la solicitud de soporte.'));
+        throw new Error(apiError(errBody, 'No pudimos enviar tu consulta.'));
       }
       this.asunto.set('');
       this.codigoContenedor.set('');
@@ -212,7 +212,7 @@ export class ClienteSoportePage {
       this.reload();
     } catch (err) {
       if (!this.lifetime.signal.aborted) {
-        this.formError.set(err instanceof Error ? err.message : 'No pudimos enviar el ticket.');
+        this.formError.set(err instanceof Error ? err.message : 'No pudimos enviar tu consulta.');
       }
     } finally {
       this.saving.set(false);
@@ -232,7 +232,7 @@ export class ClienteSoportePage {
       if (!Array.isArray(data)) throw new Error();
       this.tickets.set(data as ClientTicket[]);
     } catch {
-      if (!signal.aborted) this.error.set('No pudimos cargar tus tickets de soporte.');
+      if (!signal.aborted) this.error.set('No pudimos cargar tus consultas.');
     } finally {
       if (!signal.aborted) this.loading.set(false);
     }

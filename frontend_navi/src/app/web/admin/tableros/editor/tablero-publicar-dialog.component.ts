@@ -84,7 +84,7 @@ export class TableroPublicarDialogComponent {
       this.dialog().nativeElement.close();
       this.published.emit(recipient.name);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'No se pudo publicar el tablero.');
+      this.error.set(error instanceof Error ? error.message : 'No pudimos publicar el tablero.');
     } finally {
       this.busy.set(false);
     }
@@ -100,7 +100,7 @@ export class TableroPublicarDialogComponent {
     } catch {
       // Sin la lista individual sigue siendo posible publicar para todos los gerentes.
       this.managers.set([]);
-      this.error.set('No se pudo cargar la lista de gerentes; solo está disponible «Todos los gerentes».');
+      this.error.set('No pudimos cargar la lista de gerentes; solo está disponible «Todos los gerentes».');
     }
   }
 }

@@ -112,7 +112,7 @@ function readSource(path: string, token: string): Promise<unknown> {
   if (existing) return existing;
   const pending = webRequest(path, { token }).then(response => {
     if (response.status === 403) throw new SourceDeniedError();
-    if (!response.ok) throw new Error('No se pudo consultar la fuente.');
+    if (!response.ok) throw new Error('No pudimos consultar la fuente.');
     return readWebData(response);
   }).finally(() => inFlight.delete(key));
   inFlight.set(key, pending);

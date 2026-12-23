@@ -195,7 +195,7 @@ export class AccesoWebPage implements OnDestroy {
       }
     } catch {
       if (!request.signal.aborted) {
-        this.message.set('No pudimos conectar con NaviPort. Intenta de nuevo.');
+        this.message.set('No pudimos conectar con NaviPort. Inténtalo de nuevo.');
       }
     } finally {
       this.request = undefined;
@@ -208,6 +208,6 @@ export class AccesoWebPage implements OnDestroy {
     if (status === 409) return 'Ese correo ya tiene una cuenta. Ingresa con su contraseña.';
     if (action === 'login' && (status === 401 || status === 403)) return 'Revisa tu correo y contraseña.';
     if (action === 'registro' && status === 400) return 'Revisa los datos del formulario.';
-    return 'El servicio de acceso no está disponible. Intenta de nuevo.';
+    return 'El servicio de acceso no está disponible. Inténtalo de nuevo.';
   }
 }

@@ -117,7 +117,7 @@ export class WebIncidentesPage {
       this.notice.show('Incidente eliminado.');
       await this.incidentes.load();
     } catch (error) {
-      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo eliminar el incidente.');
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos eliminar el incidente.');
     } finally {
       this.busy.set(false);
     }

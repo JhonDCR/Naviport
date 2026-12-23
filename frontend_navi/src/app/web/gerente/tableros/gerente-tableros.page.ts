@@ -136,7 +136,7 @@ export class GerenteTablerosPage {
     try {
       await this.grid()?.downloadPdf(name);
     } catch {
-      this.exportError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+      this.exportError.set('No pudimos generar el PDF. Inténtalo de nuevo.');
     } finally {
       this.exporting.set(false);
     }

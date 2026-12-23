@@ -9,18 +9,24 @@ interface WebRequestOptions {
 
 const requestTimeoutMs = 10_000;
 
-export function webRequest(path: string, options: WebRequestOptions = {}): Promise<Response> {
+/** Sin conexión o sin respuesta a tiempo, falla con un mensaje que se puede mostrar; si la canceló quien la pidió, pasa el error tal cual. */
+export async function webRequest(path: string, options: WebRequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = {};
   if (options.token) headers['Authorization'] = `Bearer ${options.token}`;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
   const timeout = AbortSignal.timeout(requestTimeoutMs);
-  return fetch(`${environment.webApiBaseUrl}/${path}`, {
-    headers,
-    method: options.method,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
-  });
+  try {
+    return await fetch(`${environment.webApiBaseUrl}/${path}`, {
+      headers,
+      method: options.method,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+    });
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    throw new TypeError('No pudimos conectar con NaviPort. Revisa la conexión y vuelve a intentarlo.', { cause: error });
+  }
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

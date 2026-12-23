@@ -53,7 +53,7 @@ export class TableroVistaPage {
       await this.grid()?.downloadPdf(name);
       this.notice.show('PDF descargado.');
     } catch {
-      this.notice.show('No se pudo generar el PDF. Inténtalo de nuevo.');
+      this.notice.show('No pudimos generar el PDF. Inténtalo de nuevo.');
     } finally {
       this.exporting.set(false);
     }

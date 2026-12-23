@@ -122,7 +122,7 @@ export class WebCargasPage {
       this.notice.show(`Contenedor ${carga.codigoContenedor} eliminado.`);
       await this.load();
     } catch (error) {
-      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo eliminar la carga.');
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos eliminar la carga.');
     } finally {
       this.busy.set(false);
     }

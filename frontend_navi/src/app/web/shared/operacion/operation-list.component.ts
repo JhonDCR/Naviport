@@ -335,7 +335,7 @@ export class OperationListComponent {
       if (!response.ok) throw new Error('API request failed');
       return { kind: 'ready', rows: operationRows(await readWebData(response), source, users) };
     } catch {
-      return { kind: 'error', message: 'No pudimos cargar los datos. Intenta de nuevo.' };
+      return { kind: 'error', message: 'No pudimos cargar los datos. Inténtalo de nuevo.' };
     }
   }
 }

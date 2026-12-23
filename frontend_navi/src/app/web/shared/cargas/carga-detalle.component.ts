@@ -96,7 +96,7 @@ export class CargaDetalleComponent {
     const fecha = form.fecha ? fromDateTimeInput(form.fecha) : null;
     const index = this.eventIndex();
     const path = `cargas/${encodeURIComponent(carga._id)}/eventos`;
-    await this.run('No se pudo guardar el evento.', async () => {
+    await this.run('No pudimos guardar el evento.', async () => {
       const data = await this.api.call(index === null ? path : `${path}/${index}`, {
         method: index === null ? 'POST' : 'PATCH',
         body: { estado, ubicacion, completado: form.completado, ...(descripcion && { descripcion }), ...(fecha && { fecha }) },
@@ -115,7 +115,7 @@ export class CargaDetalleComponent {
   }
 
   downloadPdf(manifest: ManifiestoBL): Promise<void> {
-    return this.run('No se pudo generar el PDF.', async () => downloadFile(await manifiestoPdf(manifest)));
+    return this.run('No pudimos generar el PDF.', async () => downloadFile(await manifiestoPdf(manifest)));
   }
 
   /** El formulario va bajo el historial: se lleva a la vista y recibe el foco, aunque la lista sea larga. */
@@ -136,7 +136,7 @@ export class CargaDetalleComponent {
       if (isManifiesto(data)) this.manifest.set(data);
       else throw new Error('Manifiesto no válido');
     } catch {
-      if (!this.lifetime.signal.aborted && this.carga()?._id === carga._id && this.view() === 'manifiesto') this.error.set('No se pudo consultar el manifiesto.');
+      if (!this.lifetime.signal.aborted && this.carga()?._id === carga._id && this.view() === 'manifiesto') this.error.set('No pudimos consultar el manifiesto.');
     }
   }
 

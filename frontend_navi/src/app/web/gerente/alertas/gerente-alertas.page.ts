@@ -84,7 +84,7 @@ export class GerenteAlertasPage {
       await action();
       this.notice.show(done);
     } catch (error) {
-      this.error.set(error instanceof ApiError && error.status === 409 ? error.message : 'No se pudo guardar el cambio. Inténtalo de nuevo.');
+      this.error.set(error instanceof ApiError && error.status === 409 ? error.message : 'No pudimos guardar el cambio. Inténtalo de nuevo.');
     } finally {
       this.pending.set('');
     }

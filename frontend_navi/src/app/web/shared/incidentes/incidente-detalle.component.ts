@@ -116,7 +116,7 @@ export class IncidenteDetalleComponent {
       this.panel().close();
       this.updated.emit();
     } catch (error) {
-      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo cambiar el estado.');
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos cambiar el estado.');
     } finally {
       this.pending.set('');
     }
@@ -130,7 +130,7 @@ export class IncidenteDetalleComponent {
       const file = await incidentePdf(incidente, this.session.session()?.usuario.nombre);
       if (!this.lifetime.signal.aborted) downloadFile(file);
     } catch {
-      this.error.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+      this.error.set('No pudimos generar el PDF. Inténtalo de nuevo.');
     } finally {
       this.exporting.set(false);
     }

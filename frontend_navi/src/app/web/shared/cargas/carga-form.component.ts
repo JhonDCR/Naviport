@@ -129,7 +129,7 @@ export class CargaFormComponent {
       this.dialogRef().nativeElement.close();
       this.saved.emit(editing ? 'Carga actualizada.' : 'Carga registrada.');
     } catch (failure) {
-      if (!this.lifetime.signal.aborted) this.error.set(failure instanceof ApiError ? failure.message : 'No se pudo guardar la carga.');
+      if (!this.lifetime.signal.aborted) this.error.set(failure instanceof ApiError ? failure.message : 'No pudimos guardar la carga.');
     } finally {
       this.busy.set(false);
     }
