@@ -29,7 +29,7 @@ export class DeviceUiNativeService {
     try {
       await StatusBar.setStyle({ style: darkMode ? Style.Dark : Style.Light });
       await StatusBar.setBackgroundColor({
-        color: darkMode ? '#111827' : '#f3f6f8',
+        color: darkMode ? '#000000' : '#f3f6f8',
       }).catch(() => undefined);
     } catch {
       // StatusBar plugin may be unavailable on unsupported environments.

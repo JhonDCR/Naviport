@@ -6,7 +6,8 @@
 .notices > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 36px; align-items: center; gap: 4px 14px; padding-block: 14px; }
 .notices > li + li { border-top: 1px solid var(--web-line); }
 .kind { padding: 8px; border-radius: 50%; background: var(--navi-bg-app); color: var(--g-muted); font-size: 1.1rem; }
-.unread .kind { background: var(--web-status-info-bg); color: var(--web-status-info); }
+// No leído: lo marcan el título en negrita y el icono en tinta principal; color solo si es un retraso.
+.unread .kind { color: var(--g-ink); }
 .unread .kind[data-kind='retraso'] { background: var(--web-status-danger-bg); color: var(--web-status-danger); }
 .body { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .body h3 { font-size: .92rem; font-weight: 500; }

@@ -55,12 +55,33 @@ export type EstadoMapa = typeof estadosMapa[number];
 export const etiquetasEstado: Record<EstadoMapa, string> = {
   transito: 'En tránsito',
   puerto: 'En puerto',
-  demorado: 'Demorado',
+  demorado: 'Con retraso',
   desviado: 'Desviado',
 };
 
 /** Coordenada [lng, lat]; en rutas transpacíficas la longitud puede pasar de 180 para no cortar la línea. */
 export type { Coordenada } from '../../../shared/geo/rutas-maritimas';
+
+/**
+ * De dónde sale la posición que se muestra. Las cuatro primeras vienen de `viajes.ultimaPosicion.fuente` en la API;
+ * `registrada` es una posición guardada sin fuente, `horario` se calcula con salida y llegada previstas y `demo` es
+ * la flota de demostración.
+ */
+export const fuentesPosicion = ['telemetria', 'manual', 'inicial', 'simulador', 'registrada', 'horario', 'demo'] as const;
+export type FuentePosicion = typeof fuentesPosicion[number];
+
+export const etiquetasFuente: Record<FuentePosicion, string> = {
+  telemetria: 'Telemetría',
+  manual: 'Reporte manual',
+  inicial: 'Puerto de salida',
+  simulador: 'Simulada',
+  registrada: 'Posición registrada',
+  horario: 'Estimada por horario',
+  demo: 'Demostración',
+};
+
+/** Posiciones que no salen de un reporte del buque: la interfaz las marca para no confundirlas con datos reales. */
+export const fuentesNoReales: ReadonlySet<FuentePosicion> = new Set(['simulador', 'horario', 'demo']);
 
 /** Viaje listo para el mapa: ruta resuelta y avance inicial. */
 export interface ViajeMapa {
@@ -77,6 +98,10 @@ export interface ViajeMapa {
   ruta: Coordenada[];
   /** Ruta de referencia por canal o paso marítimo; si no, ortodrómica entre puertos. */
   rutaReferencia: string;
+  /** Sin ruta de referencia para este par de puertos: el trazado es una estimación (ortodrómica o vía canal). */
+  rutaEstimada: boolean;
+  /** Origen y hora de la posición inicial. */
+  posicion: { fuente: FuentePosicion; actualizada: string | null };
   avanceInicial: number;
   velocidadNudos: number;
   contenedores: number;
@@ -115,14 +140,26 @@ export const filtrosEvento = {
 export type FiltroEvento = keyof typeof filtrosEvento;
 
 /** Capas que se muestran u ocultan desde la leyenda. */
-export const capasMapa = ['geocercas', 'rutas', 'estelas', 'puntos', 'calor'] as const;
+export const capasMapa = ['rutas', 'estelas', 'corredores', 'historial', 'geocercas', 'puntos', 'calor'] as const;
 export type CapaMapa = typeof capasMapa[number];
 export const etiquetasCapa: Record<CapaMapa, string> = {
-  geocercas: 'Geocercas',
-  rutas: 'Rutas',
+  rutas: 'Ruta pendiente',
   estelas: 'Recorrido',
+  corredores: 'Corredor ±50 km',
+  historial: 'Posiciones reportadas',
+  geocercas: 'Geocercas',
   puntos: 'Puntos y puertos',
   calor: 'Mapa de calor',
+};
+/** Qué muestra cada capa, para el `title` de la leyenda. */
+export const ayudasCapa: Record<CapaMapa, string> = {
+  rutas: 'Lo que falta por navegar. Punteada si no hay ruta de referencia para ese par de puertos.',
+  estelas: 'Lo ya navegado. Discontinuo: lo que avanzó la simulación.',
+  corredores: 'Franja en la que el buque sigue en ruta; fuera de ella se registra un desvío.',
+  historial: 'Posiciones del buque seleccionado guardadas en la API (verde: telemetría; gris: simulación).',
+  geocercas: 'Radios y zonas que avisan al entrar o salir un buque.',
+  puntos: 'Puertos, waypoints, controles y zonas de alerta.',
+  calor: 'Concentración de incidencias o de actividad.',
 };
 
 export const etiquetasEvento: Record<TipoEventoGeo, string> = {

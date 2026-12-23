@@ -31,6 +31,6 @@ export class GuiaFlotaComponent {
     { lane: 0, title: 'Aparece la alerta', text: 'Alertas marca el viaje retrasado.' },
     { lane: 0, title: 'Revisa el contexto', text: 'Flota y Reportes muestran el buque y el periodo.' },
     { lane: 1, title: 'Actualiza el viaje', text: 'En Viajes se corrige el estado y la llegada.' },
-    { lane: 2, title: 'El cliente lo ve', text: 'Mis envíos muestra Retrasado y la nueva fecha.' },
+    { lane: 2, title: 'El cliente lo ve', text: 'Mis envíos muestra «Con retraso» y la nueva fecha.' },
   ];
 }

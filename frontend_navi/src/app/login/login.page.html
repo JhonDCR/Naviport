@@ -106,6 +106,13 @@
         <button type="button" class="login-switch" (click)="selectMode(mode() === 'login' ? 'register' : 'login')">
           {{ mode() === 'login' ? '¿Sin cuenta? Crear una' : '¿Ya tienes cuenta? Iniciar sesión' }}
         </button>
+
+        <p class="login-legal">
+          Al continuar aceptas los
+          <button type="button" (click)="documentoAbierto.set(politicas.terminos)">Términos de uso</button>
+          y la
+          <button type="button" (click)="documentoAbierto.set(politicas.privacidad)">Privacidad</button>.
+        </p>
       </main>
 
       @if (accesoDemo) {
@@ -115,4 +122,6 @@
       }
     }
   </div>
+
+  <app-documento-sheet [documento]="documentoAbierto()" (cerrar)="documentoAbierto.set(null)" />
 </ion-content>

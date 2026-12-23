@@ -17,7 +17,7 @@ import { ConexionService } from '../../../core/conexion.service';
   styles: `
     :host {
       position: absolute;
-      inset: calc(env(safe-area-inset-top, 0px) + 8px) 12px auto;
+      inset: calc(var(--m-menu-h, 0px) + env(safe-area-inset-top, 0px) + 8px) 12px auto;
       z-index: 30;
       pointer-events: none;
     }
@@ -39,6 +39,16 @@ import { ConexionService } from '../../../core/conexion.service';
     }
 
     ion-icon { flex: 0 0 auto; color: #fbbf24; font-size: 17px; }
+
+    /* Oscuro: carbón neutro con borde fino; el ámbar, apagado. */
+    :host-context(html.navi-dark) .offline-banner {
+      border: 1px solid #2f3336;
+      background: #16181c;
+      box-shadow: none;
+      color: #e7e9ea;
+    }
+
+    :host-context(html.navi-dark) ion-icon { color: #d9a347; }
 
     @keyframes entrar {
       from { opacity: 0; transform: translateY(-6px); }

@@ -36,6 +36,8 @@ app-geo-mapa-page {
   .geo-sin-panel & { visibility: hidden; border: 0; }
 }
 
+.geo-cabecera-acciones { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+
 .geo-panel-cabecera {
   display: flex;
   align-items: flex-start;
@@ -214,7 +216,7 @@ app-geo-mapa-page {
 
   &.evento-geocerca_entrada { border-left-color: #0a6c8c; }
   &.evento-desvio { border-left-color: #c22f3d; }
-  &.evento-punto_eliminado { border-left-color: #b26a00; }
+  &.evento-punto_eliminado { border-left-color: #9a5b00; }
   strong { font-size: .82rem; }
   time, small { color: var(--g-muted); font-size: .72rem; }
 }

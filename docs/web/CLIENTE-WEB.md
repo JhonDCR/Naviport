@@ -33,6 +33,7 @@ Las secciones sin datos no aparecen. Si falla una consulta secundaria, Inicio mu
 ### Envíos
 
 - Se filtra por estado, destino o texto (contenedor, buque o puerto), y se ordena por llegada o por código.
+- La columna de avance muestra la barra y su porcentaje.
 - Se muestran 10 envíos por página. «Ver detalles» o un clic en la fila abre el envío.
 - El buscador de la barra superior lleva aquí con el texto ya aplicado.
 
@@ -47,6 +48,8 @@ Muestra la ruta, los datos del contenedor y el historial de movimientos, del má
 | Ya ocurrió | La hora |
 | Está por ocurrir | «Previsto» |
 | Su fecha pasó y nadie lo confirmó | «Sin confirmar» |
+
+Si todo lo registrado ya ocurrió y el envío no ha llegado, el historial empieza con el **siguiente paso**: el zarpe desde el puerto de origen si el viaje está programado, o el arribo al destino con su fecha prevista. Si el viaje va con retraso, el paso se marca en rojo y avisa que la naviera confirmará la nueva fecha. La app móvil cierra su línea de tiempo con el mismo paso (`shared/siguiente-paso.ts`).
 
 Si hay más de cinco movimientos, un botón muestra el resto. Acciones disponibles:
 
@@ -63,7 +66,7 @@ flowchart LR
   B -->|El cliente la revisa y acepta| D[Aceptada]
 ```
 
-1. **Solicitar cotización:** el cliente indica origen, destino, tipo de contenedor, cantidad e indicaciones opcionales.
+1. **Solicitar cotización:** el cliente indica origen y destino (con un botón para intercambiarlos), tipo de contenedor, cantidad de contenedores (1 a 500), peso total en toneladas, mercancía, productos y requisitos especiales opcionales. Cada campo muestra su error debajo y, al enviar con errores, el foco va al primero. La app móvil pide los mismos datos con las mismas reglas (`shared/formularios-cliente.ts`) y envía el mismo detalle a Administración.
 2. **Espera:** la solicitud queda «En revisión» hasta que Administración responde. La respuesta llega también como aviso.
 3. **Revisar y aceptar:** una ventana muestra ruta, carga, condiciones y total antes de confirmar. Si la respuesta tiene siete días o más, lo advierte.
 
@@ -71,7 +74,7 @@ Aceptar una cotización **no** crea un envío ni reserva espacio en un buque; es
 
 ### Ayuda
 
-Reúne accesos directos, el formulario de consulta, las consultas enviadas con su respuesta, preguntas frecuentes y el significado de cada estado. El asunto necesita al menos 4 caracteres y el mensaje, 10.
+Reúne accesos directos, el formulario de consulta, las consultas enviadas con su respuesta, preguntas frecuentes y el significado de cada estado. Los cuatro temas (Mi envío, Aduana, La página, Otra consulta) se ven en columnas iguales, sin partirse en dos líneas. El asunto necesita al menos 4 caracteres y el mensaje, 10; cada error aparece bajo su campo. «Escribir a un agente» en la app móvil ofrece los mismos temas («La app» en lugar de «La página»), prioridad y contenedor opcional.
 
 ### Avisos
 
@@ -79,7 +82,7 @@ Se agrupan por día y se filtran por sin leer, envíos o cotizaciones. Cada uno 
 
 ### Mi perfil
 
-Permite editar nombre, teléfono y datos de la empresa, e indica qué falta por completar. Los cambios se guardan o se descartan juntos. La contraseña se cambia aparte y exige escribir la actual.
+Permite editar nombre, teléfono y datos de la empresa, e indica qué falta por completar. El RUC, si se escribe, debe tener 13 dígitos sin espacios ni guiones; la app móvil aplica la misma regla. Los cambios se guardan o se descartan juntos. La contraseña se cambia aparte y exige escribir la actual.
 
 ### Cerrar sesión
 
@@ -91,7 +94,8 @@ El ícono de la puerta pregunta «¿Desea cerrar sesión?». Con «Sí», se bor
 - **Tema claro y oscuro:** sigue la preferencia del equipo hasta que se elige uno; esa elección se recuerda en el navegador.
 - **Ventanas:** se cierran con la ×, «Cancelar» o la tecla Esc.
 - **Animaciones:** duran entre 120 y 180 ms y se desactivan si el equipo pide movimiento reducido.
-- **Fechas:** se muestran en hora de Ecuador (UTC−5).
+- **Fechas:** se muestran en hora de Ecuador (UTC−5) y con el mismo formato que la app móvil: «23 dic 2026» y, con hora, «15 dic 2026 · 18:03».
+- **Contraste:** el texto secundario cumple AA (4.5:1) sobre fondo, tarjetas y cabeceras de tabla en ambos temas.
 - **Carga y errores:** cada pantalla indica cuando está cargando, cuando no hay datos y cuando algo falla.
 
 ## Estructura del código

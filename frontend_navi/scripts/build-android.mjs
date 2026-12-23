@@ -3,6 +3,7 @@
 //   npm run build:android -- --api=https://api.ejemplo.ec/api/v1    versión publicable (exige https)
 //   npm run android:dev                                             emulador: API de la PC en 10.0.2.2:3000
 //   npm run android:dev -- --api=http://192.168.1.20:3000/api/v1    teléfono en la misma red wifi
+//   npm run android:demo -- --api=https://api.ejemplo.ec/api/v1     como la publicable, con el acceso de prueba
 //
 // También acepta la URL en la variable NAVIPORT_API_URL.
 import { spawnSync } from 'node:child_process';
@@ -12,6 +13,9 @@ import { networkInterfaces } from 'node:os';
 const require = createRequire(import.meta.url);
 const args = process.argv.slice(2);
 const dev = args.includes('--dev');
+// Demo: build de producción que conserva los botones «Entrar como Cliente / Operador» (y la contraseña de
+// prueba que usan). Solo para presentar la app; nunca para la tienda.
+const demo = !dev && args.includes('--demo');
 
 function option(name) {
   const inline = args.find((arg) => arg.startsWith(`--${name}=`));
@@ -48,7 +52,7 @@ if (rawApi) {
     console.warn(`Aviso: la URL no termina en /api/v1 (${api.href}); revisa que sea la base de la API.`);
   }
 } else if (!dev) {
-  fail('Falta la URL de la API: npm run build:android -- --api=https://api.ejemplo.ec/api/v1');
+  fail(`Falta la URL de la API: npm run ${demo ? 'android:demo' : 'build:android'} -- --api=https://api.ejemplo.ec/api/v1`);
 }
 
 const apiUrl = api ? api.href.replace(/\/+$/, '') : null;
@@ -64,9 +68,11 @@ function run(script, scriptArgs, env = {}) {
 
 const buildArgs = ['build'];
 if (dev) buildArgs.push('--configuration', 'development');
+else if (demo) buildArgs.push('--configuration', 'production,demo');
 if (apiUrl) buildArgs.push('--define', `NAVIPORT_NATIVE_API_URL=${JSON.stringify(apiUrl)}`);
 
 console.log(`\nAPI de la app: ${apiUrl ?? 'http://10.0.2.2:3000/api/v1 (emulador)'}\n`);
+if (demo) console.log('Build de demo: incluye el acceso de prueba (Cliente y Operador). No lo publiques en la tienda.\n');
 run(require.resolve('@angular/cli/bin/ng.js'), buildArgs);
 run(require.resolve('@capacitor/cli/bin/capacitor'), ['sync', 'android'], dev ? { NAVIPORT_ANDROID_DEV: '1' } : {});
 

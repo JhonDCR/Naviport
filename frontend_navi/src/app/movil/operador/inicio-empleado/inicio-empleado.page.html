@@ -1,395 +1,372 @@
-<app-mobile-header
-  [avatarLetter]="operatorInitial()"
-  [title]="saludo + ', ' + primerNombre(operatorName())"
-  [shiftMode]="true"
-  [shiftActive]="shiftActive()"
-  [shiftSchedule]="shiftStartedAt()"
-  [showUnreadDot]="hasUnreadNotifications()"
-  (bellClick)="openNotifications()"
-/>
+<header class="np-cab np-cab--titulo">
+  <h1>Hola, {{ primerNombre(operatorName()) }}</h1>
+  <div class="np-cab__iconos">
+    <app-ayuda tema="inicio-operador" />
+    <button type="button" class="np-icono" [attr.aria-label]="unreadCount() ? 'Notificaciones, ' + unreadCount() + ' sin leer' : 'Notificaciones'" (click)="openNotifications()">
+      <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+      @if (unreadCount(); as total) { <span class="np-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
+    </button>
+  </div>
+</header>
 
-  <!-- Solo cuando falla la carga; el aviso de red y deslizar para recargar cubren el resto. -->
+@if (pendingCount(); as total) {
+  <div class="np-aviso" role="status">
+    <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+    <span><b>{{ total }}</b> {{ total === 1 ? 'inspección' : 'inspecciones' }} sin enviar</span>
+    <button type="button" class="np-enlace" [disabled]="pendientes.sending()" (click)="pendientes.flush()">{{ pendientes.sending() ? 'Enviando…' : 'Enviar' }}</button>
+  </div>
+}
+
+@if (!conDatos() && !loading()) {
+  <!-- Falló la primera carga: no se afirma nada del turno ni del viaje. -->
+  <div class="np-hoja np-mensaje primero" role="alert">
+    <strong>No pudimos cargar tu jornada</strong>
+    <p>Revisa la conexión y vuelve a intentarlo.</p>
+    <button type="button" class="np-btn" (click)="loadOperatorData()">Reintentar</button>
+  </div>
+} @else {
   @if (!apiConnected() && !loading()) {
-    <p class="m-note m-note--danger op-note" role="alert">
+    <div class="np-aviso es-error" role="alert">
       <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-      <span>No se pudo actualizar la operación.</span>
-      <button type="button" class="navi-btn navi-btn--text" (click)="loadOperatorData()">Reintentar</button>
-    </p>
-  }
-
-  @if (pendingCount() > 0) {
-    <p class="m-note m-note--warn op-note" role="status">
-      <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-      <span>
-        <strong class="navi-num">{{ pendingCount() }}</strong>
-        {{ pendingCount() === 1 ? 'inspección sin enviar' : 'inspecciones sin enviar' }}. Se envían solas al volver la conexión.
-      </span>
-      <button type="button" class="navi-btn navi-btn--text" [disabled]="pendientes.sending()" (click)="pendientes.flush()">
-        {{ pendientes.sending() ? 'Enviando…' : 'Enviar' }}
-      </button>
-    </p>
-  }
-
-  <!-- Viaje en operación: el único bloque con fondo propio. -->
-  <section class="m-hero voyage" aria-label="Viaje en operación">
-    <div class="voyage-top">
-      <span class="m-eyebrow">{{ activeVoyage() ? 'Viaje en operación' : 'Sin viaje activo' }}</span>
-      @if (activeVoyage()) {
-        <ion-badge class="navi-badge" [class.badge-ruta]="activeVoyage()?.estado === 'en_ruta'" [class.badge-retraso]="activeVoyage()?.estado === 'retrasado'" [class.badge-puerto]="activeVoyage()?.estado !== 'en_ruta' && activeVoyage()?.estado !== 'retrasado'">
-          {{ activeVoyageStatus() }}
-        </ion-badge>
-      }
+      <span>No se pudo actualizar.</span>
+      <button type="button" class="np-enlace" (click)="loadOperatorData()">Reintentar</button>
     </div>
-    @if (loading() && !activeVoyage()) {
-      <span class="navi-skeleton" style="width: 60%; height: 26px"></span>
-      <span class="navi-skeleton" style="width: 45%; height: 13px"></span>
-    } @else {
-      <h2 class="voyage-code m-code">{{ (activeVoyage()?.codigo ?? 'Sin viaje disponible') | sinDemo }}</h2>
-      <p class="voyage-route">
-        {{ activeVoyageRoute() }}
-        @if (activeVoyage()) { <span class="voyage-vessel">· {{ activeVoyageName() | sinDemo }}</span> }
+  }
+
+  <section class="turno" [class.es-estreno]="estreno" aria-label="Tu turno">
+    @if (!conDatos()) {
+      <div class="huesos" role="status" aria-label="Cargando tu turno">
+        <span class="navi-skeleton" style="width: 40%; height: 18px"></span>
+        <span class="navi-skeleton" style="width: 72%; height: 34px"></span>
+        <span class="navi-skeleton" style="height: 10px"></span>
+        <span class="navi-skeleton" style="width: 60%; height: 20px"></span>
+      </div>
+    } @else if (turno(); as t) {
+      <p class="turno__linea">
+        <em class="np-st" [class.es-vencido]="t.estado === 'vencido'">{{ t.estado === 'vencido' ? 'Turno vencido' : 'En turno' }}</em>
+        <b>{{ horarioVisible(shiftStartedAt()) }}</b>
       </p>
-    }
-    @if (activeVoyage()) {
-      <span class="m-progress" [style.--p]="activeVoyageProgress()" role="progressbar" aria-label="Avance del viaje"
-        [attr.aria-valuenow]="(activeVoyageProgress() * 100) | number: '1.0-0'" aria-valuemin="0" aria-valuemax="100"></span>
+      <h2>{{ t.titular }}</h2>
+      @if (t.horas.length) {
+        <div class="horas" [style.--n]="t.horas.length" aria-hidden="true">
+          @for (hora of t.horas; track $index) { <i [style.--h]="hora"></i> }
+        </div>
+      }
+      <p class="turno__pie">
+        @if (cuentas(); as c) {
+          <span><b>{{ miles(c.escaneos) }}</b> {{ c.escaneos === 1 ? 'escaneo' : 'escaneos' }}</span>
+          <span><b>{{ miles(c.incidentes) }}</b> {{ c.incidentes === 1 ? 'incidente' : 'incidentes' }}</span>
+        }
+        <button type="button" [disabled]="shiftBusy()" (click)="toggleShift()">Terminar turno</button>
+      </p>
+    } @else {
+      <p class="turno__linea">
+        <em class="np-st es-vencido">Sin turno</em>
+        @if (profileSchedule()) { <b>{{ horarioVisible(profileSchedule()) }}</b> }
+      </p>
+      <h2>Aún no empiezas</h2>
+      <button type="button" class="np-btn np-btn--azul iniciar" [disabled]="shiftBusy()" (click)="toggleShift()">Iniciar turno</button>
     }
   </section>
 
-  <dl class="m-stats op-stats">
-    <div>
-      <dt>Escaneos hoy</dt>
-      <dd>{{ scanCount() }}</dd>
-    </div>
-    <div>
-      <dt>Correctos</dt>
-      <dd>{{ okToday() }}</dd>
-    </div>
-    <div [class.has-alert]="issuesToday() > 0">
-      <dt>Con novedad</dt>
-      <dd>{{ issuesToday() }}</dd>
-    </div>
-  </dl>
-
-  <button type="button" class="navi-btn navi-btn--primary navi-btn--block scan-primary" (click)="quickAction('scan')">
-    <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
-    Escanear contenedor
-  </button>
-
-  <nav class="op-actions" aria-label="Acciones rápidas">
-    @for (action of quickActions; track action.label) {
-      <button type="button" class="op-action" [disabled]="action.action === 'shift' && shiftBusy()" (click)="quickAction(action.action)">
-        <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
-        <span>{{ action.action === 'shift' ? (shiftActive() ? 'Terminar turno' : 'Iniciar turno') : action.label }}</span>
-      </button>
-    }
+  <nav class="acciones" aria-label="Acciones rápidas">
+    <button type="button" (click)="quickAction('timeline')"><ion-icon name="flag-outline" aria-hidden="true"></ion-icon>Registrar hito</button>
+    <button type="button" (click)="quickAction('incident')"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>Incidente</button>
   </nav>
 
-  <div class="m-section-head">
-    <h2>Últimos registros</h2>
-    @if (scans().length > 2) {
-      <button type="button" (click)="toggleViewAll()">
-        {{ showAllScans() ? 'Ver menos' : 'Ver todos (' + scans().length + ')' }}
-      </button>
+  <section aria-label="Viaje activo">
+    @let viaje = activeVoyage();
+    @let estado = estadoDeViaje(viaje?.estado);
+    <div class="np-grupo">
+      <h2>Viaje activo</h2>
+      @if (viaje) { <em class="np-st {{ estado ? estadoClase[estado] : '' }}">{{ activeVoyageStatus() }}</em> }
+    </div>
+    @if (viaje) {
+      @let buque = buqueDeViaje(viaje);
+      @let ruta = rutaDeViaje(viaje);
+      <div class="np-tarjeta viaje">
+        <p class="np-extremos">
+          <strong>{{ buque || codigoVisible(viaje.codigo) }}</strong>
+          @if (buque) { <span>{{ codigoVisible(viaje.codigo) }}</span> }
+        </p>
+        <p class="viaje__ruta">{{ ruta ? ruta + '. ' : '' }}<b>{{ llegadaDeViaje(viaje) }}</b></p>
+        @if (estado) { <app-etapas [estado]="estado" [estreno]="estreno" /> }
+        @if (datosDeViaje(viaje); as datos) {
+          @if (datos.length) {
+            <dl class="np-datos">
+              @for (dato of datos; track dato.nombre) { <div><dt>{{ dato.nombre }}</dt><dd>{{ dato.valor }}</dd></div> }
+            </dl>
+          }
+        }
+      </div>
+    } @else if (!conDatos()) {
+      <div class="np-tarjeta viaje huesos" role="status" aria-label="Cargando el viaje">
+        <span class="navi-skeleton" style="width: 56%; height: 24px"></span>
+        <span class="navi-skeleton" style="width: 76%; height: 18px"></span>
+        <span class="navi-skeleton" style="height: 58px"></span>
+        <span class="navi-skeleton" style="height: 36px"></span>
+      </div>
     } @else {
-      <button type="button" (click)="openStatistics()">Métricas</button>
+      <p class="np-tarjeta viaje vacio">No tienes un viaje asignado.</p>
+    }
+  </section>
+
+  <div class="np-grupo">
+    <h2>Últimas inspecciones</h2>
+    @if (scans().length > 3) {
+      <button type="button" class="np-enlace" (click)="toggleViewAll()">{{ showAllScans() ? 'Ver menos' : 'Ver todas' }}</button>
+    } @else if (conDatos()) {
+      <button type="button" class="np-enlace" (click)="openStatistics()">Ver métricas</button>
     }
   </div>
-
-  @if (loading() && !scans().length) {
-    <div class="m-group" role="status" aria-label="Cargando registros">
-      @for (fila of [1, 2]; track fila) {
-        <div class="record">
-          <span class="navi-skeleton record-thumb"></span>
-          <span class="record-skeleton-lines">
-            <span class="navi-skeleton" style="width: 55%; height: 15px"></span>
-            <span class="navi-skeleton" style="width: 80%; height: 11px"></span>
-          </span>
-        </div>
+  @if (visibleScans().length) {
+    <div class="np-lista">
+      @for (scan of visibleScans(); track scan.id) {
+        <app-fila-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" />
       }
     </div>
-  } @else if (visibleScans().length) {
-    <div class="m-group">
-      @for (scan of visibleScans(); track scan.id) {
-        <article class="record">
-          @if (scan.image) {
-            <button
-              type="button"
-              class="record-thumb"
-              [attr.aria-label]="'Ampliar foto del contenedor ' + scan.code"
-              (click)="openPhotoPreview(scan)"
-            >
-              <img
-                [src]="scan.image"
-                [alt]="'Foto de inspección del contenedor ' + scan.code"
-                (error)="onScanPhotoError(scan.id)"
-              />
-            </button>
-          } @else {
-            <span class="record-thumb is-empty" aria-hidden="true">
-              <ion-icon name="cube-outline"></ion-icon>
-            </span>
-          }
-
-          <div class="record-body">
-            <div class="record-top">
-              <strong class="m-code">{{ scan.code | sinDemo }}</strong>
-              @if (scan.code | esDemo) { <span class="demo-tag">Demo</span> }
-              <ion-badge
-                class="navi-badge"
-                [class.badge-ok]="scan.status === 'OK'"
-                [class.badge-sello]="scan.status === 'Sello'"
-                [class.badge-retraso]="scan.status === 'Avería'"
-              >{{ scan.status }}</ion-badge>
-            </div>
-            <p class="record-info">{{ scan.info | sinDemo }}</p>
-            <p class="m-meta">{{ scan.vessel | sinDemo }} · {{ scan.timeAgo }}</p>
-          </div>
-        </article>
+  } @else if (!conDatos()) {
+    <div class="np-lista" role="status" aria-label="Cargando inspecciones">
+      @for (fila of [1, 2, 3]; track fila) {
+        <div class="np-fila"><span class="navi-skeleton" style="width: 40%; height: 34px"></span><span class="navi-skeleton" style="width: 22%; height: 16px"></span></div>
       }
     </div>
   } @else {
-    <div class="navi-empty">
-      <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
-      <strong>Aún no hay escaneos en este turno</strong>
-      <p>Toca «Escanear contenedor» para registrar la primera inspección.</p>
-    </div>
+    <p class="np-tarjeta viaje vacio">Aún no registras inspecciones. Empieza desde «Escanear».</p>
   }
+}
 
-  <ion-modal [isOpen]="selectedPhoto() !== null" (didDismiss)="selectedPhoto.set(null)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      @if (selectedPhoto(); as photo) {
-        <div class="photo-preview-modal">
-          <div class="modal-head">
-            <div>
-              <span>Foto de inspección</span>
-              <h2>{{ photo.code }}</h2>
-            </div>
-            <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar foto" (click)="selectedPhoto.set(null)">
-              <ion-icon name="close"></ion-icon>
-            </button>
-          </div>
-          <img
-            [src]="photo.image ?? ''"
-            [alt]="'Foto de inspección del contenedor ' + photo.code"
-            (error)="onScanPhotoError(photo.id)"
-          />
+<app-hoja-inspeccion [inspeccion]="selectedScan()" (cerrar)="selectedScan.set(null)" (fotoRota)="onScanPhotoError($event)" />
+
+<ion-modal [isOpen]="notificationsOpen()" (didDismiss)="notificationsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    <div class="operator-notifications-modal">
+      <div class="modal-head">
+        <h2>Notificaciones</h2>
+        <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar notificaciones" (click)="notificationsOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+
+      @if (notificationsLoading()) {
+        <p class="notification-state">Cargando notificaciones…</p>
+      } @else if (notificationsError()) {
+        <p class="notification-state is-error" role="alert">{{ notificationsError() }}</p>
+      } @else {
+        <div class="operator-notification-list">
+          @for (item of notifications(); track item.id) {
+            <article class="operator-notification-row" [class.is-unread]="item.unread">
+              <div class="notif-dot" [class]="'tone-' + item.tone"></div>
+              <div class="notif-body">
+                <strong>{{ item.title }}</strong>
+                <p>{{ item.detail }}</p>
+                <span>{{ item.time }}</span>
+              </div>
+              @if (item.unread) {
+                <button type="button" class="notification-read-button" (click)="markNotificationRead(item)">
+                  Leída
+                </button>
+              }
+            </article>
+          } @empty {
+            <p class="notification-state">No tienes notificaciones pendientes.</p>
+          }
         </div>
+        @if (hasUnreadNotifications()) {
+          <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" (click)="markAllNotificationsRead()">
+            Marcar todas como leídas
+          </button>
+        }
       }
-    </ng-template>
-  </ion-modal>
+    </div>
+  </ng-template>
+</ion-modal>
 
-  <ion-modal [isOpen]="notificationsOpen()" (didDismiss)="notificationsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      <div class="operator-notifications-modal">
-        <div class="modal-head">
-          <h2>Notificaciones</h2>
-          <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar notificaciones" (click)="notificationsOpen.set(false)">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
-
-        @if (notificationsLoading()) {
-          <p class="notification-state">Cargando notificaciones…</p>
-        } @else if (notificationsError()) {
-          <p class="notification-state is-error" role="alert">{{ notificationsError() }}</p>
-        } @else {
-          <div class="operator-notification-list">
-            @for (item of notifications(); track item.id) {
-              <article class="operator-notification-row" [class.is-unread]="item.unread">
-                <div class="notif-dot" [class]="'tone-' + item.tone"></div>
-                <div class="notif-body">
-                  <strong>{{ item.title }}</strong>
-                  <p>{{ item.detail }}</p>
-                  <span>{{ item.time }}</span>
-                </div>
-                @if (item.unread) {
-                  <button type="button" class="notification-read-button" (click)="markNotificationRead(item)">
-                    Leída
-                  </button>
-                }
-              </article>
-            } @empty {
-              <p class="notification-state">No tienes notificaciones pendientes.</p>
-            }
-          </div>
-          @if (hasUnreadNotifications()) {
-            <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" (click)="markAllNotificationsRead()">
-              Marcar todas como leídas
-            </button>
-          }
-        }
-      </div>
-    </ng-template>
-  </ion-modal>
-
-  <ion-modal [isOpen]="incidentModalOpen()" [canDismiss]="canDismissIncident" (didDismiss)="incidentModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      <div class="incident-modal">
-        <div class="modal-head">
-          <h2>Reportar incidente</h2>
-          <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar reporte de incidente" (click)="closeIncidentModal()">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
-
-        <label class="field-label" for="inc-code">Contenedor (opcional)</label>
-        <ion-input
-          id="inc-code"
-          aria-label="Código de contenedor"
-          [(ngModel)]="incidentContainer"
-          placeholder="Ej. CN-9823"
-          class="modal-field"
-        ></ion-input>
-
-        <label class="field-label" for="inc-voyage">Viaje asociado</label>
-        <ion-select
-          id="inc-voyage"
-          aria-label="Viaje asociado"
-          [(ngModel)]="incidentVoyageId"
-          class="modal-field"
-          [disabled]="loadingVoyages() || voyages().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Viaje asociado', cssClass: 'm-select-sheet' }">
-          @for (voyage of voyages(); track voyage._id) {
-            <ion-select-option [value]="voyage._id">{{ voyage.codigo }}</ion-select-option>
-          }
-        </ion-select>
-        @if (loadingVoyages()) {
-          <p class="form-hint">Cargando viajes…</p>
-        } @else if (voyages().length === 0) {
-          <p class="form-hint">Sin viajes activos: no se puede registrar el incidente.</p>
-        }
-
-        <label class="field-label" for="inc-type">Tipo de novedad</label>
-        <ion-select id="inc-type" aria-label="Tipo de novedad" [(ngModel)]="incidentType" class="modal-field" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Tipo de novedad', cssClass: 'm-select-sheet' }">
-          <ion-select-option value="averia">Avería o precinto dañado</ion-select-option>
-          <ion-select-option value="retraso">Retraso de viaje</ion-select-option>
-          <ion-select-option value="clima">Condición climática</ion-select-option>
-        </ion-select>
-
-        <label class="field-label" for="inc-severity">Gravedad</label>
-        <ion-select id="inc-severity" aria-label="Gravedad" [(ngModel)]="incidentSeverity" class="modal-field" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Gravedad', cssClass: 'm-select-sheet' }">
-          <ion-select-option value="alta">Alta</ion-select-option>
-          <ion-select-option value="media">Media</ion-select-option>
-          <ion-select-option value="baja">Baja</ion-select-option>
-        </ion-select>
-
-        <label class="field-label" for="inc-desc">Qué pasó</label>
-        <ion-textarea
-          id="inc-desc"
-          aria-label="Qué pasó"
-          [(ngModel)]="incidentDetail"
-          [rows]="3"
-          placeholder="Mínimo 10 caracteres"
-          class="modal-textarea"
-        ></ion-textarea>
-
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" [disabled]="loadingVoyages() || voyages().length === 0 || submittingIncident()" (click)="submitIncident()">
-          {{ submittingIncident() ? 'Registrando…' : 'Registrar incidente' }}
+<ion-modal [isOpen]="incidentModalOpen()" [canDismiss]="canDismissIncident" (didDismiss)="incidentModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    <div class="incident-modal">
+      <div class="modal-head">
+        <h2>Reportar incidente</h2>
+        <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar reporte de incidente" (click)="closeIncidentModal()">
+          <ion-icon name="close"></ion-icon>
         </button>
       </div>
-    </ng-template>
-  </ion-modal>
 
-  <ion-modal [isOpen]="timelineModalOpen()" (didDismiss)="timelineModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      <div class="incident-modal timeline-modal">
-        <div class="modal-head">
-          <h2>Registrar hito</h2>
-          <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar" (click)="timelineModalOpen.set(false)">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
+      @let incidentErr = incidentErrors();
+      <label class="field-label" for="inc-code">Contenedor (opcional)</label>
+      <ion-input
+        id="inc-code"
+        aria-label="Contenedor (opcional)"
+        [(ngModel)]="incidentContainer"
+        placeholder="Ej. CN-9823"
+        class="modal-field"
+      ></ion-input>
 
-        <label class="field-label" for="tl-container">Contenedor activo</label>
-        <ion-select
-          id="tl-container"
-          aria-label="Contenedor activo"
-          [ngModel]="timelineSelectedContainerId"
-          (ngModelChange)="onTimelineContainerSelect($event)"
-          placeholder="Selecciona un contenedor…"
-          class="modal-field"
-          [disabled]="loadingContainers() || containers().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Contenedor activo', cssClass: 'm-select-sheet' }">
-          @for (container of containers(); track container.id) {
-            <ion-select-option [value]="container.id">{{ container.label }}</ion-select-option>
-          }
-        </ion-select>
-        @if (loadingContainers()) {
-          <p class="form-hint">Cargando contenedores activos…</p>
-        } @else if (containersLoadError()) {
-          <p class="form-hint">{{ containersLoadError() }}</p>
+      <label class="field-label" for="inc-voyage">Viaje asociado</label>
+      <ion-select
+        id="inc-voyage"
+        aria-label="Viaje asociado"
+        [(ngModel)]="incidentVoyageId"
+        (ngModelChange)="revalidateIncident()"
+        class="modal-field"
+        [class.m-invalid]="!!incidentErr.viaje"
+        [disabled]="loadingVoyages() || voyages().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Viaje asociado', cssClass: 'm-select-sheet' }">
+        @for (voyage of voyages(); track voyage._id) {
+          <ion-select-option [value]="voyage._id">{{ voyage.codigo }}</ion-select-option>
         }
+      </ion-select>
+      @if (loadingVoyages()) {
+        <p class="form-hint">Cargando viajes…</p>
+      } @else if (voyages().length === 0) {
+        <p class="form-hint">Sin viajes activos: no se puede registrar el incidente.</p>
+      } @else if (incidentErr.viaje) {
+        <p class="m-field-error" role="alert">{{ incidentErr.viaje }}</p>
+      }
 
-        <label class="field-label" for="tl-manual">O ingresa código / ID manualmente</label>
-        <ion-input
-          id="tl-manual"
-          aria-label="Código o ID de contenedor manual"
-          [ngModel]="timelineManualContainer"
-          (ngModelChange)="onTimelineManualContainerChange($event)"
-          placeholder="Código de contenedor o ID de carga"
-          class="modal-field"
-        ></ion-input>
+      <label class="field-label" for="inc-type">Tipo de novedad</label>
+      <ion-select id="inc-type" aria-label="Tipo de novedad" [(ngModel)]="incidentType" class="modal-field" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Tipo de novedad', cssClass: 'm-select-sheet' }">
+        <ion-select-option value="averia">Avería o precinto dañado</ion-select-option>
+        <ion-select-option value="retraso">Retraso de viaje</ion-select-option>
+        <ion-select-option value="clima">Condición climática</ion-select-option>
+      </ion-select>
 
-        <label class="field-label" for="tl-state">Estado o hito</label>
-        <div class="timeline-presets" aria-label="Hitos frecuentes">
-          @for (preset of timelinePresets; track preset) {
-            <button
-              type="button"
-              class="preset-chip"
-              [class.is-active]="timelineState === preset"
-              (click)="applyTimelinePreset(preset)"
-            >
-              {{ preset }}
-            </button>
-          }
-        </div>
-        <ion-input
-          id="tl-state"
-          aria-label="Estado o hito"
-          [(ngModel)]="timelineState"
-          placeholder="Ej. En aduana de destino"
-          class="modal-field"
-        ></ion-input>
+      <label class="field-label" for="inc-severity">Gravedad</label>
+      <ion-select id="inc-severity" aria-label="Gravedad" [(ngModel)]="incidentSeverity" class="modal-field" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Gravedad', cssClass: 'm-select-sheet' }">
+        <ion-select-option value="alta">Alta</ion-select-option>
+        <ion-select-option value="media">Media</ion-select-option>
+        <ion-select-option value="baja">Baja</ion-select-option>
+      </ion-select>
 
-        <label class="field-label" for="tl-location">Ubicación / terminal</label>
-        <ion-input
-          id="tl-location"
-          aria-label="Ubicación o terminal"
-          [(ngModel)]="timelineLocation"
-          placeholder="Ej. Puerto Marítimo de Guayaquil (ECU)"
-          class="modal-field"
-        ></ion-input>
+      <label class="field-label" for="inc-desc">Qué pasó</label>
+      <ion-textarea
+        id="inc-desc"
+        aria-label="Qué pasó"
+        [(ngModel)]="incidentDetail"
+        (ngModelChange)="revalidateIncident()"
+        [rows]="3"
+        placeholder="Ej. Precinto roto en la puerta trasera"
+        class="modal-textarea"
+        [class.m-invalid]="!!incidentErr.detalle"
+      ></ion-textarea>
+      @if (incidentErr.detalle) { <p class="m-field-error" role="alert">{{ incidentErr.detalle }}</p> }
 
-        <label class="field-label" for="tl-desc">Descripción operativa (opcional)</label>
-        <ion-textarea
-          id="tl-desc"
-          aria-label="Descripción operativa"
-          [(ngModel)]="timelineDescription"
-          [rows]="3"
-          placeholder="Detalle del movimiento, verificación de sello o inspección…"
-          class="modal-textarea"
-        ></ion-textarea>
+      <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" [disabled]="loadingVoyages() || voyages().length === 0 || submittingIncident()" (click)="submitIncident()">
+        {{ submittingIncident() ? 'Registrando…' : 'Registrar incidente' }}
+      </button>
+    </div>
+  </ng-template>
+</ion-modal>
 
-        <div class="timeline-toggle-row">
-          <div>
-            <strong>Hito completado</strong>
-            <span>Marca si el evento ya ocurrió o está pendiente</span>
-          </div>
-          <ion-toggle aria-label="Hito completado" [(ngModel)]="timelineCompleted"></ion-toggle>
-        </div>
-
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" [disabled]="submittingTimeline()" (click)="submitTimelineEvent()">
-          {{ submittingTimeline() ? 'Registrando…' : 'Guardar hito' }}
+<ion-modal [isOpen]="timelineModalOpen()" (didDismiss)="timelineModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    <div class="incident-modal timeline-modal">
+      <div class="modal-head">
+        <h2>Registrar hito</h2>
+        <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar" (click)="timelineModalOpen.set(false)">
+          <ion-icon name="close"></ion-icon>
         </button>
       </div>
-    </ng-template>
-  </ion-modal>
 
-  <ion-toast
-    class="m-toast"
-    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
-    [isOpen]="toastMessage() !== null"
-    [message]="toastMessage() ?? ''"
-    [duration]="2200"
-    position="top"
-    (didDismiss)="toastMessage.set(null)"
-  ></ion-toast>
+      @let timelineErr = timelineErrors();
+      <label class="field-label" for="tl-container">Contenedor activo</label>
+      <ion-select
+        id="tl-container"
+        aria-label="Contenedor activo"
+        [ngModel]="timelineSelectedContainerId"
+        (ngModelChange)="onTimelineContainerSelect($event)"
+        placeholder="Selecciona un contenedor…"
+        class="modal-field"
+        [class.m-invalid]="!!timelineErr.contenedor"
+        [disabled]="loadingContainers() || containers().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Contenedor activo', cssClass: 'm-select-sheet' }">
+        @for (container of containers(); track container.id) {
+          <ion-select-option [value]="container.id">{{ container.label }}</ion-select-option>
+        }
+      </ion-select>
+      @if (loadingContainers()) {
+        <p class="form-hint">Cargando contenedores activos…</p>
+      } @else if (containersLoadError()) {
+        <p class="form-hint">{{ containersLoadError() }}</p>
+      }
+
+      <label class="field-label" for="tl-manual">O escribe el código del contenedor</label>
+      <ion-input
+        id="tl-manual"
+        aria-label="O escribe el código del contenedor"
+        [ngModel]="timelineManualContainer"
+        (ngModelChange)="onTimelineManualContainerChange($event)"
+        placeholder="Ej. #CN-9823"
+        class="modal-field"
+        [class.m-invalid]="!!timelineErr.contenedor"
+      ></ion-input>
+      @if (timelineErr.contenedor) { <p class="m-field-error" role="alert">{{ timelineErr.contenedor }}</p> }
+
+      <label class="field-label" for="tl-state">Estado o hito</label>
+      <div class="timeline-presets" aria-label="Hitos frecuentes">
+        @for (preset of timelinePresets; track preset) {
+          <button
+            type="button"
+            class="preset-chip"
+            [class.is-active]="timelineState === preset"
+            (click)="applyTimelinePreset(preset)"
+          >
+            {{ preset }}
+          </button>
+        }
+      </div>
+      <ion-input
+        id="tl-state"
+        aria-label="Estado o hito"
+        [(ngModel)]="timelineState"
+        (ngModelChange)="revalidateTimeline()"
+        placeholder="Ej. En aduana de destino"
+        class="modal-field"
+        [class.m-invalid]="!!timelineErr.estado"
+      ></ion-input>
+      @if (timelineErr.estado) { <p class="m-field-error" role="alert">{{ timelineErr.estado }}</p> }
+
+      <label class="field-label" for="tl-location">Ubicación o terminal</label>
+      <ion-input
+        id="tl-location"
+        aria-label="Ubicación o terminal"
+        [(ngModel)]="timelineLocation"
+        (ngModelChange)="revalidateTimeline()"
+        placeholder="Ej. Puerto Marítimo de Guayaquil (ECU)"
+        class="modal-field"
+        [class.m-invalid]="!!timelineErr.ubicacion"
+      ></ion-input>
+      @if (timelineErr.ubicacion) { <p class="m-field-error" role="alert">{{ timelineErr.ubicacion }}</p> }
+
+      <label class="field-label" for="tl-desc">Descripción operativa (opcional)</label>
+      <ion-textarea
+        id="tl-desc"
+        aria-label="Descripción operativa (opcional)"
+        [(ngModel)]="timelineDescription"
+        [rows]="3"
+        placeholder="Detalle del movimiento, verificación de sello o inspección…"
+        class="modal-textarea"
+      ></ion-textarea>
+
+      <div class="timeline-toggle-row">
+        <div>
+          <strong>Hito completado</strong>
+          <span>Marca si el evento ya ocurrió o está pendiente</span>
+        </div>
+        <ion-toggle aria-label="Hito completado" [(ngModel)]="timelineCompleted"></ion-toggle>
+      </div>
+
+      <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" [disabled]="submittingTimeline()" (click)="submitTimelineEvent()">
+        {{ submittingTimeline() ? 'Registrando…' : 'Guardar hito' }}
+      </button>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-toast
+  class="m-toast"
+  [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="2200"
+  position="top"
+  (didDismiss)="toastMessage.set(null)"
+></ion-toast>

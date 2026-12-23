@@ -25,7 +25,7 @@ import { IonIcon } from '@ionic/angular';
     .to { fill: var(--navi-surface-card); stroke: var(--web-link); stroke-width: 2; }
     ion-icon {
       position: absolute; top: 0; left: 50%; padding: 13px; translate: -50% -8%; border-radius: 50%;
-      background: var(--web-status-info-bg); color: var(--web-link); font-size: 1.5rem; box-shadow: 0 0 0 8px var(--navi-surface-card);
+      border: 1px solid var(--web-line); background: var(--navi-surface-card); color: var(--g-muted); font-size: 1.5rem;
     }
   `,
 })

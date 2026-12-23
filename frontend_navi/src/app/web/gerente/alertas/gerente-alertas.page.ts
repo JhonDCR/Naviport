@@ -64,15 +64,15 @@ export class GerenteAlertasPage {
     const accepted = await this.confirm().ask({
       title: '¿Marcar la alerta como resuelta?',
       message: `${alert.title}. Saldrá de pendientes; el viaje y sus incidentes no cambian.`,
-      accept: 'Marcar resuelta',
+      accept: 'Marcar resuelta', stay: 'Dejar pendiente',
     });
     if (accepted) await this.run(alert, () => this.store.resolve(alert), 'Alerta resuelta.');
   }
 
   async close(alert: Alert): Promise<void> {
     const accepted = await this.confirm().ask(alert.effects.length
-      ? { title: '¿Cerrar el caso?', message: `${alert.title}. La alerta se dará por resuelta y además:`, effects: alert.effects, accept: 'Cerrar caso', tone: 'danger' }
-      : { title: '¿Marcar la alerta como resuelta?', message: `${alert.title} · ${alert.detail}. Saldrá de pendientes.`, accept: 'Marcar resuelta' });
+      ? { title: '¿Cerrar el caso?', message: `${alert.title}. La alerta se dará por resuelta y además:`, effects: alert.effects, accept: 'Cerrar caso', stay: 'Mantener abierto', tone: 'danger' }
+      : { title: '¿Marcar la alerta como resuelta?', message: `${alert.title} · ${alert.detail}. Saldrá de pendientes.`, accept: 'Marcar resuelta', stay: 'Dejar pendiente' });
     if (accepted) await this.run(alert, () => this.store.close(alert), alert.effects.length ? 'Caso cerrado.' : 'Alerta resuelta.');
   }
 

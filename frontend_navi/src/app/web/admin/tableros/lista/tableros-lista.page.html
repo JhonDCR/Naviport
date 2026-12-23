@@ -73,7 +73,7 @@
     } @empty {
       <li class="g-panel state no-match">
         <p>Ningún tablero coincide con los filtros.</p>
-        <button type="button" class="link-button" (click)="clearFilters()">Limpiar filtros</button>
+        <button type="button" class="g-link-button" (click)="clearFilters()">Limpiar filtros</button>
       </li>
     }
   </ul>
@@ -91,7 +91,7 @@
     }
     <p class="field-error" role="alert">{{ deleteError() }}</p>
     <footer>
-      <button type="button" class="g-button g-button-secondary" autofocus [disabled]="deleteBusy()" (click)="deleteDialog.close()">Cancelar</button>
+      <button type="button" class="g-button g-button-secondary" autofocus [disabled]="deleteBusy()" (click)="deleteDialog.close()">Conservar tablero</button>
       <button type="button" class="g-button danger-button" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Eliminando…' : 'Eliminar tablero' }}</button>
     </footer>
   }

@@ -68,7 +68,8 @@
               "src/app/web/shared/geo/geo-mapa.global.scss",
               "src/global.scss",
               "src/theme/variables.scss",
-              "src/theme/movil.scss"
+              "src/theme/movil.scss",
+              "src/theme/cliente.scss"
             ],
             "scripts": [],
             "browser": "src/main.ts"
@@ -107,6 +108,26 @@
             },
             "ci": {
               "progress": false
+            },
+            "demo": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.prod.ts"
+                }
+              ]
+            },
+            "e2e": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": false,
+              "namedChunks": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.e2e.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -122,6 +143,11 @@
             },
             "ci": {
               "progress": false
+            },
+            "e2e": {
+              "buildTarget": "app:build:e2e",
+              "port": 4300,
+              "proxyConfig": "e2e/proxy.e2e.json"
             }
           },
           "defaultConfiguration": "development"
@@ -148,7 +174,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html", "e2e/**/*.ts", "playwright.config.ts"]
           }
         }
       }

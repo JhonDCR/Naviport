@@ -1,0 +1,286 @@
+// App móvil del Cliente. Cada elemento de una lista es una tarjeta separada con un solo dato que manda; lo demás
+// se abre al tocarla. Prefijo `c-` para no tocar al Operador. Colores: los tokens `--m-*` de movil.scss.
+
+// ── Lienzo: gris muy claro o carbón neutro, y las tarjetas un paso por encima ──
+// Perfil queda fuera: conserva los colores y las superficies de movil.scss.
+app-cliente-shell:not(:has(app-perfil-cliente)) {
+  --m-bg: #f3f5f7;
+  --m-surface: #ffffff;
+  --m-surface-2: #eceff2;
+}
+// Gráficas: el carril de los rieles y el tramo que aún no empieza. Ambos se distinguen de la tarjeta en los dos modos.
+html { --c-carril: #d9dfe6; --c-previsto: #7f8b9b; }
+html.navi-dark { --c-carril: #3b3f43; --c-previsto: #8b9095; }
+html.navi-dark app-cliente-shell:not(:has(app-perfil-cliente)) {
+  --m-bg: #0f1011;
+  --m-surface: #1a1c1e;
+  --m-surface-2: #26292c;
+  --m-ink-2: #a3a7ab;
+  --m-ink-3: #92969a;
+}
+
+// Las hojas se montan fuera del shell: mismos neutros, un paso más claras que la página en oscuro.
+ion-modal:has(.c-hoja) { --m-surface-2: #f1f3f5; }
+html.navi-dark ion-modal:has(.c-hoja) {
+  --m-surface: #1a1c1e;
+  --m-surface-2: #292c2f;
+  --m-ink-2: #adb1b5;
+  --m-ink-3: #a3a7ab;
+}
+
+// Controles: responden al toque sin esperar y no seleccionan su texto al mantener pulsado.
+app-cliente-shell:not(:has(app-perfil-cliente)) :is(button, a),
+.c-hoja button {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+// ── Botones: todos de 44 px y radio 12. La alternativa lleva borde en vez de relleno; en una tarjeta, 40 px. ──
+app-cliente-shell:not(:has(app-perfil-cliente)) .navi-btn,
+.c-hoja .navi-btn {
+  min-height: var(--m-touch);
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 120ms var(--m-ease), background-color 120ms var(--m-ease), opacity 120ms var(--m-ease);
+}
+app-cliente-shell:not(:has(app-perfil-cliente)) .navi-btn--sm,
+.c-hoja .navi-btn--sm { min-height: 40px; padding: 0 16px; font-size: 14.5px; }
+app-cliente-shell:not(:has(app-perfil-cliente)) .navi-btn--text,
+.c-hoja .navi-btn--text { padding: 0 4px; }
+app-cliente-shell:not(:has(app-perfil-cliente)) .navi-btn--secondary,
+.c-hoja .navi-btn--secondary {
+  border: 1px solid var(--m-line-strong);
+  background: var(--m-surface);
+  &:active:not(:disabled) { background: var(--m-surface-2); opacity: 1; }
+}
+app-cliente-shell:not(:has(app-perfil-cliente)) app-ayuda .ayuda-boton:not(:active) { background: none; }
+.c-hoja button:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+
+// Contador sobre un icono o al final de una fila: hasta 9; después, «9+».
+.c-cuenta { box-sizing: border-box; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #c42b3c; color: #fff; font-size: 11px; font-weight: 650; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+// ── Cabecera de pantalla ──
+.c-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--m-touch);
+
+  h1 { min-width: 0; margin: 0; color: var(--m-ink); font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+}
+.c-cabecera__acciones { display: flex; flex: none; align-items: center; margin-right: -10px; }
+.c-icono {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--m-touch);
+  height: var(--m-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-ink);
+  font-size: 23px;
+}
+
+// ── Estado: marca cuadrada de color firme y su nombre en tinta. Gris si todavía no empieza. ──
+.c-estado {
+  --marca: var(--m-accent-fill);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  color: var(--m-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+
+  &::before { content: ''; flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 2px; background: var(--marca); }
+  &.es-previsto { --marca: var(--c-previsto); }
+  &.es-retraso { --marca: var(--m-danger); color: var(--m-danger); }
+  &.es-aduana { --marca: var(--m-violet); }
+  &.es-ok { --marca: var(--m-ok); }
+}
+
+.c-codigo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+// ── Tarjeta: superficie propia y 12 px de aire hasta la siguiente. Entera se toca y abre su detalle. ──
+.c-tarjeta {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font: inherit;
+  text-align: left;
+
+  transition: background-color 120ms var(--m-ease);
+
+  &:is(button):active { background: var(--m-surface-2); }
+}
+.c-tarjetas { display: grid; gap: 12px; }
+
+// ── Avance: riel de 8 px con su etapa y su porcentaje escritos encima ──
+.c-avance { display: grid; gap: 8px; color: var(--m-ink-2); font-size: 14px; line-height: 1.4; }
+.c-avance__texto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+
+  > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  strong { flex: none; color: var(--m-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+.c-avance__barra {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--c-carril);
+
+  // Con 0 % queda un punto: el riel nunca parece vacío por error.
+  span { display: block; width: max(8px, calc(var(--p, 0) * 100%)); height: 100%; border-radius: 4px; background: var(--m-accent-fill); }
+  &.es-retraso span { background: var(--m-danger); }
+}
+
+// ── Grupo: título y sus tarjetas ──
+.c-grupo { margin-top: 28px; }
+.c-grupo__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 10px;
+  color: var(--m-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+
+  > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  > span:last-child:not(:first-child) { flex: none; color: var(--m-ink-2); font-size: 14px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  button { flex: none; min-height: var(--m-touch); margin: -12px 0; padding: 0; border: 0; background: none; color: var(--m-accent); font: inherit; font-size: 14.5px; }
+}
+
+// ── Datos: etiqueta y valor en la misma línea; el valor largo ocupa lo que necesite ──
+.c-datos {
+  display: grid;
+  margin: 0;
+
+  > div { display: grid; grid-template-columns: minmax(84px, 27%) minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+  dt { color: var(--m-ink-2); font-size: 14px; line-height: 1.5; }
+  dd { margin: 0; color: var(--m-ink); font-size: 14.5px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+}
+
+// ── Mensaje de pantalla (vacío o error): texto alineado con la página, sin caja ni ilustración ──
+.c-mensaje {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 40px 0 24px;
+
+  strong { color: var(--m-ink); font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
+  p { max-width: 34ch; margin: 0; color: var(--m-ink-2); font-size: 15px; line-height: 1.5; }
+  .navi-btn { max-width: 100%; margin-top: 14px; white-space: normal; }
+}
+
+.c-error { margin: 14px 0 0; color: var(--m-danger); font-size: 14px; font-weight: 500; line-height: 1.45; }
+
+// ── Itinerario vertical: el tramo recorrido es continuo y lo que falta, punteado ──
+.c-ruta { display: grid; margin: 0; padding: 0; list-style: none; }
+.c-parada {
+  --linea: var(--m-accent-fill);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 0 0 18px 26px;
+  color: var(--m-ink);
+  font-size: 15.5px;
+  line-height: 1.4;
+
+  // Tramo hasta la parada siguiente.
+  &::before { content: ''; position: absolute; top: 11px; bottom: -11px; left: 5px; width: 0; border-left: 2px solid var(--linea); }
+  // Marca de la parada.
+  &::after { content: ''; position: absolute; top: 5px; left: 0; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid var(--linea); border-radius: 3px; background: var(--linea); }
+  &:last-child { padding-bottom: 0; &::before { display: none; } }
+
+  strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  > span { color: var(--m-ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+  p { flex: 1 0 100%; margin: 2px 0 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+
+  &.es-hoy::before,
+  &.es-pendiente::before { border-left: 2px dotted var(--m-ink-3); }
+  &.es-hoy::after { background: var(--m-surface); border-width: 4px; }
+  &.es-pendiente::after { border-color: var(--m-ink-3); background: var(--m-surface); }
+}
+.c-ruta.es-retraso .c-parada { --linea: var(--m-danger); }
+
+// ── Hojas (ventanas): lista plana con el mismo ritmo que la página ──
+.c-hoja {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 24px var(--m-page-x) calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-surface);
+  color: var(--m-ink);
+}
+.c-hoja__titulo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 { min-width: 0; margin: 0; padding-top: 6px; font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+  .c-icono { margin: 0 -10px 0 0; }
+}
+.c-hoja__texto { margin: 0; color: var(--m-ink-2); font-size: 14.5px; line-height: 1.5; }
+.c-acciones { display: grid; gap: 6px; .navi-btn { width: 100%; white-space: normal; } }
+
+// ── Formularios: campo relleno, con su etiqueta encima ──
+.c-campos { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.c-campos :is(ion-input, ion-textarea, ion-select) {
+  --background: var(--m-surface-2);
+  --color: var(--m-ink);
+  --placeholder-color: var(--m-ink-3);
+  --placeholder-opacity: 1;
+  --highlight-color-focused: var(--m-accent);
+  --border-radius: 12px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--m-surface-2);
+  font-size: 16px;
+
+  &.m-invalid { --highlight-color-focused: var(--m-danger); border-color: var(--m-danger); }
+}
+.c-campos .m-field-error { margin-top: -8px; }
+
+// Elección corta: opciones del mismo ancho dentro de una sola pieza.
+.c-opciones {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend { padding: 0 0 8px; color: var(--m-ink-2); font-size: 14px; }
+  > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--m-surface-2); }
+  button { min-height: 40px; padding: 6px 8px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--m-ink-2); font: inherit; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  button.es-elegida { border-color: var(--m-ink-3); background: var(--m-surface); color: var(--m-ink); }
+}
+
+.c-carga { display: grid; gap: 14px; padding-top: 28px; }

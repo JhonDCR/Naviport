@@ -9,16 +9,18 @@
   border-radius: 16px;
   background: var(--g-white);
   color: var(--g-ink);
-  box-shadow: var(--web-overlay-shadow);
+  // El diálogo ya tiene borde: en oscuro no se le suma el anillo de la sombra (se veía un borde doble).
+  box-shadow: var(--web-dialog-shadow, var(--web-overlay-shadow));
   // El contenido cabe; si la pantalla es muy baja se desplaza sin barra y la × y los botones siguen a la vista.
   overflow: hidden auto;
   scrollbar-width: none;
 
   &::-webkit-scrollbar { display: none; }
-  &::backdrop { background: rgb(12 20 32 / 40%); }
+  &::backdrop { background: var(--web-dialog-backdrop, rgb(12 20 32 / 40%)); }
   &[open] { animation: nav-web-dialog var(--web-motion) ease-out; }
   form { display: grid; gap: 14px; }
-  h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  // Deja sitio a la × de cierre para que un título largo no pase por debajo.
+  h2 { margin: 0; padding-inline-end: 32px; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
   p { margin: 0; font-size: .88rem; line-height: 1.5; }
   footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 }
@@ -56,6 +58,8 @@
 }
 .nav-web .field-error { margin: 0; min-height: 1.2em; color: var(--web-status-danger); font-size: .8rem; }
 .nav-web .field-error:empty { min-height: 0; }
+// Campo con error en cualquier ventana (Administración y Gerencia): borde rojo junto al mensaje que va debajo.
+.nav-web .web-dialog :is(input, select, textarea)[aria-invalid='true'] { border-color: var(--web-status-danger); box-shadow: 0 0 0 1px var(--web-status-danger); }
 
 .nav-web .board-data-drawer {
   box-sizing: border-box;

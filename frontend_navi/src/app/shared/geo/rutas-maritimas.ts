@@ -145,6 +145,13 @@ export function tramos(ruta: readonly Coordenada[], recorridoKm: number): { reco
   return { recorrido, proyectado };
 }
 
+/** Parte de la ruta entre dos distancias desde el inicio (p. ej. lo que avanzó la simulación desde la última posición real). */
+export function tramoEntre(ruta: readonly Coordenada[], desdeKm: number, hastaKm: number): Coordenada[] {
+  if (hastaKm - desdeKm < 0.01) return [];
+  const hasta = tramos(ruta, hastaKm).recorrido;
+  return hasta.length < 2 ? [] : tramos(hasta, desdeKm).proyectado;
+}
+
 /** Lleva la longitud de `punto` a la copia del mundo más cercana a la ruta, para medir contra longitudes desenvueltas. */
 export function alinear(ruta: readonly Coordenada[], [lng, lat]: Coordenada): Coordenada {
   const centro = ruta.reduce((suma, [x]) => suma + x, 0) / ruta.length;

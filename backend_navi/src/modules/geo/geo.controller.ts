@@ -9,7 +9,8 @@ import type { JwtPayload } from '../../common/interfaces/api-response.interface'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import {
-  CalorQueryDto, CreateGeoPuntoDto, EventoGeocercaDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto,
+  CalorQueryDto, CreateGeoPuntoDto, EventoGeocercaDto, FlotaQueryDto, HistorialQueryDto, ListarEventosQueryDto, PosicionBuqueDto,
+  UpdateGeoPuntoDto,
 } from './dto/geo.dto';
 import { GeoService } from './geo.service';
 
@@ -76,9 +77,24 @@ export class GeoController {
 
   @Get('flota')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiOperation({ summary: 'Última posición en vivo de cada viaje (Hash Redis geo:flota:posiciones)' })
-  async flota() {
-    return { message: 'Posiciones en vivo obtenidas correctamente', data: await this.geo.flota() };
+  @ApiOperation({ summary: 'Última posición en vivo de cada viaje (Hash Redis geo:flota:posiciones); opcional: bbox y desde' })
+  @ApiResponse({ status: 200, description: 'Posiciones en vivo obtenidas correctamente' })
+  @ApiResponse({ status: 400, description: 'bbox o desde no válidos' })
+  async flota(@Query() filtro: FlotaQueryDto) {
+    return { message: 'Posiciones en vivo obtenidas correctamente', data: await this.geo.flota(filtro) };
+  }
+
+  @Get('flota/:viajeId/historial')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Historial de posiciones de un viaje (serie temporal `posiciones`) con su estela GeoJSON' })
+  @ApiResponse({ status: 200, description: 'Historial obtenido correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador o rango no válido' })
+  async historial(@Param('viajeId') viajeId: string, @Query() filtro: HistorialQueryDto) {
+    if (!viajeIdValido.test(viajeId)) throw new BadRequestException('Identificador de viaje no válido.');
+    if (filtro.desde && filtro.hasta && Date.parse(filtro.desde) > Date.parse(filtro.hasta)) {
+      throw new BadRequestException('desde debe ser anterior a hasta.');
+    }
+    return { message: 'Historial de posiciones obtenido correctamente', data: await this.geo.historialDeViaje(viajeId, filtro) };
   }
 
   @Put('flota/:viajeId/posicion')

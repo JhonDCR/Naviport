@@ -1,111 +1,70 @@
-<header class="stats-head">
-  <h1 class="m-title">Mis escaneos</h1>
-  <div class="period-switch" role="tablist" aria-label="Periodo">
-    <button type="button" role="tab" [class.is-active]="period() === 'Hoy'" [attr.aria-selected]="period() === 'Hoy'" (click)="setPeriod('Hoy')">Hoy</button>
-    <button type="button" role="tab" [class.is-active]="period() === 'Semana'" [attr.aria-selected]="period() === 'Semana'" (click)="setPeriod('Semana')">7 días</button>
+<header class="np-cab np-cab--titulo">
+  <h1>Mis escaneos</h1>
+  <div class="periodo" role="tablist" aria-label="Periodo">
+    <button type="button" role="tab" [attr.aria-selected]="period() === 'Hoy'" (click)="setPeriod('Hoy')">Hoy</button>
+    <button type="button" role="tab" [attr.aria-selected]="period() === 'Semana'" (click)="setPeriod('Semana')">7 días</button>
   </div>
 </header>
 
 @let s = summary();
-<!-- La cifra que manda: el total del periodo; debajo, cómo se reparte. -->
-<section class="stats-total" aria-label="Resumen del periodo">
-  <p class="stats-total__figure">
-    <span class="navi-num">{{ s.total }}</span>
-    <span class="m-meta">{{ s.total === 1 ? 'contenedor inspeccionado' : 'contenedores inspeccionados' }}</span>
-  </p>
-  @if (s.total) {
-    <div class="stats-split" aria-hidden="true">
-      <span class="is-ok" [style.flex-grow]="s.successful"></span>
-      <span class="is-seal" [style.flex-grow]="s.seals"></span>
-      <span class="is-damage" [style.flex-grow]="s.damage"></span>
-    </div>
-  }
-  <dl class="m-stats stats-row">
-    <div>
-      <dt>Correctos</dt>
-      <dd>{{ s.successful }}</dd>
-    </div>
-    <div [class.has-alert]="s.issues > 0">
-      <dt>Novedades</dt>
-      <dd>{{ s.issues }}</dd>
-    </div>
-    <div>
-      <dt>Éxito</dt>
-      <dd>{{ s.okShare === null ? '—' : (s.okShare | percent: '1.0-0') }}</dd>
-    </div>
-  </dl>
-</section>
-
-<div class="m-section-head">
-  <h2>Resultados</h2>
-  <span class="m-meta navi-num">{{ filteredScans().length }} {{ filteredScans().length === 1 ? 'registro' : 'registros' }}</span>
-</div>
-
-<!-- Los filtros solo aparecen cuando hay algo que filtrar en el periodo. -->
-@if (periodScans().length) {
-  <div class="m-chips result-filters" role="tablist" aria-label="Filtrar resultados">
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'todos'" (click)="setFilter('todos')">Todos</button>
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'ok'" (click)="setFilter('ok')">Exitosos</button>
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'sello'" (click)="setFilter('sello')">Sellos</button>
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'averia'" (click)="setFilter('averia')">Averías</button>
+@if (errorMessage()) {
+  <div class="np-hoja np-mensaje resumen" role="alert">
+    <strong>No pudimos cargar tus escaneos</strong>
+    <p>{{ errorMessage() }}</p>
+    <button type="button" class="np-btn" (click)="loadStatistics()">Reintentar</button>
   </div>
-}
-
-@if (loading()) {
-  <div class="m-group" aria-label="Cargando inspecciones" role="status">
-    @for (fila of [1, 2, 3]; track fila) {
-      <div class="result-row">
-        <span class="navi-skeleton result-thumb"></span>
-        <span class="result-copy">
-          <span class="navi-skeleton" style="width: 55%; height: 14px"></span>
-          <span class="navi-skeleton" style="width: 85%; height: 11px"></span>
-        </span>
-      </div>
-    }
+} @else if (loading() && !scans().length) {
+  <div class="np-tarjeta resumen huesos" role="status" aria-label="Cargando tus escaneos">
+    <span class="navi-skeleton" style="width: 46%; height: 64px"></span>
+    <span class="navi-skeleton" style="height: 170px"></span>
   </div>
-} @else if (errorMessage()) {
-  <p class="m-note m-note--danger" role="alert">
-    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-    <span>{{ errorMessage() }}</span>
-    <button type="button" class="navi-btn navi-btn--text navi-btn--sm" (click)="loadStatistics()">Reintentar</button>
-  </p>
-} @else if (filteredScans().length) {
-  <div class="m-group">
-    @for (scan of filteredScans(); track scan.id) {
-      <article class="result-row">
-        @if (scan.image) {
-          <img
-            class="result-thumb"
-            [src]="scan.image"
-            [alt]="'Foto de inspección de ' + scan.code"
-            (error)="onScanPhotoError(scan.id)"
-          />
-        } @else {
-          <span class="result-thumb is-empty" aria-hidden="true">
-            <ion-icon name="cube-outline"></ion-icon>
-          </span>
-        }
-        <div class="result-copy">
-          <div class="result-top">
-            <strong class="m-code">{{ scan.code | sinDemo }}</strong>
-            @if (scan.code | esDemo) { <span class="demo-tag">Demo</span> }
-            <span
-              class="m-status"
-              [class.m-status--ok]="scan.result === 'OK'"
-              [class.m-status--warn]="scan.result === 'Sello'"
-              [class.m-status--danger]="scan.result === 'Avería'"
-            >{{ scan.result }}</span>
-          </div>
-          <span class="result-detail">{{ scan.detail | sinDemo }}</span>
-          <span class="m-meta">{{ scan.vessel | sinDemo }} · {{ scan.time }} · <span class="navi-num">{{ scan.confidence }} %</span> de lectura</span>
-        </div>
-      </article>
-    }
+} @else if (!s.total && !periodScans().length) {
+  <div class="np-hoja np-mensaje resumen">
+    <strong>{{ period() === 'Hoy' ? 'Aún no escaneas hoy' : 'Sin escaneos en 7 días' }}</strong>
+    <p>Cuando guardes una inspección, verás aquí su resultado.</p>
   </div>
 } @else {
-  <div class="navi-empty">
-    <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
-    <strong>Sin escaneos {{ period() === 'Hoy' ? 'hoy' : 'en los últimos 7 días' }}</strong>
-    <p>Los contenedores que inspecciones aparecerán aquí con su resultado.</p>
+  <section class="np-tarjeta resumen" [class.es-estreno]="estreno" aria-label="Resumen del periodo">
+    <div class="cifra">
+      <p><strong>{{ miles(s.total) }}</strong> <span>{{ s.total === 1 ? 'contenedor inspeccionado' : 'contenedores inspeccionados' }}</span></p>
+      @if (s.okShare !== null) {
+        <p class="anillo" [style.--p]="s.okShare">
+          <svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38" /><circle class="exito" cx="44" cy="44" r="38" pathLength="100" /></svg>
+          <b>{{ porcentaje(s.okShare) }} % <small>éxito</small></b>
+        </p>
+      }
+    </div>
+    <div class="columnas" role="group" [attr.aria-label]="period() === 'Hoy' ? 'Inspecciones por hora' : 'Inspecciones por día'">
+      @for (barra of barras(); track barra.clave) {
+        <button type="button" [class.en-foco]="barra.clave === foco()" [attr.aria-pressed]="barra.clave === barraElegida()"
+          [attr.aria-label]="barra.detalle + ': ' + barra.total + (barra.total === 1 ? ' inspección' : ' inspecciones')" (click)="elegirBarra(barra.clave)">
+          <b>{{ barra.total }}</b>
+          <span class="pista"><i [style.height.%]="barra.alto"></i></span>
+          <span>{{ barra.nombre }}</span>
+        </button>
+      }
+    </div>
+    @if (recortado()) { <p class="recorte">Solo se cargan las 100 inspecciones más recientes; las anteriores no están en esta gráfica.</p> }
+  </section>
+
+  <div class="np-grupo">
+    <h2>Resultados{{ tituloBarra() }}</h2>
+    @if (barraElegida()) { <button type="button" class="np-enlace" (click)="elegirBarra(null)">Ver todos</button> }
   </div>
+  <div class="np-chips" role="group" aria-label="Filtrar por resultado">
+    @for (filtro of filtros(); track filtro.id) {
+      <button type="button" [attr.aria-pressed]="selectedFilter() === filtro.id" (click)="setFilter(filtro.id)">{{ filtro.nombre }}<b>{{ filtro.total }}</b></button>
+    }
+  </div>
+  @if (filteredScans().length) {
+    <div class="np-lista lista">
+      @for (scan of filteredScans(); track scan.id) {
+        <app-fila-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" />
+      }
+    </div>
+  } @else {
+    <p class="np-tarjeta sin-filas">No hay inspecciones con este filtro.</p>
+  }
 }
+
+<app-hoja-inspeccion [inspeccion]="selectedScan()" (cerrar)="selectedScan.set(null)" (fotoRota)="onScanPhotoError($event)" />

@@ -2,11 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { ApiError, SessionApi } from '../api/session-api';
 import { isRecord } from '../api/web-api';
 import { coordenadaValida, leerCoordenada, redondearCoordenada } from '../../../shared/geo/coordenadas';
-import { distanciaKm, envolver, recorridoDesdePosicion, largoKm, resolverRuta } from './geo-math';
+import { distanciaKm, envolver, recorridoDesdePosicion, largoKm, resolverRuta, rutaDeReferencia } from './geo-math';
 import type { DatosCalorApi, PuntoCalor } from './geo-calor';
 import { esImagenLugar } from './geo-lugares';
 import {
-  filtrosEvento, puntosRespaldo, tiposPunto, type FiltroEvento, type BorradorPunto, type Contenedor, type Coordenada, type EventoGeo, type GeoPunto, type PuertoCatalogo,
+  filtrosEvento, fuentesPosicion, puntosRespaldo, tiposPunto, type FiltroEvento, type FuentePosicion, type BorradorPunto, type Contenedor, type Coordenada, type EventoGeo, type GeoPunto, type PuertoCatalogo,
   type TipoEventoGeo, type TipoPunto, type ViajeMapa,
 } from './geo.models';
 
@@ -64,6 +64,24 @@ function avanceInicial(estado: string, ruta: Coordenada[], fechas: Record<string
   return 0.4;
 }
 
+/** Fuente y hora de la última posición guardada; sin posición, la del horario (o el puerto si aún no zarpa). */
+function posicionDe(dato: Record<string, unknown>, estado: string): ViajeMapa['posicion'] {
+  const ultima = isRecord(dato['ultimaPosicion']) ? dato['ultimaPosicion'] : null;
+  if (ultima && coordenadas(ultima)) {
+    const fuente = texto(ultima['fuente']) as FuentePosicion;
+    return { fuente: fuentesPosicion.includes(fuente) ? fuente : 'registrada', actualizada: texto(ultima['timestamp']) || texto(dato['updatedAt']) || null };
+  }
+  return { fuente: estado === 'programado' ? 'inicial' : 'horario', actualizada: null };
+}
+
+/** Punto del historial de posiciones (`GET /geo/flota/:viajeId/historial`). */
+export interface PuntoHistorial {
+  lng: number;
+  lat: number;
+  fuente: 'telemetria' | 'simulador';
+  registradaEn: string;
+}
+
 /** Viaje de la API → viaje del mapa; los que no traen puertos con coordenadas no se pueden dibujar. */
 export function leerViaje(dato: Record<string, unknown>, ahora = Date.now()): ViajeMapa | null {
   const origen = dato['origenId'];
@@ -93,6 +111,8 @@ export function leerViaje(dato: Record<string, unknown>, ahora = Date.now()): Vi
     estadoViaje: estado,
     ruta: ruta.puntos,
     rutaReferencia: ruta.nombre,
+    rutaEstimada: !rutaDeReferencia(texto(origen['nombre']), texto(destino['nombre'])),
+    posicion: posicionDe(dato, estado),
     avanceInicial: avanceInicial(estado, ruta.puntos, isRecord(dato['fechas']) ? dato['fechas'] : {}, coordenadas(dato['ultimaPosicion']), ahora),
     velocidadNudos: numero(dato['velocidadNudos']) || (estado === 'retrasado' ? 11 : 17),
     contenedores: numero(carga['contenedores']),
@@ -115,7 +135,8 @@ function viajeDemo(
   const ruta = resolverRuta(puertoDemo[origen], puertoDemo[destino]);
   return {
     id, codigo: id.toUpperCase(), buque, imo, mmsi: mmsiDesdeImo(imo), bandera: 'Ecuador', origen: puertoDemo[origen].nombre,
-    destino: puertoDemo[destino].nombre, estadoViaje: estado, ruta: ruta.puntos, rutaReferencia: ruta.nombre, avanceInicial: avance,
+    destino: puertoDemo[destino].nombre, estadoViaje: estado, ruta: ruta.puntos, rutaReferencia: ruta.nombre,
+    rutaEstimada: !rutaDeReferencia(puertoDemo[origen].nombre, puertoDemo[destino].nombre), posicion: { fuente: 'demo', actualizada: null }, avanceInicial: avance,
     velocidadNudos: nudos, contenedores, toneladas: contenedores * 14, demo: true,
   };
 }
@@ -273,6 +294,26 @@ export class GeoService {
       }));
     } catch {
       return [];
+    }
+  }
+
+  /**
+   * Posiciones guardadas del viaje en orden cronológico (las más recientes, hasta 500). Solo los viajes de la API
+   * tienen historial: la flota demo y los errores devuelven `null`, y el mapa simplemente no dibuja la capa.
+   */
+  async historial(viajeId: string, signal?: AbortSignal): Promise<PuntoHistorial[] | null> {
+    if (!/^[a-f\d]{24}$/iu.test(viajeId)) return null;
+    try {
+      const dato = await this.api.call(`geo/flota/${encodeURIComponent(viajeId)}/historial`, { signal });
+      const puntos = isRecord(dato) && Array.isArray(dato['puntos']) ? dato['puntos'] : [];
+      return puntos.filter(isRecord).flatMap(punto => coordenadaValida(punto['lng'], punto['lat'])
+        ? [{
+          lng: punto['lng'] as number, lat: punto['lat'] as number, registradaEn: texto(punto['registradaEn']),
+          fuente: punto['fuente'] === 'telemetria' ? 'telemetria' as const : 'simulador' as const,
+        }]
+        : []);
+    } catch {
+      return null;
     }
   }
 

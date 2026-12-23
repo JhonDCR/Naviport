@@ -107,7 +107,7 @@ export class WebIncidentesPage {
   async remove(incidente: Incidente): Promise<void> {
     const accepted = await this.confirm().ask({
       title: '¿Eliminar el incidente?', message: `${tipoIncidente(incidente)} del viaje ${nombreDe(incidente.viajeId)}. No se puede deshacer.`,
-      effects: ['Las alertas relacionadas también se actualizan.'], accept: 'Eliminar incidente', tone: 'danger',
+      effects: ['Las alertas relacionadas también se actualizan.'], accept: 'Eliminar incidente', stay: 'Conservar incidente', tone: 'danger',
     });
     if (!accepted || this.busy()) return;
     this.busy.set(true);

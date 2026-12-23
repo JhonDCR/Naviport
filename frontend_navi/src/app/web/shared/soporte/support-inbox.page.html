@@ -57,7 +57,7 @@
                 </select>
               </label>
               <div class="g-actions">
-                <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="answering.set(''); error.set('')">Cancelar</button>
+                <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="answering.set(''); error.set('')">Descartar respuesta</button>
                 <button type="submit" class="g-button" [disabled]="!!pending()">{{ pending() ? 'Enviando…' : 'Enviar respuesta' }}</button>
               </div>
             </div>

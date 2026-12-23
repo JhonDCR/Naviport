@@ -30,12 +30,15 @@ A Mi perfil se entra desde el pie del menú, donde también están el tema claro
 
 ### Inicio
 
-1. **Estado operativo:** viajes en ruta, programados y retrasados, y cotizaciones pendientes.
-2. **Viajes que requieren atención:** hasta cinco viajes retrasados, con su ruta, buque y llegada prevista.
-3. **Tableros:** cuántos hay y cuántos están publicados.
-4. **Accesos rápidos** a las tareas frecuentes.
+1. **Requiere atención:** una sola lista, de lo más urgente a lo menos: viajes con retraso (hasta tres y «N más»), mantenimientos vencidos, cotizaciones por responder, solicitudes de soporte abiertas y tableros con cambios sin publicar. Cada fila abre la lista ya filtrada (`?estado=retrasado`, `?situacion=vencido`…).
+2. **Llegadas pendientes:** las cinco próximas (o más atrasadas), con buque y estado.
+3. **Actividad reciente:** los últimos seis eventos de auditoría con el nombre de la cuenta y la hora; «Ver auditoría» abre la lista completa.
+4. **Operación:** viajes en ruta, programados y con retraso (cada cifra filtra Viajes), buques en mantenimiento o fuera de servicio, mantenimientos programados esta semana y «Ver la flota en el mapa».
+5. **Usuarios y acceso:** cuentas por rol (cada una abre Usuarios filtrado con `?rol=`) y cuántas están suspendidas.
+6. **Tableros para Gerencia:** cuántos están publicados y cuántos en borrador.
+7. **Altas frecuentes:** Programar viaje, Registrar usuario y Nuevo tablero abren directamente el formulario.
 
-Los viajes y las cotizaciones se consultan por separado: si una consulta falla, la otra se muestra igual.
+Cada fuente se consulta por separado: si una falla, las demás se muestran igual, el bloque afectado ofrece «Reintentar» y un aviso arriba permite «Volver a cargar».
 
 ### Mapa y geocercas
 
@@ -43,7 +46,7 @@ Es el mismo mapa que «Mapa en vivo» de Gerencia ([GERENTE-WEB.md](GERENTE-WEB.
 
 ### Viajes, Buques y Puertos
 
-Las tres pantallas usan la misma lista: se busca por texto, y «Agregar» y el botón de editar abren el formulario en una ventana. En Viajes y Buques también se filtra por estado.
+Las tres pantallas usan la misma lista: se busca por texto (el buscador dice qué busca: «Buscar viaje, buque o puerto», «Buscar buque, IMO o capitán»…), y «Agregar» y el botón de editar abren el formulario en una ventana. En Viajes y Buques también se filtra por estado.
 
 | Pantalla | Datos que se registran | Cuándo se puede eliminar |
 |---|---|---|
@@ -53,7 +56,7 @@ Las tres pantallas usan la misma lista: se busca por texto, y «Agregar» y el b
 
 - En Viajes, el botón de eliminar solo aparece cuando el viaje está vacío. En Buques y Puertos aparece siempre; si no se puede eliminar, la ventana muestra el motivo.
 - El código de un viaje no se cambia después de crearlo. La llegada real solo se registra al editar.
-- Las fechas del formulario de viajes se escriben en UTC. Ecuador está cinco horas antes: las 08:00 locales son las 13:00 UTC.
+- Las fechas del formulario de viajes se escriben en hora de Ecuador (UTC−5) y se guardan en UTC.
 - Buques incluye un resumen de la flota y la descarga en CSV.
 
 ### Cargas
@@ -139,10 +142,11 @@ El detalle del otro rol está en [GERENTE-WEB.md](GERENTE-WEB.md).
 ## Elementos comunes
 
 - **Listas:** tabla en pantallas amplias y tarjetas en las pequeñas, con 12 registros por página.
-- **Formularios:** se abren en una ventana y señalan cada error junto a su campo. Se cierran con la ×, «Cancelar» o Esc.
+- **Formularios:** se abren en una ventana. Al guardar con datos incompletos, cada campo dice qué le falta («Elige el buque.», «Indica la fecha de salida.»), se marca en rojo y el foco va al primero. Viajes, Buques, Puertos, Usuarios, Mantenimientos y Cargas siguen esta regla. Se cierran con la ×, «Cancelar» o Esc.
 - **Eliminar y suspender:** siempre piden confirmación.
 - **Carga y errores:** cada pantalla indica cuándo está cargando, cuándo no hay datos y cuándo algo falla.
-- **Fechas:** se muestran en hora de Ecuador (UTC−5), salvo en el formulario de viajes.
+- **Fechas:** se muestran y se escriben en hora de Ecuador (UTC−5).
+- **Estados del viaje:** Programado, En ruta, Con retraso y Finalizado, con los mismos nombres que ven Gerencia, el Cliente y el Operador (`shared/estados-viaje.ts`).
 - **Tema claro y oscuro:** la elección se recuerda en el navegador, igual que el menú contraído.
 
 ## Estructura del código

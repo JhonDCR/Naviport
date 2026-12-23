@@ -63,7 +63,9 @@
               </th>
               <td role="cell" class="route">{{ load.route }} @if (load.vessel) { <small>{{ load.vessel }}</small> }</td>
               <td role="cell" class="advance" [attr.data-tone]="load.tone">
-                @if (load.progress !== null) { <i role="img" [attr.aria-label]="(load.progress * 100 | number:'1.0-0') + ' % del viaje'" [style.--done.%]="load.progress * 100"></i> }
+                @if (load.progress !== null) {
+                  <span class="bar"><i aria-hidden="true" [style.--done.%]="load.progress * 100"></i><span class="pct">{{ load.progress * 100 | number:'1.0-0' }} %<span class="sr-only"> del viaje</span></span></span>
+                }
               </td>
               <td role="cell" class="arrival">{{ day(load.arrival) }} @if (load.note) { <small>{{ load.note }}</small> }</td>
               <td role="cell" class="status"><span class="state" [attr.data-tone]="load.tone">{{ load.state }}</span></td>
