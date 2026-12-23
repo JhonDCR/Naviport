@@ -69,7 +69,7 @@ La lista separa vencidos, pendientes y completados. Un trabajo se puede programa
 
 ### Incidentes
 
-Tiene tres vistas: incidentes, últimas inspecciones del escáner y turnos de los operadores. El detalle de un incidente permite cambiar su estado y, si hay consecuencias sobre el viaje, las explica antes de confirmar.
+Tiene tres vistas: incidentes, últimas inspecciones del escáner y turnos de los operadores. El detalle de un incidente permite cambiar su estado y, si hay consecuencias sobre el viaje, las explica antes de confirmar. También se descarga como informe en PDF.
 
 ### Tableros
 
@@ -84,6 +84,7 @@ flowchart LR
 2. **Editar:** «Agregar» ofrece indicadores, gráficas, tablas, mapa, imagen y texto. Cada elemento se mueve, cambia de tamaño y se configura con el lápiz. Deshacer y rehacer funcionan con Ctrl+Z y Ctrl+Y.
 3. **Guardar:** los cambios se guardan solos. Al salir solo se pregunta si el servidor rechazó el guardado.
 4. **Publicar:** se elige a todos los gerentes o a uno. Ven la versión de ese momento; los cambios posteriores no les llegan hasta volver a publicar.
+5. **Consultar y descargar:** la vista del tablero se filtra al pulsar una gráfica y se restablece con otro clic, doble clic, Esc o la × de la tarjeta. «Descargar PDF» crea el informe del tablero; en el editor, el doble clic sin selección abre las propiedades.
 
 Cada tablero admite 40 visualizaciones y necesita al menos una para publicarse. Eliminar un tablero publicado también lo quita a los gerentes. Siempre debe quedar al menos uno.
 

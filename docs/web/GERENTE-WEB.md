@@ -74,7 +74,7 @@ Ocupa toda la pantalla: a la izquierda un panel con la flota, los puntos y los e
 
 - Se busca por contenedor, precinto, cliente, buque o ruta, y se filtra por ciudad de origen y de destino. El destino solo ofrece ciudades con cargas desde el origen elegido.
 - «Nueva carga» y el botón de editar abren el mismo formulario; si falta algo, cada campo dice qué y el foco va al primero.
-- El código del contenedor abre su detalle con tres apartados: datos, eventos y manifiesto. El manifiesto se descarga en PDF o en texto.
+- El código del contenedor abre su detalle con tres apartados: datos, eventos y manifiesto. El manifiesto se descarga en PDF o en texto. Las acciones quedan siempre al pie del panel.
 
 ### Flota
 
@@ -90,19 +90,20 @@ Ocupa toda la pantalla: a la izquierda un panel con la flota, los puntos y los e
 | Inspecciones | Últimas 50 lecturas del escáner, con foto si existe | Estado del sello |
 | Turnos | Jornadas de los operadores, con sus escaneos e incidentes | Operador, tipo de turno y estado |
 
-Cambiar el estado de un incidente grave o de retraso pide confirmación y explica las consecuencias sobre el viaje y sus alertas.
+Cambiar el estado de un incidente grave o de retraso pide confirmación y explica las consecuencias sobre el viaje y sus alertas. Su detalle se descarga como informe en PDF.
 
 ### Tableros
 
 1. **Elegir:** cada tablero es una tarjeta con una miniatura de sus gráficas. Si hay varios, se buscan por nombre o se filtran por tipo.
 2. **Abrir:** «Ver tablero» avisa que el menú lateral se minimizará y ofrece también pantalla completa.
-3. **Consultar:** el nombre y los filtros de fecha, ruta y estado van en una fila compacta. Al pulsar un punto de una gráfica, el tablero se filtra por él.
+3. **Consultar:** el nombre y los filtros de fecha, ruta y estado van en una fila compacta. Al pulsar un segmento, barra o punto, el resto del tablero se filtra por él y la gráfica lo resalta. Para quitar el filtro: otro clic en lo mismo, doble clic, Esc o la etiqueta con × de esa tarjeta. «Ver viajes» muestra la lista filtrada.
+4. **Descargar:** el botón de la barra crea un informe PDF del tablero con los filtros aplicados, sus gráficas y sus valores. Cada gráfica también tiene su «Descargar PDF».
 
 El tablero abierto queda en la dirección (`?tablero=<id>`), así que se puede recargar o volver atrás. Un tablero sin gráficas aparece como «Sin contenido» y no se puede abrir. En pantallas pequeñas los indicadores van de dos en dos, las gráficas ocupan todo el ancho y los filtros se despliegan con un botón.
 
 ### Reportes
 
-Muestra ingresos, costos, ganancia y viajes completados de los últimos 30 días, 90 días, un año o un rango de fechas. La gráfica mensual y la carga por ruta completan el resumen; la gráfica mensual no cambia con el periodo.
+Muestra ingresos, costos, ganancia y viajes completados de los últimos 30 días, 90 días, un año o un rango de fechas. La gráfica mensual y la carga por ruta completan el resumen; la gráfica mensual no cambia con el periodo. Al pulsar un mes se ve su detalle; otro clic, doble clic o Esc lo cierran.
 
 | Salida | Contenido |
 |---|---|

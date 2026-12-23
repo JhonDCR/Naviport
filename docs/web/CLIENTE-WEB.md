@@ -53,7 +53,7 @@ Si todo lo registrado ya ocurrió y el envío no ha llegado, el historial empiez
 
 Si hay más de cinco movimientos, un botón muestra el resto. Acciones disponibles:
 
-- **Manifiesto:** abre un resumen con el botón para descargarlo en PDF. La hoja A4 incluye consignatario, contenedor, ruta, historial y estado en aduana.
+- **Manifiesto:** abre un panel lateral con el resumen y el botón para descargarlo en PDF. La hoja A4 incluye consignatario, contenedor, ruta, historial y estado en aduana.
 - **Calendario:** descarga la llegada como archivo `.ics`. Solo aparece si la fecha prevista aún no pasó.
 - **Consultar:** abre Ayuda con el contenedor ya escrito.
 
@@ -68,7 +68,7 @@ flowchart LR
 
 1. **Solicitar cotización:** el cliente indica origen y destino (con un botón para intercambiarlos), tipo de contenedor, cantidad de contenedores (1 a 500), peso total en toneladas, mercancía, productos y requisitos especiales opcionales. Cada campo muestra su error debajo y, al enviar con errores, el foco va al primero. La app móvil pide los mismos datos con las mismas reglas (`shared/formularios-cliente.ts`) y envía el mismo detalle a Administración.
 2. **Espera:** la solicitud queda «En revisión» hasta que Administración responde. La respuesta llega también como aviso.
-3. **Revisar y aceptar:** una ventana muestra ruta, carga, condiciones y total antes de confirmar. Si la respuesta tiene siete días o más, lo advierte.
+3. **Revisar y aceptar:** un panel lateral muestra ruta, carga, condiciones y total antes de confirmar. Cualquier cotización se abre en ese mismo panel con «Ver detalle» y, si ya tiene precio, se descarga en PDF. Si la respuesta tiene siete días o más, lo advierte.
 
 Aceptar una cotización **no** crea un envío ni reserva espacio en un buque; eso lo coordina Administración.
 
