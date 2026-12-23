@@ -1,5 +1,5 @@
-import { afterRenderEffect, Component, DestroyRef, effect, ElementRef, inject, input, linkedSignal, NgZone, output, signal, viewChild, ViewEncapsulation } from '@angular/core';
-import type { CircleMarker, Map as LeafletMap, TileLayer } from 'leaflet';
+import { afterRenderEffect, Component, computed, effect, ElementRef, inject, input, linkedSignal, NgZone, output, signal, untracked, viewChild, ViewEncapsulation } from '@angular/core';
+import type { CircleMarker, LatLngBounds, Map as LeafletMap, TileLayer } from 'leaflet';
 import { tripRow, type Trip } from './board-data';
 import { mapStyleLabels, type MapStyle } from './board-layout';
 
@@ -22,6 +22,7 @@ const tileSources: Record<MapStyle, { url: string; attribution: string; maxZoom:
   template: `
     <div class="map-frame">
       <div #map class="board-map" role="img" aria-label="Mapa de las últimas posiciones registradas de los buques"></div>
+      @if (!located().length) { <p class="map-empty" role="status">Ningún buque con posición para este filtro.</p> }
       <select #layerInput class="map-layer" aria-label="Tipo de mapa" title="Tipo de mapa" (change)="selectLayer(layerInput.value)">
         @for (item of layers; track item.key) { <option [value]="item.key" [selected]="item.key === layer()">{{ item.label }}</option> }
       </select>
@@ -54,122 +55,127 @@ export class BoardMapComponent {
   readonly active = input<string | null>(null);
   readonly selectTrip = output<string>();
   private readonly element = viewChild.required<ElementRef<HTMLElement>>('map');
-  private readonly destroy = inject(DestroyRef);
   private readonly zone = inject(NgZone);
   private readonly retryRequest = signal(0);
   readonly error = signal('');
-  private map?: LeafletMap;
+  /** Viajes con una posición válida: lo único que cambia en el mapa al filtrar. */
+  readonly located = computed(() => this.trips().flatMap(trip => {
+    const [lng, lat] = trip.ultimaPosicion?.coordinates ?? [NaN, NaN];
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+      ? [{ trip, position: [lat, lng] as [number, number] }] : [];
+  }));
+  private readonly map = signal<LeafletMap | null>(null);
   private leaflet?: Leaflet;
   private tiles?: TileLayer;
   private readonly markers = new Map<string, CircleMarker>();
-  private resizeObserver?: ResizeObserver;
-  private generation = 0;
+  private bounds?: LatLngBounds;
 
   constructor() {
-    this.destroy.onDestroy(() => {
-      this.generation++;
-      this.resizeObserver?.disconnect();
-      this.map?.remove();
-      this.map = undefined;
-    });
-    // Cambia solo la capa de fondo: los marcadores, la leyenda y el encuadre se conservan.
-    effect(() => {
-      const layer = this.layer();
-      if (!this.map || !this.leaflet) return;
-      this.tiles?.remove();
-      this.tiles = this.tileLayer(this.leaflet, layer).addTo(this.map);
-    });
-    effect(() => {
-      this.active();
-      this.paintMarkers();
-    });
-    afterRenderEffect(() => {
+    afterRenderEffect(onCleanup => {
       this.retryRequest();
-      const trips = this.trips();
-      const generation = ++this.generation;
-      this.resizeObserver?.disconnect();
-      this.map?.remove();
-      this.map = undefined;
-      this.markers.clear();
-      this.error.set('');
+      const element = this.element().nativeElement;
+      let active = true;
+      let resize: ResizeObserver | undefined;
+      let pendingFit = 0;
+      onCleanup(() => {
+        active = false;
+        clearTimeout(pendingFit);
+        resize?.disconnect();
+        this.markers.clear();
+        untracked(this.map)?.remove();
+        this.map.set(null);
+      });
       void import('leaflet').then(L => {
-        if (generation !== this.generation) return;
+        if (!active) return;
         this.leaflet = L;
-        const element = this.element().nativeElement;
-        const bounds = L.latLngBounds([]);
-        const fit = (map: LeafletMap) => {
-          map.invalidateSize({ pan: false });
-          if (bounds.isValid()) map.fitBounds(bounds, { padding: [25, 25], maxZoom: 6, animate: false });
-        };
-        let pendingFit = 0;
-        const resize = new ResizeObserver(() => this.zone.runOutsideAngular(() => {
+        resize = new ResizeObserver(() => this.zone.runOutsideAngular(() => {
           if (!element.clientWidth || !element.clientHeight) return;
-          if (this.map) {
-            const map = this.map;
+          if (this.map()) {
             clearTimeout(pendingFit);
-            pendingFit = window.setTimeout(() => { if (this.map === map) fit(map); }, 90);
+            pendingFit = window.setTimeout(() => this.fit(), 90);
             return;
           }
           try {
-            const map = L.map(element, { scrollWheelZoom: false }).setView([0, -30], 2);
-            this.map = map;
-            this.tiles = this.tileLayer(L, this.layer()).addTo(map);
-            const style = getComputedStyle(element);
-            const colors: Record<Trip['estado'], string> = {
-              en_ruta: style.getPropertyValue('--board-series-1').trim(),
-              programado: style.getPropertyValue('--board-status-warning').trim(),
-              finalizado: style.getPropertyValue('--board-status-success').trim(),
-              retrasado: style.getPropertyValue('--board-status-danger').trim(),
-            };
-            for (const trip of trips) {
-              const coordinates = trip.ultimaPosicion?.coordinates;
-              if (!coordinates || coordinates.length !== 2 || !coordinates.every(Number.isFinite)) continue;
-              const [lng, lat] = coordinates;
-              if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
-              const position: [number, number] = [lat, lng];
-              const row = tripRow(trip);
-              const tooltip = document.createElement('div');
-              for (const text of [
-                `${trip.codigo} · ${trip.buqueId?.nombre ?? 'Buque'}`,
-                row.route,
-                row.state,
-                `Llegada estimada: ${this.formatArrival(trip.fechas?.llegadaEstimada)}`,
-              ]) {
-                const line = document.createElement('div');
-                line.textContent = text;
-                tooltip.append(line);
-              }
-              const marker = L.circleMarker(position, {
-                radius: 5, color: colors[trip.estado], fillColor: colors[trip.estado], fillOpacity: 1, weight: 1,
-              }).bindTooltip(tooltip, { direction: 'top', opacity: 1 }).addTo(map);
-              marker.on('click', () => this.zone.run(() => this.selectTrip.emit(trip.codigo)));
-              this.markers.set(trip.codigo, marker);
-              bounds.extend(position);
-            }
-            this.paintMarkers();
-            fit(map);
+            this.map.set(L.map(element, { scrollWheelZoom: false }).setView([0, -30], 2));
           } catch {
-            resize.disconnect();
-            this.map?.remove();
-            this.map = undefined;
-            this.zone.run(() => this.error.set('No se pudo mostrar el mapa. Intenta de nuevo.'));
+            resize?.disconnect();
+            this.zone.run(() => this.error.set('No pudimos mostrar el mapa. Inténtalo de nuevo.'));
           }
         }));
-        this.resizeObserver = resize;
         resize.observe(element);
       }).catch(() => {
-        if (generation === this.generation) {
-          this.zone.run(() => this.error.set('No se pudo cargar el mapa. Intenta de nuevo.'));
-        }
+        if (active) this.zone.run(() => this.error.set('No pudimos cargar el mapa. Inténtalo de nuevo.'));
       });
+    });
+    // Cambia solo la capa de fondo: los marcadores, la leyenda y el encuadre se conservan.
+    effect(() => {
+      const [map, layer] = [this.map(), this.layer()];
+      if (!map || !this.leaflet) return;
+      this.tiles?.remove();
+      this.tiles = this.tileLayer(this.leaflet, layer).addTo(map);
+    });
+    // Al filtrar entran y salen puntos; el mapa sigue siendo el mismo.
+    effect(() => {
+      const [map, located] = [this.map(), this.located()];
+      if (map) this.zone.runOutsideAngular(() => this.placeMarkers(map, located));
+    });
+    effect(() => {
+      this.map();
+      this.located();
+      this.paintMarkers(this.active());
     });
   }
 
-  private paintMarkers(): void {
-    const active = this.active();
+  private placeMarkers(map: LeafletMap, located: readonly { trip: Trip; position: [number, number] }[]): void {
+    const L = this.leaflet;
+    if (!L) return;
+    for (const marker of this.markers.values()) marker.remove();
+    this.markers.clear();
+    const style = getComputedStyle(this.element().nativeElement);
+    const colors: Record<Trip['estado'], string> = {
+      en_ruta: style.getPropertyValue('--board-series-1').trim(),
+      programado: style.getPropertyValue('--board-status-warning').trim(),
+      finalizado: style.getPropertyValue('--board-status-success').trim(),
+      retrasado: style.getPropertyValue('--board-status-danger').trim(),
+    };
+    for (const { trip, position } of located) {
+      const row = tripRow(trip);
+      const tooltip = document.createElement('div');
+      for (const text of [
+        `${trip.codigo} · ${trip.buqueId?.nombre ?? 'Buque'}`,
+        row.route,
+        row.state,
+        `Llegada estimada: ${this.formatArrival(trip.fechas?.llegadaEstimada)}`,
+      ]) {
+        const line = document.createElement('div');
+        line.textContent = text;
+        tooltip.append(line);
+      }
+      const marker = L.circleMarker(position, {
+        radius: 5, color: colors[trip.estado], fillColor: colors[trip.estado], fillOpacity: 1, weight: 1,
+      }).bindTooltip(tooltip, { direction: 'top', opacity: 1 }).addTo(map);
+      marker.on('click', () => this.zone.run(() => this.selectTrip.emit(trip.codigo)));
+      this.markers.set(trip.codigo, marker);
+    }
+    const first = !this.bounds;
+    if (!located.length) return;
+    this.bounds = L.latLngBounds(located.map(item => item.position));
+    // Solo se reencuadra si algún punto quedaría fuera: al filtrar, la vista no se mueve.
+    if (first || !map.getBounds().contains(this.bounds)) this.fit();
+  }
+
+  private fit(): void {
+    const map = this.map();
+    map?.invalidateSize({ pan: false });
+    if (this.bounds) map?.fitBounds(this.bounds, { padding: [25, 25], maxZoom: 6, animate: false });
+  }
+
+  /** El punto elegido crece con su borde; el cambio lo suaviza la transición de la hoja de estilos. */
+  private paintMarkers(active: string | null): void {
     for (const [code, marker] of this.markers) {
       const opacity = active === null || active === code ? 1 : .3;
-      marker.setStyle({ opacity, fillOpacity: opacity }).setRadius(active === code ? 8 : 5);
+      marker.setStyle({ opacity, fillOpacity: opacity, weight: active === code ? 8 : 1 });
+      if (active === code) marker.bringToFront();
     }
   }
 
@@ -184,6 +190,7 @@ export class BoardMapComponent {
   }
 
   retry(): void {
+    this.error.set('');
     this.retryRequest.update(request => request + 1);
   }
 

@@ -46,7 +46,7 @@
   <app-web-skeleton label="Consultando reportes…" kind="chart" />
 } @else if (error() && !report()) {
   <section class="g-panel g-empty" role="alert">
-    <h2>No se pudo cargar el reporte</h2>
+    <h2>No pudimos cargar el reporte</h2>
     <p>{{ error() }}</p>
     <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
   </section>
@@ -74,14 +74,16 @@
 
       <app-web-chart class="report-chart" [kind]="'bar'" [points]="chart()" [unit]="metric().unit"
         [active]="selectedMonthLabel() || null" (selectPoint)="toggleMonth($event)" (clearPoint)="selectedMonthLabel.set('')" />
-      @if (selectedMonth(); as month) {
-        <div class="report-month" role="status">
+      <div class="report-month" role="status">
+        @if (selectedMonth(); as month) {
           <strong>{{ month.mes }} {{ month.anio }}</strong>
           <span>Ingresos: {{ formatCurrency(month.ingresosUSD) }}</span>
           <span>Costos: {{ formatCurrency(month.costoOperativoUSD) }}</span>
           <span>Ganancia: {{ formatCurrency(month.ingresosUSD - month.costoOperativoUSD) }}</span>
-        </div>
-      }
+        } @else {
+          <span class="g-muted">Pulsa un mes para ver sus ingresos, costos y ganancia.</span>
+        }
+      </div>
 
       @if (data.evolucionIngresos.length) {
         <details class="report-values">

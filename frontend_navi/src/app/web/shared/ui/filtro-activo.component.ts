@@ -22,6 +22,10 @@ import { closeOutline } from 'ionicons/icons';
     .quitar:hover { border-color: var(--web-link); }
     .quitar span { overflow: hidden; max-width: 15ch; text-overflow: ellipsis; }
     .quitar ion-icon { flex: none; font-size: 15px; }
+    @media (prefers-reduced-motion: no-preference) {
+      :host { transition: opacity 180ms ease-out; }
+      @starting-style { :host { opacity: 0; } }
+    }
     button:focus-visible { outline: var(--web-focus); outline-offset: 1px; }
   `,
 })

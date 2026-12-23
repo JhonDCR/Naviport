@@ -20,7 +20,9 @@ export function naviportChartTheme(dark: boolean) {
     // Texto dentro de barras o embudos: blanco sobre los tonos fuertes del claro, negro sobre los apagados del oscuro.
     insideLabel: dark ? '#000000' : '#FFFFFF',
     animationDuration: 180,
-    animationDurationUpdate: 180,
+    // Al filtrar, las barras y porciones viajan de un valor al otro: algo más lento, para poder seguirlo.
+    animationDurationUpdate: 320,
+    animationEasingUpdate: 'cubicOut' as const,
     textStyle: { fontFamily: '"Segoe UI", system-ui, sans-serif', fontSize: 13 },
   };
 }

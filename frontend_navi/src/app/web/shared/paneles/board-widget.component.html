@@ -2,11 +2,10 @@
   @if (validImageUrl(widget().imageUrl) && !failedImage()) {
     <img class="board-image" [src]="widget().imageUrl" alt="Imagen del tablero" referrerpolicy="no-referrer" (error)="failedImage.set(true)">
   } @else {
-    <p class="widget-empty">{{ failedImage() ? 'No se pudo cargar la imagen.' : 'Introduce una URL HTTPS válida.' }}</p>
+    <p class="widget-empty">{{ failedImage() ? 'No pudimos cargar la imagen.' : 'Escribe la dirección de una imagen que empiece por https://.' }}</p>
   }
 } @else if (widget().kind === 'map') {
-  @if (mapTrips().length) { <app-board-map [trips]="mapTrips()" [mapStyle]="widget().mapStyle ?? 'gray'" [active]="selectedLabel()" (selectTrip)="selectTrip($event)" /> }
-  @else { <p class="widget-empty">Sin datos para este filtro.</p> }
+  <app-board-map [trips]="mapTrips()" [mapStyle]="widget().mapStyle ?? 'gray'" [active]="selectedLabel()" (selectTrip)="selectTrip($event)" />
 } @else if (widget().kind === 'kpi' && kpiVariant() === 'group') {
   <div class="kpi-group">
     @for (card of kpiCards(); track card.metric) {
@@ -39,7 +38,7 @@
   } @else { <app-web-skeleton label="Consultando fuente…" kind="chart" /> }
 } @else if (widget().kind === 'table') {
   <ng-container [ngTemplateOutlet]="tripTable" />
-} @else if (series().total === null || (widget().kind !== 'kpi' && !points().length)) {
+} @else if (widget().kind === 'kpi' && series().total === null) {
   <p class="widget-empty">Sin datos para este filtro.</p>
 } @else {
   <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [multicolor]="widget().palette === 'multi'" [points]="points()" [total]="series().total"

@@ -1,6 +1,6 @@
 import {
   afterNextRender, afterRenderEffect, Component, computed, DestroyRef, ElementRef,
-  inject, input, linkedSignal, NgZone, output, signal, viewChild,
+  inject, input, linkedSignal, NgZone, output, signal, untracked, viewChild,
 } from '@angular/core';
 import { BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
 import type {
@@ -17,6 +17,7 @@ import type { ComposeOption, EChartsType } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
+import { Realce, realceMs } from './realce';
 import { kindLabels, type KpiVariant, type WidgetKind } from '../paneles/board-layout';
 import { tripStates } from '../paneles/board-data';
 import { brand } from '../ui/brand';
@@ -46,7 +47,10 @@ export interface ChartPoint {
 /** Los estados del viaje conservan su color en todas las gráficas. */
 const stateColors = new Map<string, string>(tripStates.map(({ label, color }) => [label, color]));
 const number = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
-const compact = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
+const compactNumber = new Intl.NumberFormat('es-EC', { notation: 'compact', maximumFractionDigits: 1 });
+/** El navegador mezcla «15 k» y «2,7 K»: aquí siempre en minúscula. */
+const compact = { format: (value: number): string => compactNumber.format(value).replace('K', 'k') };
+const axisDay = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short' });
 const weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const targetMarkerWidth = 0.008;
 const dateLabel = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeZone: 'America/Guayaquil' });
@@ -59,6 +63,9 @@ const byColumn = ['bar', ...stackedBars, ...timeSeries];
 /** Leyendas con un nombre por elemento (no por serie): pulsarlas elige ese elemento. */
 const legendSelects = [...proportions, 'radar'];
 const dimmedOpacity = .3;
+/** Cuánto crece lo elegido: borde de su mismo color (px) y radio extra de una porción (puntos de porcentaje). */
+const grownBorderPx = 6;
+const grownRadius = 5;
 const singular: Record<string, string> = { viajes: 'viaje', contenedores: 'contenedor' };
 const interchangeable: readonly (readonly WidgetKind[])[] = [['line', 'area'], ['pie', 'donut', 'rose'], ['stacked', 'stackedHorizontal']];
 
@@ -150,7 +157,12 @@ export class WebChartComponent {
     || (this.activeKind() === 'bar' && Math.max(...this.chartValues().map(point => point.label.length)) > 14));
   /** Había algo que restablecer al empezar el doble clic: entonces no llega a la tarjeta, que en el editor abre su edición. */
   private resettable = false;
-  private painted = '';
+  /** Lo que obliga a dibujar de cero; con lo demás igual, los datos nuevos se animan desde los anteriores. */
+  private readonly shape = computed(() => JSON.stringify([this.activeKind(), this.horizontal(), this.theme.dark(), this.narrow(), this.unit(),
+    this.target(), this.seriesColor(), this.multicolor(), this.selectable()]));
+  private readonly labels = computed(() => (this.activeKind() === 'heatmap' ? this.values() : this.chartValues()).map(point => point.label));
+  private readonly realce = new Realce();
+  private painted: { shape: string; points: readonly ChartPoint[] } | null = null;
 
   private readonly plot = viewChild.required<ElementRef<HTMLDivElement>>('plot');
   private readonly chart = signal<EChartsType | null>(null);
@@ -193,6 +205,7 @@ export class WebChartComponent {
       this.destroy.onDestroy(() => {
         clearTimeout(pendingResize);
         repaints.delete(repaint);
+        this.realce.stop();
         resize.disconnect();
         motion.removeEventListener('change', updateMotion);
         this.chart()?.dispose();
@@ -201,15 +214,28 @@ export class WebChartComponent {
     afterRenderEffect(() => {
       const chart = this.chart();
       if (!chart || this.kind() === 'kpi') return;
-      const options = this.options();
-      // Al cambiar solo lo elegido se repinta sobre lo dibujado: sin repetir la animación ni perder el zoom o la leyenda.
-      const drawing = JSON.stringify([this.activeKind(), this.points(), this.theme.dark(), this.narrow(), this.unit(),
-        this.target(), this.seriesColor(), this.multicolor(), this.selectable()]);
-      const same = drawing === this.painted;
-      this.painted = drawing;
-      if (!same) this.viewChanged.set(false);
-      this.zone.runOutsideAngular(() => chart.setOption(same ? { ...options, animation: false } : options, { notMerge: !same }));
+      const next = { shape: this.shape(), points: this.points() };
+      const active = this.active() ?? null;
+      const motion = !this.reducedMotion();
+      untracked(() => this.zone.runOutsideAngular(() => this.paint(chart, next, active, motion)));
     });
+  }
+
+  private paint(chart: EChartsType, next: { shape: string; points: readonly ChartPoint[] }, active: string | null, motion: boolean): void {
+    const previous = this.painted;
+    this.painted = next;
+    const sameData = previous?.points === next.points || JSON.stringify(previous?.points) === JSON.stringify(next.points);
+    if (previous?.shape === next.shape && sameData) {
+      // Solo cambió lo elegido: se resalta sobre lo dibujado, sin perder el zoom ni la leyenda.
+      this.realce.animate(this.labels(), active,
+        () => chart.setOption({ series: this.options().series, animation: false }, { silent: true }), motion ? realceMs : 0);
+      return;
+    }
+    // Con series ocultas o el periodo acotado se empieza de cero, para que los datos nuevos se vean completos.
+    const fresh = previous?.shape !== next.shape || this.viewChanged();
+    this.viewChanged.set(false);
+    this.realce.set(this.labels(), active);
+    chart.setOption(this.options(), fresh ? { notMerge: true } : { replaceMerge: ['dataZoom'] });
   }
 
   private listen(chart: EChartsType): void {
@@ -329,12 +355,17 @@ export class WebChartComponent {
     const muted = token('--g-muted', brand.colors.muted);
     const line = token('--g-line', brand.colors.border);
     const surface = token('--g-white', '#ffffff');
-    const active = this.active() ?? null;
-    const highlighted = active !== null && chartValues.some(point => point.label === active);
-    const opacityOf = (label: string) => highlighted && label !== active ? dimmedOpacity : 1;
-    /** En las líneas, el punto elegido crece; las demás marcas se atenúan. */
+    const opacityOf = (label: string) => 1 + Math.min(0, this.realce.of(label)) * (1 - dimmedOpacity);
+    const growthOf = (label: string) => Math.max(0, this.realce.of(label));
+    const highlighted = chartValues.some(point => growthOf(point.label) > 0);
+    /** Borde del mismo color: lo elegido se ve más grande sin mover lo que tiene al lado. */
+    const grown = (label: string, color: string, value = 1) => {
+      const growth = value > 0 ? growthOf(label) : 0;
+      return growth ? { borderColor: color, borderWidth: grownBorderPx * growth, borderJoin: 'round' as const } : {};
+    };
+    /** En las líneas, el punto elegido crece. */
     const symbolSize = (size: number) => (_value: unknown, params: { dataIndex: number }) =>
-      highlighted && chartValues[params.dataIndex]?.label === active ? 12 : size;
+      size + (14 - size) * growthOf(chartValues[params.dataIndex]?.label ?? '');
     const cursor = this.selectable() ? 'pointer' : 'default';
     const theme = naviportChartTheme(dark);
     const seriesColor = this.seriesColor();
@@ -345,7 +376,7 @@ export class WebChartComponent {
     const common: ChartOption = {
       animation: !this.reducedMotion(),
       animationDuration: theme.animationDuration,
-      animationDurationUpdate: theme.animationDurationUpdate,
+      animationDurationUpdate: theme.animationDurationUpdate, animationEasingUpdate: theme.animationEasingUpdate,
       color: theme.palette, textStyle: { ...theme.textStyle, fontFamily: style.fontFamily, color: ink },
       legend: {
         show: ['donut', 'pie', 'rose', 'radar', 'dual', 'stackedArea', ...stackedBars].includes(kind),
@@ -394,9 +425,11 @@ export class WebChartComponent {
       },
     };
     if (!values.length) return common;
-    const data = chartValues.map(point => {
+    const data = chartValues.map((point, index) => {
       const color = stateColors.get(point.label);
-      return { name: point.label, value: point.value, itemStyle: { ...(color ? { color } : {}), opacity: opacityOf(point.label) } };
+      const painted = color ?? (multicolor || kind === 'funnel' ? paletteAt(index) : accent);
+      return { name: point.label, value: point.value,
+        itemStyle: { ...(color ? { color } : {}), opacity: opacityOf(point.label), ...(proportions.includes(kind) ? {} : grown(point.label, painted, point.value)) } };
     });
     if (kind === 'radar') {
       const maximum = Math.max(100, ...chartValues.map(point => point.dimensions?.[0] ?? 0));
@@ -406,14 +439,14 @@ export class WebChartComponent {
           indicator: radarLabels.map((name, index) => ({ name, max: index === 0 ? maximum : 100 })) },
         series: [{ type: 'radar', symbolSize: 4, cursor,
           data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [],
-            lineStyle: { opacity: opacityOf(point.label), width: highlighted && point.label === active ? 3 : 2 },
+            lineStyle: { opacity: opacityOf(point.label), width: 2 + 2 * growthOf(point.label) },
             itemStyle: { opacity: opacityOf(point.label) } })) }],
       };
     }
     if (kind === 'scatter' || kind === 'gantt') {
       const gantt = kind === 'gantt';
       return { ...common, grid: { left: 16, right: 24, top: gantt ? 16 : 30, bottom: gantt ? 48 : 34, containLabel: true },
-        xAxis: gantt ? { type: 'time', axisLabel: { color: muted, hideOverlap: true } }
+        xAxis: gantt ? { type: 'time', minInterval: 86_400_000, axisLabel: { color: muted, hideOverlap: true, formatter: (value: number) => axisDay.format(value) } }
           : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: muted }, axisLabel: { color: muted, hideOverlap: true }, splitLine: { lineStyle: { color: theme.gridColor } } },
         yAxis: gantt ? { type: 'category', inverse: true, data: chartValues.map(point => point.label), axisLabel: { color: muted, width: 112, overflow: 'truncate' } }
           : { type: 'value', name: 't', nameGap: 10, nameTextStyle: { color: muted }, axisLabel: { color: muted }, splitLine: { lineStyle: { color: theme.gridColor } } },
@@ -426,7 +459,7 @@ export class WebChartComponent {
             const start = api.coord([api.value(1), row]);
             const end = api.coord([api.value(2), row]);
             const size = api.size?.([0, 1]);
-            const height = Math.min(18, (Array.isArray(size) ? size[1] : 18) * 0.65);
+            const height = Math.min(18, (Array.isArray(size) ? size[1] : 18) * 0.65) + 6 * growthOf(chartValues[Number(row)]?.label ?? '');
             return { type: 'rect', shape: { x: start[0], y: start[1] - height / 2,
               width: end[0] - start[0], height }, style: { fill: multicolor ? paletteAt(Number(row)) : accent, opacity: opacityOf(chartValues[Number(row)]?.label ?? '') } };
           },
@@ -436,6 +469,18 @@ export class WebChartComponent {
       };
     }
     if (kind === 'donut' || kind === 'pie' || kind === 'rose') {
+      const [inner, outer] = kind === 'pie' ? [0, narrow ? 54 : 66] : kind === 'rose' ? [14, narrow ? 54 : 68] : narrow ? [40, 56] : [52, 70];
+      const growth = Math.max(0, ...chartValues.map(point => growthOf(point.label)));
+      const sectors: PieSeriesOption = {
+        type: 'pie',
+        center: ['50%', narrow ? '31%' : '42%'],
+        roseType: kind === 'rose' ? 'radius' : undefined,
+        avoidLabelOverlap: true, stillShowZeroSum: false,
+        // La leyenda ya da el nombre y el porcentaje: las etiquetas sobre el dibujo se encimaban en porciones pequeñas.
+        label: { show: false },
+        itemStyle: { borderColor: surface, borderWidth: 1.5 },
+        emphasis: { scale: false },
+      };
       return {
         ...common,
         title: kind === 'donut' ? {
@@ -451,18 +496,13 @@ export class WebChartComponent {
             return total ? `${name} · ${number.format(Math.round(1000 * value / total) / 10)} %` : name;
           },
         },
-        series: [{
-          type: 'pie', cursor,
-          center: ['50%', narrow ? '31%' : '42%'],
-          radius: kind === 'pie' ? (narrow ? '54%' : '66%') : kind === 'rose' ? ['14%', narrow ? '54%' : '68%'] : narrow ? ['40%', '56%'] : ['52%', '70%'],
-          roseType: kind === 'rose' ? 'radius' : undefined,
-          avoidLabelOverlap: true,
-          data, stillShowZeroSum: false,
-          // La leyenda ya da el nombre y el porcentaje: las etiquetas sobre el dibujo se encimaban en porciones pequeñas.
-          label: { show: false },
-          itemStyle: { borderColor: surface, borderWidth: 1.5 },
-          emphasis: { scale: false },
-        }],
+        series: [
+          { ...sectors, cursor, radius: [`${inner}%`, `${outer}%`], data },
+          // ECharts no da un radio propio a cada porción: la elegida crece en esta copia, invisible para el resto.
+          { ...sectors, silent: true, z: 3, tooltip: { show: false }, radius: [`${inner}%`, `${outer + grownRadius * growth}%`],
+            data: data.map((item, index) => ({ name: item.name, value: item.value,
+              itemStyle: { color: stateColors.get(item.name) ?? paletteAt(index), opacity: growthOf(item.name) ? 1 : 0 } })) },
+        ],
       };
     }
     if (kind === 'funnel') {
@@ -538,7 +578,7 @@ export class WebChartComponent {
       const heatData = matrix.flatMap((row, y) => row.map((value, x) => ({
         name: `${yLabels[y]} · ${xLabels[x]}`, value: [x, y, value],
         itemStyle: { opacity: opacityOf(`${yLabels[y]} · ${xLabels[x]}`),
-          ...(active === `${yLabels[y]} · ${xLabels[x]}` ? { borderColor: accent, borderWidth: 2 } : {}) },
+          ...(growthOf(`${yLabels[y]} · ${xLabels[x]}`) ? { borderColor: accent, borderWidth: 1 + 2 * growthOf(`${yLabels[y]} · ${xLabels[x]}`) } : {}) },
       })));
       const axisLabel = {
         color: muted, fontSize: 12,
@@ -599,7 +639,8 @@ export class WebChartComponent {
     const barSeries: BarSeriesOption[] = isStacked
       ? segmentNames.map((name, index) => ({
         type: 'bar' as const, name, stack: 'total', cursor,
-        data: chartValues.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0, itemStyle: { opacity: opacityOf(point.label) } })),
+        data: chartValues.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0, itemStyle: { opacity: opacityOf(point.label),
+          ...grown(point.label, stateColors.get(name) ?? theme.palette[index], point.segments?.[name] ?? 0) } })),
         itemStyle: { color: stateColors.get(name) ?? theme.palette[index] },
         label: { show: true, position: 'inside', fontSize: 11, color: '#fff', formatter: ({value}) => Number(value) ? compact.format(Number(value)) : '' },
         labelLayout: { hideOverlap: true },

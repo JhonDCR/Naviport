@@ -108,7 +108,8 @@ export class BoardWidgetComponent {
     const codes = new Set(this.filtered().map(row => row.code));
     return this.trips().filter(trip => codes.has(trip.codigo) && trip.ultimaPosicion?.coordinates?.length === 2);
   });
-  readonly points = computed(() => this.series().groups.map(({ label, value, rows, dimensions, partial }) => ({ label, value, dimensions, partial,
+  /** Sin datos queda vacía, pero la gráfica sigue ahí: al quitar el filtro vuelve sin dibujarse de cero. */
+  readonly points = computed(() => this.series().total === null ? [] : this.series().groups.map(({ label, value, rows, dimensions, partial }) => ({ label, value, dimensions, partial,
     secondary: this.widget().kind === 'dual' ? widgetSeries(rows, 'kpi', 'ontime').total : undefined,
     segments: ['stacked', 'stackedHorizontal', 'stackedArea'].includes(this.widget().kind) ? Object.fromEntries(states.map(state => [state,
       rows.filter(row => row.state === state).reduce((sum, row) => sum + (rowValue(row, this.widget().metric) ?? 0), 0)])) : undefined,
@@ -230,7 +231,7 @@ export class BoardWidgetComponent {
         autor: this.session.session()?.usuario.nombre ?? '', bloques: [block],
       }));
     } catch {
-      this.exportError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+      this.exportError.set('No pudimos generar el PDF. Inténtalo de nuevo.');
     } finally {
       this.exporting.set(false);
     }

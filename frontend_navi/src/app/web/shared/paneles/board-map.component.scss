@@ -2,6 +2,11 @@ app-board-map { display: block; min-width: 0; }
 // Sigue el alto elegido para la tarjeta (más espacio que una gráfica: el mapa necesita contexto).
 app-board-map .board-map { height: var(--map-height, calc(var(--widget-height, 208px) + 72px)); border-radius: 8px; border: 1px solid var(--board-line); z-index: 0; }
 app-board-map[data-layer='gray'] .leaflet-tile { filter: grayscale(1); }
+// En oscuro, la misma capa invertida: el mapa no deslumbra y los puntos destacan.
+html.nav-web-dark app-board-map[data-layer='gray'] {
+  .leaflet-tile { filter: grayscale(1) invert(1) brightness(.95) contrast(.85); }
+  .leaflet-container { background: #2b2b2b; }
+}
 app-board-map .leaflet-tooltip {
   border: 1px solid var(--board-line);
   border-radius: 8px;
@@ -13,6 +18,10 @@ app-board-map .leaflet-tooltip {
 app-board-map small { color: var(--board-muted); font-size: 12px; }
 // Selector de capa flotante, como los controles de Leaflet: no cambia el alto de la tarjeta.
 app-board-map .map-frame { position: relative; }
+app-board-map .map-empty { position: absolute; z-index: 500; inset: auto 0 12px; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 6px 12px; border-radius: 8px; background: var(--board-surface); box-shadow: var(--web-overlay-shadow); color: var(--board-ink); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  app-board-map path.leaflet-interactive { transition: stroke-width 220ms cubic-bezier(.23, 1, .32, 1), stroke-opacity 220ms ease-out, fill-opacity 220ms ease-out; }
+}
 app-board-map .map-layer {
   position: absolute;
   top: 10px;
