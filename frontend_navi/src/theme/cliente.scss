@@ -150,30 +150,6 @@ app-cliente-shell:not(:has(app-perfil-cliente)) app-ayuda .ayuda-boton:not(:acti
   &.es-retraso span { background: var(--m-danger); }
 }
 
-// ── Reparto: un tramo por estado, del mismo grosor que el riel, y debajo cuántos hay de cada uno ──
-.c-reparto { display: grid; gap: 14px; }
-.c-reparto__barra {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-
-  span { --marca: var(--m-accent-fill); flex: 1 1 0; min-width: 8px; border-radius: 1px; background: var(--marca); }
-  .es-previsto { --marca: var(--c-previsto); }
-  .es-retraso { --marca: var(--m-danger); }
-  .es-aduana { --marca: var(--m-violet); }
-}
-.c-reparto__leyenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 26px;
-
-  > span { display: grid; gap: 1px; }
-  strong { color: var(--m-ink); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-  .c-estado { gap: 6px; color: var(--m-ink-2); font-weight: 500; }
-}
-
 // ── Grupo: título y sus tarjetas ──
 .c-grupo { margin-top: 28px; }
 .c-grupo__titulo {

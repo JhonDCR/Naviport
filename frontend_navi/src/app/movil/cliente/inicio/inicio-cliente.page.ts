@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,13 +14,19 @@ import {
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
 import { alertasPorDia, cuentaCorta } from '../alertas';
-import { ESTADO_CLASE, repartoPorEstado, shipmentSummary, titularLlegada } from '../envio-textos';
-import { FilaEnvioComponent } from '../piezas/fila-envio.component';
-import { SinDemoPipe } from '../../demo.pipe';
+import { ESTADO_CLASE, shipmentSummary } from '../envio-textos';
+import { datosDeEnvio, flotaPorEstado, rutaDeEnvio, titularEnvio } from '../panel-envio';
+import { miles } from '../../llegada';
+import { EtapasComponent } from '../../piezas/etapas.component';
+import { FilaRutaComponent } from '../piezas/fila-ruta.component';
+import { RutaMapaComponent } from '../detalle-pedido/ruta-mapa.component';
+import { rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
+import { codigoVisible, SinDemoPipe } from '../../demo.pipe';
 import { Refrescable } from '../../refresco-de-pagina';
 
 interface ClientSummary {
   totalContenedores: number;
+  completados: number;
   proximoArriboDias: number;
   cargaDestacada: ApiShipment | null;
 }
@@ -31,12 +36,13 @@ interface ClientSummary {
   templateUrl: './inicio-cliente.page.html',
   styleUrls: ['./inicio-cliente.page.scss'],
   imports: [AyudaComponent,
-    DecimalPipe,
     IonIcon,
     IonModal,
     IonToast,
     SinDemoPipe,
-    FilaEnvioComponent,
+    EtapasComponent,
+    FilaRutaComponent,
+    RutaMapaComponent,
   ],
 })
 export class InicioClientePage implements Refrescable {
@@ -51,7 +57,11 @@ export class InicioClientePage implements Refrescable {
 
   readonly clientName = signal(this.api.getMobileUser()?.nombre?.trim() || 'Cliente');
   readonly estadoClase = ESTADO_CLASE;
-  readonly titularLlegada = titularLlegada;
+  readonly titularEnvio = titularEnvio;
+  readonly rutaDeEnvio = rutaDeEnvio;
+  readonly datosDeEnvio = datosDeEnvio;
+  readonly codigoVisible = codigoVisible;
+  readonly miles = miles;
   readonly shipmentSummary = shipmentSummary;
   readonly primaryShipment = signal<MobileShipment | null>(null);
   readonly notifications = signal<AlertaCliente[]>([]);
@@ -61,7 +71,17 @@ export class InicioClientePage implements Refrescable {
   readonly apiStatusMessage = signal('');
   readonly toastMessage = signal<string | null>(null);
   readonly activeShipments = signal<MobileShipment[]>([]);
-  readonly reparto = computed(() => repartoPorEstado(this.activeShipments()));
+  readonly flota = computed(() => flotaPorEstado(this.activeShipments()));
+  readonly entregados = signal(0);
+  readonly mapaCaido = signal(false);
+  /** Recorrido para el mapa: hace falta una ruta conocida y la última posición reportada. */
+  readonly ruta = computed(() => {
+    const envio = this.primaryShipment();
+    return envio?.position && !this.mapaCaido() ? rutaDeReferencia(envio.originCity, envio.destinationCity)?.puntos ?? null : null;
+  });
+  /** Las etapas y los contenedores solo se animan la primera vez que se abre Inicio. */
+  readonly estreno = !InicioClientePage.visto;
+  private static visto = false;
   /** Envíos activos distintos del destacado, para no repetirlo en la lista. */
   readonly otherShipments = computed(() => {
     const featuredId = this.primaryShipment()?.id;
@@ -73,6 +93,7 @@ export class InicioClientePage implements Refrescable {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       if (params.has('alertas')) this.notificationsOpen.set(true);
     });
+    InicioClientePage.visto = true;
     void this.loadDashboard();
   }
 
@@ -99,7 +120,9 @@ export class InicioClientePage implements Refrescable {
       this.apiConnected.set(true);
       this.apiStatusMessage.set('');
       this.activeShipments.set(mappedShipments.filter((item) => item.status !== 'ENTREGADO'));
+      this.mapaCaido.set(false);
       this.primaryShipment.set(featured);
+      this.entregados.set(summary.completados ?? 0);
       if (Array.isArray(notifications)) {
         this.notifications.set(
           notifications.map((value, index): AlertaCliente => {

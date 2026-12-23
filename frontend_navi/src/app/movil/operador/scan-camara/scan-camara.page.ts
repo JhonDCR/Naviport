@@ -25,6 +25,7 @@ import { CameraNativeService } from '../../../core/native/camera-native.service'
 import { PermisoPromptService } from '../../../core/permisos/permiso-prompt.service';
 import { ayudaParaPermiso } from '../../../core/permisos/permisos';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
+import { codigoVisible } from '../../demo.pipe';
 import { ContainerOcrService } from './container-ocr.service';
 import { ApiCargaBusqueda, ContainerSummary, summarizeContainer } from './container-lookup';
 import { cameraErrorMessage, LiveCameraService } from './live-camera.service';
@@ -76,6 +77,9 @@ export class ScanCamaraPage implements OnDestroy {
 
   readonly detectedCode = signal('');
   readonly displayedCode = computed(() => this.detectedCode().replace(/^#/, ''));
+  readonly codigoVisible = codigoVisible;
+  /** Hay un código por inspeccionar. Mientras la cámara vuelve a estar abierta, el visor grande la muestra. */
+  readonly conCodigo = computed(() => !!this.detectedCode() && !this.camera.active() && !this.camera.starting());
   readonly scanCaptured = signal(false);
   readonly manualModalOpen = signal(false);
   readonly toastMessage = signal<string | null>(null);
@@ -90,13 +94,15 @@ export class ScanCamaraPage implements OnDestroy {
   readonly codeSource = signal<'ocr' | 'qr' | 'manual' | null>(null);
   readonly photoPreview = signal<string | null>(null);
   readonly photoFile = signal<File | null>(null);
-  readonly inspectionState = signal<InspectionState>('ok');
-  /** Opciones del resultado, en el orden en que se ven; el tono colorea el punto y el borde del elegido. */
-  readonly inspectionOptions: readonly { value: InspectionState; label: string; tone: 'ok' | 'warn' | 'danger' }[] = [
-    { value: 'ok', label: 'Sin anomalías', tone: 'ok' },
-    { value: 'sello_roto', label: 'Sello roto', tone: 'warn' },
-    { value: 'averia', label: 'Daño o avería', tone: 'danger' },
+  /** Sin elegir hasta que el operador revisa el contenedor; cambia de código, se vuelve a preguntar. */
+  readonly inspectionState = signal<InspectionState | null>(null);
+  /** Opciones del resultado, en el orden en que se ven; la clase da el color del elegido. */
+  readonly inspectionOptions: readonly { value: InspectionState; label: string; icono: string; clase: string }[] = [
+    { value: 'ok', label: 'Sin anomalías', icono: 'checkmark-circle-outline', clase: 'es-ok' },
+    { value: 'sello_roto', label: 'Sello roto', icono: 'lock-open-outline', clase: 'es-sello' },
+    { value: 'averia', label: 'Daño o avería', icono: 'warning-outline', clase: 'es-retraso' },
   ];
+  readonly resultadoElegido = computed(() => this.inspectionOptions.find((option) => option.value === this.inspectionState()));
   readonly submitError = signal<string | null>(null);
 
   /** Contenedor encontrado para el código leído: ruta, estado y llegada antes de guardar la inspección. */
@@ -118,6 +124,7 @@ export class ScanCamaraPage implements OnDestroy {
       clearTimeout(this.lookupTimer);
       const sequence = ++this.lookupSequence;
       this.containerSummary.set(null);
+      this.inspectionState.set(null);
       if (code.length < 4) {
         this.lookupState.set('idle');
         return;
@@ -141,7 +148,7 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   get inspectionStateLabel(): string {
-    return this.inspectionOptions.find((option) => option.value === this.inspectionState())?.label ?? 'Sin anomalías';
+    return this.resultadoElegido()?.label ?? '';
   }
 
   ngOnDestroy(): void {
@@ -189,6 +196,8 @@ export class ScanCamaraPage implements OnDestroy {
 
   private onBarcodeRead(code: string): void {
     if (this.destroyed || this.scanCaptured()) return;
+    // El fotograma se copia antes de apagar la cámara: es la imagen que queda en el visor, no una foto de evidencia.
+    const fotograma = this.camera.captureFrame();
     this.camera.stop();
     this.releasePhotoPreview();
     this.photoFile.set(null);
@@ -197,6 +206,9 @@ export class ScanCamaraPage implements OnDestroy {
     this.submitError.set(null);
     this.detectedCode.set(`#${code}`);
     this.codeSource.set('qr');
+    void fotograma.then((imagen) => {
+      if (imagen && !this.destroyed && !this.photoPreview() && this.codeSource() === 'qr') this.photoPreview.set(URL.createObjectURL(imagen));
+    });
     void this.haptics.notifySuccess();
     this.toastMessage.set(`Código ${code} leído. Revísalo y guarda la inspección.`);
     this.toastColor.set('success');
@@ -295,13 +307,13 @@ export class ScanCamaraPage implements OnDestroy {
       this.showError('Ingresa el código del contenedor antes de registrar la inspección.');
       return;
     }
-    if (this.scanning() || this.ocrInProgress() || this.scanCaptured()) return;
+    const state = this.inspectionState();
+    if (!state || this.scanning() || this.ocrInProgress() || this.scanCaptured()) return;
     this.submitError.set(null);
     this.savedOffline.set(false);
     this.scanning.set(true);
     let payload: InspectionPayload | null = null;
     try {
-      const state = this.inspectionState();
       const observations = this.inspectionObservations.trim()
         || `Inspección manual: ${this.inspectionStateLabel.toLowerCase()}.`;
       const photo = this.photoFile();
@@ -356,13 +368,6 @@ export class ScanCamaraPage implements OnDestroy {
     this.manualModalOpen.set(true);
   }
 
-  updateDetectedCode(value: string | null | undefined): void {
-    const code = (value ?? '').trim().toUpperCase().replace(/^#/, '');
-    this.detectedCode.set(code ? `#${code}` : '');
-    this.codeSource.set(code ? 'manual' : null);
-    this.submitError.set(null);
-  }
-
   selectOcrCandidate(code: string): void {
     this.detectedCode.set(`#${code}`);
     this.codeSource.set('ocr');
@@ -380,7 +385,7 @@ export class ScanCamaraPage implements OnDestroy {
   startNextInspection(): void {
     this.detectedCode.set('');
     this.codeSource.set(null);
-    this.inspectionState.set('ok');
+    this.inspectionState.set(null);
     this.inspectionObservations = '';
     this.scanCaptured.set(false);
     this.savedOffline.set(false);

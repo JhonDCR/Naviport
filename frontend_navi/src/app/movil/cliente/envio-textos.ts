@@ -1,5 +1,5 @@
 import { MobileShipment } from '../mobile.models';
-import { SHIPMENT_STATUS_INFO, SHIPMENT_STATUS_ORDER } from './client-shipment.mapper';
+import { SHIPMENT_STATUS_INFO } from './client-shipment.mapper';
 
 /** Clase de la marca de estado (`.c-estado`), la misma en todas las pantallas del Cliente. */
 export const ESTADO_CLASE: Record<MobileShipment['status'], string> = {
@@ -72,15 +72,6 @@ export function agendaDeLlegadas(shipments: readonly MobileShipment[]): GrupoDeE
     else grupos.push({ titulo, envios: [item] });
   }
   return grupos;
-}
-
-/** Cuántos envíos hay en cada estado, en el orden de siempre y solo los que tienen alguno (gráfica de Inicio). */
-export function repartoPorEstado(shipments: readonly MobileShipment[]): Array<{ nombre: string; clase: string; total: number }> {
-  return SHIPMENT_STATUS_ORDER.map((status) => ({
-    nombre: SHIPMENT_STATUS_INFO[status].label,
-    clase: ESTADO_CLASE[status],
-    total: shipments.filter((item) => item.status === status).length,
-  })).filter(({ total }) => total > 0);
 }
 
 /** «Shanghai – Guayaquil»; sin puertos asignados, «Ruta por confirmar» una sola vez. */

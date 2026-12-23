@@ -29,6 +29,8 @@ export interface MobileShipment {
   /** Tramo actual en pocas palabras (p. ej. «En el mar» o «Desembarque en puerto»), sin repetir la etiqueta de estado. */
   legLabel: string;
   containersCount: number;
+  /** Tipo de carga tal como llega («Seco»); vacío si falta. */
+  cargoType: string;
   weightTons: number;
   timeline: ShipmentTimelineEvent[];
 }

@@ -1,11 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  IonBadge,
   IonIcon,
   IonInput,
   IonModal,
@@ -15,19 +13,22 @@ import {
   IonToast,
   IonToggle,
 } from '@ionic/angular';
-import { SinDemoPipe } from '../../demo.pipe';
-import { MobileHeaderComponent } from '../../../shared/components/mobile-header/mobile-header.component';
+import { codigoVisible } from '../../demo.pipe';
 import {
   MobileNotificationItem,
   MobileScanRecord,
 } from '../../mobile.models';
 import { ConfirmacionService } from '../../../core/confirmacion.service';
-import { primerNombre, saludoPorHora } from '../../../core/saludo';
+import { primerNombre } from '../../../core/saludo';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { InspeccionesPendientesService } from '../inspecciones-pendientes.service';
 import { Refrescable } from '../../refresco-de-pagina';
-import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+import { cuentaCorta } from '../../cliente/alertas';
+import { ESTADO_CLASE } from '../../cliente/envio-textos';
+import { miles } from '../../llegada';
+import { EtapasComponent } from '../../piezas/etapas.component';
+import { buqueDeViaje, datosDeViaje, estadoDeViaje, horarioVisible, llegadaDeViaje, rutaDeViaje, type TurnoActivo, vistaTurno } from '../panel-operador';
 import { erroresHito, erroresIncidente, type CampoHito, type CampoIncidente } from '../formularios-operador';
 
 interface ApiVoyage {
@@ -38,6 +39,8 @@ interface ApiVoyage {
   origenId?: string | { ciudad?: string; pais?: string };
   destinoId?: string | { ciudad?: string; pais?: string };
   fechas?: { salida?: string; llegadaEstimada?: string };
+  velocidadNudos?: number;
+  resumenCarga?: { contenedores?: number; toneladas?: number };
 }
 
 interface ApiContainer {
@@ -59,16 +62,17 @@ interface ContainerOption {
   label: string;
 }
 
-import { HojaInspeccionComponent, type InspeccionVista, TarjetaInspeccionComponent } from '../piezas/inspeccion.component';
+import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista } from '../piezas/inspeccion.component';
 
 @Component({
   selector: 'app-inicio-empleado',
   templateUrl: './inicio-empleado.page.html',
   styleUrls: ['./inicio-empleado.page.scss'],
-  imports: [TarjetaInspeccionComponent, HojaInspeccionComponent, AyudaComponent, 
-    DecimalPipe,
+  imports: [AyudaComponent,
+    EtapasComponent,
+    FilaInspeccionComponent,
+    HojaInspeccionComponent,
     FormsModule,
-    IonBadge,
     IonIcon,
     IonModal,
     IonInput,
@@ -77,8 +81,6 @@ import { HojaInspeccionComponent, type InspeccionVista, TarjetaInspeccionCompone
     IonTextarea,
     IonToast,
     IonToggle,
-    MobileHeaderComponent,
-    SinDemoPipe,
   ],
 })
 export class InicioEmpleadoPage implements Refrescable {
@@ -97,13 +99,8 @@ export class InicioEmpleadoPage implements Refrescable {
   readonly pendingCount = computed(() => this.pendientes.mine().length);
 
   readonly shiftActive = signal(false);
-  /** Cabecera: «Buenas tardes, Javier»; el estado del turno va encima. */
-  readonly saludo = saludoPorHora();
   readonly primerNombre = primerNombre;
   readonly operatorName = signal(this.api.getMobileUser()?.nombre?.trim() || 'Operador');
-  readonly operatorInitial = computed(
-    () => this.operatorName().trim().charAt(0).toUpperCase() || 'O',
-  );
   readonly activeVoyage = signal<ApiVoyage | null>(null);
   readonly showAllScans = signal(false);
   readonly scans = signal<MobileScanRecord[]>([]);
@@ -125,23 +122,44 @@ export class InicioEmpleadoPage implements Refrescable {
   readonly toastMessage = signal<string | null>(null);
   readonly apiConnected = signal(false);
   readonly loading = signal(false);
-  /** Conteos de hoy que envía la API (`/escaner/resumen-operador`). */
-  readonly okToday = signal(0);
-  readonly issuesToday = signal(0);
+  /** Ya hubo una carga completa: si la siguiente falla, los datos siguen a la vista. */
+  readonly conDatos = signal(false);
+  /** Horario del turno abierto. */
   readonly shiftStartedAt = signal('');
-  readonly scanCountBase = signal(0);
+  /** Horario habitual, para mostrarlo antes de iniciar. */
+  readonly profileSchedule = signal('');
+  private readonly turnoActivo = signal<TurnoActivo | null>(null);
+  private readonly ahora = signal(new Date());
+  /** Tiempo que queda, contado con el reloj; `null` sin turno. */
+  readonly turno = computed(() => {
+    const activo = this.turnoActivo();
+    return this.shiftActive() ? vistaTurno({ ...activo, horarioAsignado: this.shiftStartedAt() }, this.ahora()) : null;
+  });
+  /** Escaneos e incidentes del turno, solo si el servidor los envía. */
+  readonly cuentas = computed(() => {
+    const { escaneosRealizados: escaneos, incidentesReportados: incidentes } = this.turnoActivo() ?? {};
+    return escaneos === undefined || incidentes === undefined ? null : { escaneos, incidentes };
+  });
+  /** Las barras y etapas entran con movimiento solo la primera vez que se abre el panel. */
+  private static visto = false;
+  readonly estreno = !InicioEmpleadoPage.visto;
+  readonly estadoClase = ESTADO_CLASE;
+  readonly estadoDeViaje = estadoDeViaje;
+  readonly buqueDeViaje = buqueDeViaje;
+  readonly rutaDeViaje = rutaDeViaje;
+  readonly llegadaDeViaje = llegadaDeViaje;
+  readonly datosDeViaje = datosDeViaje;
+  readonly horarioVisible = horarioVisible;
+  readonly codigoVisible = codigoVisible;
+  readonly cuentaCorta = cuentaCorta;
+  readonly miles = miles;
   readonly voyages = signal<ApiVoyage[]>([]);
   readonly loadingVoyages = signal(false);
   readonly hasUnreadNotifications = computed(() =>
     this.notifications().some((notification) => notification.unread),
   );
 
-  /** Accesos secundarios; escanear tiene su propio botón principal. */
-  readonly quickActions = [
-    { icon: 'git-commit-outline', label: 'Registrar hito', tone: 'blue', action: 'timeline' },
-    { icon: 'warning-outline', label: 'Incidente', tone: 'amber', action: 'incident' },
-    { icon: 'time-outline', label: 'Mi turno', tone: 'navy', action: 'shift' },
-  ] as const;
+  readonly unreadCount = computed(() => this.notifications().filter(({ unread }) => unread).length);
 
   readonly timelinePresets = [
     'Inspección en terminal',
@@ -152,6 +170,9 @@ export class InicioEmpleadoPage implements Refrescable {
   ] as const;
 
   constructor() {
+    InicioEmpleadoPage.visto = true;
+    const reloj = setInterval(() => this.ahora.set(new Date()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(reloj));
     void this.loadOperatorData();
     void this.loadNotifications();
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -242,28 +263,17 @@ export class InicioEmpleadoPage implements Refrescable {
   async loadOperatorData(): Promise<void> {
     this.loading.set(true);
     try {
-      const [summary, history, shiftData, profile, voyages] = await Promise.all([
-        this.api.get<{
-          escaneosHoy?: number;
-          exitososHoy?: number;
-          sellosHoy?: number;
-          averiasHoy?: number;
-        }>('/escaner/resumen-operador'),
+      const [history, shiftData, profile, voyages] = await Promise.all([
         this.api.get<{ registros?: unknown[] } | unknown[]>('/escaner/historial?soloMios=true&limit=10'),
         this.api.get<{
-          turnoActivo?: { horarioAsignado?: string } | null;
+          turnoActivo?: TurnoActivo | null;
         }>('/auth/turnos/mi-historial'),
-        this.api.get<{ nombre?: string }>('/auth/perfil'),
+        this.api.get<{ nombre?: string; horarioTurno?: string }>('/auth/perfil'),
         this.api.get<ApiVoyage[]>('/viajes'),
       ]);
       this.apiConnected.set(true);
       this.operatorName.set(profile.nombre || this.api.getMobileUser()?.nombre?.trim() || 'Operador');
-      if (typeof summary.escaneosHoy === 'number') {
-        this.scanCountBase.set(summary.escaneosHoy);
-      }
-      const count = (value: number | undefined) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
-      this.okToday.set(count(summary.exitososHoy));
-      this.issuesToday.set(count(summary.sellosHoy) + count(summary.averiasHoy));
+      this.profileSchedule.set(profile.horarioTurno?.trim() ?? '');
       const records = Array.isArray(history) ? history : history.registros ?? [];
       this.scans.set(records.map((value, index) => {
         const item = value as Record<string, unknown>;
@@ -286,29 +296,24 @@ export class InicioEmpleadoPage implements Refrescable {
 
       this.shiftActive.set(Boolean(shiftData.turnoActivo));
       this.shiftStartedAt.set(shiftData.turnoActivo?.horarioAsignado?.trim() ?? '');
+      this.turnoActivo.set(shiftData.turnoActivo ?? null);
+      this.ahora.set(new Date());
       const activeVoyages = voyages.filter((voyage) => voyage.estado !== 'finalizado');
       this.activeVoyage.set(
         activeVoyages.find((voyage) => ['en_ruta', 'retrasado'].includes(voyage.estado))
           ?? activeVoyages[0]
           ?? null,
       );
+      this.conDatos.set(true);
     } catch (error) {
       this.apiConnected.set(false);
-      this.toastMessage.set(
-        error instanceof NaviportApiError && error.status === 401
-          ? 'Tu sesión caducó. Inicia sesión de nuevo.'
-          : 'No se pudieron sincronizar los datos del operador.',
-      );
+      // El fallo se dice en el propio panel, con «Reintentar»; aquí solo lo que pide otra acción.
+      if (error instanceof NaviportApiError && error.status === 401) this.toastMessage.set('Tu sesión caducó. Inicia sesión de nuevo.');
     } finally {
       this.loading.set(false);
     }
   }
 
-  readonly scanCount = computed(() => this.scanCountBase());
-  readonly activeVoyageName = computed(() => {
-    const vessel = this.activeVoyage()?.buqueId;
-    return typeof vessel === 'object' ? vessel.nombre || 'Buque asignado' : 'Buque asignado';
-  });
   readonly activeVoyageStatus = computed(() => {
     const status = this.activeVoyage()?.estado?.toLowerCase();
     if (!status) return 'Sin asignación';
@@ -322,35 +327,6 @@ export class InicioEmpleadoPage implements Refrescable {
     return labels[status]
       ?? status.split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
   });
-  readonly activeVoyageRoute = computed(() => {
-    const voyage = this.activeVoyage();
-    if (!voyage) return 'No hay viaje activo disponible';
-    const portLabel = (port: ApiVoyage['origenId']): string => {
-      if (!port || typeof port === 'string') return 'Puerto por confirmar';
-      return [port.ciudad, port.pais].filter(Boolean).join(' ');
-    };
-    return `${portLabel(voyage.origenId)} → ${portLabel(voyage.destinoId)}`;
-  });
-  /** Salida y llegada prevista del viaje en operación, en el formato corto de la app. */
-  /** Llegada prevista del viaje en curso (la salida ya pasó y se ve en el detalle del viaje). */
-  readonly activeVoyageDates = computed(() => {
-    const llegada = fechaCorta(this.activeVoyage()?.fechas?.llegadaEstimada);
-    return llegada ? { llegada } : null;
-  });
-  readonly activeVoyageProgress = computed(() => {
-    const voyage = this.activeVoyage();
-    if (!voyage) return 0;
-    if (voyage.estado === 'finalizado') return 1;
-    const departure = voyage.fechas?.salida ? new Date(voyage.fechas.salida).getTime() : NaN;
-    const arrival = voyage.fechas?.llegadaEstimada
-      ? new Date(voyage.fechas.llegadaEstimada).getTime()
-      : NaN;
-    if (!Number.isFinite(departure) || !Number.isFinite(arrival) || arrival <= departure) {
-      return 0;
-    }
-    return Math.max(0, Math.min(0.95, (Date.now() - departure) / (arrival - departure)));
-  });
-  /** Inspecciones con sello roto o avería entre los registros cargados. */
   readonly visibleScans = computed(() =>
     this.showAllScans() ? this.scans() : this.scans().slice(0, 3),
   );
@@ -405,13 +381,15 @@ export class InicioEmpleadoPage implements Refrescable {
   private async updateShift(next: boolean): Promise<void> {
     const currentSchedule = this.shiftStartedAt().trim();
     try {
-      const result = await this.api.patch<{ horarioTurno?: string }>('/auth/turno', {
+      const result = await this.api.patch<{ horarioTurno?: string; turnoRegistro?: TurnoActivo | null }>('/auth/turno', {
         turnoActivo: next,
         turno: 'Matutino',
         ...(currentSchedule ? { horarioTurno: currentSchedule } : {}),
       });
       this.shiftActive.set(next);
       this.shiftStartedAt.set(next ? (result.horarioTurno?.trim() ?? currentSchedule) : '');
+      this.turnoActivo.set(next ? (result.turnoRegistro ?? { fechaInicio: new Date().toISOString() }) : null);
+      this.ahora.set(new Date());
       void this.haptics.impactLight();
       this.toastMessage.set(
         next ? 'Turno operativo iniciado.' : 'Turno operativo finalizado.',
@@ -447,10 +425,6 @@ export class InicioEmpleadoPage implements Refrescable {
       items.map((item) => item.id === scanId ? { ...item, image: null } : item),
     );
     this.selectedScan.update((scan) => (scan?.id === scanId ? { ...scan, imagen: null } : scan));
-  }
-
-  openScanner(): void {
-    void this.router.navigateByUrl('/operador/escaner');
   }
 
   openStatistics(): void {
@@ -669,16 +643,9 @@ export class InicioEmpleadoPage implements Refrescable {
     this.incidentVoyageId = event.detail.value ?? '';
   }
 
-  quickAction(action: 'scan' | 'timeline' | 'incident' | 'shift'): void {
+  quickAction(action: 'timeline' | 'incident'): void {
     void this.haptics.impactLight();
-    if (action === 'scan') {
-      this.openScanner();
-    } else if (action === 'timeline') {
-      this.openTimelineModal();
-    } else if (action === 'incident') {
-      this.openIncidentModal();
-    } else {
-      void this.toggleShift();
-    }
+    if (action === 'timeline') this.openTimelineModal();
+    else this.openIncidentModal();
   }
 }

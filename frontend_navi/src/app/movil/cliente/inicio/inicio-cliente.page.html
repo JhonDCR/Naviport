@@ -1,79 +1,119 @@
-<header class="c-cabecera">
-  <h1 class="empresa">{{ clientName() }}</h1>
-  <div class="c-cabecera__acciones">
+<header class="np-cab">
+  <h1>{{ clientName() }}</h1>
+  <div class="np-cab__iconos">
     <app-ayuda tema="inicio-cliente" />
-    <button type="button" class="c-icono" [attr.aria-label]="unreadCount() ? 'Alertas, ' + unreadCount() + ' sin leer' : 'Alertas'" (click)="openNotifications()">
+    <button type="button" class="np-icono" [attr.aria-label]="unreadCount() ? 'Alertas, ' + unreadCount() + ' sin leer' : 'Alertas'" (click)="openNotifications()">
       <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
-      @if (unreadCount(); as total) { <span class="c-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
+      @if (unreadCount(); as total) { <span class="np-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
     </button>
   </div>
 </header>
 
 @if (primaryShipment(); as envio) {
-  @let titular = titularLlegada(envio);
-  <!-- Lo que el cliente viene a saber: cuánto falta. La tarjeta entera abre el envío, con su recorrido y sus datos. -->
-  <button type="button" class="c-tarjeta proxima" [attr.aria-label]="shipmentSummary(envio)" (click)="openDetail(envio.id)">
-    <span class="proxima__id">
-      <span class="c-codigo">{{ envio.code | sinDemo }}</span>
-      <span class="c-estado {{ estadoClase[envio.status] }}">{{ statusLabel(envio.status) }}</span>
-    </span>
-    <span class="proxima__cifra" [class.es-texto]="titular.cifra.length > 8">{{ titular.cifra }}</span>
-    @if (titular.frase) { <span class="proxima__frase">{{ titular.frase }}</span> }
-    @if (envio.status !== 'PROGRAMADO' && envio.status !== 'ENTREGADO') {
-      <span class="c-avance">
-        <span class="c-avance__texto"><span>{{ envio.legLabel | sinDemo }}</span><strong>{{ envio.progress * 100 | number: '1.0-0' }} %</strong></span>
-        <span class="c-avance__barra" [class.es-retraso]="envio.status === 'RETRASADO'" [style.--p]="envio.progress"><span></span></span>
-      </span>
-    }
-  </button>
+  @let titular = titularEnvio(envio);
+  <!-- Sin posición reportada, sin ruta conocida o si el mapa falla, la hoja sube y ocupa su lugar. -->
+  @if (ruta(); as puntos) {
+    <div class="mapa">
+      <!-- La clave cambia si al recargar llega otra posición: el mapa se vuelve a dibujar. -->
+      @for (clave of [envio.id + envio.position]; track clave) {
+        @defer (on immediate) {
+          <app-ruta-mapa
+            fijo
+            [route]="puntos"
+            [progress]="envio.progress"
+            [position]="envio.position"
+            [vessel]="envio.vessel | sinDemo"
+            [origin]="envio.originCity"
+            [destination]="envio.destinationCity"
+            (unavailable)="mapaCaido.set(true)"
+          />
+        } @error {
+          <span class="sin-mapa"></span>
+        }
+      }
+    </div>
+  }
 
-  <!-- Con dos envíos o menos, las tarjetas ya lo dicen. -->
-  @if (activeShipments().length > 2) {
-    <section class="c-tarjeta c-reparto" aria-labelledby="reparto-titulo">
-      <h2 id="reparto-titulo">{{ activeShipments().length }} envíos en curso</h2>
-      <span class="c-reparto__barra" aria-hidden="true">
-        @for (parte of reparto(); track parte.nombre) { <span class="{{ parte.clase }}" [style.flex-grow]="parte.total"></span> }
-      </span>
-      <div class="c-reparto__leyenda">
-        @for (parte of reparto(); track parte.nombre) {
-          <span><strong>{{ parte.total }}</strong><span class="c-estado {{ parte.clase }}">{{ parte.nombre }}</span></span>
+  <section class="np-hoja">
+    <p class="np-extremos">
+      <em class="np-st {{ estadoClase[envio.status] }}">{{ statusLabel(envio.status) }}</em>
+      <span>{{ codigoVisible(envio.code) }}</span>
+    </p>
+    <h2 class="titular">{{ titular.titular }}</h2>
+    <p class="frase">{{ rutaDeEnvio(envio).nombres }}{{ titular.detalle ? '. ' + titular.detalle : '' }}</p>
+
+    <app-etapas [estado]="envio.status" [estreno]="estreno" />
+
+    <dl class="np-datos">
+      @for (dato of datosDeEnvio(envio); track dato.nombre) {
+        <div><dt>{{ dato.nombre }}</dt><dd>{{ dato.valor }}</dd></div>
+      }
+    </dl>
+    <button type="button" class="np-btn ver" [attr.aria-label]="shipmentSummary(envio)" (click)="openDetail(envio.id)">Ver envío</button>
+  </section>
+
+  @if (activeShipments().length; as total) {
+    <section class="np-tarjeta" [class.es-estreno]="estreno">
+      <div class="np-extremos">
+        <h2>{{ total }} {{ total === 1 ? 'envío' : 'envíos' }} en curso</h2>
+        @if (entregados(); as n) { <span>{{ miles(n) }} {{ n === 1 ? 'entregado' : 'entregados' }}</span> }
+      </div>
+      <!-- Hasta 12, un contenedor por envío; con más, cada tramo ocupa su proporción. -->
+      <div class="flota" aria-hidden="true">
+        @for (parte of flota(); track parte.clase) {
+          @if (total <= 12) {
+            @for (caja of parte.cajas; track caja) { <i class="{{ parte.clase }}"></i> }
+          } @else {
+            <i class="{{ parte.clase }}" [style.flex-grow]="parte.total"></i>
+          }
         }
       </div>
+      <p class="leyenda">
+        @for (parte of flota(); track parte.clase) { <em class="np-st {{ parte.clase }}">{{ parte.texto }}</em> }
+      </p>
     </section>
   }
 
   @if (otherShipments().length) {
-    <section class="c-grupo">
-      <h2 class="c-grupo__titulo">
-        <span>Otros envíos</span>
-        <button type="button" aria-label="Ver todos los envíos" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
-      </h2>
-      <div class="c-tarjetas">
-        @for (item of otherShipments(); track item.id) {
-          <app-fila-envio [envio]="item" (abrir)="openDetail($event)" />
-        }
-      </div>
-    </section>
+    <div class="np-grupo">
+      <h2>Otros envíos</h2>
+      <button type="button" class="np-enlace" aria-label="Ver todos los envíos" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
+    </div>
+    <div class="np-lista">
+      @for (item of otherShipments(); track item.id) {
+        <app-fila-ruta [envio]="item" (abrir)="openDetail($event)" />
+      }
+    </div>
   }
 } @else if (loading()) {
-  <div class="c-carga" role="status" aria-label="Cargando tus envíos">
-    <span class="navi-skeleton" style="width: 46%; height: 18px"></span>
-    <span class="navi-skeleton" style="width: 72%; height: 76px"></span>
-    <span class="navi-skeleton" style="width: 60%; height: 18px"></span>
-    <span class="navi-skeleton" style="width: 100%; height: 120px; margin-top: 12px"></span>
+  <div role="status" aria-label="Cargando tus envíos">
+    <div class="mapa"></div>
+    <div class="np-hoja huesos">
+      <span class="navi-skeleton" style="width: 34%; height: 18px"></span>
+      <span class="navi-skeleton" style="width: 78%; height: 36px"></span>
+      <span class="navi-skeleton" style="width: 90%; height: 18px"></span>
+      <span class="navi-skeleton" style="height: 58px; margin-top: 12px"></span>
+      <span class="navi-skeleton" style="height: 36px; margin-top: 8px"></span>
+      <span class="navi-skeleton" style="height: 50px; margin-top: 8px"></span>
+    </div>
+    <div class="np-tarjeta huesos">
+      <span class="navi-skeleton" style="width: 52%; height: 20px"></span>
+      <span class="navi-skeleton" style="height: 30px"></span>
+      <span class="navi-skeleton" style="height: 16px"></span>
+    </div>
   </div>
 } @else if (!apiConnected()) {
   <!-- Falló la carga: no se afirma que no haya envíos, solo se ofrece reintentar. -->
-  <div class="c-mensaje" role="status">
+  <div class="np-hoja np-mensaje" role="status">
     <strong>No pudimos cargar tus envíos</strong>
     <p>{{ apiStatusMessage() }}</p>
-    <button type="button" class="navi-btn navi-btn--primary" (click)="loadDashboard()">Reintentar</button>
+    <button type="button" class="np-btn" (click)="loadDashboard()">Reintentar</button>
   </div>
 } @else {
-  <div class="c-mensaje">
+  <div class="np-hoja np-mensaje">
     <strong>Aún no tienes envíos</strong>
     <p>Pide un precio para tu ruta. Cuando te asignen una carga, la seguirás desde aquí.</p>
-    <button type="button" class="navi-btn navi-btn--primary" (click)="navigate('/cliente/cotizaciones')">Pedir un precio</button>
+    <button type="button" class="np-btn" (click)="navigate('/cliente/cotizaciones')">Pedir un precio</button>
   </div>
 }
 

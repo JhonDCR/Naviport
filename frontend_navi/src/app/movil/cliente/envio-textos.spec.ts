@@ -1,4 +1,4 @@
-import { agendaDeLlegadas, repartoPorEstado, routeText, titularLlegada } from './envio-textos';
+import { agendaDeLlegadas, routeText, titularLlegada } from './envio-textos';
 import { mapApiShipment } from './client-shipment.mapper';
 
 describe('textos de un envío', () => {
@@ -33,11 +33,6 @@ describe('textos de un envío', () => {
     const entregado = (fecha: string, id: string) => envio({ estado: 'finalizado', llegadaEstimada: `${fecha}T12:00:00Z` }, id);
     expect(agendaDeLlegadas([entregado('2026-10-02', 'A'), entregado('2026-12-02', 'B')]).map((grupo) => grupo.titulo))
       .toEqual(['Diciembre 2026', 'Octubre 2026']);
-  });
-
-  it('reparte los envíos por estado, sin los que no tienen ninguno', () => {
-    const reparto = repartoPorEstado([enRuta('2026-12-26', 5, 'A'), enRuta('2026-12-28', 7, 'B'), envio({ estado: 'retrasado' }, 'C')]);
-    expect(reparto.map(({ nombre, total }) => [nombre, total])).toEqual([['En ruta', 2], ['Con retraso', 1]]);
   });
 
   it('sin puertos lo dice una sola vez', () => {

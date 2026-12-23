@@ -5,6 +5,8 @@
 // principal por bloque. Las pantallas solo usan los tokens `--m-*`, así que el modo oscuro es cambiar los
 // tokens: no hacen falta reglas propias por pantalla. La web usa su propio sistema (`--web-*`).
 
+@use 'np'; // los seis paneles de la referencia, con sus propios tokens `--np-*`
+
 // ── Tokens ──────────────────────────────────────────────────────────────────────────────────────────
 :root {
   // Superficies

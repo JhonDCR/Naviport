@@ -10,7 +10,8 @@ test('cliente móvil: login → seguimiento → detalle → cerrar sesión', asy
   await expect(page).toHaveURL(/\/cliente\/inicio/);
 
   await page.goto('/cliente/seguimiento');
-  const envio = page.getByText('#CN-9823').first();
+  // La lista muestra el código sin «#», como la referencia; el detalle lo mantiene.
+  const envio = page.getByText('CN-9823').first();
   await expect(envio).toBeVisible();
   await envio.click();
   await expect(page).toHaveURL(/\/cliente\/detalle\//);

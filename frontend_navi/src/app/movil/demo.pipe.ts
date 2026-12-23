@@ -29,6 +29,11 @@ export function sinDemo(text: string | null | undefined): string {
     .trim();
 }
 
+/** «CN-9823»: sin la marca de prueba ni el «#». */
+export function codigoVisible(codigo: string): string {
+  return sinDemo(codigo).replace(/^#/, '');
+}
+
 @Pipe({ name: 'esDemo' })
 export class EsDemoPipe implements PipeTransform {
   transform(text: string | null | undefined): boolean {

@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { FechaCortaPipe } from '../../../shared/fecha-corta.pipe';
+import { FechaCortaPipe, fechaCorta } from '../../../shared/fecha-corta.pipe';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +20,8 @@ import { HapticsNativeService } from '../../../core/native/haptics-native.servic
 import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { environment } from '../../../../environments/environment';
 import { esDemo, EsDemoPipe, SinDemoPipe, sinDemo } from '../../demo.pipe';
+import { fechaBreve } from '../../llegada';
+import { puertoEscrito } from '../../puertos';
 import { Refrescable } from '../../refresco-de-pagina';
 import {
   CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
@@ -137,12 +139,13 @@ export class CotizacionesClientePage implements Refrescable {
     if (accion.length) return `${accion.length} por atender`;
     return revision.length ? `${revision.length} en revisión` : 'Nada pendiente';
   });
-  readonly waitingGroups = computed(() =>
-    [
-      { titulo: 'Esperan precio', quotes: this.groups().revision },
-      { titulo: 'Cerradas', quotes: this.groups().cerradas },
-    ].filter((group) => group.quotes.length),
-  );
+  /** Solo lo ya aceptado que espera el pago; `null` si no hay nada por pagar. */
+  readonly porPagar = computed(() => {
+    const quotes = this.groups().accion.filter((quote) => quote.aceptadaEn);
+    return quotes.length ? { cuantas: quotes.length, total: quotes.reduce((suma, quote) => suma + (quote.montoUSD ?? 0), 0) } : null;
+  });
+  /** Las cerradas muestran tres hasta que se piden todas. */
+  readonly todasCerradas = signal(false);
   /** Cotización abierta en su hoja; se lee de la lista para que siempre muestre lo último. */
   private readonly detailId = signal<string | null>(null);
   readonly detailQuote = computed(() => this.quotes().find((quote) => quote._id === this.detailId()) ?? null);
@@ -437,6 +440,18 @@ export class CotizacionesClientePage implements Refrescable {
       tone: 'action',
       filter: 'accion',
     };
+  }
+
+  /** Puertos de la cotización; con códigos solo si los dos lo tienen. */
+  rutaDe(quote: FreightQuote) {
+    const origen = puertoEscrito(sinDemo(quote.origen));
+    const destino = puertoEscrito(sinDemo(quote.destino));
+    return { origen, destino, codigos: !!origen.codigo && !!destino.codigo };
+  }
+
+  /** «20 dic», con el año solo si no es el actual. */
+  fechaPedido(quote: FreightQuote): string {
+    return fechaBreve(fechaCorta(quote.createdAt));
   }
 
   cargoText(cargo: Pick<FreightQuote, 'cantidad' | 'tipo'>): string {

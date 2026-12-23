@@ -1,135 +1,70 @@
-// Métricas del Operador: el total del periodo, la gráfica por día, el reparto por resultado y una tarjeta por
-// inspección, que abre su hoja.
+// Métricas de Operador (panel 6 de docs/naviport-referencia-v2.html). Tokens y piezas comunes: theme/_np.scss.
 
-.stats-head {
+.np-cab { min-height: 56px; h1 { flex: 1; } }
+
+// ── Periodo ──
+.periodo {
+  --fondo: #d9dfe7;
+  --apagado: #45536a;
+  display: flex;
+  flex: none;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--fondo);
+
+  button { position: relative; min-width: 48px; height: 42px; padding: 0 13px; border: 0; border-radius: 10px; background: none; color: var(--apagado); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; &::after { content: ''; position: absolute; inset: -3px 0; } }
+  [aria-selected='true'] { background: #fff; color: #0b1b2e; }
+}
+:host-context(html.navi-dark) .periodo { --fondo: #3b4044; --apagado: #d3dae4; }
+
+// ── Resumen ──
+.resumen { margin-top: 8px; padding: 20px; }
+.huesos { display: grid; gap: 22px; }
+.cifra {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+
+  strong { display: block; font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -2.5px; font-variant-numeric: tabular-nums; }
+  span { color: var(--np-suave); font-size: 13px; }
+}
+.anillo {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 88px;
+
+  circle { fill: none; stroke: var(--np-linea); stroke-width: 8; }
+  .exito { stroke: var(--np-verde); stroke-dasharray: calc(var(--p) * 100) 100; transform: rotate(-90deg); transform-origin: center; }
+  b { position: absolute; inset: 0; display: grid; place-content: center; font-size: 17px; font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+  small { display: block; color: var(--np-suave); font-size: 11px; font-weight: 500; }
 }
 
-// Selector de periodo segmentado.
-.period-switch {
-  display: inline-flex;
-  flex: 0 0 auto;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--m-surface-2);
-
-  button {
-    min-width: 64px;
-    min-height: 40px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--m-ink-2);
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color var(--m-motion) var(--m-ease), color var(--m-motion) var(--m-ease);
-
-    &.is-active { background: var(--m-surface); color: var(--m-ink); box-shadow: 0 1px 2px rgb(12 26 46 / 12%); }
-  }
-}
-
-.stats-total {
-  display: grid;
-  gap: 22px;
-  padding: 20px;
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-radius-lg);
-  background: var(--m-surface);
-}
-
-.stats-total__figure {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  color: var(--m-ink-2);
-  font-size: 14.5px;
-
-  .navi-num { color: var(--m-ink); font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
-}
-
-// Siete columnas sobre una misma base, con su número arriba y el día debajo.
-.dias {
+// ── Barras: cada columna entera es el botón, sin huecos entre una y otra ──
+.columnas {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin: 22px -5px 0;
 
-  li { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+  button { min-width: 0; padding: 0 4.5px; border: 0; border-radius: 9px; background: none; color: var(--np-suave); font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
+  button > span { display: block; line-height: 18px; }
+  b { display: block; height: 20px; font-size: 13px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; }
+  button > .pista { display: flex; align-items: flex-end; height: 120px; margin: 5px 0 7px; overflow: hidden; border-radius: 9px; background: var(--np-bg); }
+  i { width: 100%; border-radius: 9px; background: var(--np-caja-gris); }
 }
-.dias__total { min-height: 18px; color: var(--m-ink); font-size: 13px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
-.dias__columna {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  max-width: 28px;
-  height: 104px;
-  border-bottom: 2px solid var(--m-line-strong);
+.columnas .en-foco {
+  color: var(--np-texto);
+  font-weight: 600;
 
-  span { width: 100%; border-radius: 4px 4px 0 0; background: var(--m-accent-fill); }
+  b { font-size: 15px; font-weight: 700; }
+  i { background: var(--np-azul); }
 }
-.dias__nombre { color: var(--m-ink-2); font-size: 12.5px; &.es-hoy { color: var(--m-ink); font-weight: 700; } }
+.es-estreno .pista i { transform-origin: bottom; animation: np-aparece 220ms var(--np-curva) both; }
+.recorte { margin-top: 14px; color: var(--np-suave); font-size: 13px; }
 
-// Reparto por resultado: una barra y, debajo, qué es cada color con su cantidad.
-.reparto {
-  display: grid;
-  gap: 12px;
+.lista { margin-top: 14px; }
+.sin-filas { margin-top: 14px; color: var(--np-suave); }
 
-  .is-ok { --tono: var(--m-ok); }
-  .is-seal { --tono: var(--m-warn); }
-  .is-damage { --tono: var(--m-danger); }
-
-  dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px; margin: 0; }
-  dt { display: flex; align-items: center; gap: 6px; color: var(--m-ink-2); font-size: 13px; }
-  dt::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 2px; background: var(--tono); }
-  dd { margin: 2px 0 0; color: var(--m-ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
-}
-.reparto__barra { display: flex; gap: 3px; height: 14px; span { flex: 1 1 0; min-width: 8px; border-radius: 4px; background: var(--tono); } }
-
-.exito {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--m-line);
-  color: var(--m-ink-2);
-  font-size: 14.5px;
-
-  dd { margin: 0; color: var(--m-ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
-}
-
-.result-filters { margin-bottom: 12px; }
-
-.result-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-}
-
-.result-thumb {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--m-surface-2);
-  color: var(--m-ink-3);
-  font-size: 19px;
-  object-fit: cover;
-}
-
-.result-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+// En 360 px el título y el periodo caben en una línea.
+@media (max-width: 379px) { .np-cab { gap: 8px; h1 { font-size: 26px; } } .periodo button { padding: 0 10px; } .cifra { gap: 6px; span { font-size: 12.5px; } } }

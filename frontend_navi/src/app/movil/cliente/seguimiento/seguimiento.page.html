@@ -1,68 +1,84 @@
-<header class="c-cabecera">
-  <!-- El título es también el cambio de lista: qué viene en camino y qué ya llegó. -->
-  <h1 class="solo-lector">Envíos</h1>
-  <div class="listas" role="tablist" aria-label="Envíos">
-    @for (lista of listas; track lista.id) {
-      <button type="button" role="tab" [class.es-activa]="activeTab() === lista.id" [attr.aria-selected]="activeTab() === lista.id" (click)="setTab(lista.id)">{{ lista.nombre }}</button>
-    }
-  </div>
-  <div class="c-cabecera__acciones"><app-ayuda tema="seguimiento" /></div>
+<header class="np-cab np-cab--titulo">
+  <h1>Envíos</h1>
+  <div class="np-cab__iconos"><app-ayuda tema="seguimiento" /></div>
 </header>
+
+<div class="np-pestanas" role="tablist" aria-label="Envíos">
+  @for (lista of listas; track lista.id) {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === lista.id" (click)="setTab(lista.id)">{{ lista.nombre }}</button>
+  }
+</div>
 
 <!-- Buscar y filtrar solo aportan con una lista larga; con pocos envíos se ven todos de una vez. -->
 @if (listaLarga()) {
-  <div class="buscador" [class.con-filtro]="canFilter()">
-    <ion-searchbar
-      class="navi-searchbar"
-      aria-label="Buscar por código, buque o puerto"
-      placeholder="Buscar"
-      [value]="searchQuery()"
-      (ionInput)="onSearchInput($event)"
-    ></ion-searchbar>
+  <div class="buscador">
+    <ion-searchbar aria-label="Buscar por código, buque o puerto" placeholder="Código, buque o puerto" searchIcon="search-outline" [value]="searchQuery()" (ionInput)="onSearchInput($event)"></ion-searchbar>
     @if (canFilter()) {
-      <button type="button" class="navi-btn navi-btn--secondary" (click)="openFilters()">Filtrar</button>
+      <button type="button" [attr.aria-label]="activeFilterCount() ? 'Filtrar, ' + activeFilterCount() + ' puestos' : 'Filtrar'" (click)="openFilters()">
+        <ion-icon name="options-outline" aria-hidden="true"></ion-icon>
+        @if (activeFilterCount(); as n) { <span class="np-cuenta" aria-hidden="true">{{ n }}</span> }
+      </button>
     }
   </div>
 }
 
-@if (activeFilterCount() > 0) {
-  <p class="filtros-puestos">
+<!-- Filtros rápidos: el mismo filtro «Estado» de la hoja, a un toque. -->
+@if (activeTab() === 'en_curso' && estados().length > 1) {
+  <div class="np-chips" role="group" aria-label="Filtrar por estado">
+    <button type="button" [attr.aria-pressed]="statusFilter() === 'ALL'" (click)="setStatusFilter('ALL')">Todos<b>{{ totalSinEstado() }}</b></button>
+    @for (chip of estados(); track chip.estado) {
+      <button type="button" [attr.aria-pressed]="statusFilter() === chip.estado" (click)="setStatusFilter(chip.estado)">{{ chip.titulo }}<b>{{ chip.envios.length }}</b></button>
+    }
+  </div>
+}
+
+<!-- Lo elegido en la hoja no se ve en los filtros rápidos: se escribe y se quita aquí. -->
+@if (activeFilterCount() > (statusFilter() === 'ALL' ? 0 : 1)) {
+  <p class="puestos">
     <span>{{ filterSummary() }}</span>
-    <button type="button" class="navi-btn navi-btn--text" (click)="clearFilters()">Quitar</button>
+    <button type="button" class="np-enlace" (click)="clearFilters()">Quitar</button>
   </p>
 }
 
 @if (filteredShipments().length) {
-  @for (grupo of agenda(); track grupo.titulo) {
-    <section class="c-grupo">
-      <h2 class="c-grupo__titulo">
-        <span>{{ grupo.titulo }}</span>
-        @if (grupo.envios.length > 1) { <span>{{ grupo.envios.length }}<span class="solo-lector"> envíos</span></span> }
-      </h2>
-      <div class="c-tarjetas">
-        @for (item of grupo.envios; track item.id) {
-          <app-fila-envio [envio]="item" (abrir)="openDetail($event)" />
-        }
-      </div>
-    </section>
+  @if (activeTab() === 'completados') {
+    @for (mes of agenda(); track mes.titulo) {
+      <section>
+        <div class="np-grupo">
+          <h2>{{ mes.titulo }}</h2>
+          <span>{{ mes.envios.length }} {{ mes.envios.length === 1 ? 'envío' : 'envíos' }}</span>
+        </div>
+        <div class="np-lista">
+          @for (item of mes.envios; track item.id) { <app-fila-ruta [envio]="item" (abrir)="openDetail($event)" /> }
+        </div>
+      </section>
+    }
+  } @else {
+    @for (grupo of porEstado(); track grupo.estado) {
+      <section>
+        <div class="np-grupo"><h2><span class="np-st {{ grupo.clase }}">{{ grupo.titulo }}</span></h2></div>
+        <div class="np-lista">
+          @for (item of grupo.envios; track item.id) { <app-fila-ruta avance [envio]="item" (abrir)="openDetail($event)" /> }
+        </div>
+      </section>
+    }
   }
 } @else if (loading()) {
-  <div class="c-carga" role="status" aria-label="Cargando tus envíos">
-    <span class="navi-skeleton" style="width: 40%; height: 16px"></span>
-    @for (fila of [1, 2, 3]; track fila) {
-      <span class="navi-skeleton" style="width: 100%; height: 68px"></span>
-    }
+  <div class="huesos" role="status" aria-label="Cargando tus envíos">
+    <span class="navi-skeleton" style="height: 50px"></span>
+    <span class="navi-skeleton" style="width: 40%; height: 20px; margin-top: 14px"></span>
+    @for (fila of [1, 2, 3, 4]; track fila) { <span class="navi-skeleton" style="height: 88px"></span> }
   </div>
 } @else {
-  <div class="c-mensaje">
+  <div class="np-hoja np-mensaje aviso" role="status">
     @if (apiError()) {
       <strong>No pudimos cargar tus envíos</strong>
       <p>{{ apiError() }}</p>
-      <button type="button" class="navi-btn navi-btn--primary" (click)="loadShipments()">Reintentar</button>
+      <button type="button" class="np-btn" (click)="loadShipments()">Reintentar</button>
     } @else if (searchQuery().trim() || activeFilterCount() > 0) {
       <strong>Ningún envío coincide</strong>
       <p>Prueba con otro código, buque o puerto.</p>
-      <button type="button" class="navi-btn navi-btn--primary" (click)="resetSearch()">Ver todos los envíos</button>
+      <button type="button" class="np-btn" (click)="resetSearch()">Ver todos los envíos</button>
     } @else if (activeTab() === 'completados') {
       <strong>Aún no hay entregas</strong>
       <p>Los envíos que lleguen a destino quedarán aquí.</p>

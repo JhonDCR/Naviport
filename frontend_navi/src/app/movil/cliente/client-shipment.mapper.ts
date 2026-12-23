@@ -231,6 +231,7 @@ export function mapApiShipment(shipment: ApiShipment, now = Date.now()): MobileS
     stageLabel,
     legLabel,
     containersCount: 1,
+    cargoType: shipment.tipo?.trim() ?? '',
     weightTons: Number(shipment.pesoToneladas ?? 0),
     timeline: withNextStep(mapTimeline(shipment.eventos, stageLabel, status === 'ENTREGADO'), shipment, {
       estado: voyage?.estado ?? '',

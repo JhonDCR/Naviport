@@ -1,94 +1,70 @@
-<header class="stats-head">
-  <h1 class="m-title">Mis escaneos</h1>
-  <div class="period-switch" role="tablist" aria-label="Periodo">
-    <button type="button" role="tab" [class.is-active]="period() === 'Hoy'" [attr.aria-selected]="period() === 'Hoy'" (click)="setPeriod('Hoy')">Hoy</button>
-    <button type="button" role="tab" [class.is-active]="period() === 'Semana'" [attr.aria-selected]="period() === 'Semana'" (click)="setPeriod('Semana')">7 días</button>
+<header class="np-cab np-cab--titulo">
+  <h1>Mis escaneos</h1>
+  <div class="periodo" role="tablist" aria-label="Periodo">
+    <button type="button" role="tab" [attr.aria-selected]="period() === 'Hoy'" (click)="setPeriod('Hoy')">Hoy</button>
+    <button type="button" role="tab" [attr.aria-selected]="period() === 'Semana'" (click)="setPeriod('Semana')">7 días</button>
   </div>
 </header>
 
 @let s = summary();
-<!-- La cifra que manda; debajo, la gráfica de los siete días y el reparto por resultado con sus números. -->
-<section class="stats-total" aria-label="Resumen del periodo">
-  <p class="stats-total__figure">
-    <span class="navi-num">{{ s.total }}</span>
-    <span>{{ s.total === 1 ? 'contenedor inspeccionado' : 'contenedores inspeccionados' }}</span>
-  </p>
-  @if (period() === 'Semana' && s.total) {
-    <ol class="dias" aria-label="Inspecciones por día">
-      @for (dia of days(); track dia.clave) {
-        <li [attr.aria-label]="dia.nombre + ': ' + dia.total">
-          <span class="dias__total">{{ dia.total || '' }}</span>
-          <span class="dias__columna"><span [style.height.%]="dia.alto"></span></span>
-          <span class="dias__nombre" [class.es-hoy]="dia.hoy">{{ dia.nombre }}</span>
-        </li>
-      }
-    </ol>
-  }
-  @if (s.total) {
-    <div class="reparto">
-      <div class="reparto__barra" aria-hidden="true">
-        @if (s.successful) { <span class="is-ok" [style.flex-grow]="s.successful"></span> }
-        @if (s.seals) { <span class="is-seal" [style.flex-grow]="s.seals"></span> }
-        @if (s.damage) { <span class="is-damage" [style.flex-grow]="s.damage"></span> }
-      </div>
-      <dl>
-        <div class="is-ok"><dt>Correctos</dt><dd>{{ s.successful }}</dd></div>
-        <div class="is-seal"><dt>Sello roto</dt><dd>{{ s.seals }}</dd></div>
-        <div class="is-damage"><dt>Avería</dt><dd>{{ s.damage }}</dd></div>
-      </dl>
-    </div>
-  }
-  <dl class="exito">
-    <dt>Éxito</dt>
-    <dd>{{ s.okShare === null ? '—' : (s.okShare * 100 | number: '1.0-0') + ' %' }}</dd>
-  </dl>
-</section>
-
-<div class="m-section-head">
-  <h2>Resultados</h2>
-  <span class="m-meta navi-num">{{ filteredScans().length }} {{ filteredScans().length === 1 ? 'registro' : 'registros' }}</span>
-</div>
-
-<!-- Los filtros solo aparecen cuando hay algo que filtrar en el periodo. -->
-@if (periodScans().length) {
-  <div class="m-chips result-filters" role="tablist" aria-label="Filtrar resultados">
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'todos'" (click)="setFilter('todos')">Todos</button>
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'ok'" (click)="setFilter('ok')">Exitosos</button>
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'sello'" (click)="setFilter('sello')">Sellos</button>
-    <button type="button" role="tab" class="m-chip" [class.is-active]="selectedFilter() === 'averia'" (click)="setFilter('averia')">Averías</button>
+@if (errorMessage()) {
+  <div class="np-hoja np-mensaje resumen" role="alert">
+    <strong>No pudimos cargar tus escaneos</strong>
+    <p>{{ errorMessage() }}</p>
+    <button type="button" class="np-btn" (click)="loadStatistics()">Reintentar</button>
   </div>
-}
-
-@if (loading()) {
-  <div class="m-group" aria-label="Cargando inspecciones" role="status">
-    @for (fila of [1, 2, 3]; track fila) {
-      <div class="result-row">
-        <span class="navi-skeleton result-thumb"></span>
-        <span class="result-copy">
-          <span class="navi-skeleton" style="width: 55%; height: 14px"></span>
-          <span class="navi-skeleton" style="width: 85%; height: 11px"></span>
-        </span>
-      </div>
-    }
+} @else if (loading() && !scans().length) {
+  <div class="np-tarjeta resumen huesos" role="status" aria-label="Cargando tus escaneos">
+    <span class="navi-skeleton" style="width: 46%; height: 64px"></span>
+    <span class="navi-skeleton" style="height: 170px"></span>
   </div>
-} @else if (errorMessage()) {
-  <p class="m-note m-note--danger" role="alert">
-    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
-    <span>{{ errorMessage() }}</span>
-    <button type="button" class="navi-btn navi-btn--text navi-btn--sm" (click)="loadStatistics()">Reintentar</button>
-  </p>
-} @else if (filteredScans().length) {
-  <div class="m-tarjetas">
-    @for (scan of filteredScans(); track scan.id) {
-      <app-tarjeta-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" (fotoRota)="onScanPhotoError($event)" />
-    }
+} @else if (!s.total && !periodScans().length) {
+  <div class="np-hoja np-mensaje resumen">
+    <strong>{{ period() === 'Hoy' ? 'Aún no escaneas hoy' : 'Sin escaneos en 7 días' }}</strong>
+    <p>Cuando guardes una inspección, verás aquí su resultado.</p>
   </div>
 } @else {
-  <div class="navi-empty">
-    <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
-    <strong>Sin escaneos {{ period() === 'Hoy' ? 'hoy' : 'en los últimos 7 días' }}</strong>
-    <p>Los contenedores que inspecciones aparecerán aquí con su resultado.</p>
+  <section class="np-tarjeta resumen" [class.es-estreno]="estreno" aria-label="Resumen del periodo">
+    <div class="cifra">
+      <p><strong>{{ miles(s.total) }}</strong> <span>{{ s.total === 1 ? 'contenedor inspeccionado' : 'contenedores inspeccionados' }}</span></p>
+      @if (s.okShare !== null) {
+        <p class="anillo" [style.--p]="s.okShare">
+          <svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38" /><circle class="exito" cx="44" cy="44" r="38" pathLength="100" /></svg>
+          <b>{{ porcentaje(s.okShare) }} % <small>éxito</small></b>
+        </p>
+      }
+    </div>
+    <div class="columnas" role="group" [attr.aria-label]="period() === 'Hoy' ? 'Inspecciones por hora' : 'Inspecciones por día'">
+      @for (barra of barras(); track barra.clave) {
+        <button type="button" [class.en-foco]="barra.clave === foco()" [attr.aria-pressed]="barra.clave === barraElegida()"
+          [attr.aria-label]="barra.detalle + ': ' + barra.total + (barra.total === 1 ? ' inspección' : ' inspecciones')" (click)="elegirBarra(barra.clave)">
+          <b>{{ barra.total }}</b>
+          <span class="pista"><i [style.height.%]="barra.alto"></i></span>
+          <span>{{ barra.nombre }}</span>
+        </button>
+      }
+    </div>
+    @if (recortado()) { <p class="recorte">Solo se cargan las 100 inspecciones más recientes; las anteriores no están en esta gráfica.</p> }
+  </section>
+
+  <div class="np-grupo">
+    <h2>Resultados{{ tituloBarra() }}</h2>
+    @if (barraElegida()) { <button type="button" class="np-enlace" (click)="elegirBarra(null)">Ver todos</button> }
   </div>
+  <div class="np-chips" role="group" aria-label="Filtrar por resultado">
+    @for (filtro of filtros(); track filtro.id) {
+      <button type="button" [attr.aria-pressed]="selectedFilter() === filtro.id" (click)="setFilter(filtro.id)">{{ filtro.nombre }}<b>{{ filtro.total }}</b></button>
+    }
+  </div>
+  @if (filteredScans().length) {
+    <div class="np-lista lista">
+      @for (scan of filteredScans(); track scan.id) {
+        <app-fila-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" />
+      }
+    </div>
+  } @else {
+    <p class="np-tarjeta sin-filas">No hay inspecciones con este filtro.</p>
+  }
 }
 
 <app-hoja-inspeccion [inspeccion]="selectedScan()" (cerrar)="selectedScan.set(null)" (fotoRota)="onScanPhotoError($event)" />

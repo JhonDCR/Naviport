@@ -1,0 +1,307 @@
+// Paneles de NaviPort móvil (Inicio, Envíos y Cotizaciones de Cliente; Inicio, Escanear y Métricas de Operador),
+// según docs/naviport-referencia-v2.html. Los tokens `--np-*` y las piezas `np-` solo existen dentro de esos seis
+// paneles: Perfil, Detalle y la barra de navegación siguen con los `--m-*` de movil.scss.
+
+$paneles: ':is(app-inicio-cliente, app-seguimiento, app-cotizaciones-cliente, app-inicio-empleado, app-scan-camara, app-estadisticas-operador)';
+
+#{$paneles} {
+  --np-bg: #eceff3;
+  --np-superficie: #ffffff;
+  --np-linea: #d3d9e1;
+  --np-texto: #0b1b2e;
+  --np-suave: #51617a;
+  --np-tinta: #0b1b2e;          // botón principal y etapa cumplida
+  --np-sobre-tinta: #ffffff;
+  --np-azul: #0057ff;           // rellenos
+  --np-azul-texto: #0050eb;
+  --np-verde: #11733f;
+  --np-ambar: #985000;
+  --np-rojo: #b8232f;
+  --np-gris: #5b6879;
+  --np-violeta: #6b3fc2;
+  --np-mapa: #c5cfd3;
+  --np-inactivo: #d5dbe3;       // botón que aún no se puede usar
+  --np-sobre-inactivo: #45536a;
+  // Tarjeta del turno: oscura en los dos modos.
+  --np-cubierta: #0b1b2e;
+  --np-cubierta-linea: #2b3b51;
+  --np-cubierta-suave: #aebacb;
+  // Contenedores: mismo tono en claro y oscuro.
+  --np-caja-gris: #8390a1;
+  --np-caja-rojo: #c8323f;
+  --np-lado: calc(var(--m-page-x) - 8px); // 12 px, o más si la pantalla reserva borde
+  --np-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#{$paneles} {
+  display: block;
+  margin: 0 calc(-1 * var(--m-page-x));
+  background: var(--np-bg);
+  color: var(--np-texto);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+html.navi-dark #{$paneles} {
+  --np-bg: #0f1011;
+  --np-superficie: #1d1f21;
+  --np-linea: #34383c;
+  --np-texto: #f1f2f3;
+  --np-suave: #a7acb2;
+  --np-tinta: #f1f2f3;
+  --np-sobre-tinta: #121314;
+  --np-azul: #2b66e0;
+  --np-azul-texto: #86aeff;
+  --np-verde: #5cc48b;
+  --np-ambar: #e3a54a;
+  --np-rojo: #f28079;
+  --np-gris: #a7acb2;
+  --np-violeta: #b3a5f2;
+  --np-mapa: #2b2b2d;
+  --np-inactivo: #2c3033;
+  --np-sobre-inactivo: #b0b5bb;
+  --np-cubierta: #1d1f21;
+  --np-cubierta-linea: #3b4044;
+  --np-cubierta-suave: #b0b5bb;
+}
+
+#{$paneles} :is(h1, h2, h3, p, dl, dd, ol) { margin: 0; padding: 0; }
+#{$paneles} :is(button, a):focus-visible { outline: 2px solid var(--np-azul-texto); outline-offset: 2px; }
+
+// ── Cabecera: 48 px de alto, con los iconos en blancos táctiles de 48 px ──
+.np-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 2px var(--m-page-x) 8px;
+
+  h1 { display: -webkit-box; overflow: hidden; min-width: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--np-texto); font-size: 18px; font-weight: 700; line-height: 1.15; letter-spacing: -0.2px; overflow-wrap: anywhere; }
+}
+.np-cab--titulo {
+  min-height: 54px;
+  padding-bottom: 4px;
+
+  h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.6px; }
+}
+.np-cab__iconos { display: flex; flex: none; gap: 4px; margin-right: -10px; }
+.np-icono,
+:is(.np-cab, .np-hoja .titulo) app-ayuda button.ayuda-boton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--np-texto);
+  font-size: 22px;
+  cursor: pointer;
+}
+:is(.np-cab, .np-hoja .titulo) app-ayuda button.ayuda-boton { font-size: 24px; font-weight: 400; }
+.ayuda-visor button.ayuda-boton { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: #0f1316; color: #fff; font-size: 20px; font-weight: 500; cursor: pointer; }
+.np-cuenta { position: absolute; top: 3px; right: 0; padding: 1px 6px; border-radius: 10px; background: #b8232f; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+
+// ── Estado: cuadro de color y nombre del mismo color ──
+.np-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--np-gris);
+  font-size: 13px;
+  font-weight: 600;
+  font-style: normal;
+  white-space: nowrap;
+
+  &::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+  &.es-mar { color: var(--np-azul-texto); }
+  &.es-ok { color: var(--np-verde); }
+  &.es-aduana { color: var(--np-violeta); }
+  &.es-retraso { color: var(--np-rojo); }
+  &.es-sello { color: var(--np-ambar); }
+}
+
+// ── Superficies ──
+.np-hoja { position: relative; margin: 0 var(--np-lado); padding: 20px; border-radius: 22px; background: var(--np-superficie); }
+.np-tarjeta { margin: 10px var(--np-lado) 0; padding: 18px 20px; border-radius: 18px; background: var(--np-superficie); }
+.np-lista {
+  margin: 0 var(--np-lado);
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--np-superficie);
+
+  > * { position: relative; }
+  > * + *::before { content: ''; position: absolute; z-index: 1; top: 0; left: 20px; right: 0; height: 1px; background: var(--np-linea); }
+}
+
+// Dos datos en los extremos de una línea; si no caben, el segundo baja.
+.np-extremos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+
+  > span { color: var(--np-suave); font-weight: 500; overflow-wrap: anywhere; }
+  h2 { font-size: 16px; font-weight: 600; line-height: 1.4; }
+  h2 + span { font-size: 13px; }
+}
+
+.np-grupo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px calc(var(--np-lado) + 12px) 10px;
+
+  h2 { min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+  h2 .np-st { font-size: 16px; &::before { width: 10px; height: 10px; } }
+  > span { flex: none; color: var(--np-suave); font-weight: 500; }
+}
+.np-enlace { min-height: 48px; margin: -14px -8px; padding: 0 8px; border: 0; background: none; color: var(--np-azul-texto); font: inherit; font-weight: 600; cursor: pointer; }
+
+.np-datos {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto auto;
+  justify-content: space-between;
+  gap: 12px;
+
+  dt { color: var(--np-suave); font-size: 12px; }
+  dd { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+}
+
+.np-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--np-tinta);
+  color: var(--np-sobre-tinta);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms var(--np-curva);
+
+  &:active { transform: scale(0.98); }
+}
+
+.np-btn--azul { background: var(--np-azul); color: #fff; }
+.np-btn--sm { min-height: 48px; padding: 0 16px 0 12px; font-size: 14px; white-space: nowrap; ion-icon { font-size: 20px; } }
+// 44 px a la vista y 48 px al tacto.
+.np-btn--mini { position: relative; min-height: 44px; padding: 0 20px; border-radius: 12px; font-size: 14px; &::after { content: ''; position: absolute; inset: -2px 0; } }
+.np-btn:disabled { opacity: 0.55; }
+
+// ── Pestañas: el título de la lista, subrayado en la abierta ──
+.np-pestanas {
+  display: flex;
+  gap: 24px;
+  padding: 0 var(--m-page-x);
+  border-bottom: 1px solid var(--np-linea);
+
+  button { min-height: 48px; padding: 0; border: 0; background: none; color: var(--np-suave); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  [aria-selected='true'] { color: var(--np-texto); box-shadow: inset 0 -3px var(--np-azul-texto); }
+}
+
+// ── Filtros rápidos con su cantidad: una fila que se desliza si no cabe ──
+.np-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: -2px;
+  padding: 12px var(--np-lado) 2px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+  button { position: relative; display: flex; flex: none; align-items: center; gap: 5px; height: 44px; padding: 0 11px; border: 0; border-radius: 13px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; &::after { content: ''; position: absolute; inset: -2px 0; } }
+  b { color: var(--np-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
+  [aria-pressed='true'] { background: var(--np-tinta); color: var(--np-sobre-tinta); b { color: inherit; } }
+}
+.np-grupo + .np-chips { padding-top: 0; }
+
+// ── Fila de dos líneas con un dato a la derecha ──
+.np-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 20px;
+  border: 0;
+  background: none;
+  color: var(--np-texto);
+  font: inherit;
+  text-align: left;
+
+  &:is(button) { cursor: pointer; &:active { background: var(--np-bg); } &:focus-visible { outline-offset: -3px; } }
+  > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  > :not(:first-child) { flex: none; }
+  b { display: block; font-size: 15px; font-weight: 600; }
+  > :first-child > span { display: block; color: var(--np-suave); font-size: 13px; }
+}
+.np-fila__monto { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.np-error { margin: 12px var(--np-lado) 0; padding: 12px 20px; border-radius: 14px; background: var(--np-superficie); color: var(--np-rojo); font-weight: 500; }
+
+// Aviso con su acción («sin enviar», «no se pudo actualizar»).
+.np-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 6px var(--np-lado) 0;
+  padding: 4px 12px 4px 20px;
+  border-radius: 18px;
+  background: var(--np-superficie);
+
+  > ion-icon { flex: none; color: var(--np-ambar); font-size: 22px; }
+  > span { flex: 1; min-width: 0; padding: 8px 0; }
+  .np-enlace { flex: none; margin: 0; }
+  &.es-error > ion-icon { color: var(--np-rojo); }
+}
+
+// ── Mensaje de panel (vacío o error) ──
+.np-mensaje {
+  display: grid;
+  gap: 4px;
+
+  strong { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.5px; }
+  p { color: var(--np-suave); }
+  .np-btn { margin-top: 16px; }
+}
+
+// Solo para el lector de pantalla.
+.np-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// Flecha entre dos puertos.
+.np-flecha {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 2px;
+  background: var(--np-linea);
+
+  &::after { content: ''; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; border: solid var(--np-suave); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+}
+
+// ── Entrada de etapas y barras: una sola vez, corta y sin mover el resto ──
+@keyframes np-aparece {
+  from { opacity: 0; transform: scale(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$paneles} *, #{$paneles} *::before { animation: none !important; transition: none !important; }
+}
+
+// El fondo del panel llega hasta el borde de la pantalla.
+:is(.navi-mobile-shell, .navi-mobile-fullbleed):has(> #{$paneles}) { background: #eceff3; }
+html.navi-dark :is(.navi-mobile-shell, .navi-mobile-fullbleed):has(> #{$paneles}) { background: #0f1011; }

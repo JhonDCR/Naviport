@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { etaLabel, summarizeContainer } from './container-lookup';
+import { summarizeContainer } from './container-lookup';
 
-const now = Date.parse('2026-12-14T12:00:00.000Z');
+const now = new Date('2026-12-14T12:00:00.000Z');
 const carga = {
   codigoContenedor: '#CN-9823',
   tipo: 'Seco',
   pesoToneladas: 24.5,
+  numeroPrecinto: '#MSK-4409',
   viajeId: {
     estado: 'en_ruta',
     fechas: { llegadaEstimada: '2026-12-17T08:00:00.000Z' },
@@ -18,24 +19,19 @@ const carga = {
 describe('summarizeContainer', () => {
   it('resume el contenedor que coincide aunque se lea sin «#» ni guion', () => {
     expect(summarizeContainer([carga], 'cn9823', now)).toEqual({
-      code: '#CN-9823', cargo: 'Seco · 24.5 t', vessel: 'Maersk Horizon', route: 'Shanghai → Guayaquil', status: 'En ruta', eta: 'Llega en 3 días',
+      code: 'CN-9823', status: 'En ruta', tone: 'es-mar', voyage: 'Maersk Horizon. Shanghái – Guayaquil', cargo: 'Seco, 24.5 t. Llega el 17 dic', seal: 'MSK-4409',
     });
+  });
+
+  it('dice los días de retraso y que el precinto no está registrado', () => {
+    const tarde = { ...carga, numeroPrecinto: ' ', viajeId: { ...carga.viajeId, fechas: { llegadaEstimada: '2026-12-02T08:00:00.000Z' } } };
+    expect(summarizeContainer([tarde], 'CN-9823', now)).toMatchObject({ cargo: 'Seco, 24.5 t. 12 días tarde', seal: null });
   });
 
   it('no confunde códigos parecidos y tolera cargas sin viaje', () => {
     expect(summarizeContainer([carga], '#CN-98', now)).toBeNull();
-    expect(summarizeContainer([{ codigoContenedor: 'MSCU1234567', viajeId: null }], 'MSCU1234567', now)).toMatchObject({
-      route: 'Sin viaje asignado', status: 'Sin viaje asignado', cargo: 'Carga registrada',
+    expect(summarizeContainer([{ codigoContenedor: 'MSCU1234567', viajeId: null }], 'MSCU1234567', now)).toEqual({
+      code: 'MSCU1234567', status: 'Sin viaje asignado', tone: '', voyage: '', cargo: '', seal: null,
     });
-  });
-});
-
-describe('etaLabel', () => {
-  it('explica fechas pasadas, de hoy y ausentes', () => {
-    expect(etaLabel('2026-12-02T08:00:00.000Z', 'en_ruta', now)).toBe('Llegada prevista vencida');
-    expect(etaLabel('2026-12-14T20:00:00.000Z', 'en_ruta', now)).toBe('Llega en 1 día');
-    expect(etaLabel('2026-12-14T08:00:00.000Z', 'en_ruta', now)).toBe('Llega hoy');
-    expect(etaLabel(null, 'programado', now)).toBe('Llegada por confirmar');
-    expect(etaLabel('2026-12-02T08:00:00.000Z', 'finalizado', now)).toBe('Entregado');
   });
 });

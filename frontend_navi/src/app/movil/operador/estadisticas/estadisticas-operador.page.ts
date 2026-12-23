@@ -1,8 +1,8 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { IonIcon } from '@ionic/angular';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
-import { HojaInspeccionComponent, type InspeccionVista, TarjetaInspeccionComponent } from '../piezas/inspeccion.component';
+import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista } from '../piezas/inspeccion.component';
+import { miles } from '../../llegada';
+import { barrasPorDia, barrasPorHora, porcentaje } from '../panel-operador';
 import { Refrescable } from '../../refresco-de-pagina';
 
 interface ScanStatistic {
@@ -21,7 +21,7 @@ interface ScanStatistic {
   selector: 'app-estadisticas-operador',
   templateUrl: './estadisticas-operador.page.html',
   styleUrls: ['./estadisticas-operador.page.scss'],
-  imports: [IonIcon, DecimalPipe, TarjetaInspeccionComponent, HojaInspeccionComponent],
+  imports: [FilaInspeccionComponent, HojaInspeccionComponent],
 })
 export class EstadisticasOperadorPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -82,31 +82,51 @@ export class EstadisticasOperadorPage implements Refrescable {
   /** Inspección abierta en su hoja. */
   readonly selectedScan = signal<InspeccionVista | null>(null);
 
-  /** Últimos siete días, del más antiguo a hoy, con la altura de su columna en % del día con más inspecciones. */
-  readonly days = computed(() => {
-    const totals = new Map<string, number>();
-    for (const scan of this.periodScans()) {
-      const key = new Date(scan.timestamp).toDateString();
-      totals.set(key, (totals.get(key) ?? 0) + 1);
-    }
-    const max = Math.max(1, ...totals.values());
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (6 - index));
-      const total = totals.get(date.toDateString()) ?? 0;
-      return {
-        clave: date.toDateString(),
-        nombre: index === 6 ? 'Hoy' : date.toLocaleDateString('es-EC', { weekday: 'short' }).replace('.', ''),
-        hoy: index === 6,
-        total,
-        alto: (total / max) * 100,
-      };
-    });
+  readonly miles = miles;
+  readonly porcentaje = porcentaje;
+  /** Las barras entran con movimiento solo la primera vez que se abre el panel. */
+  private static visto = false;
+  readonly estreno = !EstadisticasOperadorPage.visto;
+
+  /** Por hora en «Hoy» y por día en «7 días». */
+  readonly barras = computed(() => {
+    const fechas = this.periodScans().map((scan) => Date.parse(scan.timestamp));
+    return this.period() === 'Hoy' ? barrasPorHora(fechas) : barrasPorDia(fechas);
+  });
+  /** Barra tocada: limita la lista a ese día u hora. */
+  readonly barraElegida = signal<string | null>(null);
+  /** La barra en azul: la elegida o, sin elegir, la de ahora. */
+  readonly foco = computed(() => this.barraElegida() ?? this.barras().find(({ actual }) => actual)?.clave ?? null);
+  private readonly barraActiva = computed(() => this.barras().find(({ clave }) => clave === this.barraElegida()) ?? null);
+  readonly tituloBarra = computed(() => {
+    const barra = this.barraActiva();
+    return barra ? `${this.period() === 'Hoy' ? ' ' : ', '}${barra.detalle}` : '';
+  });
+
+  /** El servidor entrega 100 registros como máximo: si no alcanzan a cubrir el periodo, se avisa. */
+  readonly recortado = computed(() => this.scans().length >= 100 && this.periodScans().length === this.scans().length);
+
+  private readonly barScans = computed(() => {
+    const barra = this.barraActiva();
+    return barra
+      ? this.periodScans().filter(({ timestamp }) => Date.parse(timestamp) >= barra.desde && Date.parse(timestamp) < barra.hasta)
+      : this.periodScans();
+  });
+
+  readonly filtros = computed(() => {
+    const scans = this.barScans();
+    const contar = (result: ScanStatistic['result']) => scans.filter((scan) => scan.result === result).length;
+    return [
+      { id: 'todos', nombre: 'Todos', total: scans.length },
+      { id: 'ok', nombre: 'Correctos', total: contar('OK') },
+      { id: 'sello', nombre: 'Sellos', total: contar('Sello') },
+      { id: 'averia', nombre: 'Averías', total: contar('Avería') },
+    ] as const;
   });
 
   readonly filteredScans = computed(() => {
     const filter = this.selectedFilter();
-    return this.periodScans().filter((scan) => {
+    return this.barScans().filter((scan) => {
       if (filter === 'todos') return true;
       if (filter === 'ok') return scan.result === 'OK';
       if (filter === 'sello') return scan.result === 'Sello';
@@ -115,6 +135,7 @@ export class EstadisticasOperadorPage implements Refrescable {
   });
 
   constructor() {
+    EstadisticasOperadorPage.visto = true;
     void this.loadStatistics();
   }
 
@@ -185,8 +206,8 @@ export class EstadisticasOperadorPage implements Refrescable {
         error instanceof NaviportApiError && error.status === 401
           ? 'Tu sesión caducó. Inicia sesión para ver las estadísticas.'
           : error instanceof Error
-            ? `No se pudieron cargar las estadísticas: ${error.message}`
-            : 'No se pudieron cargar las estadísticas.',
+            ? error.message
+            : 'Revisa la conexión y vuelve a intentarlo.',
       );
     } finally {
       this.loading.set(false);
@@ -203,6 +224,12 @@ export class EstadisticasOperadorPage implements Refrescable {
 
   setPeriod(period: 'Hoy' | 'Semana'): void {
     this.period.set(period);
+    this.barraElegida.set(null);
+  }
+
+  /** Tocar la barra ya elegida vuelve a mostrar todo el periodo. */
+  elegirBarra(clave: string | null): void {
+    this.barraElegida.update((actual) => (actual === clave ? null : clave));
   }
 
   onScanPhotoError(scanId: string): void {

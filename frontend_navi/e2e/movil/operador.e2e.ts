@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * App del Operador en el navegador (`?vista=movil`, viewport de Pixel 7): inicio con el viaje en operación,
+ * App del Operador en el navegador (`?vista=movil`, viewport de Pixel 7): inicio con el viaje activo,
  * registrar un hito (primero vacío, para ver el error bajo cada campo), un incidente incompleto que no se envía
  * y Métricas. El hito se guarda como completado, así no cambia el «siguiente paso» que prueba el Cliente.
  */
@@ -9,7 +9,7 @@ async function entrarComoOperador(page: Page): Promise<void> {
   await page.goto('/login-movil?vista=movil');
   await page.getByRole('button', { name: 'Entrar como Operador' }).click();
   await expect(page).toHaveURL(/\/operador\/inicio/);
-  await expect(page.getByRole('region', { name: 'Viaje en operación' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Viaje activo' })).toBeVisible();
 }
 
 // Una sola entrada por rol: la API limita /auth/login a 10 por minuto y la suite completa comparte ese límite.
@@ -17,7 +17,7 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
   await entrarComoOperador(page);
 
   await test.step('registra un hito tras corregir los campos que faltan', async () => {
-    await page.locator('.op-actions button').filter({ hasText: 'Registrar hito' }).click();
+    await page.getByRole('button', { name: 'Registrar hito' }).click();
     const hoja = page.locator('.timeline-modal');
     await expect(hoja.getByRole('heading', { name: 'Registrar hito' })).toBeVisible();
 
@@ -39,7 +39,7 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
   });
 
   await test.step('un incidente sin descripción no se envía y cerrar pide confirmación', async () => {
-    await page.locator('.op-actions button').filter({ hasText: 'Incidente' }).click();
+    await page.getByRole('button', { name: 'Incidente', exact: true }).click();
     const hoja = page.locator('.incident-modal');
     await expect(hoja.getByRole('heading', { name: 'Reportar incidente' })).toBeVisible();
     await expect(hoja.getByText('Cargando viajes…')).toBeHidden();
@@ -56,10 +56,10 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
     await expect(hoja).toBeHidden();
   });
 
-  await test.step('Métricas muestra los escaneos y el porcentaje con su espacio', async () => {
+  await test.step('Métricas muestra los escaneos del periodo, o que aún no hay', async () => {
     await page.goto('/operador/estadisticas');
     await expect(page.getByRole('heading', { name: 'Mis escaneos' })).toBeVisible();
-    await expect(page.getByText('contenedores inspeccionados')).toBeVisible();
-    await expect(page.locator('dt', { hasText: 'Éxito' }).locator('+ dd')).toHaveText(/^(\d+ %|—)$/);
+    await page.getByRole('tab', { name: '7 días' }).click();
+    await expect(page.getByText(/contenedores? inspeccionados?|Sin escaneos en 7 días/)).toBeVisible();
   });
 });

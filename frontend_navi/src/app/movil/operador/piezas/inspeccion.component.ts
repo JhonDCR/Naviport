@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { IonIcon, IonModal } from '@ionic/angular';
-import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { codigoVisible, EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
 
 /** Lo que se muestra de una inspección, venga del Inicio o de Métricas. */
 export interface InspeccionVista {
@@ -19,39 +19,27 @@ export function nombreResultado(resultado: string): string {
   return resultado === 'OK' ? 'Correcto' : resultado === 'Sello' ? 'Sello roto' : resultado;
 }
 
-/** Tarjeta compacta de una inspección: foto, código, resultado y cuándo. El resto está en su hoja. */
+/** Color del resultado en los paneles. */
+export const CLASE_RESULTADO: Record<string, string> = { OK: 'es-ok', Sello: 'es-sello', 'Avería': 'es-retraso' };
+
+/** Una inspección en una lista: contenedor, cuándo y resultado. La foto y el resto están en su hoja. */
 @Component({
-  selector: 'app-tarjeta-inspeccion',
-  imports: [IonIcon, SinDemoPipe],
+  selector: 'app-fila-inspeccion',
   template: `
     @let i = inspeccion();
-    <button type="button" class="m-tarjeta" (click)="abrir.emit(i)">
-      @if (i.imagen) {
-        <img class="miniatura" [src]="i.imagen" alt="" (error)="fotoRota.emit(i.id)" />
-      } @else {
-        <span class="miniatura" aria-hidden="true"><ion-icon name="cube-outline"></ion-icon></span>
-      }
-      <span class="copia">
-        <strong class="m-code">{{ i.codigo | sinDemo }}</strong>
-        <span class="cuando">{{ i.cuando }}</span>
-      </span>
-      <span class="m-status" [class.m-status--ok]="i.resultado === 'OK'" [class.m-status--warn]="i.resultado === 'Sello'" [class.m-status--danger]="i.resultado === 'Avería'">{{ nombre(i.resultado) }}</span>
+    <button type="button" class="np-fila" (click)="abrir.emit(i)">
+      <span><b>{{ codigo(i.codigo) }}</b><span>{{ i.cuando }}</span></span>
+      <em class="np-st {{ clase[i.resultado] }}">{{ nombre(i.resultado) }}</em>
     </button>
   `,
-  styles: `
-    :host { display: block; }
-    .miniatura { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: var(--m-surface-2); color: var(--m-ink-2); font-size: 20px; object-fit: cover; }
-    .copia { display: grid; flex: 1; gap: 2px; min-width: 0; }
-    strong { font-size: 15.5px; font-weight: 650; overflow-wrap: anywhere; }
-    .cuando { color: var(--m-ink-2); font-size: 13px; }
-    .m-status { flex: none; font-size: 13px; }
-  `,
+  styles: ':host { display: block; }',
 })
-export class TarjetaInspeccionComponent {
+export class FilaInspeccionComponent {
   readonly inspeccion = input.required<InspeccionVista>();
   readonly abrir = output<InspeccionVista>();
-  readonly fotoRota = output<string>();
   protected readonly nombre = nombreResultado;
+  protected readonly clase = CLASE_RESULTADO;
+  protected readonly codigo = codigoVisible;
 }
 
 /** Hoja con la inspección completa: foto, observación, buque, fecha y confianza de la lectura. */

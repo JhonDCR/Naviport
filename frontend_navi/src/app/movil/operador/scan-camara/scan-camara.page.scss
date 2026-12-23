@@ -1,499 +1,221 @@
-// Escáner del Operador (a sangre arriba, con la barra inferior de la app). Arriba, la cámara: siempre oscura,
-// con la fuente de la lectura, el visor centrado y los controles abajo. Debajo, la hoja de trabajo con tokens
-// --m-*: una fila de tres formas de leer (Cámara, Galería, Código), el código, el resultado en línea y guardar.
+// Escanear (panel 5 de docs/naviport-referencia-v2.html). El visor va a sangre y siempre oscuro; la hoja lo pisa 26 px.
+// Al entrar: visor grande y tres botones grandes. Con un código: visor reducido y la ficha del contenedor.
+// Tokens y piezas comunes: theme/_np.scss.
 
 :host {
-  // Visor siempre oscuro. En claro conserva la tinta marina de la marca; en oscuro pasa a negro neutro.
-  --camara-fondo: #0b1320;
-  --camara-brillo: #1d2a40;
-  --camara-linea: #8db4ff;
-  --camara-ambar: #fcc94a;
-}
-
-:host-context(html.navi-dark) {
-  --camara-fondo: #000000;
-  --camara-brillo: #1a1a1a;
-  --camara-linea: #6f9ef0;
-  --camara-ambar: #d9a347;
-}
-
-.scanner-shell {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-height: 100%;
-  margin: 0 auto;
-  padding-top: env(safe-area-inset-top, 0px);
-  background: var(--camara-fondo);
-}
-
-// ── Cámara ──
-.camera-viewport {
-  position: relative;
-  flex: 0 0 auto;
-  height: 340px;
-  overflow: hidden;
-  background: var(--camara-fondo);
-  color: #fff;
-}
-
-.camera-feed { width: 100%; height: 100%; object-fit: cover; }
-
-.live-feed {
-  position: absolute;
-  inset: 0;
-  display: none;
-
-  &.is-visible { display: block; }
-}
-
-.camera-idle {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 80% at 50% 45%, var(--camara-brillo) 0%, var(--camara-fondo) 70%);
-}
-
-.camera-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--camara-fondo) 55%, transparent) 0%, transparent 28%, transparent 70%, color-mix(in srgb, var(--camara-fondo) 60%, transparent) 100%);
-  pointer-events: none;
-}
-
-.camera-input { display: none; }
-
-.viewport-bar {
-  position: absolute;
-  z-index: 4;
-  top: 16px;
-  right: var(--m-page-x);
-  left: var(--m-page-x);
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.source-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 14%);
-  color: rgb(255 255 255 / 92%);
-  font-size: 12.5px;
-  font-weight: 600;
-  backdrop-filter: blur(8px);
-}
-
-// Visor: ocupa el espacio entre la barra y los controles; marco y guía centrados en columna.
-.viewfinder {
-  position: absolute;
-  z-index: 2;
-  top: 56px;
-  right: 0;
-  bottom: 64px;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 0 var(--m-page-x);
-  pointer-events: none;
-}
-
-.scan-frame {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(78%, 290px);
-  aspect-ratio: 16 / 9;
-
-  .corner {
-    position: absolute;
-    width: 26px;
-    height: 26px;
-    border: 3px solid #fff;
-    border-radius: 4px;
-
-    &.is-tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-    &.is-tr { top: 0; right: 0; border-bottom: 0; border-left: 0; }
-    &.is-bl { bottom: 0; left: 0; border-top: 0; border-right: 0; }
-    &.is-br { right: 0; bottom: 0; border-top: 0; border-left: 0; }
-  }
-
-  .scan-line {
-    position: absolute;
-    right: 6%;
-    left: 6%;
-    height: 2px;
-    background: var(--camara-linea);
-    animation: scan-sweep 1.6s ease-in-out infinite alternate;
-  }
-}
-
-.frame-idle {
-  display: grid;
-  place-items: center;
-  color: rgb(255 255 255 / 72%);
-  font-size: 34px;
-}
-
-@keyframes scan-sweep {
-  from { top: 8%; }
-  to { top: 92%; }
-}
-
-.scan-guide {
-  max-width: 300px;
+  --visor: #15181b;
+  --leido: #6fe0a3;
   margin: 0;
-  color: rgb(255 255 255 / 86%);
-  font-size: 13px;
-  line-height: 1.45;
-  text-align: center;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
+  padding: env(safe-area-inset-top, 0px) 0 var(--m-dock-space);
 }
 
-.camera-spinner {
-  width: 30px;
-  height: 30px;
-  border: 3px solid rgb(255 255 255 / 25%);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: camera-spin 0.9s linear infinite;
+// ── Visor ──
+.visor {
+  position: relative;
+  height: 430px;
+  overflow: hidden;
+  background: var(--visor);
+  color: #fff;
+
+  // La hora y la batería del teléfono siguen sobre el visor.
+  &::before { content: ''; position: fixed; z-index: 5; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--visor); }
+  &.es-reducido { height: 270px; }
 }
+.imagen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.en-vivo { display: none; &.is-visible { display: block; } }
+.oculto { display: none; }
 
-@keyframes camera-spin { to { transform: rotate(360deg); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .camera-spinner,
-  .scan-frame .scan-line { animation: none; }
-}
-
-.camera-placeholder {
+// Cuatro esquinas de 28 px dibujadas con fondos, como en la referencia.
+.marco {
+  --c: #fff;
   position: absolute;
-  inset: 0;
-  z-index: 3;
+  top: 110px;
+  right: 50px;
+  left: 50px;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 10px;
-  padding: 64px 32px 24px;
-  background: radial-gradient(120% 80% at 50% 45%, var(--camara-brillo) 0%, var(--camara-fondo) 70%);
-  color: rgb(255 255 255 / 88%);
-  font-size: 14px;
-  line-height: 1.45;
-  text-align: center;
+  gap: 2px;
+  height: 170px;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 28px 4px, linear-gradient(var(--c), var(--c)) 0 0 / 4px 28px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 28px 4px, linear-gradient(var(--c), var(--c)) 100% 0 / 4px 28px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 28px 4px, linear-gradient(var(--c), var(--c)) 0 100% / 4px 28px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 28px 4px, linear-gradient(var(--c), var(--c)) 100% 100% / 4px 28px;
+  background-repeat: no-repeat;
+  font-size: 13px;
 
-  ion-icon { color: var(--camara-ambar); font-size: 34px; }
+  ion-icon { font-size: 42px; }
 }
+.es-reducido .marco { --c: #4fd08a; top: 78px; right: 66px; left: 66px; height: 96px; ion-icon { font-size: 28px; } }
 
-.permission-help {
-  max-width: 300px;
-  color: rgb(255 255 255 / 72%);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.camera-error-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 6px;
-
-  button {
-    min-height: 44px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 12px;
-    background: rgb(255 255 255 / 14%);
-    color: #fff;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  button:first-child { background: #fff; color: var(--camara-fondo); }
-}
-
-.camera-controls {
+.guia {
   position: absolute;
-  z-index: 4;
-  bottom: 32px;
+  top: 310px;
+  right: 24px;
+  left: 24px;
+  font-size: 14px;
+  text-align: center;
+  text-shadow: 0 0 6px rgb(0 0 0 / 80%), 0 1px 2px rgb(0 0 0 / 80%);
+}
+
+.barrido { position: absolute; top: 50%; right: 12px; left: 12px; height: 2px; background: #fff; animation: barrer 1.2s ease-in-out infinite alternate; }
+@keyframes barrer { from { transform: translateY(-68px); } to { transform: translateY(68px); } }
+.espera { width: 30px; height: 30px; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; border-radius: 50%; animation: girar 0.9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.ficha {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 12px;
+  background: #0f1316;
+  font-size: 13px;
+  font-weight: 600;
+
+  &.es-leido { color: var(--leido); }
+  ion-icon { font-size: 18px; }
+}
+.ayuda-visor { position: absolute; top: 10px; right: 10px; }
+
+.controles {
+  position: absolute;
+  bottom: 38px;
   left: 50%;
   display: flex;
   gap: 14px;
   transform: translateX(-50%);
-}
 
-.camera-control {
+  button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 14px; background: #0f1316; color: #fff; font-size: 22px; cursor: pointer; &.is-on { background: #fff; color: #0f1316; } }
+}
+.visor button:focus-visible { outline-color: #fff; }
+
+.fallo {
+  position: absolute;
+  inset: 0;
   display: grid;
-  place-items: center;
-  width: var(--m-touch);
-  height: var(--m-touch);
-  border: 0;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 16%);
-  color: #fff;
-  font-size: 20px;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 32px 50px;
+  text-align: center;
 
-  &.is-on { background: var(--camara-ambar); color: var(--camara-fondo); }
+  > ion-icon { color: #f0b659; font-size: 34px; }
+  small { max-width: 300px; color: #b0b5bb; font-size: 13px; }
 }
-
-// ── Hoja de trabajo ──
-.scanner-sheet {
-  position: relative;
-  z-index: 5;
+.fallo__acciones {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: -20px;
-  // Abajo deja libre la barra de la app.
-  padding: 22px var(--m-page-x) var(--m-dock-space);
-  border-radius: var(--m-radius-lg) var(--m-radius-lg) 0 0;
-  background: var(--m-bg);
-  color: var(--m-ink);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+
+  button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 13px; background: #34383c; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:first-child { background: #fff; color: #0b1b2e; }
 }
 
-.analysis-copy {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 6px;
+// ── Hoja ──
+.panel { margin-top: -26px; }
+.titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; h1 { min-width: 0; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.6px; } app-ayuda { margin: -8px -12px -8px 0; } }
+.sub { color: var(--np-suave); overflow-wrap: anywhere; }
+.error { color: var(--np-rojo); font-weight: 500; }
 
-  h1 { margin: 0; color: var(--m-ink); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
-}
-
-// Tres acciones del mismo alto y estilo: icono sobre una etiqueta corta. La primera (la cámara) lleva el
-// icono en el acento; con la cámara abierta pasa a relleno, porque «Leer» es la acción del momento.
-.scan-actions {
+.fuentes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 18px;
+
+  button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; height: 88px; padding: 0 4px; border: 0; border-radius: 16px; background: var(--np-bg); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 150ms var(--np-curva); &:active:not(:disabled) { transform: scale(0.98); } &:disabled { opacity: 0.5; } }
+  ion-icon { flex: none; font-size: 27px; }
+  .es-principal { background: var(--np-azul); color: #fff; }
 }
+.fuentes.es-compacta { margin: 0 0 16px; button { flex-direction: row; height: 48px; border-radius: 13px; font-size: 13px; } ion-icon { font-size: 22px; } }
 
-.scan-action {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 4px;
-  min-width: 0;
-  height: 64px;
-  padding: 0 8px;
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-radius-sm);
-  background: var(--m-surface);
-  color: var(--m-ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--m-motion) var(--m-ease), border-color var(--m-motion) var(--m-ease);
+.lectura {
+  margin-top: 16px;
 
-  ion-icon { font-size: 21px; color: var(--m-ink-2); }
-  &.is-primary ion-icon { color: var(--m-accent); }
-  &:disabled { opacity: 0.45; cursor: default; }
+  p { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--np-suave); font-size: 13px; font-variant-numeric: tabular-nums; }
+  ion-progress-bar { --background: var(--np-linea); --progress-background: var(--np-azul); height: 6px; border-radius: 3px; }
 }
+.fuentes + .error { margin-top: 14px; }
 
-// Con la cámara abierta, «Leer» en relleno de marca.
-.scan-action.is-live {
-  border-color: transparent;
-  background: var(--m-accent-fill);
-  color: var(--m-accent-ink);
-
-  ion-icon { color: inherit; }
-}
-
-.field-label {
-  margin: 0 2px;
-  color: var(--m-ink-2);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-// Resultado de inspección: control segmentado. El elegido lleva borde, fondo tenue y punto del tono;
-// el texto sigue en tinta para leerse igual en los tres.
-.inspection-result { display: grid; gap: 8px; margin-top: 4px; }
-
-// Cada opción mide lo que su texto: así «Sin anomalías» y «Daño o avería» caben en una línea.
-.segments {
+// ── Ficha del contenedor ──
+.codigo { min-width: 0; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.6px; overflow-wrap: anywhere; }
+.candidatos { margin: 0 -20px; padding: 12px 20px 2px; button:not([aria-pressed='true']) { background: var(--np-bg); } }
+.precinto {
   display: flex;
-  gap: 6px;
-}
-
-.segment {
-  --tono: var(--m-ink-3);
-  --tono-suave: var(--m-surface-2);
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex: 1 1 auto;
-  gap: 5px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 6px;
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-radius-sm);
-  background: var(--m-surface);
-  color: var(--m-ink-2);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--m-motion) var(--m-ease), border-color var(--m-motion) var(--m-ease), color var(--m-motion) var(--m-ease);
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--np-bg);
 
-  &::before { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--tono); }
-  &.is-selected { border-color: var(--tono); background: var(--tono-suave); color: var(--m-ink); box-shadow: inset 0 0 0 1px var(--tono); }
-  &:disabled { cursor: default; }
-  &:disabled:not(.is-selected) { opacity: 0.45; }
+  ion-icon { flex: none; font-size: 22px; }
+  p { min-width: 0; color: var(--np-suave); font-size: 12.5px; line-height: 19.6px; }
+  strong { display: block; color: var(--np-texto); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: 0.6px; overflow-wrap: anywhere; }
 }
-.segment--ok { --tono: var(--m-ok); --tono-suave: var(--m-ok-soft); }
-.segment--warn { --tono: var(--m-warn); --tono-suave: var(--m-warn-soft); }
-.segment--danger { --tono: var(--m-danger); --tono-suave: var(--m-danger-soft); }
 
-.detected-code-input,
-.inspection-notes,
-.manual-input {
-  --background: var(--m-surface);
-  --color: var(--m-ink);
-  --placeholder-color: var(--m-ink-3);
+.pregunta { margin: 22px 0 10px; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.resultados {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 82px; padding: 0 2px; border: 1.5px solid var(--np-linea); border-radius: 14px; background: none; color: var(--np-texto); font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+  ion-icon { font-size: 22px; }
+  [aria-checked='true'] { border: 2.5px solid currentColor; }
+  .es-ok[aria-checked='true'] { color: var(--np-verde); }
+  .es-sello[aria-checked='true'] { color: var(--np-ambar); }
+  .es-retraso[aria-checked='true'] { color: var(--np-rojo); }
+}
+// En 360 px «Sin anomalías» cabe en una línea sin tocar el borde.
+@media (max-width: 379px) { .resultados button { font-size: 11.5px; letter-spacing: -0.1px; } }
+
+.observaciones {
+  --background: transparent;
+  --color: var(--np-texto);
+  --placeholder-color: var(--np-suave);
   --placeholder-opacity: 1;
-  --highlight-color-focused: var(--m-accent);
+  --highlight-color-focused: var(--np-azul-texto);
   --padding-start: 14px;
   --padding-end: 14px;
-  min-height: 48px;
-  border: 1px solid var(--m-line-strong);
+  --padding-top: 14px;
+  --padding-bottom: 14px;
+  min-height: 58px;
+  margin: 10px 0;
+  overflow: hidden;
+  border: 1.5px solid var(--np-linea);
   border-radius: 14px;
-  background: var(--m-surface);
-  color: var(--m-ink);
+  font-size: 14px;
 }
+.panel .error + .guardar { margin-top: 10px; }
+.guardar { width: 100%; &.sin-elegir { background: var(--np-inactivo); color: var(--np-sobre-inactivo); opacity: 1; } }
 
-.detected-code { display: grid; gap: 8px; }
-
-.detected-code-input {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.submit-error-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--m-ink-2);
-  font-size: 13px;
-  line-height: 1.45;
-
-  ion-icon { flex: 0 0 auto; margin-top: 1px; color: var(--m-danger); font-size: 16px; }
-}
-
-.ocr-confidence { color: var(--m-ink-3); font-size: 12.5px; }
-
-.container-lookup {
-  margin: 0;
-  color: var(--m-ink-2);
-  font-size: 13px;
-  line-height: 1.45;
-
-  &.is-muted { color: var(--m-ink-3); }
-  &.is-warning { color: var(--m-warn); }
-}
-
-.container-lookup-card {
+.guardada {
   display: grid;
   gap: 4px;
-  padding: 14px 16px;
-  border-radius: var(--m-radius);
-  background: var(--m-surface);
+  margin-top: 20px;
 
-  .lookup-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-
-    strong { color: var(--m-ink); font-size: 15px; font-weight: 650; }
-    span { color: var(--m-ink-2); font-size: 12.5px; font-weight: 650; }
-  }
-  .lookup-route { display: flex; align-items: center; gap: 6px; color: var(--m-ink-2); font-size: 13px; ion-icon { color: var(--m-ink-3); } }
-  .lookup-meta { color: var(--m-ink-3); font-size: 12.5px; }
+  h2 { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.5px; }
+  .np-btn { margin-top: 12px; + .np-btn { margin-top: 4px; } ion-icon { font-size: 20px; } }
+  .es-suave { background: var(--np-bg); color: var(--np-texto); }
 }
 
-.ocr-candidates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  button {
-    min-height: 36px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 99px;
-    background: var(--m-surface-2);
-    color: var(--m-ink-2);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-  }
-  button.is-selected { background: var(--m-ink); color: var(--m-bg); }
+// Teléfonos bajos: el visor cede alto para que los tres botones se vean sin deslizar.
+@media (max-height: 740px) {
+  .visor:not(.es-reducido) { height: 340px; .marco { top: 68px; height: 136px; } .guia { top: 222px; } }
+  .barrido { animation-name: barrer-corto; }
 }
+@keyframes barrer-corto { from { transform: translateY(-52px); } to { transform: translateY(52px); } }
 
-.ocr-progress { display: grid; gap: 8px; }
-
-.ocr-progress-copy {
-  display: flex;
-  justify-content: space-between;
-  color: var(--m-ink-2);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-ion-progress-bar.ocr-progress-bar {
-  --background: var(--m-line-strong);
-  --progress-background: var(--m-accent);
-  height: 4px;
-  border-radius: 99px;
-}
-
-.ocr-error { margin: 0; color: var(--m-danger); font-size: 13px; line-height: 1.45; }
-
-.inspection-notes { min-height: 72px; }
-// Con etiqueta flotante el interior de Ionic es cuadrado: se recorta para que no tape las esquinas redondeadas.
-.detected-code-input, .inspection-notes { overflow: hidden; }
-
-.save-inspection-btn { margin-top: 4px; }
-
-.registered-card {
-  display: grid;
-  gap: 6px;
-  padding: 16px;
-  border-radius: var(--m-radius);
-  background: var(--m-surface);
-
-  strong { color: var(--m-ok); font-size: 15px; font-weight: 650; }
-  > span { color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
-}
-
-.registered-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-// ── Hoja de ingreso manual ──
+// ── Hoja de ingreso manual: fuera del panel, con los tokens --m-* de siempre ──
 .manual-modal {
   display: grid;
   align-content: start;

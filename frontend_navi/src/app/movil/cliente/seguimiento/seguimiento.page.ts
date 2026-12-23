@@ -7,7 +7,8 @@ import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { ApiShipment, SHIPMENT_STATUS_INFO, SHIPMENT_STATUS_ORDER, mapApiShipment } from '../client-shipment.mapper';
 import { agendaDeLlegadas } from '../envio-textos';
-import { FilaEnvioComponent } from '../piezas/fila-envio.component';
+import { gruposPorEstado } from '../panel-envio';
+import { FilaRutaComponent } from '../piezas/fila-ruta.component';
 import { Refrescable } from '../../refresco-de-pagina';
 
 /** Pestañas de Envíos: las mismas que la web («En curso», «Con retraso», «Entregados»). */
@@ -23,7 +24,7 @@ export const inTab: Record<TrackingTab, (item: MobileShipment) => boolean> = {
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.page.html',
   styleUrls: ['./seguimiento.page.scss'],
-  imports: [AyudaComponent, IonSearchbar, IonIcon, IonModal, IonSelect, IonSelectOption, FilaEnvioComponent, SinDemoPipe],
+  imports: [AyudaComponent, IonSearchbar, IonIcon, IonModal, IonSelect, IonSelectOption, FilaRutaComponent, SinDemoPipe],
 })
 export class SeguimientoPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -79,6 +80,15 @@ export class SeguimientoPage implements Refrescable {
   /** Con cinco envíos o menos no hace falta buscar ni filtrar. */
   readonly listaLarga = computed(() => this.shipments().length > 5);
   readonly agenda = computed(() => agendaDeLlegadas(this.filteredShipments()));
+  readonly porEstado = computed(() => gruposPorEstado(this.filteredShipments()));
+  /** Filtros rápidos: cuántos hay de cada estado con la búsqueda y los demás filtros puestos. El elegido no desaparece. */
+  readonly estados = computed(() => {
+    const visibles = gruposPorEstado(this.sinFiltroDeEstado());
+    return gruposPorEstado(this.shipments())
+      .map((grupo) => visibles.find(({ estado }) => estado === grupo.estado) ?? { ...grupo, envios: [] })
+      .filter((grupo) => grupo.envios.length || grupo.estado === this.statusFilter());
+  });
+  readonly totalSinEstado = computed(() => this.sinFiltroDeEstado().length);
   /** Los filtros puestos, con su nombre («En ruta · Miami»), para no tener que recordarlos. */
   readonly filterSummary = computed(() => {
     const status = this.statusFilter();
@@ -95,9 +105,13 @@ export class SeguimientoPage implements Refrescable {
   );
 
   readonly filteredShipments = computed(() => {
+    const status = this.statusFilter();
+    return this.sinFiltroDeEstado().filter((item) => status === 'ALL' || item.status === status);
+  });
+
+  private readonly sinFiltroDeEstado = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const tab = this.activeTab();
-    const status = this.statusFilter();
     const vessel = this.vesselFilter();
     const origin = this.originFilter();
     const destination = this.destinationFilter();
@@ -108,7 +122,6 @@ export class SeguimientoPage implements Refrescable {
       const matchesDestination =
         destination === 'ALL' || item.destinationCity === destination;
       const matchesVessel = vessel === 'ALL' || item.vessel === vessel;
-      const matchesStatus = status === 'ALL' || item.status === status;
       const matchesQuery =
         !query ||
         item.code.toLowerCase().includes(query) ||
@@ -121,7 +134,6 @@ export class SeguimientoPage implements Refrescable {
         matchesOrigin &&
         matchesDestination &&
         matchesVessel &&
-        matchesStatus &&
         matchesQuery
       );
     });
@@ -157,6 +169,7 @@ export class SeguimientoPage implements Refrescable {
   }
 
   setTab(tab: TrackingTab): void {
+    if (tab !== this.activeTab()) this.statusFilter.set('ALL'); // ningún estado está en las dos listas
     this.activeTab.set(tab);
   }
 
