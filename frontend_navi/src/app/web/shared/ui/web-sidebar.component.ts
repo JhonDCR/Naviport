@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { IsActiveMatchOptions, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { chevronBackOutline, chevronForwardOutline, menuOutline } from 'ionicons/icons';
@@ -87,6 +87,12 @@ export class WebSidebarComponent {
   });
 
   constructor() {
+    // Si el menú no cabe entero, la sección abierta queda a la vista y no tapada por la ficha de la cuenta.
+    afterRenderEffect(() => {
+      this.section();
+      this.items();
+      this.sidebar().nativeElement.querySelector('nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    });
     afterNextRender(() => {
       const media = matchMedia('(max-width: 820px)');
       const sync = () => {

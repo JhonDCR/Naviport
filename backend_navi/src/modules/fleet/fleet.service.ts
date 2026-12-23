@@ -17,6 +17,7 @@ import {
   ViajeDocument,
 } from '../../database/schemas';
 import { RedisService } from '../../redis/redis.service';
+import { PuertosGeoService } from '../geo/puertos-geo.service';
 import {
   CreateBuqueDto,
   CreateMantenimientoDto,
@@ -82,6 +83,7 @@ export class FleetService {
     @InjectModel(Viaje.name)
     private readonly viajeModel: Model<ViajeDocument>,
     private readonly redisService: RedisService,
+    private readonly puertosGeo: PuertosGeoService,
   ) {}
 
   private derivarEstadoOperativo(
@@ -404,15 +406,30 @@ export class FleetService {
   }
 
   async crearPuerto(dto: CreatePuertoDto) {
-    return this.puertoModel.create({
+    const puerto = await this.conCodigoUnico(dto.codigo, () => this.puertoModel.create({
       nombre: dto.nombre,
       pais: dto.pais,
       ciudad: dto.ciudad,
+      codigo: dto.codigo,
       ubicacion: {
         type: 'Point',
         coordinates: dto.coordenadas,
       },
-    });
+    }));
+    await this.puertosGeo.alGuardarPuerto(puerto);
+    return puerto;
+  }
+
+  /** Traduce el índice único de `puertos.codigo` a un 409 legible. */
+  private async conCodigoUnico<T>(codigo: string | undefined, guardar: () => Promise<T>): Promise<T> {
+    try {
+      return await guardar();
+    } catch (error) {
+      if (codigo && this.esErrorClaveDuplicada(error)) {
+        throw new ConflictException(`Ya existe un puerto con el código ${codigo}`);
+      }
+      throw error;
+    }
   }
 
   async actualizarPuerto(id: string, dto: UpdatePuertoDto) {
@@ -424,6 +441,7 @@ export class FleetService {
     if (dto.nombre !== undefined) puerto.nombre = dto.nombre.trim();
     if (dto.pais !== undefined) puerto.pais = dto.pais.trim();
     if (dto.ciudad !== undefined) puerto.ciudad = dto.ciudad.trim();
+    if (dto.codigo !== undefined) puerto.codigo = dto.codigo;
     if (dto.coordenadas !== undefined) {
       puerto.ubicacion = {
         type: 'Point',
@@ -431,7 +449,8 @@ export class FleetService {
       };
     }
 
-    await puerto.save();
+    await this.conCodigoUnico(dto.codigo, () => puerto.save());
+    await this.puertosGeo.alGuardarPuerto(puerto);
     return puerto.toObject();
   }
 

@@ -138,7 +138,7 @@ export class TablerosListaPage {
       this.deleteDialog().nativeElement.close();
       this.notice.show(`Tablero «${board.name}» eliminado.`);
     } catch (error) {
-      this.deleteError.set(error instanceof Error ? error.message : 'No se pudo eliminar el tablero.');
+      this.deleteError.set(error instanceof Error ? error.message : 'No pudimos eliminar el tablero.');
     } finally {
       this.deleteBusy.set(false);
     }

@@ -8,6 +8,7 @@ import { arrivalNote, dayLabel, shipmentDate, shipmentPhoto, shipmentRoute, ship
 import { RutaEnvioComponent } from '../ruta-envio.component';
 import { LlegadasComponent } from './llegadas.component';
 import { VacioComponent } from '../vacio.component';
+import { formatMoney } from '../../shared/ui/format';
 
 interface CotizacionResumen {
   _id: string;
@@ -41,7 +42,6 @@ const maxPending = 4;
 const maxSlides = 6;
 const maxNews = 4;
 const maxArrivals = 7;
-const moneyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 function eta(item: EnvioWeb): number {
   return shipmentDate(item.viaje.llegadaEstimada) ?? Number.POSITIVE_INFINITY;
@@ -112,7 +112,7 @@ export class ClienteInicioComponent {
       })),
       ...this.openQuotes().map((quote): Pendiente => ({
         key: quote._id, tone: 'info', title: [quote.origen, quote.destino].filter(Boolean).join(' → '),
-        text: ['Cotización por aceptar', quote.montoUSD && moneyFormat.format(quote.montoUSD)].filter(Boolean).join(' · '),
+        text: ['Cotización por aceptar', quote.montoUSD && formatMoney(quote.montoUSD)].filter(Boolean).join(' · '),
         link: ['/portal-cliente/cotizaciones'], query: { solicitud: quote._id },
       })),
     ].slice(0, maxPending);

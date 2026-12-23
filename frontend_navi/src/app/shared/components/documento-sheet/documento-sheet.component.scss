@@ -1,0 +1,52 @@
+.documento {
+  display: grid;
+  gap: 14px;
+  box-sizing: border-box;
+  padding: 18px var(--m-page-x) calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-surface);
+  color: var(--m-ink);
+
+  > header {
+    position: sticky;
+    top: -22px;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -18px calc(var(--m-page-x) * -1) 0;
+    padding: 18px var(--m-page-x) 10px;
+    background: var(--m-surface);
+  }
+
+  h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; }
+
+  p, li { margin: 0; color: var(--m-ink-2); font-size: 14.5px; line-height: 1.5; }
+  section p + p { margin-top: 6px; }
+
+  ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+  li::marker { color: var(--m-ink-3); }
+
+  > .navi-btn { margin-top: 6px; }
+}
+
+.documento-enlace { display: inline-block; margin-top: 8px; color: var(--m-accent); font-size: 14px; font-weight: 600; }
+
+.documento-vigencia { margin-top: 2px !important; color: var(--m-ink-3) !important; font-size: 12.5px !important; }
+.documento-entrada { color: var(--m-ink) !important; }
+
+.documento-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--m-touch, 44px);
+  height: var(--m-touch, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-surface-2);
+  color: var(--m-ink);
+  font-size: 20px;
+  cursor: pointer;
+}

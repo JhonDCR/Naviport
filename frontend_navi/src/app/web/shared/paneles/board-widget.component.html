@@ -2,11 +2,10 @@
   @if (validImageUrl(widget().imageUrl) && !failedImage()) {
     <img class="board-image" [src]="widget().imageUrl" alt="Imagen del tablero" referrerpolicy="no-referrer" (error)="failedImage.set(true)">
   } @else {
-    <p class="widget-empty">{{ failedImage() ? 'No se pudo cargar la imagen.' : 'Introduce una URL HTTPS válida.' }}</p>
+    <p class="widget-empty">{{ failedImage() ? 'No pudimos cargar la imagen.' : 'Escribe la dirección de una imagen que empiece por https://.' }}</p>
   }
 } @else if (widget().kind === 'map') {
-  @if (mapTrips().length) { <app-board-map [trips]="mapTrips()" [mapStyle]="widget().mapStyle ?? 'gray'" (selectTrip)="selectTrip($event)" /> }
-  @else { <p class="widget-empty">Sin datos para este filtro.</p> }
+  <app-board-map [trips]="mapTrips()" [mapStyle]="widget().mapStyle ?? 'gray'" [active]="selectedLabel()" (selectTrip)="selectTrip($event)" />
 } @else if (widget().kind === 'kpi' && kpiVariant() === 'group') {
   <div class="kpi-group">
     @for (card of kpiCards(); track card.metric) {
@@ -34,27 +33,32 @@
       <p class="chart-caption">{{ result.value.scope }}</p>
       <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [multicolor]="widget().palette === 'multi'"
         [points]="result.value.points"
-        [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" [showTools]="true" />
+        [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" [showTools]="true" [exporting]="exporting()" (downloadPdf)="downloadPdf()" />
     }
   } @else { <app-web-skeleton label="Consultando fuente…" kind="chart" /> }
 } @else if (widget().kind === 'table') {
   <ng-container [ngTemplateOutlet]="tripTable" />
-} @else if (series().total === null || (widget().kind !== 'kpi' && !points().length)) {
+} @else if (widget().kind === 'kpi' && series().total === null) {
   <p class="widget-empty">Sin datos para este filtro.</p>
 } @else {
   <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [multicolor]="widget().palette === 'multi'" [points]="points()" [total]="series().total"
-    [unit]="series().unit" [kpiVariant]="kpiVariant()" [target]="target()" [showTools]="true"
-    (selectPoint)="select($event)" />
+    [unit]="series().unit" [kpiVariant]="kpiVariant()" [target]="target()" [showTools]="true" [exporting]="exporting()" (downloadPdf)="downloadPdf()"
+    [active]="selectedLabel()" detail="Ver viajes" (selectPoint)="select($event)" (clearPoint)="clear()" (openDetail)="openDetail()" />
 }
 
-@if (selected(); as group) {
-  <dialog #detail class="board-data-drawer widget-detail" aria-label="Viajes del punto seleccionado" (close)="closeDetail()">
-    <div class="detail-heading">
-      <strong>{{ group }}</strong>
-      <app-dialog-close inline outside />
-    </div>
-    <ng-container [ngTemplateOutlet]="tripTable" />
-  </dialog>
+@if ((widget().kind === 'map' || widget().kind === 'table') && selectedLabel(); as label) {
+  <app-filtro-activo class="widget-filter" [label]="label" (quitar)="clear()" />
+}
+
+@if (exportError()) { <p class="chart-caption" role="alert">{{ exportError() }}</p> }
+
+@if (chartSelection(); as group) {
+  <app-panel-detalle tipo="Viajes del gráfico" [ancho]="true" [titulo]="group.label" [contexto]="detailContext()">
+    <section class="panel-seccion">
+      <h3>Viajes</h3>
+      <ng-container [ngTemplateOutlet]="tripTable" />
+    </section>
+  </app-panel-detalle>
 }
 
 <ng-template #tripTable>
@@ -81,7 +85,8 @@
       </tr></thead>
       <tbody>
         @for (row of pageRows(); track row.code) {
-          <tr tabindex="0" [attr.aria-label]="'Filtrar visuales por el viaje ' + row.code"
+          <tr tabindex="0" [attr.data-code]="row.code" [class.is-active]="selectedLabel() === row.code" [attr.aria-current]="selectedLabel() === row.code || null"
+            [attr.aria-label]="(selectedLabel() === row.code ? 'Quitar el filtro del viaje ' : 'Filtrar visuales por el viaje ') + row.code"
             (click)="selectTrip(row.code)" (keydown.enter)="selectTrip(row.code)">
             <th scope="row">{{ row.code }}<small>{{ row.vessel }}</small></th>
             <td>{{ row.route }}</td>

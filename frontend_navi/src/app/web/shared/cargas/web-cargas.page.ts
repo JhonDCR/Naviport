@@ -112,7 +112,7 @@ export class WebCargasPage {
       title: '¿Eliminar la carga?',
       message: `Se eliminará el contenedor ${carga.codigoContenedor}. No se puede deshacer.`,
       effects: ['Su peso se descuenta del resumen de carga del viaje.'],
-      accept: 'Eliminar carga', tone: 'danger',
+      accept: 'Eliminar carga', stay: 'Conservar carga', tone: 'danger',
     });
     if (!accepted || this.busy()) return;
     this.busy.set(true);
@@ -122,7 +122,7 @@ export class WebCargasPage {
       this.notice.show(`Contenedor ${carga.codigoContenedor} eliminado.`);
       await this.load();
     } catch (error) {
-      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo eliminar la carga.');
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos eliminar la carga.');
     } finally {
       this.busy.set(false);
     }

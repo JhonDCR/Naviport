@@ -1,3 +1,4 @@
+import { countryName } from '../ui/format';
 import { isRecord } from '../api/web-api';
 
 type Cell = string | number;
@@ -23,9 +24,9 @@ const number = new Intl.NumberFormat('es-EC');
 const date = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'America/Guayaquil' });
 const labels: Readonly<Record<string, string>> = {
   activo: 'Activo', inactivo: 'Inactivo', en_ruta: 'En ruta', en_puerto: 'En puerto',
-  retraso: 'Con retraso', retrasado: 'Retrasado', mantenimiento: 'En mantenimiento',
+  retraso: 'Con retraso', retrasado: 'Con retraso', mantenimiento: 'En mantenimiento',
   programado: 'Programado', finalizado: 'Finalizado', cliente: 'Cliente', gerente: 'Gerente',
-  admin: 'Administrador', operador: 'Operador', viaje_retrasado: 'Viaje retrasado',
+  admin: 'Administrador', operador: 'Operador', viaje_retrasado: 'Viaje con retraso',
   mantenimiento_vencido: 'Mantenimiento vencido', viajes: 'Viajes', buques: 'Buques', puertos: 'Puertos',
   cargas: 'Cargas', mantenimientos: 'Mantenimientos', usuarios: 'Usuarios', paneles: 'Tableros',
   cotizaciones: 'Cotizaciones', alertas_web: 'Alertas', alertas_activas: 'Alertas', incidentes: 'Incidentes',
@@ -67,7 +68,7 @@ export const portSource: OperationSource = {
   name: 'Puertos',
   endpoint: 'puertos',
   columns: ['Puerto', 'Ciudad', 'País'],
-  cells: (row) => [text(row['nombre']), text(row['ciudad']), text(row['pais'])],
+  cells: (row) => [text(row['nombre']), text(row['ciudad']), countryName(text(row['pais']))],
 };
 
 export const tripSource: OperationSource = {

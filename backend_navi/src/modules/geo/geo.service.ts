@@ -8,6 +8,9 @@ import {
   CreateGeoPuntoDto, EventoGeocercaDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto, ventanasCalor, type VentanaCalor,
 } from './dto/geo.dto';
 import { GeoEvento, GeoPunto, ImagenLugar, TipoEventoGeo, TipoPuntoGeo, ZonaGeo } from './geo.schemas';
+import { CACHE_PUNTOS_GEO, PuertosGeoService } from './puertos-geo.service';
+import { filtrarFlota } from './flota-filtro';
+import { HistorialPosicionesService, type FiltroHistorial } from './historial-posiciones.service';
 
 export interface PuntoGeoVista {
   id: string;
@@ -26,7 +29,7 @@ export interface PuntoGeoVista {
 
 const zonaDe = (anillo: number[][]): ZonaGeo => ({ type: 'Polygon', coordinates: [anillo] });
 
-const cachePuntos = 'geo:puntos';
+const cachePuntos = CACHE_PUNTOS_GEO;
 const cacheCalor = (dias: VentanaCalor) => `geo:calor:${dias}`;
 const clavesCalor = ventanasCalor.map(cacheCalor);
 
@@ -68,6 +71,8 @@ export class GeoService implements OnModuleInit {
     @InjectModel(GeoPunto.name) private readonly puntos: Model<GeoPunto>,
     @InjectModel(GeoEvento.name) private readonly eventos: Model<GeoEvento>,
     private readonly redis: RedisService,
+    private readonly puertosGeo: PuertosGeoService,
+    private readonly historialPosiciones: HistorialPosicionesService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -77,6 +82,8 @@ export class GeoService implements OnModuleInit {
         await this.puntos.insertMany(puntosIniciales.map(punto => ({ ...punto, creadoPor: 'sistema' })));
         this.logger.log('Puntos geográficos iniciales creados.');
       }
+      const enlazados = await this.puertosGeo.sincronizarTodos();
+      if (enlazados) this.logger.log(`Puertos sincronizados con el mapa: ${enlazados}.`);
     } catch (error: unknown) {
       this.logger.warn(`No se pudieron preparar los puntos geográficos: ${error instanceof Error ? error.message : error}`);
     }
@@ -136,6 +143,9 @@ export class GeoService implements OnModuleInit {
     const doc = await this.puntos.findByIdAndUpdate(id, cambios, { new: true, runValidators: true }).lean().exec();
     if (!doc) throw new NotFoundException('Punto geográfico no encontrado');
     const vista = vistaPunto(doc);
+    if (cambios['ubicacion'] && doc.tipo === 'puerto') {
+      await this.puertosGeo.alMoverPuntoDePuerto(doc.codigo, [vista.lng, vista.lat]);
+    }
     await this.cambio('punto_actualizado', user, vista, `Actualizó «${vista.nombre}»`);
     return vista;
   }
@@ -146,15 +156,24 @@ export class GeoService implements OnModuleInit {
     await this.cambio('punto_eliminado', user, vistaPunto(actual), `Eliminó «${actual.nombre}»`);
   }
 
-  /** Última posición conocida de cada viaje, tal como la dejó la telemetría o el simulador. */
-  flota(): Promise<Array<Record<string, unknown>>> {
-    return this.redis.obtenerPosicionesBuques();
+  /**
+   * Última posición conocida de cada viaje, tal como la dejó la telemetría o el simulador. Con `bbox` solo los
+   * buques del encuadre; con `desde`, solo los que cambiaron después (sin filtros: toda la flota, como antes).
+   */
+  async flota(filtro: { bbox?: string; desde?: string } = {}): Promise<Array<Record<string, unknown>>> {
+    const posiciones = await this.redis.obtenerPosicionesBuques();
+    return filtro.bbox || filtro.desde ? filtrarFlota(posiciones, filtro) : posiciones;
   }
 
   async guardarPosicion(viajeId: string, dto: PosicionBuqueDto): Promise<Record<string, unknown>> {
     const posicion = { viajeId, ...dto, actualizado: new Date().toISOString() };
     await this.redis.guardarPosicionBuque(viajeId, posicion);
+    await this.historialPosiciones.registrar(viajeId, dto);
     return posicion;
+  }
+
+  historialDeViaje(viajeId: string, filtro: FiltroHistorial) {
+    return this.historialPosiciones.historial(viajeId, filtro);
   }
 
   limpiarFlota(): Promise<void> {

@@ -18,6 +18,7 @@ import { PanelsModule } from './modules/panels/panels.module';
 import { WebOperationsModule } from './modules/web-operations/web-operations.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
 import { GeoModule } from './modules/geo/geo.module';
+import { PushModule } from './modules/push/push.module';
 import { getRequiredEnv } from './common/config/env.config';
 import {
   AppThrottlerGuard,
@@ -58,6 +59,7 @@ import {
     WebOperationsModule,
     QuotesModule,
     GeoModule,
+    PushModule,
   ],
   controllers: [AppController],
   providers: [

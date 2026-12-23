@@ -36,12 +36,27 @@ export class TableroVistaPage {
   readonly filters = new BoardFilters();
   readonly notice = new TimedNotice();
   readonly presenting = signal(false);
+  readonly exporting = signal(false);
+  private readonly grid = viewChild(BoardGridComponent);
 
   constructor() {
     effect(() => {
       this.sessions.session();
       this.store.ensureLoaded();
     });
+  }
+
+  async downloadPdf(name: string): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      await this.grid()?.downloadPdf(name);
+      this.notice.show('PDF descargado.');
+    } catch {
+      this.notice.show('No pudimos generar el PDF. Inténtalo de nuevo.');
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   async toggleFullscreen(): Promise<void> {

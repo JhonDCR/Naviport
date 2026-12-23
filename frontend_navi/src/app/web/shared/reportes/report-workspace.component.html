@@ -4,6 +4,7 @@
     <p>Resultados de la operación@if (updatedAt(); as updated) { · actualizado {{ updated | date:'HH:mm' }} }</p>
   </div>
   <div class="g-actions">
+    <app-web-ayuda tema="reportes" />
     <button type="button" class="g-icon-button" aria-label="Actualizar reporte" title="Actualizar" (click)="reload()" [disabled]="loading() || exporting() !== null" [attr.aria-busy]="loading()">
       <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
     </button>
@@ -45,7 +46,7 @@
   <app-web-skeleton label="Consultando reportes…" kind="chart" />
 } @else if (error() && !report()) {
   <section class="g-panel g-empty" role="alert">
-    <h2>No se pudo cargar el reporte</h2>
+    <h2>No pudimos cargar el reporte</h2>
     <p>{{ error() }}</p>
     <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
   </section>
@@ -71,16 +72,18 @@
         </div>
       </header>
 
-      <app-web-chart class="report-chart" [kind]="'bar'" [points]="chart()" [unit]="metric().unit" (selectPoint)="selectedMonthLabel.set($event)" />
-      @if (selectedMonth(); as month) {
-        <div class="report-month" role="status">
+      <app-web-chart class="report-chart" [kind]="'bar'" [points]="chart()" [unit]="metric().unit"
+        [active]="selectedMonthLabel() || null" (selectPoint)="toggleMonth($event)" (clearPoint)="selectedMonthLabel.set('')" />
+      <div class="report-month" role="status">
+        @if (selectedMonth(); as month) {
           <strong>{{ month.mes }} {{ month.anio }}</strong>
           <span>Ingresos: {{ formatCurrency(month.ingresosUSD) }}</span>
           <span>Costos: {{ formatCurrency(month.costoOperativoUSD) }}</span>
           <span>Ganancia: {{ formatCurrency(month.ingresosUSD - month.costoOperativoUSD) }}</span>
-          <button class="g-button g-button-secondary" type="button" (click)="selectedMonthLabel.set('')">Cerrar</button>
-        </div>
-      }
+        } @else {
+          <span class="g-muted">Pulsa un mes para ver sus ingresos, costos y ganancia.</span>
+        }
+      </div>
 
       @if (data.evolucionIngresos.length) {
         <details class="report-values">

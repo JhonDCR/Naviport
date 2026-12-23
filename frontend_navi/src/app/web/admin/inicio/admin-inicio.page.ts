@@ -2,18 +2,25 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import {
-  addOutline, boatOutline, chatbubblesOutline, chevronForwardOutline, documentTextOutline, gridOutline, peopleOutline,
-  timeOutline,
+  addOutline, boatOutline, chatbubblesOutline, chevronForwardOutline, constructOutline, documentTextOutline, gridOutline,
+  mapOutline, peopleOutline, timeOutline,
 } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../../shared/api/web-api';
+import { situacion, type Mantenimiento } from '../../shared/mantenimientos/mantenimiento';
+import { auditAction, userNames } from '../../shared/operacion/operation-sources';
 import { loadTrips } from '../../shared/paneles/board-api';
 import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
+import { daysFromToday, formatDate, formatLongDate, formatTime, plural, relativeDay } from '../../shared/ui/format';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { TablerosStore } from '../tableros/tableros.store';
 
 type Load<T> = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; value: T };
 interface Fleet { total: number; enMantenimiento: number; inactivos: number }
+interface Maintenance { overdue: number; thisWeek: number }
+/** Cuentas por rol y suspendidas: la suspensión revoca la sesión en Redis al instante. */
+interface Accounts { total: number; suspended: number; roles: readonly { role: string; label: string; count: number }[] }
+interface Activity { key: string; action: string; who: string; when: string }
 /** Tarea pendiente de Administración: un tono, qué pasa y dónde se resuelve. */
 interface Task {
   key: string;
@@ -27,10 +34,10 @@ interface Task {
 }
 
 const etaFormat = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: 'America/Guayaquil' });
-const todayFormat = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Guayaquil' });
 const delayedLimit = 3;
 const arrivalsLimit = 5;
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const activityLimit = 6;
+const roleLabels: readonly [string, string][] = [['cliente', 'Clientes'], ['operador', 'Operadores'], ['gerente', 'Gerencia'], ['admin', 'Administración']];
 const settle = <T>(result: PromiseSettledResult<T>): Load<T> =>
   result.status === 'fulfilled' ? { kind: 'ready', value: result.value } : { kind: 'error' };
 
@@ -52,10 +59,13 @@ export class AdminInicioPage {
   readonly pendingQuotes = signal<Load<number>>({ kind: 'loading' });
   readonly openTickets = signal<Load<number>>({ kind: 'loading' });
   readonly fleet = signal<Load<Fleet>>({ kind: 'loading' });
+  readonly maintenance = signal<Load<Maintenance>>({ kind: 'loading' });
+  readonly accounts = signal<Load<Accounts>>({ kind: 'loading' });
+  readonly activity = signal<Load<Activity[]>>({ kind: 'loading' });
   /** Nombre de pila de la sesión; si falta, «Administrador». */
   readonly name = computed(() => this.sessions.session()?.usuario.nombre.trim().split(/\s+/)[0] || 'Administrador');
-  readonly today = todayFormat.format(Date.now()).replace(/^./, letter => letter.toLocaleUpperCase('es'));
-  readonly icons = { chevron: chevronForwardOutline, add: addOutline };
+  readonly today = formatLongDate(Date.now());
+  readonly icons = { chevron: chevronForwardOutline, add: addOutline, map: mapOutline };
   /** Altas frecuentes: abren directamente el formulario de creación. */
   readonly quickActions = [
     { label: 'Programar viaje', icon: timeOutline, link: '/admin/viajes' },
@@ -102,7 +112,7 @@ export class AdminInicioPage {
       const delayed = trips.value.filter(trip => trip.estado === 'retrasado');
       for (const trip of delayed.slice(0, delayedLimit)) {
         tasks.push({
-          key: 'trip-' + trip.codigo, tone: 'danger', icon: boatOutline, title: `Viaje ${trip.codigo} retrasado`,
+          key: 'trip-' + trip.codigo, tone: 'danger', icon: boatOutline, title: `Viaje ${trip.codigo} con retraso`,
           detail: `${tripRoute(trip)} · llegada prevista ${this.eta(trip.fechas?.llegadaEstimada)}`,
           link: '/admin/viajes', query: { estado: 'retrasado', q: trip.codigo }, action: 'Revisar viaje',
         });
@@ -113,6 +123,14 @@ export class AdminInicioPage {
           detail: 'Actualiza su estado o su llegada estimada.', link: '/admin/viajes', query: { estado: 'retrasado' }, action: 'Ver todos',
         });
       }
+    }
+    const maintenance = this.maintenance();
+    if (maintenance.kind === 'ready' && maintenance.value.overdue) {
+      tasks.push({
+        key: 'maintenance', tone: 'danger', icon: constructOutline,
+        title: plural(maintenance.value.overdue, 'mantenimiento vencido', 'mantenimientos vencidos'),
+        detail: 'Su fecha programada ya pasó: complétalos o reprográmalos.', link: '/admin/mantenimientos', query: { situacion: 'vencido' }, action: 'Revisar',
+      });
     }
     const quotes = this.pendingQuotes();
     if (quotes.kind === 'ready' && quotes.value) {
@@ -137,9 +155,10 @@ export class AdminInicioPage {
     }
     return tasks;
   });
-  readonly loadingTasks = computed(() => this.trips().kind === 'loading' || this.pendingQuotes().kind === 'loading'
-    || this.openTickets().kind === 'loading');
-  readonly failed = computed(() => [this.trips(), this.pendingQuotes(), this.openTickets(), this.fleet()].some(item => item.kind === 'error'));
+  readonly loadingTasks = computed(() => [this.trips(), this.pendingQuotes(), this.openTickets(), this.maintenance()]
+    .some(item => item.kind === 'loading'));
+  readonly failed = computed(() => [this.trips(), this.pendingQuotes(), this.openTickets(), this.fleet(), this.maintenance(), this.accounts(), this.activity()]
+    .some(item => item.kind === 'error'));
   /** Frase de estado bajo el saludo. */
   readonly summary = computed(() => {
     if (this.loadingTasks()) return 'Revisando la operación…';
@@ -157,6 +176,9 @@ export class AdminInicioPage {
       const token = this.sessions.session()?.accessToken;
       for (const state of [this.trips, this.pendingQuotes, this.openTickets]) state.set({ kind: 'loading' });
       this.fleet.set({ kind: 'loading' });
+      this.maintenance.set({ kind: 'loading' });
+      this.accounts.set({ kind: 'loading' });
+      this.activity.set({ kind: 'loading' });
       if (!token) return;
       const controller = new AbortController();
       void this.load(token, controller.signal);
@@ -174,17 +196,55 @@ export class AdminInicioPage {
   }
 
   private async load(token: string, signal: AbortSignal): Promise<void> {
-    const [trips, quotes, tickets, fleet] = await Promise.allSettled([
+    // Las cuentas se leen una vez: dan el resumen de accesos y el nombre de quien aparece en la actividad.
+    const users = this.read('auth/usuarios', token, signal);
+    const [trips, quotes, tickets, fleet, maintenance, accounts, activity] = await Promise.allSettled([
       loadTrips(token, signal),
       this.countWhere('cotizaciones', ['pendiente'], token, signal),
       this.countWhere('soporte', ['abierto', 'en_proceso'], token, signal),
       this.loadFleet(token, signal),
+      this.loadMaintenance(token, signal),
+      users.then(readAccounts),
+      this.loadActivity(users, token, signal),
     ]);
     if (signal.aborted) return;
     this.trips.set(settle(trips));
     this.pendingQuotes.set(settle(quotes));
     this.openTickets.set(settle(tickets));
     this.fleet.set(settle(fleet));
+    this.maintenance.set(settle(maintenance));
+    this.accounts.set(settle(accounts));
+    this.activity.set(settle(activity));
+  }
+
+  private async loadMaintenance(token: string, signal: AbortSignal): Promise<Maintenance> {
+    const data = await this.read('mantenimientos', token, signal);
+    if (!Array.isArray(data)) throw new Error('Invalid maintenance');
+    const now = Date.now();
+    const pending = data.filter((item): item is Mantenimiento => isRecord(item) && item['estado'] === 'pendiente');
+    const thisWeek = pending.filter(item => {
+      const time = Date.parse(item.fechas?.programada ?? '');
+      return Number.isFinite(time) && time >= now && daysFromToday(time, now) <= 7;
+    }).length;
+    return { overdue: pending.filter(item => situacion(item, now) === 'vencido').length, thisWeek };
+  }
+
+  /** Últimos eventos de auditoría con el nombre de la cuenta; si la lista de cuentas falla, se muestra el correo o el ID. */
+  private async loadActivity(users: Promise<unknown>, token: string, signal: AbortSignal): Promise<Activity[]> {
+    const [data, accounts] = await Promise.all([this.read(`auth/auditoria?limite=${activityLimit}`, token, signal), users.catch(() => null)]);
+    if (!Array.isArray(data)) throw new Error('Invalid audit');
+    const names = userNames(accounts);
+    return data.filter(isRecord).slice(0, activityLimit).map((row, index) => {
+      const time = Date.parse(String(row['fecha'] ?? row['timestamp'] ?? ''));
+      const id = String(row['usuarioId'] ?? '');
+      const day = Number.isFinite(time) ? relativeDay(time) : '';
+      return {
+        key: `${index}-${row['accion']}-${time}`,
+        action: auditAction(row['accion']),
+        who: names.get(id) ?? (id || 'Sistema'),
+        when: !day ? 'Sin fecha' : day === 'hoy' ? `Hoy, ${formatTime(time)}` : day === 'ayer' ? `Ayer, ${formatTime(time)}` : formatDate(time),
+      };
+    });
   }
 
   private async read(path: string, token: string, signal: AbortSignal): Promise<unknown> {
@@ -206,4 +266,14 @@ export class AdminInicioPage {
     const number = (key: string) => typeof data[key] === 'number' ? data[key] : 0;
     return { total: data['flotaTotal'], enMantenimiento: number('enMantenimiento'), inactivos: number('inactivos') };
   }
+}
+
+function readAccounts(data: unknown): Accounts {
+  if (!Array.isArray(data)) throw new Error('Invalid accounts');
+  const accounts = data.filter(isRecord);
+  return {
+    total: accounts.length,
+    suspended: accounts.filter(account => account['activo'] === false).length,
+    roles: roleLabels.map(([role, label]) => ({ role, label, count: accounts.filter(account => account['rol'] === role).length })),
+  };
 }

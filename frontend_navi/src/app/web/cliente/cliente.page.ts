@@ -33,6 +33,8 @@ export class ClientePage {
   readonly id = input('');
   readonly vista = signal<Vista | null>(null);
   readonly error = signal('');
+  /** 403/404: el registro no existe o no es de esta cuenta; reintentar no ayuda. */
+  readonly noDisponible = signal(false);
   readonly partialWarning = signal('');
   readonly ready = computed(() => this.vista() !== null || !!this.error());
   readonly avisoError = signal('');
@@ -57,6 +59,7 @@ export class ClientePage {
       this.retry();
       this.vista.set(null);
       this.error.set('');
+      this.noDisponible.set(false);
       this.partialWarning.set('');
       this.avisoError.set('');
       if (!active) return;
@@ -66,7 +69,9 @@ export class ClientePage {
       void this.load(section, id, active.accessToken, request.signal).then(
         (view) => { if (!request.signal.aborted) this.show(view); },
         (error: unknown) => {
-          if (!request.signal.aborted) this.error.set(this.message(error));
+          if (request.signal.aborted) return;
+          this.noDisponible.set(error instanceof RegistroNoDisponible);
+          this.error.set(this.message(error));
         },
       );
     });
@@ -175,15 +180,21 @@ export class ClientePage {
       throw new Error('La sesión venció. Vuelve a ingresar.');
     }
     if (response.status === 403 || response.status === 404) {
-      throw new Error('Este registro no está disponible para tu cuenta.');
+      throw new RegistroNoDisponible();
     }
-    if (!response.ok) throw new Error('No pudimos completar la consulta. Vuelve a intentar.');
+    if (!response.ok) throw new Error('No pudimos completar la consulta. Inténtalo de nuevo.');
     return ((await response.json()) as { data: T }).data;
   }
 
   private message(error: unknown): string {
     return error instanceof Error && !(error instanceof TypeError || error instanceof DOMException)
       ? error.message
-      : 'No pudimos conectar con el servicio. Intenta de nuevo.';
+      : 'No pudimos conectar con el servicio. Inténtalo de nuevo.';
+  }
+}
+
+class RegistroNoDisponible extends Error {
+  constructor() {
+    super('El código no existe o no pertenece a tu cuenta.');
   }
 }

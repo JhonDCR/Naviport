@@ -9,7 +9,7 @@
 </header>
 
 @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
-@if (store.partial()) { <p class="g-alert" data-tone="info" role="status">No se pudo consultar una parte de las alertas. La lista puede estar incompleta.</p> }
+@if (store.partial()) { <p class="g-alert" data-tone="info" role="status">No pudimos consultar una parte de las alertas. La lista puede estar incompleta.</p> }
 
 @switch (store.status()) {
   @case ('loading') { <app-web-skeleton label="Consultando alertas…" /> }

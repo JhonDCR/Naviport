@@ -73,12 +73,17 @@ export const routes: Routes = [
       canActivate: [seguirVistaMovil],
       loadComponent: () => import('./web/referencia/contenedores.page').then((m) => m.ContenedoresPage),
     },
-    {
-      path: 'privacidad',
-      title: 'NaviPort | Aviso de privacidad',
+    ...[
+      ['privacidad', 'Privacidad y datos'],
+      ['terminos', 'Términos de uso'],
+      ['seguridad', 'Seguridad y sesiones'],
+    ].map(([path, title]) => ({
+      path,
+      title: `NaviPort | ${title}`,
+      data: { politica: path },
       canActivate: [seguirVistaMovil],
-      loadComponent: () => import('./web/referencia/privacidad.page').then((m) => m.PrivacidadPage),
-    },
+      loadComponent: () => import('./web/referencia/politica.page').then((m) => m.PoliticaPage),
+    })),
     {
       path: 'portal-cliente',
       canActivate: [seguirVistaMovil],

@@ -1,5 +1,5 @@
 :host { display: block; color: var(--g-ink); }
-.quote-workspace { display: grid; gap: 14px; padding-block-end: 20px; }
+.quote-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-block-end: 20px; }
 .quote-workspace > .g-toolbar { margin-bottom: 0; }
 h2, p { margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 1rem; font-weight: 650; }

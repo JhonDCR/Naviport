@@ -141,7 +141,7 @@ export class SupportInboxPage {
       this.answering.set('');
       this.notice.show('Respuesta enviada.');
     } catch {
-      if (!this.lifetime.signal.aborted) this.error.set('No se pudo enviar la respuesta. La solicitud no cambió.');
+      if (!this.lifetime.signal.aborted) this.error.set('No pudimos enviar la respuesta. La solicitud no cambió.');
     } finally {
       this.pending.set('');
     }

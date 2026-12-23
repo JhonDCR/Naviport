@@ -51,14 +51,14 @@
               </ol>
             }
           </div>
-          @if (quote.montoUSD !== undefined) {
-            <footer>
-              <strong class="amount">{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong>
-              @if (quote.estado === 'aprobada' && !quote.aceptadaEn) {
-                <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="askAccept(quote)">Revisar y aceptar<ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
-              }
-            </footer>
-          }
+          <footer>
+            @if (quote.montoUSD !== undefined) { <strong class="amount">{{ money(quote.montoUSD) }}</strong> }
+            @if (canAccept(quote)) {
+              <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="openQuote(quote)">Revisar y aceptar<ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
+            } @else {
+              <button type="button" class="btn" [attr.aria-label]="'Ver detalle de ' + quote.origen + ' a ' + quote.destino" (click)="openQuote(quote)">Ver detalle</button>
+            }
+          </footer>
         </li>
       }
     </ul>
@@ -69,13 +69,19 @@
 
 <dialog #requestDialog class="portal-dialog" aria-labelledby="quote-dialog-title" (cancel)="saving() ? $event.preventDefault() : undefined">
   <app-dialog-close />
-  <form #requestForm (input)="validateQuote(requestForm)" (submit)="$event.preventDefault(); submitQuote(requestForm)">
+  <form #requestForm novalidate (input)="validateQuote(requestForm)" (change)="validateQuote(requestForm)" (focusout)="touch($any($event.target).name)"
+    (submit)="$event.preventDefault(); submitQuote(requestForm)">
     <header><h2 id="quote-dialog-title">Solicitar cotización</h2><p>Revisamos tu solicitud y te enviamos el precio y las condiciones.</p></header>
     <datalist id="client-ports">@for (port of ports(); track port) { <option [value]="port"></option> }</datalist>
     <fieldset [disabled]="saving()">
-      <label class="field">Origen<input autofocus name="origen" list="client-ports" required minlength="2" maxlength="100" placeholder="Ej. Shanghái"></label>
-      <button type="button" class="swap" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino" (click)="swapPorts(requestForm)"><ion-icon [icon]="icons.swapHorizontalOutline" aria-hidden="true" /></button>
-      <label class="field">Destino<input name="destino" list="client-ports" required minlength="2" maxlength="100" placeholder="Ej. Guayaquil"></label>
+      @let errors = shownErrors();
+      <div class="route-fields full">
+        <label class="field">Origen<input autofocus name="origen" list="client-ports" maxlength="100" placeholder="Ej. Shanghái" autocomplete="off"
+          [attr.aria-invalid]="!!errors.origen" aria-describedby="q-origen-error"><span class="field-error" aria-hidden="true" id="q-origen-error">{{ errors.origen }}</span></label>
+        <button type="button" class="swap" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino" (click)="swapPorts(requestForm)"><ion-icon [icon]="icons.swapHorizontalOutline" aria-hidden="true" /></button>
+        <label class="field">Destino<input name="destino" list="client-ports" maxlength="100" placeholder="Ej. Guayaquil" autocomplete="off"
+          [attr.aria-invalid]="!!errors.destino" aria-describedby="q-destino-error"><span class="field-error" aria-hidden="true" id="q-destino-error">{{ errors.destino }}</span></label>
+      </div>
       <div class="field full" role="radiogroup" aria-labelledby="cargo-type">
         <div id="cargo-type">Tipo de contenedor</div>
         <div class="types">
@@ -84,37 +90,70 @@
           }
         </div>
       </div>
-      <label class="field">Contenedores<input name="cantidad" type="number" min="1" max="500" step="1" value="1" required></label>
-      <label class="field"><div>Indicaciones <span>(opcional)</span></div><textarea name="detalle" rows="1" maxlength="600" placeholder="Mercancía, fechas o cuidados"></textarea></label>
+      <label class="field">Contenedores<input name="cantidad" type="number" inputmode="numeric" min="1" max="500" step="1" value="1"
+        [attr.aria-invalid]="!!errors.cantidad" aria-describedby="q-cantidad-error"><span class="field-error" aria-hidden="true" id="q-cantidad-error">{{ errors.cantidad }}</span></label>
+      <label class="field">Peso total estimado (t)<input name="peso" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Ej. 20"
+        [attr.aria-invalid]="!!errors.peso" aria-describedby="q-peso-error"><span class="field-error" aria-hidden="true" id="q-peso-error">{{ errors.peso }}</span></label>
+      <label class="field">Mercancía
+        <select name="categoria">@for (category of categories; track category.value) { <option [value]="category.value" [selected]="category.value === 'otros'">{{ category.label }}</option> }</select>
+      </label>
+      <label class="field">Productos<input name="productos" maxlength="240" placeholder="Ej. café tostado, repuestos"
+        [attr.aria-invalid]="!!errors.productos" aria-describedby="q-productos-error"><span class="field-error" aria-hidden="true" id="q-productos-error">{{ errors.productos }}</span></label>
+      <label class="field full"><div>Requisitos especiales <span>(opcional)</span></div><textarea name="indicaciones" rows="2" maxlength="240" placeholder="Fechas, temperatura, manejo o cuidados"></textarea></label>
     </fieldset>
     @if (formError()) { <p class="alert" data-tone="danger" role="alert">{{ formError() }}</p> }
     <footer>
-      @if (!quoteValid() && !formError()) { <p class="hint">Indica un origen y un destino.</p> }
-      <button type="button" class="btn" (click)="closeRequest()" [disabled]="saving()">Cancelar</button>
-      <button type="submit" class="btn btn-primary" [disabled]="saving() || !quoteValid()">{{ saving() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+      <button type="button" class="btn" (click)="closeRequest()" [disabled]="saving()">Descartar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Enviando…' : 'Enviar solicitud' }}</button>
     </footer>
   </form>
 </dialog>
 
-<dialog #acceptDialog class="portal-dialog review" aria-labelledby="accept-dialog-title" (cancel)="saving() ? $event.preventDefault() : undefined" (close)="accepting.set(null)">
-  <app-dialog-close />
-  @if (accepting(); as quote) {
-    <div>
-      <header><h2 id="accept-dialog-title">Revisa antes de aceptar</h2><p>{{ quote.decididoEn ? 'Respondida el ' + day(quote.decididoEn) : 'Solicitada el ' + day(quote.createdAt) }}</p></header>
-      <div class="route"><strong>{{ quote.origen }}</strong><ion-icon [icon]="icons.boat" aria-label="hacia" /><strong>{{ quote.destino }}</strong></div>
-      @if (waitingDays(); as days) {
-        <p class="alert" data-tone="pending">Esta respuesta tiene {{ days }} días. Si tu carga o tus fechas cambiaron, <a routerLink="/portal-cliente/soporte" (click)="acceptDialog.close()">consúltanos</a> primero.</p>
-      }
-      <dl class="facts">
-        <div><dt>Carga</dt><dd>{{ cargo(quote) }}</dd></div>
-        @if (quote.detalle) { <div><dt>Tu pedido</dt><dd>{{ quote.detalle }}</dd></div> }
-        @if (quote.mensaje) { <div><dt>Condiciones</dt><dd>{{ quote.mensaje }}</dd></div> }
+@let current = opened();
+<app-panel-detalle tipo="Cotización" [titulo]="current ? current.origen + ' → ' + current.destino : ''" [estado]="current ? stage(current) : null"
+  [contexto]="current ? cargo(current) : ''" [busy]="saving()" (closed)="opened.set(null)">
+  @if (panelError()) { <p class="alert" data-tone="danger" role="alert">{{ panelError() }}</p> }
+  @if (current) {
+    @if (waitingDays(); as days) {
+      <p class="alert" data-tone="pending">Esta respuesta tiene {{ days }} días. Si tu carga o tus fechas cambiaron, <a routerLink="/portal-cliente/soporte" (click)="closeQuote()">consúltanos</a> antes de aceptar.</p>
+    }
+    <section class="panel-seccion">
+      <h3>Tu pedido</h3>
+      <dl class="g-facts">
+        <div><dt>Contenedores</dt><dd>{{ current.cantidad }}</dd></div>
+        <div><dt>Tipo</dt><dd class="sentence">{{ current.tipo }}</dd></div>
+        <div><dt>Solicitada</dt><dd>{{ day(current.createdAt) }}</dd></div>
+        @if (current.aceptadaEn) { <div><dt>Aceptada</dt><dd>{{ day(current.aceptadaEn) }}</dd></div> }
+        @if (current.detalle) { <div class="is-wide"><dt>Mercancía y requisitos</dt><dd>{{ current.detalle }}</dd></div> }
       </dl>
-      <p class="total"><span>Total</span><strong>{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong></p>
-      <footer>
-        <button type="button" class="btn" [disabled]="saving()" (click)="acceptDialog.close()">Ahora no</button>
-        <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="confirmAccept()">@if (!saving()) { <ion-icon [icon]="icons.checkmark" aria-hidden="true" /> }{{ saving() ? 'Aceptando…' : 'Aceptar cotización' }}</button>
-      </footer>
-    </div>
+    </section>
+    <section class="panel-seccion">
+      <h3>Nuestra respuesta</h3>
+      @if (current.estado === 'pendiente') {
+        <p>Estamos revisando tu solicitud. Te avisaremos cuando tenga precio.</p>
+      } @else {
+        <dl class="g-facts">
+          @if (current.decididoEn) { <div class="is-wide"><dt>Respondida</dt><dd>{{ day(current.decididoEn) }}</dd></div> }
+          @if (current.mensaje) { <div class="is-wide"><dt>{{ current.estado === 'rechazada' ? 'Motivo' : 'Condiciones' }}</dt><dd>{{ current.mensaje }}</dd></div> }
+        </dl>
+      }
+    </section>
+    @if (current.montoUSD !== undefined) {
+      <section class="panel-seccion">
+        <h3>Precio</h3>
+        <dl class="g-facts">
+          <div><dt>Total</dt><dd class="price">{{ money(current.montoUSD) }}</dd></div>
+          @if (current.cantidad > 1) { <div><dt>Por contenedor</dt><dd>{{ money(current.montoUSD / current.cantidad) }}</dd></div> }
+        </dl>
+      </section>
+    }
   }
-</dialog>
+  <ng-container panelAcciones>
+    @if (current?.montoUSD !== undefined) {
+      <button type="button" class="btn" [disabled]="pdfBusy()" (click)="downloadQuote()">{{ pdfBusy() ? 'Preparando…' : 'Descargar PDF' }}</button>
+    }
+    @if (current && canAccept(current)) {
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmAccept()">{{ saving() ? 'Aceptando…' : 'Aceptar cotización' }}</button>
+    }
+  </ng-container>
+</app-panel-detalle>

@@ -26,12 +26,11 @@
 }
 .widget-restricted strong { color: var(--g-ink); font-size: 13px; font-weight: 600; }
 .widget-restricted small { font-size: 12px; line-height: 1.4; }
-.table-tools, .detail-heading, .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.detail-heading { justify-content: space-between; margin-bottom: 12px; }
+.table-tools, .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .table-tools label { display: grid; gap: 3px; max-width: 100%; font-size: 13px; font-weight: 600; }
 .table-tools label:first-child { flex: 1 1 10rem; min-width: 0; }
 button, input, select { color: inherit; font: inherit; }
-.table-tools :is(input, select), .detail-heading button, .pagination button {
+.table-tools :is(input, select), .pagination button {
   font-size: 13px;
   box-sizing: border-box;
   min-height: 34px;
@@ -54,6 +53,10 @@ tbody th { font-weight: 600; }
 tbody :is(th, td:has(.state-point)) { white-space: nowrap; }
 tbody small { display: block; font-weight: 400; }
 tbody tr:nth-child(even) { background: var(--board-table-stripe, #F8F8F8); }
+tbody tr[data-code] { cursor: pointer; transition: background-color 160ms ease-out; }
+tbody tr[data-code]:hover { background: color-mix(in srgb, var(--web-link) 6%, transparent); }
+tbody tr:focus-visible { outline: 2px solid var(--web-link); outline-offset: -2px; }
+tbody tr.is-active { background: color-mix(in srgb, var(--web-link) 14%, transparent); }
 tfoot th, tfoot td { border-top: 1px solid var(--board-table-head); font-weight: 700; }
 time, .numeric { white-space: nowrap; }
 .numeric { text-align: end; }
@@ -67,7 +70,7 @@ time, .numeric { white-space: nowrap; }
   vertical-align: middle;
 }
 .state-en_ruta { background: var(--board-series-1, #118DFF); }
-.state-programado { background: var(--board-status-warning, #FFB900); }
+.state-programado { background: var(--board-status-warning, #C98A00); }
 .state-finalizado { background: var(--board-status-success); }
 .state-retrasado { background: var(--board-status-danger); }
 .pagination small { margin-inline-end: auto; }
@@ -80,3 +83,6 @@ time, .numeric { white-space: nowrap; }
 }
 
 .board-image { display: block; width: 100%; height: var(--widget-height, 208px); object-fit: contain; }
+
+// Selección hecha en el mapa o la tabla: sobre la cabecera de la tarjeta, sin mover el contenido.
+.widget-filter { position: absolute; z-index: 1; inset: auto 0 calc(100% + 1px) auto; border-radius: 6px; background: var(--board-surface, var(--g-white)); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ReportExportService } from './report-export.service';
+import { ReportExportService, reporteDocumento } from './report-export.service';
 import type { ReportData } from './report.models';
 
 const report: ReportData = {
@@ -24,6 +24,15 @@ describe('ReportExportService', () => {
     expect(file.blob.type).toBe('application/pdf');
     expect(file.filename).toMatch(/\.pdf$/);
   }, exportTimeoutMs);
+
+  it('sigue la plantilla formal: folio, bloques, observaciones y validación', async () => {
+    const document = await reporteDocumento(report, 'Último mes', 2, 'Gerencia General', new Date('2026-12-22T15:00:00Z'));
+    const body = JSON.stringify(document.content);
+    expect(body).toMatch(/REP-20261222-[0-9A-F]{4}/);
+    for (const value of ['REPORTE DE RESULTADOS', 'ALCANCE Y OPERACIÓN', 'EVOLUCIÓN MENSUAL', 'CARGA POR RUTA', 'OBSERVACIONES', 'HUELLA DEL DOCUMENTO', 'Gerencia General', 'Guayaquil – Callao']) {
+      expect(body).toContain(value);
+    }
+  });
 
   it('paginates an extended route table in the generated PDF', async () => {
     const routes = Array.from({ length: 72 }, (_, index) => ({

@@ -1,3 +1,5 @@
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+
 /** Formatos únicos de la web: español de Ecuador (coma decimal) y hora de Guayaquil. */
 const locale = 'es-EC';
 const timeZone = 'America/Guayaquil';
@@ -8,7 +10,6 @@ const missing = '—';
 
 const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 const moneyFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' });
-const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
 const dateTimeFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
 const longDateFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone });
 const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
@@ -27,10 +28,10 @@ export const formatPercent = (value: number | null | undefined): string => numer
 export const formatTonnes = (value: number | null | undefined): string => numeric(value) ? `${numberFormat.format(value)} t` : missing;
 export const formatMoney = (value: number | null | undefined): string => numeric(value) ? moneyFormat.format(value) : missing;
 
-/** «9 dic 2026». */
+/** «9 dic 2026»: la misma fecha corta que la app móvil (`shared/fecha-corta.pipe`). */
 export function formatDate(value: Moment): string {
   const time = milliseconds(value);
-  return time === null ? missing : dateFormat.format(time);
+  return time === null ? missing : fechaCorta(time);
 }
 
 /** «9 dic 2026, 14:05». */
@@ -67,6 +68,12 @@ export function relativeDay(value: Moment, now = Date.now()): string {
   if (days === -1) return 'ayer';
   return days > 0 ? `en ${days} días` : `hace ${-days} días`;
 }
+
+/** Los puertos guardan el país con su código de tres letras o con su nombre; en pantalla siempre se lee el nombre. */
+const countries: Record<string, string> = {
+  CHN: 'China', USA: 'Estados Unidos', ECU: 'Ecuador', PAN: 'Panamá', PER: 'Perú', COL: 'Colombia', MEX: 'México', CRI: 'Costa Rica', CHL: 'Chile',
+};
+export const countryName = (value: string): string => countries[value.trim().toUpperCase()] ?? value;
 
 export const plural = (count: number, one: string, many: string): string => `${formatNumber(count)} ${count === 1 ? one : many}`;
 

@@ -45,7 +45,7 @@
 
 .chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 // Los contenedores pueden suavizar las herramientas con estas variables (el lienzo de tableros lo hace).
-.chart-tools :is(button, select) {
+.chart-tools > :is(button, select) {
   min-height: 32px;
   padding: 3px 7px;
   border: 1px solid var(--chart-tools-border, var(--g-line));
@@ -55,41 +55,35 @@
   font: inherit;
   font-size: 12px;
 }
+.chart-tools .reset-view { border-color: color-mix(in srgb, var(--web-link) 35%, var(--g-line)); color: var(--web-link); font-weight: 600; }
 // En el lienzo de tableros aparecen al acercarse a la tarjeta; en pantallas táctiles quedan siempre a la vista.
 @media (hover: hover) {
   // Flotan sobre la cabecera para no dejar una franja vacía bajo la gráfica.
-  :host-context(.tile) .chart-tools { position: absolute; z-index: 1; inset: auto 0 calc(100% + 4px) auto; max-width: 100%; margin: 0; border-radius: 8px; background: var(--board-surface); opacity: 0; transition: opacity 140ms ease-out; }
+  :host-context(.tile) .chart-tools { position: absolute; z-index: 1; inset: auto 0 calc(100% + 1px) auto; flex-wrap: nowrap; gap: 4px; max-width: 100%; margin: 0; border-radius: 8px; background: var(--board-surface); opacity: 0; transition: opacity 140ms ease-out; }
   :host-context(.tile:is(:hover, :focus-within)) .chart-tools { opacity: 1; }
+  // Bajas como el subtítulo: el título de la tarjeta queda siempre a la vista.
+  :host-context(.tile) .chart-tools > :is(button, select) { min-height: 26px; padding-block: 1px; white-space: nowrap; }
+  // Con algo elegido, quitarlo queda siempre a la vista; el resto de herramientas sigue apareciendo al acercarse.
+  :host-context(.tile) .chart-tools.has-filter { opacity: 1; }
+  :host-context(.tile:not(:hover, :focus-within)) .has-filter .on-demand { display: none; }
+  // En tarjetas estrechas no caben todas: manda quitar el filtro.
+  @container (max-width: 540px) { :host-context(.tile) .has-filter .on-demand { display: none; } }
+  @container (max-width: 330px) { :host-context(.tile) .chart-tools select { display: none; } }
 }
-.chart-tools button { cursor: pointer; }
-.chart-tools button:hover { border-color: var(--web-link); color: var(--g-ink); }
+.chart-tools > button { cursor: pointer; }
+.chart-tools > button:hover { border-color: var(--web-link); color: var(--g-ink); }
 
-.data { font-size: 13px; }
-.data header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.data ul { margin: 12px 0 0; padding: 0; list-style: none; }
-
-.data button {
-  display: flex;
-  width: 100%;
-  min-height: 36px;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 0;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--g-line);
-  text-align: start;
-  font: inherit;
-  cursor: pointer;
-}
-
-.data button span { overflow-wrap: anywhere; }
-.data button strong { min-width: 0; text-align: end; white-space: pre-line; font-variant-numeric: tabular-nums; }
-.data header button { width: auto; }
-.data button:hover { text-decoration: underline; }
-.data button:focus-visible { outline: 2px solid var(--web-link); outline-offset: 2px; }
+.data { margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+.data li { border-bottom: 1px solid var(--g-line); }
+.data li:last-child { border-bottom: 0; }
+.data li:not(:has(button)), .data button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 40px; padding: 9px 0; }
+.data button { width: 100%; padding-inline: 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.data li:has(button) { margin-inline: -8px; }
+.data button:hover { background: color-mix(in srgb, var(--web-link) 7%, transparent); }
+.data button[aria-pressed='true'] { background: color-mix(in srgb, var(--web-link) 14%, transparent); }
+.data button:focus-visible { outline: 2px solid var(--web-link); outline-offset: -2px; }
+.data span { min-width: 0; overflow-wrap: anywhere; }
+.data strong { min-width: 0; font-variant-numeric: tabular-nums; text-align: end; white-space: pre-line; }
 
 .empty {
   display: grid;

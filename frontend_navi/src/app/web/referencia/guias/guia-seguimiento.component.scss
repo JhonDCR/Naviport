@@ -12,7 +12,7 @@
 // Marcadores numerados que enlazan la ficha con la explicación.
 .mark {
   display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--web-action); color: #fff; font-size: .72rem; font-style: normal; font-weight: 700;
+  border: 1px solid var(--web-line); background: var(--navi-surface-card); color: var(--navi-text-principal); font-size: .72rem; font-style: normal; font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 

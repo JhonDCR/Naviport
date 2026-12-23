@@ -1,6 +1,14 @@
 @let current = vista();
 @if (seccion() === 'envios') {
   <app-mis-envios [loads]="cargas()" [error]="error()" (retry)="reload()" />
+} @else if (noDisponible()) {
+  <section class="card empty">
+    <h2>{{ seccion() === 'detalle' ? 'Este envío no está disponible' : 'Esta sección no está disponible' }}</h2>
+    <p role="alert">{{ error() }}</p>
+    <a class="btn btn-primary" [routerLink]="seccion() === 'detalle' ? '/portal-cliente/envios' : '/portal-cliente'">
+      {{ seccion() === 'detalle' ? 'Ver todos los envíos' : 'Volver al inicio' }}
+    </a>
+  </section>
 } @else if (error()) {
   <section class="card empty">
     <h2>No pudimos mostrar esta página</h2>
