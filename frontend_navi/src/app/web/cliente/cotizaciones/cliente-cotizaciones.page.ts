@@ -1,13 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, ElementRef, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
+import { Component, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { addOutline, arrowForward, boat, checkmark, documentTextOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { addOutline, arrowForward, documentTextOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { QuotesPage, type Quote } from '../../shared/cotizaciones/quotes.page';
+import { cotizacionPdf } from '../../shared/documentos/cotizacion-pdf';
+import { downloadFile } from '../../shared/ui/download-file';
+import { PanelDetalleComponent } from '../../shared/ui/panel-detalle.component';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { dayLabel, shipmentDate, type Tono } from '../envio';
 import { DialogCloseComponent } from '../../shared/ui/dialog-close.component';
 import { VacioComponent } from '../vacio.component';
+import type { Tono as TonoDocumento } from '../../../shared/documentos/documento-pdf';
 import {
   CAMPOS_SOLICITUD, CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
   type CampoSolicitud, type CategoriaMercancia, type ErroresSolicitud, type SolicitudCotizacion,
@@ -28,6 +32,9 @@ const stages: Record<Stage, { label: string; tone: Tono; step: number }> = {
   aceptadas: { label: 'Aceptada', tone: 'success', step: 3 },
   rechazadas: { label: 'Rechazada', tone: 'danger', step: 1 },
 };
+
+/** Color del estado en el PDF. */
+const pdfTones: Partial<Record<Tono, TonoDocumento>> = { success: 'ok', pending: 'aviso', danger: 'peligro' };
 
 const dayMs = 86_400_000;
 /** Días tras los que conviene repasar una respuesta antes de aceptarla. */
@@ -55,13 +62,13 @@ function stageOf(quote: Quote): Stage {
 /** Cotizaciones del Cliente: solicitar y aceptar. La lógica y la API son las de `QuotesPage`. */
 @Component({
   selector: 'app-cliente-cotizaciones',
-  imports: [CurrencyPipe, DialogCloseComponent, IonIcon, RouterLink, VacioComponent, WebSkeletonComponent],
+  imports: [CurrencyPipe, DialogCloseComponent, IonIcon, PanelDetalleComponent, RouterLink, VacioComponent, WebSkeletonComponent],
   templateUrl: './cliente-cotizaciones.page.html',
   styleUrl: './cliente-cotizaciones.page.scss',
 })
 export class ClienteCotizacionesPage extends QuotesPage {
-  private readonly acceptDialog = viewChild.required<ElementRef<HTMLDialogElement>>('acceptDialog');
-  readonly icons = { addOutline, arrowForward, boat, checkmark, documentTextOutline, swapHorizontalOutline };
+  private readonly panel = viewChild.required(PanelDetalleComponent);
+  readonly icons = { addOutline, arrowForward, documentTextOutline, swapHorizontalOutline };
   readonly day = dayLabel;
   readonly steps = ['Solicitada', 'Cotizada', 'Aceptada'];
   readonly cargoTypes = cargoTypes;
@@ -75,11 +82,14 @@ export class ClienteCotizacionesPage extends QuotesPage {
   });
   readonly tab = signal<Tab>('todas');
   readonly search = signal('');
-  /** Cotización que el cliente está a punto de aceptar. */
-  readonly accepting = signal<Quote | null>(null);
+  /** Cotización abierta en el panel lateral; desde ahí se acepta. */
+  readonly opened = signal<Quote | null>(null);
+  readonly panelError = signal('');
+  readonly pdfBusy = signal(false);
   /** Días desde la respuesta, solo cuando ya pasó tiempo suficiente para repasarla. */
   readonly waitingDays = computed(() => {
-    const quote = this.accepting();
+    const quote = this.opened();
+    if (!quote || !this.canAccept(quote)) return 0;
     const answered = shipmentDate(quote?.decididoEn ?? quote?.createdAt);
     const days = answered === null ? 0 : Math.floor((Date.now() - answered) / dayMs);
     return days >= reviewAfterDays ? days : 0;
@@ -159,16 +169,40 @@ export class ClienteCotizacionesPage extends QuotesPage {
     }
   }
 
-  askAccept(quote: Quote): void {
-    this.accepting.set(quote);
-    this.acceptDialog().nativeElement.showModal();
+  canAccept(quote: Quote): boolean {
+    return stageOf(quote) === 'responder';
+  }
+
+  openQuote(quote: Quote): void {
+    this.panelError.set('');
+    this.opened.set(quote);
+    this.panel().open();
+  }
+
+  closeQuote(): void {
+    this.panel().close();
   }
 
   async confirmAccept(): Promise<void> {
-    const quote = this.accepting();
+    const quote = this.opened();
     if (!quote) return;
     await this.acceptQuote(quote);
-    this.acceptDialog().nativeElement.close();
+    this.closeQuote();
+  }
+
+  async downloadQuote(): Promise<void> {
+    const quote = this.opened();
+    if (!quote || this.pdfBusy()) return;
+    this.pdfBusy.set(true);
+    this.panelError.set('');
+    try {
+      const { label, tone } = this.stage(quote);
+      downloadFile(await cotizacionPdf(quote, { label, tono: pdfTones[tone] ?? 'neutro' }, this.session.session()?.usuario.nombre));
+    } catch {
+      this.panelError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+    } finally {
+      this.pdfBusy.set(false);
+    }
   }
 
   cargo(quote: Quote): string {

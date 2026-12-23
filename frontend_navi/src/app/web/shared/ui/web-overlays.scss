@@ -1,4 +1,4 @@
-// Superficies flotantes de la web: diálogos, panel de detalle y panel de datos del tablero.
+// Superficies flotantes de la web: diálogos y panel lateral de detalle.
 // Diálogos modales de la web: formulario en columna, error junto al campo y entrada discreta.
 .nav-web .web-dialog {
   width: min(460px, calc(100vw - 32px));
@@ -38,8 +38,10 @@
   }
 }
 
-// Panel de detalle: entra por el borde derecho; en el teléfono ocupa toda la pantalla.
+// Panel lateral de detalle (`app-panel-detalle`): entra por el borde derecho; en el teléfono ocupa toda la pantalla.
+// Solo se desplaza el cuerpo: la cabecera y las acciones quedan siempre a la vista.
 .nav-web .web-drawer {
+  --dialog-pad: 0px;
   width: min(520px, 100vw);
   max-width: 100vw;
   height: 100dvh;
@@ -47,36 +49,40 @@
   margin: 0 0 0 auto;
   border-width: 0 0 0 1px;
   border-radius: 0;
-  scrollbar-width: thin;
+  overflow: hidden;
 
-  &[open] { display: flex; flex-direction: column; gap: 20px; animation-name: nav-web-drawer; }
-  > * { flex: none; }
-  > .g-button { align-self: flex-start; }
-  header p { margin-top: 4px; color: var(--g-muted); }
-  h3 { margin: 0; font-size: .95rem; font-weight: 600; }
-  > footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--g-line); }
+  &.is-ancho { width: min(660px, 100vw); }
+  &[open] { display: flex; flex-direction: column; animation-name: nav-web-drawer; }
+}
+// Partes del panel. También las usa la ficha del mapa, que es un panel fijo y no una ventana.
+.nav-web .panel-detalle {
+  --panel-x: clamp(16px, 4vw, 24px);
+
+  .panel-cabecera { display: grid; flex: none; gap: 4px; padding: 18px var(--panel-x) 16px; border-bottom: 1px solid var(--g-line); }
+  .panel-tipo { margin: 0; padding-inline-end: 44px; color: var(--g-muted); font-size: .8rem; font-weight: 500; line-height: 1.4; }
+  .panel-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-inline-end: 32px; }
+  .panel-titulo h2 { min-width: 0; margin: 0; padding: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+  .panel-contexto { margin: 0; color: var(--g-muted); font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .panel-cabecera .g-segments { margin-top: 10px; }
+
+  .panel-cuerpo { flex: 1 1 auto; min-height: 0; padding: 0 var(--panel-x); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .panel-cuerpo > :is(.g-alert, .alert) { margin: 16px 0 0; }
+  .panel-seccion { display: grid; gap: 12px; padding-block: 18px; }
+  .panel-seccion + .panel-seccion { border-top: 1px solid var(--g-line); }
+  .panel-seccion > h3 { margin: 0; color: var(--g-ink); font-size: .92rem; font-weight: 600; line-height: 1.4; }
+  .panel-seccion > p { margin: 0; font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+  .g-facts { margin: 0; }
+  .panel-foto { display: block; width: 100%; max-height: 260px; border: 1px solid var(--g-line); border-radius: 10px; background: var(--g-bg); object-fit: contain; }
+
+  .panel-pie { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px var(--panel-x) calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--g-line); background: var(--g-white); }
+  .panel-pie:empty { display: none; }
+
+  @media (max-width: 420px) { .panel-pie > :is(.g-button, .btn) { flex: 1 1 auto; } }
 }
 .nav-web .field-error { margin: 0; min-height: 1.2em; color: var(--web-status-danger); font-size: .8rem; }
 .nav-web .field-error:empty { min-height: 0; }
 // Campo con error en cualquier ventana (Administración y Gerencia): borde rojo junto al mensaje que va debajo.
 .nav-web .web-dialog :is(input, select, textarea)[aria-invalid='true'] { border-color: var(--web-status-danger); box-shadow: 0 0 0 1px var(--web-status-danger); }
-
-.nav-web .board-data-drawer {
-  box-sizing: border-box;
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: min(520px, 100vw);
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: 0;
-  padding: clamp(14px, 2vw, 24px);
-  overflow: auto;
-  border: 1px solid var(--g-line);
-  border-radius: 0;
-  background: var(--g-white);
-  color: var(--g-ink);
-}
-.nav-web .board-data-drawer::backdrop { background: rgb(12 20 32 / 28%); }
 
 @keyframes nav-web-spin { to { transform: rotate(1turn); } }
 

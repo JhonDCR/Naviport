@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { calendarOutline, chevronForward, documentTextOutline, downloadOutline, headsetOutline } from 'ionicons/icons';
@@ -13,7 +13,8 @@ import { arrivalCalendar } from './arrival-calendar';
 import { siguientePaso } from '../../shared/siguiente-paso';
 import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentPhoto, shipmentRoute, shipmentState, shipmentTone, timeLabel, type EnvioWeb, type Viaje } from './envio';
 import { RutaEnvioComponent } from './ruta-envio.component';
-import { DialogCloseComponent } from '../shared/ui/dialog-close.component';
+import { aduana } from '../shared/cargas/carga';
+import { PanelDetalleComponent } from '../shared/ui/panel-detalle.component';
 
 export interface DetalleEnvio extends Omit<EnvioWeb, 'viaje'> {
   pesoToneladas: number;
@@ -34,7 +35,7 @@ function eventMark(done: boolean, date: number | null): string {
 
 @Component({
   selector: 'app-detalle-envio',
-  imports: [DecimalPipe, DialogCloseComponent, IonIcon, RouterLink, RutaEnvioComponent, WebSkeletonComponent],
+  imports: [DecimalPipe, IonIcon, PanelDetalleComponent, RouterLink, RutaEnvioComponent, WebSkeletonComponent],
   templateUrl: './detalle-envio.component.html',
   styleUrl: './detalle-envio.component.scss',
 })
@@ -42,7 +43,7 @@ export class DetalleEnvioComponent {
   private readonly sessions = inject(WebSessionService);
   private readonly destroy = inject(DestroyRef);
   private readonly lifetime = new AbortController();
-  private readonly manifestDialog = viewChild<ElementRef<HTMLDialogElement>>('manifestDialog');
+  private readonly panel = viewChild.required(PanelDetalleComponent);
 
   readonly load = input.required<DetalleEnvio>();
   readonly icons = { calendarOutline, chevronForward, documentTextOutline, downloadOutline, headsetOutline };
@@ -55,6 +56,12 @@ export class DetalleEnvioComponent {
   readonly manifestLoading = signal(false);
   readonly manifestError = signal('');
   readonly pdfBusy = signal(false);
+  /** Aduana del manifiesto con la etiqueta y el color que ven Administración y Gerencia. */
+  readonly customs = computed(() => {
+    const state = this.manifest()?.estadoAduana;
+    if (!state) return null;
+    return { ...(Object.entries(aduana).find(([key]) => key === state)?.[1] ?? { label: state, tone: 'neutral' }) };
+  });
 
   constructor() {
     this.destroy.onDestroy(() => this.lifetime.abort());
@@ -110,7 +117,7 @@ export class DetalleEnvioComponent {
     this.manifest.set(null);
     this.manifestError.set('');
     this.manifestLoading.set(true);
-    this.manifestDialog()?.nativeElement.showModal();
+    this.panel().open();
 
     try {
       const response = await webRequest(`cargas/${encodeURIComponent(this.load().id)}/manifiesto`, {

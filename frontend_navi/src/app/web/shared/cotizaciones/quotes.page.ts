@@ -47,7 +47,7 @@ const plural: Record<Status, string> = { pendiente: 'Pendientes', aprobada: 'Apr
   styleUrl: './quotes.page.scss',
 })
 export class QuotesPage {
-  private readonly session = inject(WebSessionService);
+  protected readonly session = inject(WebSessionService);
   private readonly lifetime = new AbortController();
   private readonly reloadRequest = signal(0);
   private preserveErrorOnNextReload = false;

@@ -39,11 +39,6 @@
 .events :is(time, small) { padding-top: 1px; font-size: .86rem; line-height: 1.5; text-align: start; white-space: nowrap; }
 .events :is(time span, small) { color: var(--g-muted); }
 .events time span { display: block; font-size: .8rem; }
-.manifest > header { display: flex; align-items: center; gap: 14px; }
-.manifest > header ion-icon { flex: none; padding: 10px; border: 1px solid var(--web-line); border-radius: 50%; background: transparent; color: var(--g-muted); font-size: 1.35rem; }
-.sentence::first-letter { text-transform: uppercase; }
-.sentence { display: inline-block; }
-
 .tally { color: var(--g-muted); font-size: .82rem; }
 .all { width: 100%; margin-top: 18px; }
 .none { color: var(--g-muted); font-size: .9rem; }

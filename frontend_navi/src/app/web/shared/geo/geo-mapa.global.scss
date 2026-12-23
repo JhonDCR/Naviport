@@ -607,8 +607,6 @@ html.nav-web-dark app-geo-mapa-page {
 app-geo-mapa-page {
   // La leyenda abierta ocupa la esquina inferior izquierda: el simulador se corre para no taparla.
   .geo:not(.geo-con-detalle):has(.geo-leyenda.abierta) .geo-simulador { left: calc(228px + 24px); }
-  // Acciones de la ficha lateral siempre a la vista: el pie queda fijo al hacer scroll.
-  .geo-detalle > footer { position: sticky; bottom: -16px; z-index: 1; margin: auto -16px -16px; padding: 12px 16px 16px; background: var(--g-white); }
   .geo-leyenda { width: 228px; }
 
   .geo-fuente.simulada { background: #fff3dc; color: #774800; }

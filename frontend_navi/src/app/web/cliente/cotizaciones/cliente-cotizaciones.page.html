@@ -51,14 +51,14 @@
               </ol>
             }
           </div>
-          @if (quote.montoUSD !== undefined) {
-            <footer>
-              <strong class="amount">{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong>
-              @if (quote.estado === 'aprobada' && !quote.aceptadaEn) {
-                <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="askAccept(quote)">Revisar y aceptar<ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
-              }
-            </footer>
-          }
+          <footer>
+            @if (quote.montoUSD !== undefined) { <strong class="amount">{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong> }
+            @if (canAccept(quote)) {
+              <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="openQuote(quote)">Revisar y aceptar<ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
+            } @else {
+              <button type="button" class="btn" [attr.aria-label]="'Ver detalle de ' + quote.origen + ' a ' + quote.destino" (click)="openQuote(quote)">Ver detalle</button>
+            }
+          </footer>
         </li>
       }
     </ul>
@@ -109,25 +109,51 @@
   </form>
 </dialog>
 
-<dialog #acceptDialog class="portal-dialog review" aria-labelledby="accept-dialog-title" (cancel)="saving() ? $event.preventDefault() : undefined" (close)="accepting.set(null)">
-  <app-dialog-close />
-  @if (accepting(); as quote) {
-    <div>
-      <header><h2 id="accept-dialog-title">Revisa antes de aceptar</h2><p>{{ quote.decididoEn ? 'Respondida el ' + day(quote.decididoEn) : 'Solicitada el ' + day(quote.createdAt) }}</p></header>
-      <div class="route"><strong>{{ quote.origen }}</strong><ion-icon [icon]="icons.boat" aria-label="hacia" /><strong>{{ quote.destino }}</strong></div>
-      @if (waitingDays(); as days) {
-        <p class="alert" data-tone="pending">Esta respuesta tiene {{ days }} días. Si tu carga o tus fechas cambiaron, <a routerLink="/portal-cliente/soporte" (click)="acceptDialog.close()">consúltanos</a> primero.</p>
-      }
-      <dl class="facts">
-        <div><dt>Carga</dt><dd>{{ cargo(quote) }}</dd></div>
-        @if (quote.detalle) { <div><dt>Tu pedido</dt><dd>{{ quote.detalle }}</dd></div> }
-        @if (quote.mensaje) { <div><dt>Condiciones</dt><dd>{{ quote.mensaje }}</dd></div> }
+@let current = opened();
+<app-panel-detalle tipo="Cotización" [titulo]="current ? current.origen + ' → ' + current.destino : ''" [estado]="current ? stage(current) : null"
+  [contexto]="current ? cargo(current) : ''" [busy]="saving()" (closed)="opened.set(null)">
+  @if (panelError()) { <p class="alert" data-tone="danger" role="alert">{{ panelError() }}</p> }
+  @if (current) {
+    @if (waitingDays(); as days) {
+      <p class="alert" data-tone="pending">Esta respuesta tiene {{ days }} días. Si tu carga o tus fechas cambiaron, <a routerLink="/portal-cliente/soporte" (click)="closeQuote()">consúltanos</a> antes de aceptar.</p>
+    }
+    <section class="panel-seccion">
+      <h3>Tu pedido</h3>
+      <dl class="g-facts">
+        <div><dt>Contenedores</dt><dd>{{ current.cantidad }}</dd></div>
+        <div><dt>Tipo</dt><dd class="sentence">{{ current.tipo }}</dd></div>
+        <div><dt>Solicitada</dt><dd>{{ day(current.createdAt) }}</dd></div>
+        @if (current.aceptadaEn) { <div><dt>Aceptada</dt><dd>{{ day(current.aceptadaEn) }}</dd></div> }
+        @if (current.detalle) { <div class="is-wide"><dt>Mercancía y requisitos</dt><dd>{{ current.detalle }}</dd></div> }
       </dl>
-      <p class="total"><span>Total</span><strong>{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong></p>
-      <footer>
-        <button type="button" class="btn" [disabled]="saving()" (click)="acceptDialog.close()">Ahora no</button>
-        <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="confirmAccept()">@if (!saving()) { <ion-icon [icon]="icons.checkmark" aria-hidden="true" /> }{{ saving() ? 'Aceptando…' : 'Aceptar cotización' }}</button>
-      </footer>
-    </div>
+    </section>
+    <section class="panel-seccion">
+      <h3>Nuestra respuesta</h3>
+      @if (current.estado === 'pendiente') {
+        <p>Estamos revisando tu solicitud. Te avisaremos cuando tenga precio.</p>
+      } @else {
+        <dl class="g-facts">
+          @if (current.decididoEn) { <div class="is-wide"><dt>Respondida</dt><dd>{{ day(current.decididoEn) }}</dd></div> }
+          @if (current.mensaje) { <div class="is-wide"><dt>{{ current.estado === 'rechazada' ? 'Motivo' : 'Condiciones' }}</dt><dd>{{ current.mensaje }}</dd></div> }
+        </dl>
+      }
+    </section>
+    @if (current.montoUSD !== undefined) {
+      <section class="panel-seccion">
+        <h3>Precio</h3>
+        <dl class="g-facts">
+          <div><dt>Total</dt><dd class="price">{{ current.montoUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
+          @if (current.cantidad > 1) { <div><dt>Por contenedor</dt><dd>{{ current.montoUSD / current.cantidad | currency:'USD':'symbol':'1.2-2' }}</dd></div> }
+        </dl>
+      </section>
+    }
   }
-</dialog>
+  <ng-container panelAcciones>
+    @if (current?.montoUSD !== undefined) {
+      <button type="button" class="btn" [disabled]="pdfBusy()" (click)="downloadQuote()">{{ pdfBusy() ? 'Preparando…' : 'Descargar PDF' }}</button>
+    }
+    @if (current && canAccept(current)) {
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmAccept()">{{ saving() ? 'Aceptando…' : 'Aceptar cotización' }}</button>
+    }
+  </ng-container>
+</app-panel-detalle>
