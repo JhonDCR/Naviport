@@ -19,8 +19,11 @@ import { WebTheme } from '../ui/web-theme';
 import { naviportChartTheme } from './naviport-chart-theme';
 import { kindLabels, type KpiVariant, type WidgetKind } from '../paneles/board-layout';
 import { tripStates } from '../paneles/board-data';
-import { downloadFile } from '../ui/download-file';
-import { DialogCloseComponent } from '../ui/dialog-close.component';
+import { brand } from '../ui/brand';
+import { escapeIsTaken } from '../ui/escape';
+import { plural } from '../ui/format';
+import { FiltroActivoComponent } from '../ui/filtro-activo.component';
+import { PanelDetalleComponent } from '../ui/panel-detalle.component';
 
 use([CanvasRenderer, BarChart, CustomChart, FunnelChart, GaugeChart, HeatmapChart, LineChart, PieChart, RadarChart, ScatterChart,
   DataZoomComponent, GridComponent, RadarComponent, TooltipComponent, VisualMapComponent, LegendComponent, TitleComponent]);
@@ -50,6 +53,13 @@ const dateLabel = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeZon
 const radarLabels = ['Ocupación', 'Puntualidad', 'Finalización'];
 const stackedBars = ['stacked', 'stackedHorizontal'];
 const timeSeries = ['line', 'area', 'stackedArea', 'dual'];
+const proportions = ['donut', 'pie', 'rose'];
+/** Gráficas con un elemento por columna o fila: basta pulsar en su franja, sin acertar en la barra o el punto. */
+const byColumn = ['bar', ...stackedBars, ...timeSeries];
+/** Leyendas con un nombre por elemento (no por serie): pulsarlas elige ese elemento. */
+const legendSelects = [...proportions, 'radar'];
+const dimmedOpacity = .3;
+const singular: Record<string, string> = { viajes: 'viaje', contenedores: 'contenedor' };
 const interchangeable: readonly (readonly WidgetKind[])[] = [['line', 'area'], ['pie', 'donut', 'rose'], ['stacked', 'stackedHorizontal']];
 
 /** Espera tras el último cambio de tamaño antes de repintar una gráfica. */
@@ -72,9 +82,10 @@ function drainRepaints(): void {
 
 @Component({
   selector: 'app-web-chart',
-  imports: [DialogCloseComponent],
+  imports: [FiltroActivoComponent, PanelDetalleComponent],
   templateUrl: './web-chart.component.html',
   styleUrl: './web-chart.component.scss',
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class WebChartComponent {
   readonly kind = input.required<string>();
@@ -93,11 +104,26 @@ export class WebChartComponent {
     return (interchangeable.find(group => group.some(kind => kind === original)) ?? [])
       .map(kind => ({ kind, label: kindLabels[kind] }));
   });
+  /**
+   * Elemento elegido, que se resalta mientras los demás se atenúan. `null`: se puede elegir y no hay nada elegido;
+   * sin definir, la gráfica es solo de lectura. Quien la usa decide qué hacer: pulsar el elegido avisa otra vez
+   * por `selectPoint` (allí se quita) y el doble clic, Esc o su botón, por `clearPoint`.
+   */
+  readonly active = input<string | null>();
+  /** Texto del botón que abre el detalle de lo elegido; vacío, no se muestra. */
+  readonly detail = input('');
   readonly selectPoint = output<string>();
+  readonly clearPoint = output<void>();
+  readonly openDetail = output<void>();
+  readonly downloadPdf = output<void>();
+  readonly exporting = input(false);
+  readonly selectable = computed(() => this.active() !== undefined);
+  /** Series ocultas desde la leyenda o periodo acotado con el control deslizante. */
+  readonly viewChanged = signal(false);
   readonly values = computed(() => this.points().filter(point => Number.isFinite(point.value)));
   readonly chartValues = computed(() => {
     const values = this.values();
-    if (!['donut', 'pie', 'rose'].includes(this.activeKind()) || values.length <= 5) return values;
+    if (!proportions.includes(this.activeKind()) || values.length <= 5) return values;
     const rest = values.slice(4);
     return [...values.slice(0, 4), {
       label: 'Otros',
@@ -115,7 +141,16 @@ export class WebChartComponent {
     const change = inPoints ? last.value - previous.value : 100 * (last.value - previous.value) / Math.abs(previous.value);
     return `${change > 0 ? '+' : ''}${number.format(change)} ${inPoints ? 'puntos' : '%'} · ${last.label} frente a ${previous.label}`;
   });
+  readonly kindLabel = computed(() => (kindLabels as Record<string, string>)[this.activeKind()] ?? 'Gráfico');
+  readonly dataSummary = computed(() => plural(this.values().length, 'valor', 'valores')
+    + (this.selectable() ? ' · elige uno para filtrar' : ''));
   readonly targetMet = computed(() => this.target() !== null && this.amount() >= (this.target() ?? 0));
+
+  private readonly horizontal = computed(() => this.activeKind() === 'stackedHorizontal'
+    || (this.activeKind() === 'bar' && Math.max(...this.chartValues().map(point => point.label.length)) > 14));
+  /** Había algo que restablecer al empezar el doble clic: entonces no llega a la tarjeta, que en el editor abre su edición. */
+  private resettable = false;
+  private painted = '';
 
   private readonly plot = viewChild.required<ElementRef<HTMLDivElement>>('plot');
   private readonly chart = signal<EChartsType | null>(null);
@@ -151,15 +186,7 @@ export class WebChartComponent {
           return;
         }
         const instance = init(element, undefined, { renderer: 'canvas' });
-        instance.on('click', event => {
-          if (event.componentType !== 'series') return;
-          const point = this.kind() === 'gauge'
-            ? this.values().at(-1)
-            : this.kind() === 'heatmap'
-              ? this.values().find(item => item.label === event.name)
-              : this.chartValues()[event.dataIndex];
-          if (point) this.zone.run(() => this.selectPoint.emit(point.label));
-        });
+        this.listen(instance);
         this.chart.set(instance);
       });
       resize.observe(element);
@@ -175,37 +202,140 @@ export class WebChartComponent {
       const chart = this.chart();
       if (!chart || this.kind() === 'kpi') return;
       const options = this.options();
-      this.zone.runOutsideAngular(() => chart.setOption(options, { notMerge: true }));
+      // Al cambiar solo lo elegido se repinta sobre lo dibujado: sin repetir la animación ni perder el zoom o la leyenda.
+      const drawing = JSON.stringify([this.activeKind(), this.points(), this.theme.dark(), this.narrow(), this.unit(),
+        this.target(), this.seriesColor(), this.multicolor(), this.selectable()]);
+      const same = drawing === this.painted;
+      this.painted = drawing;
+      if (!same) this.viewChanged.set(false);
+      this.zone.runOutsideAngular(() => chart.setOption(same ? { ...options, animation: false } : options, { notMerge: !same }));
     });
   }
 
-  exportImage(): { png: string; width: number; height: number } | null {
-    const chart = this.chart();
-    if (!chart || !this.values().length) return null;
-    const backgroundColor = getComputedStyle(this.plot().nativeElement).getPropertyValue('--g-white').trim();
-    const png = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor });
-    return { png, width: chart.getWidth(), height: chart.getHeight() };
+  private listen(chart: EChartsType): void {
+    const emit = (point?: ChartPoint) => { if (point && this.selectable()) this.zone.run(() => this.selectPoint.emit(point.label)); };
+    // El segundo clic de un doble clic no elige: lo resuelve `onDoubleClick`.
+    const repeated = (event: unknown) => event instanceof MouseEvent && event.detail > 1;
+    chart.on('click', event => {
+      if (event.componentType !== 'series' || byColumn.includes(this.activeKind()) || repeated(event.event?.event)) return;
+      emit(this.kind() === 'gauge' ? this.values().at(-1)
+        : this.kind() === 'heatmap' ? this.values().find(item => item.label === event.name)
+        : this.chartValues()[event.dataIndex]);
+    });
+    chart.getZr().on('click', event => {
+      if (!byColumn.includes(this.activeKind()) || repeated(event.event)) return;
+      // En las barras horizontales también vale el nombre: en una tarjeta estrecha ocupa la mitad de la fila.
+      const start = this.horizontal() ? chart.convertToPixel({ gridIndex: 0 }, [0, 0])[0] + 1 : 0;
+      const position = [Math.max(start, event.offsetX), event.offsetY];
+      if (!chart.containPixel({ gridIndex: 0 }, position)) return;
+      const [x, y] = chart.convertFromPixel({ gridIndex: 0 }, position);
+      emit(this.chartValues()[Math.round(this.horizontal() ? y : x)]);
+    });
+    chart.on('legendselectchanged', params => {
+      const { name, selected } = params as { name: string; selected: Record<string, boolean> };
+      if (this.selectable() && legendSelects.includes(this.activeKind())) {
+        chart.dispatchAction({ type: 'legendSelect', name });
+        emit(this.chartValues().find(point => point.label === name));
+      } else {
+        this.zone.run(() => this.viewChanged.set(Object.values(selected).includes(false)));
+      }
+    });
+    chart.on('datazoom', () => {
+      const [zoom] = (chart.getOption() as { dataZoom?: { start?: number; end?: number }[] }).dataZoom ?? [];
+      this.zone.run(() => this.viewChanged.set((zoom?.start ?? 0) > 0 || (zoom?.end ?? 100) < 100));
+    });
+  }
+
+  onPress(event: MouseEvent): void {
+    if (event.detail === 1) this.resettable = this.viewChanged() || this.active() != null;
+  }
+
+  onDoubleClick(event: Event): void {
+    if (this.resettable) event.stopPropagation();
+    this.reset();
+  }
+
+  onEscape(event: Event): void {
+    if ((this.viewChanged() || this.active() != null) && !escapeIsTaken(event)) this.reset();
+  }
+
+  /** Vuelve a la vista completa: sin selección, con todas las series y todo el periodo. */
+  reset(): void {
+    this.resetView();
+    // Sin mirar `active`: en un doble clic rápido, lo que eligió el primer clic aún no ha vuelto a esta gráfica.
+    if (this.selectable()) this.clearPoint.emit();
+  }
+
+  resetView(): void {
+    if (!this.viewChanged()) return;
+    this.chart()?.dispatchAction({ type: 'legendAllSelect' });
+    this.chart()?.dispatchAction({ type: 'dataZoom', start: 0, end: 100 });
+    this.viewChanged.set(false);
+  }
+
+  /** La gráfica dibujada aparte para un documento: tamaño fijo y colores de papel, sea cual sea el tema en pantalla. */
+  paperImage(): { png: string; width: number; height: number } | null {
+    if (!this.values().length || this.kind() === 'kpi') return null;
+    const [width, height] = [760, ['donut', 'pie', 'rose', 'radar', 'gauge'].includes(this.activeKind()) ? 300 : 340];
+    const host = document.createElement('div');
+    const chart = init(host, undefined, { renderer: 'canvas', width, height });
+    try {
+      chart.setOption({ ...this.options(true), animation: false });
+      return { png: chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' }), width, height };
+    } finally {
+      chart.dispose();
+    }
+  }
+
+  /** Los valores de la gráfica en columnas; con varias series, una por serie. */
+  documentTable(): { encabezados: string[]; filas: string[][]; derecha: number[] } {
+    const points = this.values();
+    const kind = this.activeKind();
+    if (kind === 'radar') {
+      return { encabezados: ['Ruta', ...radarLabels], derecha: [1, 2, 3],
+        filas: points.map(point => [point.label, ...radarLabels.map((_, index) => `${number.format(point.dimensions?.[index] ?? 0)} %`)]) };
+    }
+    if (kind === 'dual') {
+      return { encabezados: ['Mes', 'Carga', 'Puntualidad'], derecha: [1, 2],
+        filas: points.map(point => [point.label, this.format(point.value), point.secondary == null ? '—' : `${number.format(point.secondary)} %`]) };
+    }
+    const series = Object.keys(points[0]?.segments ?? {});
+    return {
+      encabezados: ['Concepto', ...series, series.length ? 'Total' : 'Valor'],
+      derecha: Array.from({ length: series.length + 1 }, (_, index) => index + 1),
+      filas: points.map(point => [point.label, ...series.map(name => number.format(point.segments?.[name] ?? 0)),
+        point.dimensions ? this.describe(point) : this.format(point.value)]),
+    };
   }
 
   format(value: number): string {
-    return [number.format(value), this.unit()].filter(Boolean).join(' ');
+    const unit = value === 1 ? singular[this.unit()] ?? this.unit() : this.unit();
+    return [number.format(value), unit].filter(Boolean).join(' ');
   }
 
   formatValue(value: number): string {
     return number.format(value);
   }
 
-  private options(): ChartOption {
+  private options(paper = false): ChartOption {
     const values = this.values();
     const chartValues = this.chartValues();
     const kind = this.activeKind();
-    const narrow = this.narrow();
-    const dark = this.theme.dark();
+    const narrow = !paper && this.narrow();
+    const dark = !paper && this.theme.dark();
     const style = getComputedStyle(this.plot().nativeElement);
-    const ink = style.getPropertyValue('--g-ink').trim();
-    const muted = style.getPropertyValue('--g-muted').trim();
-    const line = style.getPropertyValue('--g-line').trim();
-    const surface = style.getPropertyValue('--g-white').trim();
+    const token = (name: string, print: string) => paper ? print : style.getPropertyValue(name).trim();
+    const ink = token('--g-ink', brand.colors.ink);
+    const muted = token('--g-muted', brand.colors.muted);
+    const line = token('--g-line', brand.colors.border);
+    const surface = token('--g-white', '#ffffff');
+    const active = this.active() ?? null;
+    const highlighted = active !== null && chartValues.some(point => point.label === active);
+    const opacityOf = (label: string) => highlighted && label !== active ? dimmedOpacity : 1;
+    /** En las líneas, el punto elegido crece; las demás marcas se atenúan. */
+    const symbolSize = (size: number) => (_value: unknown, params: { dataIndex: number }) =>
+      highlighted && chartValues[params.dataIndex]?.label === active ? 12 : size;
+    const cursor = this.selectable() ? 'pointer' : 'default';
     const theme = naviportChartTheme(dark);
     const seriesColor = this.seriesColor();
     if (seriesColor) theme.palette[0] = seriesColor;
@@ -266,7 +396,7 @@ export class WebChartComponent {
     if (!values.length) return common;
     const data = chartValues.map(point => {
       const color = stateColors.get(point.label);
-      return { name: point.label, value: point.value, ...(color ? { itemStyle: { color } } : {}) };
+      return { name: point.label, value: point.value, itemStyle: { ...(color ? { color } : {}), opacity: opacityOf(point.label) } };
     });
     if (kind === 'radar') {
       const maximum = Math.max(100, ...chartValues.map(point => point.dimensions?.[0] ?? 0));
@@ -274,8 +404,10 @@ export class WebChartComponent {
         radar: { radius: narrow ? '38%' : '54%', center: ['50%', '44%'], axisNameGap: narrow ? 5 : 10, axisName: { color: muted, fontSize: narrow ? 10 : 12 },
           splitArea: { show: false }, splitLine: { lineStyle: { color: line } }, axisLine: { lineStyle: { color: line } },
           indicator: radarLabels.map((name, index) => ({ name, max: index === 0 ? maximum : 100 })) },
-        series: [{ type: 'radar', symbolSize: 4,
-          data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
+        series: [{ type: 'radar', symbolSize: 4, cursor,
+          data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [],
+            lineStyle: { opacity: opacityOf(point.label), width: highlighted && point.label === active ? 3 : 2 },
+            itemStyle: { opacity: opacityOf(point.label) } })) }],
       };
     }
     if (kind === 'scatter' || kind === 'gantt') {
@@ -285,9 +417,9 @@ export class WebChartComponent {
           : { type: 'value', name: 'Días de tránsito', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: muted }, axisLabel: { color: muted, hideOverlap: true }, splitLine: { lineStyle: { color: theme.gridColor } } },
         yAxis: gantt ? { type: 'category', inverse: true, data: chartValues.map(point => point.label), axisLabel: { color: muted, width: 112, overflow: 'truncate' } }
           : { type: 'value', name: 't', nameGap: 10, nameTextStyle: { color: muted }, axisLabel: { color: muted }, splitLine: { lineStyle: { color: theme.gridColor } } },
-        dataZoom: gantt ? [{ type: 'slider', xAxisIndex: 0, height: 14, bottom: 4, filterMode: 'weakFilter' }] : [],
+        dataZoom: gantt && !paper ? [{ type: 'slider', xAxisIndex: 0, height: 14, bottom: 4, filterMode: 'weakFilter' }] : [],
         series: gantt ? [{
-          type: 'custom', encode: { x: [1, 2], y: 0 },
+          type: 'custom', cursor, encode: { x: [1, 2], y: 0 },
           data: chartValues.map((point, index) => [index, ...(point.dimensions ?? [])]),
           renderItem: (_params, api) => {
             const row = api.value(0);
@@ -296,11 +428,11 @@ export class WebChartComponent {
             const size = api.size?.([0, 1]);
             const height = Math.min(18, (Array.isArray(size) ? size[1] : 18) * 0.65);
             return { type: 'rect', shape: { x: start[0], y: start[1] - height / 2,
-              width: end[0] - start[0], height }, style: { fill: multicolor ? paletteAt(Number(row)) : accent } };
+              width: end[0] - start[0], height }, style: { fill: multicolor ? paletteAt(Number(row)) : accent, opacity: opacityOf(chartValues[Number(row)]?.label ?? '') } };
           },
           clip: true,
-        }] : [{ type: 'scatter', symbolSize: 9, colorBy: multicolor ? 'data' : 'series',
-          data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [] })) }],
+        }] : [{ type: 'scatter', cursor, symbolSize: symbolSize(9), colorBy: multicolor ? 'data' : 'series',
+          data: chartValues.map(point => ({ name: point.label, value: point.dimensions ?? [], itemStyle: { opacity: opacityOf(point.label) } })) }],
       };
     }
     if (kind === 'donut' || kind === 'pie' || kind === 'rose') {
@@ -320,7 +452,7 @@ export class WebChartComponent {
           },
         },
         series: [{
-          type: 'pie',
+          type: 'pie', cursor,
           center: ['50%', narrow ? '31%' : '42%'],
           radius: kind === 'pie' ? (narrow ? '54%' : '66%') : kind === 'rose' ? ['14%', narrow ? '54%' : '68%'] : narrow ? ['40%', '56%'] : ['52%', '70%'],
           roseType: kind === 'rose' ? 'radius' : undefined,
@@ -338,7 +470,7 @@ export class WebChartComponent {
       return {
         ...common,
         series: [{
-          type: 'funnel', data, sort: 'descending', left: '10%', width: '80%', top: 8, bottom: 8, gap: 2,
+          type: 'funnel', cursor, data, sort: 'descending', left: '10%', width: '80%', top: 8, bottom: 8, gap: 2,
           label: {
             show: true, position: 'inside', color: theme.insideLabel, fontSize: 12,
             formatter: (params) => {
@@ -357,7 +489,7 @@ export class WebChartComponent {
       const ratio = target === null ? 0 : Math.max(0, Math.min(0.99, target / maximum));
       const markerEnd = Math.min(1, ratio + targetMarkerWidth);
       const base: GaugeSeriesOption = {
-        type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: maximum,
+        type: 'gauge', cursor, startAngle: 180, endAngle: 0, min: 0, max: maximum,
         center: ['50%', '72%'], radius: '84%', pointer: { show: true, length: '54%', width: 4, itemStyle: { color: accent } },
         progress: { show: true, width: 12, itemStyle: { color: accent } },
         axisLine: { lineStyle: { width: 12, color: [[1, line]] } },
@@ -405,6 +537,8 @@ export class WebChartComponent {
       const yLabels = [...rows, 'Total'];
       const heatData = matrix.flatMap((row, y) => row.map((value, x) => ({
         name: `${yLabels[y]} · ${xLabels[x]}`, value: [x, y, value],
+        itemStyle: { opacity: opacityOf(`${yLabels[y]} · ${xLabels[x]}`),
+          ...(active === `${yLabels[y]} · ${xLabels[x]}` ? { borderColor: accent, borderWidth: 2 } : {}) },
       })));
       const axisLabel = {
         color: muted, fontSize: 12,
@@ -428,7 +562,7 @@ export class WebChartComponent {
           inRange: { color: [surface, accent] },
         },
         series: [{
-          type: 'heatmap', data: heatData,
+          type: 'heatmap', cursor, data: heatData,
           label: {
             show: true, color: ink, fontSize: 12,
             formatter: (params) => {
@@ -442,8 +576,7 @@ export class WebChartComponent {
         }],
       };
     }
-    const maxLabelLength = Math.max(...chartValues.map(point => point.label.length));
-    const horizontal = kind === 'stackedHorizontal' || (kind === 'bar' && maxLabelLength > 14);
+    const horizontal = this.horizontal();
     const categories = {
       type: 'category' as const, data: chartValues.map(point => point.label),
       axisTick: { show: false }, axisLine: { show: true, lineStyle: { color: line } },
@@ -465,14 +598,14 @@ export class WebChartComponent {
     const isStacked = stackedBars.includes(kind);
     const barSeries: BarSeriesOption[] = isStacked
       ? segmentNames.map((name, index) => ({
-        type: 'bar' as const, name, stack: 'total',
-        data: chartValues.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0 })),
+        type: 'bar' as const, name, stack: 'total', cursor,
+        data: chartValues.map(point => ({ name: point.label, value: point.segments?.[name] ?? 0, itemStyle: { opacity: opacityOf(point.label) } })),
         itemStyle: { color: stateColors.get(name) ?? theme.palette[index] },
         label: { show: true, position: 'inside', fontSize: 11, color: '#fff', formatter: ({value}) => Number(value) ? compact.format(Number(value)) : '' },
         labelLayout: { hideOverlap: true },
       }))
       : [{
-        type: 'bar' as const, data,
+        type: 'bar' as const, data, cursor,
         barWidth: horizontal ? undefined : '60%',
         barMaxWidth: horizontal ? 34 : undefined,
         ...(multicolor ? { colorBy: 'data' as const } : { itemStyle: { color: accent } }),
@@ -482,16 +615,16 @@ export class WebChartComponent {
         },
       }];
     const lineSeries: LineSeriesOption = {
-      type: 'line', data: lineData, smooth: false, showSymbol: true, symbol: 'circle',
-      symbolSize: 5, lineStyle: { width: 2, color: accent },
+      type: 'line', data: lineData, cursor, smooth: false, showSymbol: true, symbol: 'circle',
+      symbolSize: symbolSize(5), lineStyle: { width: 2, color: accent },
       itemStyle: { color: accent },
       label: { show: true, position: 'top', align: 'right', color: ink, fontSize: 12, formatter: lastLabel(chartValues.length - 1) },
       areaStyle: kind === 'area' ? { color: accent, opacity: 0.2 } : undefined,
     };
-    const zoom = timeSeries.includes(kind) && chartValues.length > 6;
+    const zoom = !paper && timeSeries.includes(kind) && chartValues.length > 6;
     const legend = isStacked || kind === 'stackedArea' || kind === 'dual';
     const stackArea: LineSeriesOption[] = kind === 'stackedArea' ? segmentNames.map((name, index) => ({
-      type: 'line', name, stack: 'total', showSymbol: false,
+      type: 'line', name, stack: 'total', cursor, showSymbol: highlighted, showAllSymbol: true, symbol: 'circle', symbolSize: symbolSize(0),
       data: chartValues.map(point => point.segments?.[name] ?? 0),
       itemStyle: { color: stateColors.get(name) ?? theme.palette[index] },
       areaStyle: { color: stateColors.get(name) ?? theme.palette[index], opacity: .38 },
@@ -520,8 +653,8 @@ export class WebChartComponent {
           { ...numeric, name: '%', nameGap: 10, nameTextStyle: { color: muted }, max: 100, splitLine: { show: false } },
         ] : numeric,
       series: kind === 'dual' ? [
-        { type: 'bar', name: 'Carga', data, barMaxWidth: 36 },
-        { type: 'line', name: 'Puntualidad', data: chartValues.map(point => point.secondary ?? null), yAxisIndex: 1, connectNulls: false },
+        { type: 'bar', name: 'Carga', data, cursor, barMaxWidth: 36 },
+        { type: 'line', name: 'Puntualidad', cursor, symbolSize: symbolSize(4), data: chartValues.map(point => point.secondary ?? null), yAxisIndex: 1, connectNulls: false },
       ] : kind === 'bar' || isStacked ? barSeries : kind === 'stackedArea' ? stackArea : [lineSeries],
     };
   }
@@ -534,15 +667,5 @@ export class WebChartComponent {
       case 'radar': return radarLabels.map((label, index) => `${label}: ${number.format(point.dimensions?.[index] ?? 0)} %`).join('\n');
       default: return this.format(point.value);
     }
-  }
-
-  saveImage(): void {
-    const image = this.exportImage();
-    if (!image) return;
-    const encoded = image.png.split(',')[1];
-    if (!encoded) return;
-    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
-    const blob = new Blob([bytes], { type: 'image/png' });
-    downloadFile({ blob, filename: 'naviport-' + this.activeKind() + '.png' });
   }
 }

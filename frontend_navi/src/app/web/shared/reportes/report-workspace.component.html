@@ -72,14 +72,14 @@
         </div>
       </header>
 
-      <app-web-chart class="report-chart" [kind]="'bar'" [points]="chart()" [unit]="metric().unit" (selectPoint)="selectedMonthLabel.set($event)" />
+      <app-web-chart class="report-chart" [kind]="'bar'" [points]="chart()" [unit]="metric().unit"
+        [active]="selectedMonthLabel() || null" (selectPoint)="toggleMonth($event)" (clearPoint)="selectedMonthLabel.set('')" />
       @if (selectedMonth(); as month) {
         <div class="report-month" role="status">
           <strong>{{ month.mes }} {{ month.anio }}</strong>
           <span>Ingresos: {{ formatCurrency(month.ingresosUSD) }}</span>
           <span>Costos: {{ formatCurrency(month.costoOperativoUSD) }}</span>
           <span>Ganancia: {{ formatCurrency(month.ingresosUSD - month.costoOperativoUSD) }}</span>
-          <button class="g-button g-button-secondary" type="button" (click)="selectedMonthLabel.set('')">Cerrar</button>
         </div>
       }
 

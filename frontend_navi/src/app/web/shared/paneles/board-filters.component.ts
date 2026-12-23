@@ -3,7 +3,14 @@ import { BoardDateFilterComponent, invalidBoardRange, type BoardDateRange } from
 import { tripRoute, tripStatusLabels, type Trip } from './board-data';
 
 type TripState = Trip['estado'];
-interface BoardSelection { label: string; codes: string[] }
+export interface BoardSelection {
+  label: string;
+  codes: string[];
+  /** Visualización en la que se hizo: conserva todos sus datos, con lo elegido resaltado, para poder cambiar o quitar la selección. */
+  source: string;
+  /** La selección no es un elemento de esa visualización (un viaje de su lista): ella también se filtra. */
+  narrowed?: boolean;
+}
 
 const emptyRange: BoardDateRange = { from: '', to: '' };
 
@@ -17,12 +24,39 @@ export class BoardFilters {
   readonly invalidRange = computed(() => invalidBoardRange(this.range()));
   readonly active = computed(() => Boolean(this.route() || this.state() || this.range().from || this.range().to || this.selection()));
 
-  apply(trips: readonly Trip[]): Trip[] {
+  /** Filtros de la barra, sin la selección hecha en una gráfica. */
+  applyBase(trips: readonly Trip[]): readonly Trip[] {
     const route = this.route();
     const state = this.state();
+    return route || state ? trips.filter(trip => (!route || tripRoute(trip) === route) && (!state || trip.estado === state)) : trips;
+  }
+
+  /** Lo elegido en una gráfica, sobre los viajes que ya pasaron los filtros de la barra. */
+  applySelection(trips: readonly Trip[]): readonly Trip[] {
     const codes = this.selection()?.codes;
-    return trips.filter(trip => (!route || tripRoute(trip) === route) && (!state || trip.estado === state)
-      && (!codes || codes.includes(trip.codigo)));
+    return codes ? trips.filter(trip => codes.includes(trip.codigo)) : trips;
+  }
+
+  apply(trips: readonly Trip[]): readonly Trip[] {
+    return this.applySelection(this.applyBase(trips));
+  }
+
+  /** Elegir de nuevo lo mismo en la misma visualización quita el filtro. */
+  toggle(next: BoardSelection): void {
+    const current = this.selection();
+    this.selection.set(current?.source === next.source && current.label === next.label ? null : next);
+  }
+
+  /** Filtros aplicados, en una línea: encabeza los documentos que se descargan. */
+  describe(): string {
+    const { from, to } = this.range();
+    const day = (value: string) => value.split('-').reverse().join('/');
+    const state = this.state();
+    const selection = this.selection();
+    return [
+      from && to ? `${day(from)} a ${day(to)}` : from ? `Desde ${day(from)}` : to ? `Hasta ${day(to)}` : '',
+      this.route(), state && tripStatusLabels[state], selection && `Selección: ${selection.label}`,
+    ].filter(Boolean).join(' · ') || 'Sin filtros';
   }
 
   reset(): void {

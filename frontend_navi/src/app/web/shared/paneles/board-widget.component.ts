@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { validImageUrl, isSourceMetric, metricLabels, targetFor, type BoardWidget, type SourceMetric } from './board-layout';
+import { kindLabels, periodLabels, validImageUrl, isSourceMetric, metricLabels, targetFor, widgetLabel, type BoardWidget, type SourceMetric } from './board-layout';
 import {
   normalized, periodRows, printNumber, rowValue, SourceDeniedError, sourceValue, states, tripRow, unitFor, widgetSeries,
   type SourceValue, type Trip, type TripRow,
@@ -9,7 +9,12 @@ import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { WebChartComponent } from '../charts/web-chart.component';
 import { BoardMapComponent } from './board-map.component';
-import { DialogCloseComponent } from '../ui/dialog-close.component';
+import { tableroPdf, type BloqueTablero } from '../documentos/tablero-pdf';
+import { downloadFile } from '../ui/download-file';
+import { FiltroActivoComponent } from '../ui/filtro-activo.component';
+import { PanelDetalleComponent } from '../ui/panel-detalle.component';
+import { plural } from '../ui/format';
+import type { BoardSelection } from './board-filters.component';
 
 type SortKey = 'code' | 'route' | 'date' | 'state' | 'value';
 const pageSize = 5;
@@ -17,23 +22,34 @@ const collator = new Intl.Collator('es-EC', { numeric: true, sensitivity: 'base'
 /** `denied`: la cuenta no tiene permiso; se informa sin ofrecer reintentar. */
 type SourceState = { value: SourceValue } | { error: string; denied: boolean };
 
+/** Dos decimales, como la cifra que se ve en la tarjeta. */
+const figureFormat = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
+
 @Component({
   selector: 'app-board-widget',
   templateUrl: './board-widget.component.html',
   styleUrl: './board-widget.component.scss',
-  imports: [BoardMapComponent, DialogCloseComponent, NgTemplateOutlet, WebChartComponent, WebSkeletonComponent],
+  imports: [BoardMapComponent, FiltroActivoComponent, NgTemplateOutlet, PanelDetalleComponent, WebChartComponent, WebSkeletonComponent],
 })
 export class BoardWidgetComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly detail = viewChild<ElementRef<HTMLDialogElement>>('detail');
+  private readonly detail = viewChild(PanelDetalleComponent);
+  private readonly chart = viewChild(WebChartComponent);
   readonly widget = input.required<BoardWidget>();
   readonly validImageUrl = validImageUrl;
   readonly failedImage = linkedSignal({ source: () => this.widget().imageUrl, computation: () => false });
   readonly trips = input.required<readonly Trip[]>();
   readonly from = input('');
   readonly to = input('');
-  readonly filterSelection = output<{ label: string; codes: string[] }>();
+  /** Selección del tablero cuando se hizo en esta visualización. */
+  readonly selection = input<BoardSelection | null>(null);
+  /** Filtros aplicados al tablero; encabeza el PDF. */
+  readonly scope = input('');
+  readonly filterSelection = output<BoardSelection>();
+  readonly clearSelection = output<void>();
+  readonly exporting = signal(false);
+  readonly exportError = signal('');
   readonly states = states;
   readonly print = printNumber;
   readonly metricLabels = metricLabels;
@@ -97,12 +113,11 @@ export class BoardWidgetComponent {
     segments: ['stacked', 'stackedHorizontal', 'stackedArea'].includes(this.widget().kind) ? Object.fromEntries(states.map(state => [state,
       rows.filter(row => row.state === state).reduce((sum, row) => sum + (rowValue(row, this.widget().metric) ?? 0), 0)])) : undefined,
   })));
-  readonly selected = linkedSignal({
-    source: () => [this.widget().kind, this.widget().metric, this.widget().period, this.from(), this.to()].join('|'),
-    computation: (): string | null => null,
-  });
-  readonly search = linkedSignal({ source: this.selected, computation: () => '' });
-  readonly state = linkedSignal({ source: this.selected, computation: () => '' });
+  readonly selectedLabel = computed(() => this.selection()?.label ?? null);
+  /** La tabla y el mapa ya muestran los viajes: el panel lateral es solo para lo elegido en una gráfica. */
+  readonly chartSelection = computed(() => ['table', 'map'].includes(this.widget().kind) ? null : this.selection());
+  readonly search = linkedSignal({ source: this.selectedLabel, computation: () => '' });
+  readonly state = linkedSignal({ source: this.selectedLabel, computation: () => '' });
   readonly sortKey = signal<SortKey>('date');
   readonly descending = signal(true);
   readonly tableMetric = computed(() => ['trips', 'states', 'routes'].includes(this.widget().metric) ? 'containers' : this.widget().metric);
@@ -125,8 +140,8 @@ export class BoardWidgetComponent {
   readonly tableTotalLabel = computed(() =>
     ['occupancy', 'ontime'].includes(this.tableMetric()) ? 'Media' : 'Total');
   private readonly visibleRows = computed(() => {
-    const selected = this.selected();
-    const all = selected === null ? this.filtered() : this.series().groups.find((group) => group.label === selected)?.rows ?? [];
+    const selection = this.chartSelection();
+    const all = selection ? this.filtered().filter(row => selection.codes.includes(row.code)) : this.filtered();
     const term = normalized(this.search());
     const state = this.state();
     const key = this.sortKey();
@@ -144,34 +159,81 @@ export class BoardWidgetComponent {
   readonly count = computed(() => this.visibleRows().length);
   readonly pages = computed(() => Math.max(1, Math.ceil(this.count() / pageSize)));
   readonly requestedPage = linkedSignal({
-    source: () => [this.search(), this.state(), this.sortKey(), this.descending(), this.selected(), this.from(), this.to(), this.widget().period],
+    source: () => [this.search(), this.state(), this.sortKey(), this.descending(), this.selectedLabel(), this.from(), this.to(), this.widget().period],
     computation: () => 1,
   });
   readonly page = computed(() => Math.min(this.requestedPage(), this.pages()));
   readonly pageRows = computed(() => this.visibleRows().slice((this.page() - 1) * pageSize, this.page() * pageSize));
 
+  readonly detailContext = computed(() => plural(this.chartSelection()?.codes.length ?? 0, 'viaje', 'viajes'));
+
   select(label: string): void {
     const group = this.series().groups.find((item) => item.label === label);
-    if (!group) return;
-    this.selected.set(label);
-    this.filterSelection.emit({ label, codes: group.rows.map(row => row.code) });
-    afterNextRender(() => {
-      const dialog = this.detail()?.nativeElement;
-      if (dialog && !dialog.open) dialog.showModal();
-    }, { injector: this.injector });
+    if (group) this.filterSelection.emit({ label, codes: group.rows.map(row => row.code), source: this.widget().id });
   }
 
   selectTrip(code: string): void {
-    const trip = this.trips().find(item => item.codigo === code);
-    if (trip) this.filterSelection.emit({ label: trip.codigo, codes: [trip.codigo] });
+    const fromChart = this.chartSelection() !== null;
+    this.detail()?.close();
+    this.filterSelection.emit({ label: code, codes: [code], source: this.widget().id, ...(fromChart ? { narrowed: true } : {}) });
   }
 
-  closeDetail(): void {
-    const dialog = this.detail()?.nativeElement;
-    if (dialog?.open) dialog.close();
-    this.selected.set(null);
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.open-chart-data')?.focus(),
-      { injector: this.injector });
+  openDetail(): void {
+    this.detail()?.open();
+  }
+
+  /** Quitar el filtro retira el botón pulsado: el foco pasa a la visualización. */
+  clear(): void {
+    this.clearSelection.emit();
+    afterNextRender(() => {
+      if (document.activeElement === document.body) this.host.nativeElement.querySelector<HTMLElement>('.open-chart-data, [data-code]')?.focus();
+    }, { injector: this.injector });
+  }
+
+  /** Contenido de la visualización para el PDF; `null` si es una imagen decorativa. */
+  documentBlock(): BloqueTablero | null {
+    const widget = this.widget();
+    if (widget.kind === 'image') return null;
+    const block = { titulo: widgetLabel(widget), detalle: `${kindLabels[widget.kind]} · ${periodLabels[widget.period]}` };
+    if (widget.kind === 'kpi') {
+      const figure = (etiqueta: string, value: number | null, unit: string) =>
+        ({ etiqueta, valor: value === null ? 'Sin datos' : `${figureFormat.format(value)} ${unit}`.trim() });
+      if (this.kpiVariant() === 'group') {
+        return { ...block, cifras: this.kpiCards().map(card => figure(metricLabels[card.metric], card.value, card.unit)) };
+      }
+      const source = this.source();
+      const { total, unit } = this.external() ? (source && 'value' in source ? source.value : { total: null, unit: '' }) : this.series();
+      return { ...block, cifras: [figure(block.titulo, total, unit)] };
+    }
+    if (widget.kind === 'table' || widget.kind === 'map') {
+      const codes = new Set(this.mapTrips().map(trip => trip.codigo));
+      const rows = widget.kind === 'map' ? this.visibleRows().filter(row => codes.has(row.code)) : this.visibleRows();
+      return { ...block, tabla: {
+        encabezados: ['Viaje', 'Buque', 'Ruta', 'Salida', 'Estado', this.columnName()], derecha: [5],
+        filas: rows.map(row => [row.code, row.vessel, row.route, row.date ? row.date.split('-').reverse().join('/') : 'Sin fecha', row.state, this.cellValue(row)]),
+        pie: rows.length && widget.kind === 'table' ? [this.tableTotalLabel(), '', '', '', '', printNumber(this.tableTotal())] : undefined,
+      } };
+    }
+    const chart = this.chart();
+    return { ...block, imagen: chart?.paperImage(), tabla: chart?.documentTable() };
+  }
+
+  /** «Descargar PDF» de una gráfica: el mismo documento del tablero, solo con ella. */
+  async downloadPdf(): Promise<void> {
+    const block = this.documentBlock();
+    if (!block || this.exporting()) return;
+    this.exporting.set(true);
+    this.exportError.set('');
+    try {
+      downloadFile(await tableroPdf({
+        nombre: block.titulo, filtros: this.scope() || 'Sin filtros', viajes: this.filtered().length,
+        autor: this.session.session()?.usuario.nombre ?? '', bloques: [block],
+      }));
+    } catch {
+      this.exportError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   sort(key: SortKey): void {

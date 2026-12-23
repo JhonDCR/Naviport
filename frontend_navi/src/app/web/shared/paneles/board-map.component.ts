@@ -1,5 +1,5 @@
 import { afterRenderEffect, Component, DestroyRef, effect, ElementRef, inject, input, linkedSignal, NgZone, output, signal, viewChild, ViewEncapsulation } from '@angular/core';
-import type { Map as LeafletMap, TileLayer } from 'leaflet';
+import type { CircleMarker, Map as LeafletMap, TileLayer } from 'leaflet';
 import { tripRow, type Trip } from './board-data';
 import { mapStyleLabels, type MapStyle } from './board-layout';
 
@@ -50,6 +50,8 @@ export class BoardMapComponent {
   readonly mapStyle = input<MapStyle>('gray');
   readonly layer = linkedSignal(() => this.mapStyle());
   readonly layers = (Object.keys(mapStyleLabels) as MapStyle[]).map(key => ({ key, label: mapStyleLabels[key] }));
+  /** Viaje elegido: su punto se resalta y los demás se atenúan. */
+  readonly active = input<string | null>(null);
   readonly selectTrip = output<string>();
   private readonly element = viewChild.required<ElementRef<HTMLElement>>('map');
   private readonly destroy = inject(DestroyRef);
@@ -59,6 +61,7 @@ export class BoardMapComponent {
   private map?: LeafletMap;
   private leaflet?: Leaflet;
   private tiles?: TileLayer;
+  private readonly markers = new Map<string, CircleMarker>();
   private resizeObserver?: ResizeObserver;
   private generation = 0;
 
@@ -76,6 +79,10 @@ export class BoardMapComponent {
       this.tiles?.remove();
       this.tiles = this.tileLayer(this.leaflet, layer).addTo(this.map);
     });
+    effect(() => {
+      this.active();
+      this.paintMarkers();
+    });
     afterRenderEffect(() => {
       this.retryRequest();
       const trips = this.trips();
@@ -83,6 +90,7 @@ export class BoardMapComponent {
       this.resizeObserver?.disconnect();
       this.map?.remove();
       this.map = undefined;
+      this.markers.clear();
       this.error.set('');
       void import('leaflet').then(L => {
         if (generation !== this.generation) return;
@@ -135,8 +143,10 @@ export class BoardMapComponent {
                 radius: 5, color: colors[trip.estado], fillColor: colors[trip.estado], fillOpacity: 1, weight: 1,
               }).bindTooltip(tooltip, { direction: 'top', opacity: 1 }).addTo(map);
               marker.on('click', () => this.zone.run(() => this.selectTrip.emit(trip.codigo)));
+              this.markers.set(trip.codigo, marker);
               bounds.extend(position);
             }
+            this.paintMarkers();
             fit(map);
           } catch {
             resize.disconnect();
@@ -153,6 +163,14 @@ export class BoardMapComponent {
         }
       });
     });
+  }
+
+  private paintMarkers(): void {
+    const active = this.active();
+    for (const [code, marker] of this.markers) {
+      const opacity = active === null || active === code ? 1 : .3;
+      marker.setStyle({ opacity, fillOpacity: opacity }).setRadius(active === code ? 8 : 5);
+    }
   }
 
   selectLayer(value: string): void {

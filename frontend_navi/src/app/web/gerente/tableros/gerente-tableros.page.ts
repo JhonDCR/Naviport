@@ -2,7 +2,7 @@ import { Component, ElementRef, HostListener, computed, effect, inject, signal, 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { arrowBackOutline, contractOutline, expandOutline, funnelOutline } from 'ionicons/icons';
+import { arrowBackOutline, contractOutline, downloadOutline, expandOutline, funnelOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardApiError, loadAssigned, loadTrips } from '../../shared/paneles/board-api';
 import type { Trip } from '../../shared/paneles/board-data';
@@ -64,8 +64,11 @@ export class GerenteTablerosPage {
   readonly filters = new BoardFilters();
   /** Filtros desplegados en pantallas pequeñas; en las demás siempre están a la vista. */
   readonly filtersOpen = signal(false);
+  readonly exporting = signal(false);
+  readonly exportError = signal('');
+  private readonly grid = viewChild(BoardGridComponent);
   readonly plural = plural;
-  readonly icons = { arrowBackOutline, contractOutline, expandOutline, funnelOutline };
+  readonly icons = { arrowBackOutline, contractOutline, downloadOutline, expandOutline, funnelOutline };
   readonly visuals = visualCatalog;
   readonly templateLabels = templateLabels;
   readonly activeBoard = computed(() => this.assignedBoards()?.find(board => board.id === this.query().get('tablero')) ?? null);
@@ -124,6 +127,19 @@ export class GerenteTablerosPage {
 
   private openBoard(id: string | null): Promise<boolean> {
     return this.router.navigate([], { relativeTo: this.route, queryParams: { tablero: id } });
+  }
+
+  async downloadPdf(name: string): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.exportError.set('');
+    try {
+      await this.grid()?.downloadPdf(name);
+    } catch {
+      this.exportError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   async toggleFullscreen(): Promise<void> {

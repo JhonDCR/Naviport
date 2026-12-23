@@ -176,6 +176,11 @@ export class ReportWorkspaceComponent {
     if (metric) this.metric.set(metric);
   }
 
+  /** Pulsar el mes elegido lo quita. */
+  toggleMonth(label: string): void {
+    this.selectedMonthLabel.update(current => current === label ? '' : label);
+  }
+
   reload(): void {
     this.refreshRequest.update((revision) => revision + 1);
   }
