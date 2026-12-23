@@ -19,17 +19,17 @@ export const AYUDA = {
     titulo: 'Tu inicio',
     resumen: 'Dice cuánto falta para tu próxima llegada y qué viene después.',
     pasos: [
-      'Arriba está tu próxima llegada. Toca la tarjeta para ver su recorrido y sus datos.',
+      'Arriba está tu próxima llegada. Toca «Ver envío» para ver su recorrido y sus datos.',
       'La campana abre tus alertas por día; el número dice cuántas faltan por leer. Las repetidas se juntan: toca la fila para verlas.',
       'Desliza hacia abajo para actualizar los datos.',
     ],
   },
   seguimiento: {
-    titulo: 'Seguimiento',
-    resumen: 'La agenda de tus llegadas, por fecha.',
+    titulo: 'Envíos',
+    resumen: 'Todos tus envíos, agrupados por estado.',
     pasos: [
-      'Toca «En camino» o «Entregados» para cambiar de lista. Con más de cinco envíos aparecen el buscador y «Filtrar».',
-      'A la izquierda está el día de llegada. Una fecha tachada ya pasó: la naviera debe confirmar la nueva.',
+      'Toca «En camino» o «Entregados» para cambiar de lista. Con más de cinco envíos aparecen el buscador y los filtros.',
+      'A la derecha está la fecha de llegada o cuántos días lleva tarde. La barra muestra cuánto del viaje va recorrido.',
       'Toca un envío para abrir su detalle: buque, puertos e historial.',
     ],
   },
@@ -47,8 +47,8 @@ export const AYUDA = {
     resumen: 'Pide un precio para tu ruta y acéptalo cuando llegue.',
     pasos: [
       'Toca «Pedir precio», escribe la ruta y los contenedores y, después, qué vas a enviar.',
-      'Lo que espera tu respuesta está en «Te toca a ti». Toca la tarjeta para ver los datos o «Aceptar precio» si te sirve.',
-      'Luego «Revisar y pagar»: comprueba la ruta y el total y toca «Confirmar pago». Es un pago de prueba: no se cobra nada.',
+      'Lo que espera tu respuesta está en «Te toca a ti». Toca la tarjeta para ver los datos o «Aceptar» si el precio te sirve.',
+      'Luego «Pagar»: comprueba la ruta y el total y toca «Confirmar pago». Es un pago de prueba: no se cobra nada.',
     ],
   },
   'inicio-operador': {
@@ -56,7 +56,7 @@ export const AYUDA = {
     resumen: 'Desde aquí inicias el turno y ves el trabajo pendiente.',
     pasos: [
       'Inicia el turno antes de inspeccionar; termínalo al salir.',
-      'Usa «Escanear contenedor» para registrar una inspección; «Registrar hito» e «Incidente» quedan debajo.',
+      'Para registrar una inspección, abre «Escanear» en la barra. «Registrar hito» e «Incidente» están debajo del turno.',
       'Las inspecciones hechas sin conexión se envían solas al volver la red.',
     ],
   },
@@ -65,8 +65,8 @@ export const AYUDA = {
     resumen: 'Lee el código del contenedor con la cámara y registra la inspección.',
     pasos: [
       'Lee el código con «Cámara», una foto de «Galería» o escríbelo en «Código». Todo se analiza en el teléfono.',
-      'La lectura solo sugiere el código: revísalo y corrígelo si hace falta.',
-      'Marca el resultado y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.',
+      'Comprueba el código y que el precinto diga lo mismo que la pantalla. Para corregirlo, toca «Código».',
+      'Elige cómo está el contenedor y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.',
     ],
   },
   geovisor: {

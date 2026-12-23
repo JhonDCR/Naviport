@@ -43,16 +43,16 @@ Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También 
 
 Dice cuánto falta para tu próxima llegada y qué viene después.
 
-1. Arriba está tu próxima llegada. Toca la tarjeta para ver su recorrido y sus datos.
+1. Arriba está tu próxima llegada. Toca «Ver envío» para ver su recorrido y sus datos.
 2. La campana abre tus alertas por día; el número dice cuántas faltan por leer. Las repetidas se juntan: toca la fila para verlas.
 3. Desliza hacia abajo para actualizar los datos.
 
 #### Seguimiento
 
-La agenda de tus llegadas, por fecha.
+Todos tus envíos, agrupados por estado.
 
-1. Toca «En camino» o «Entregados» para cambiar de lista. Con más de cinco envíos aparecen el buscador y «Filtrar».
-2. A la izquierda está el día de llegada. Una fecha tachada ya pasó: la naviera debe confirmar la nueva.
+1. Toca «En camino» o «Entregados» para cambiar de lista. Con más de cinco envíos aparecen el buscador y los filtros.
+2. A la derecha está la fecha de llegada o cuántos días lleva tarde. La barra muestra cuánto del viaje va recorrido.
 3. Toca un envío para abrir su detalle: buque, puertos e historial.
 
 #### Detalle del envío
@@ -68,8 +68,8 @@ Dónde está el buque y qué ha pasado con tu carga.
 Pide un precio para tu ruta y acéptalo cuando llegue.
 
 1. Toca «Pedir precio», escribe la ruta y los contenedores y, después, qué vas a enviar.
-2. Lo que espera tu respuesta está en «Te toca a ti». Toca la tarjeta para ver los datos o «Aceptar precio» si te sirve.
-3. Luego «Revisar y pagar»: comprueba la ruta y el total y toca «Confirmar pago». Es un pago de prueba: no se cobra nada.
+2. Lo que espera tu respuesta está en «Te toca a ti». Toca la tarjeta para ver los datos o «Aceptar» si el precio te sirve.
+3. Luego «Pagar»: comprueba la ruta y el total y toca «Confirmar pago». Es un pago de prueba: no se cobra nada.
 
 ## Manual de uso · Operador
 
@@ -110,7 +110,7 @@ Registra la operación en puerto desde el teléfono. *App móvil (rol Operador).
 Desde aquí inicias el turno y ves el trabajo pendiente.
 
 1. Inicia el turno antes de inspeccionar; termínalo al salir.
-2. Usa «Escanear contenedor» para registrar una inspección; «Registrar hito» e «Incidente» quedan debajo.
+2. Para registrar una inspección, abre «Escanear» en la barra. «Registrar hito» e «Incidente» están debajo del turno.
 3. Las inspecciones hechas sin conexión se envían solas al volver la red.
 
 #### Escáner
@@ -118,8 +118,8 @@ Desde aquí inicias el turno y ves el trabajo pendiente.
 Lee el código del contenedor con la cámara y registra la inspección.
 
 1. Lee el código con «Cámara», una foto de «Galería» o escríbelo en «Código». Todo se analiza en el teléfono.
-2. La lectura solo sugiere el código: revísalo y corrígelo si hace falta.
-3. Marca el resultado y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.
+2. Comprueba el código y que el precinto diga lo mismo que la pantalla. Para corregirlo, toca «Código».
+3. Elige cómo está el contenedor y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.
 
 ## Manual de uso · Gerencia y Administración
 
