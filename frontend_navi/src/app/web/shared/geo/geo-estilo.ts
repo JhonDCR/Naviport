@@ -4,7 +4,7 @@ import type { CapaMapa, Coordenada, EstadoMapa, TipoPunto } from './geo.models';
 
 /**
  * Estilo del geovisor: mapa base, capas MapLibre y paleta por tema. Solo describe cómo se ve el mapa; los datos
- * y la interacción viven en `geo-mapa.page.ts`.
+ * y la interacción viven en la pantalla y sus piezas (ver `docs/web/ARQUITECTURA-WEB.md`).
  */
 
 export type Base = 'neutro' | 'estandar' | 'satelital';
