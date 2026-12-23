@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -33,12 +34,14 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { DatosPorRolInterceptor } from '../../common/interceptors/datos-por-rol.interceptor';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
 @ApiTags('Cargas y Seguimiento (/cargas y /viajes)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
+@UseInterceptors(DatosPorRolInterceptor)
 @Controller()
 export class TrackingController {
   constructor(private readonly trackingService: TrackingService) {}
