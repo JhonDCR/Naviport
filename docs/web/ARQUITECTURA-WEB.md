@@ -158,8 +158,25 @@ Código en `shared/geo/`; backend en `backend_navi/src/modules/geo/`.
 | `geo.service.ts` | Llamadas a la API y respaldo local. |
 | `geo-estilo.ts` | Estilo del mapa sin estado: bases (Neutro claro/oscuro, Calles, Satélite, carta náutica), colores por estado y tipo, capas de cada grupo (`capasDeGrupo`), alta de las capas propias (`agregarCapas`), paleta según el tema (`aplicarPaleta`) y ancho del corredor a zoom 0 (`anchoCorredorZoom0`). |
 | `geo-fichas.ts` | Fichas flotantes de buque y puerto construidas con nodos del DOM y `textContent` (sin HTML interpolado). La del buque se actualiza en el sitio en cada paso de la simulación. |
-| `geo-mapa.page.*` | Pantalla: panel con indicadores por rol, filtros, mapa, telemetría, historial, formulario de puntos y simulador. Conecta los datos con el estilo y las fichas. |
+| `geo-mapa.page.*` | Pantalla: carga los datos, crea el mapa y coordina las piezas de abajo (qué herramienta está abierta, qué está seleccionado, teclado y modo enfoque). |
 | `geo-mapa.global.scss` | Estilos de los marcadores que MapLibre crea fuera de la plantilla, de la leyenda de capas, los indicadores y el pulso de eventos, y adaptación a pantallas medianas (≤ 1280 px) y estrechas (≤ 900 px). Se carga en `angular.json`, junto a `maplibre-gl.css`; así el SCSS del componente queda dentro de su presupuesto. |
+
+**Piezas de la pantalla.** `GeoMapaPage` las declara en sus `providers`: nacen y mueren con ella, y comparten los datos por `GeoEstado`. Cada una se ocupa de una sola cosa; un cambio en el dibujo, por ejemplo, se hace en `geo-trazo.ts` sin tocar la página.
+
+| Archivo | Pieza |
+|---|---|
+| `geo-estado.ts` | `GeoEstado`: flota, puntos, eventos, capas, selección, borrador, hora simulada y permisos del rol. |
+| `geo-lienzo.ts` | `GeoLienzo`: crea y destruye el mapa MapLibre; las demás piezas dibujan a través de él. |
+| `geo-panel.ts` | `GeoPanel`: pestañas, búsqueda, filtros, indicadores y listas del panel lateral. |
+| `geo-capa-flota.ts`, `geo-capa-puntos.ts`, `geo-capa-calor.ts`, `geo-etiquetas.ts` | Buques y rutas; puntos, geocercas y catálogo; mapa de calor; nombres sin solaparse. |
+| `geo-fichas-mapa.ts`, `geo-telemetria.ts`, `geo-historial.ts` | Fichas flotantes, textos de telemetría y posiciones guardadas del buque. |
+| `geo-medicion.ts`, `geo-trazo.ts` | Herramientas «Medir» y «Dibujar». |
+| `geo-edicion.ts` | `GeoEdicion`: alta, edición, movimiento y baja de puntos, con su validación. |
+| `geo-registro.ts`, `geo-avisos.ts` | Pestaña «Eventos» y avisos breves. |
+| `geo-simulador.ts`, `geo-prueba-carga.ts` | Movimiento de la flota, cruces de geocerca y desvíos; prueba con buques virtuales. |
+| `geo-buque.ts`, `geo-textos.ts` | Funciones puras: estado y avance de un buque; formatos de fecha, coordenadas y horas. |
+
+Una pieza no llama a la página: cuando necesita que decida (pulsar un buque o soltar un punto), la página le pasa la función en `conectarPiezas()`. `geo-pruebas.ts` reúne los datos de ejemplo de los `.spec.ts`.
 
 **Datos.** La flota sale de `GET /viajes` (sin los finalizados) y los contenedores de `GET /cargas`. Puntos y geocercas viven en la colección `geo_puntos` (índice `2dsphere`); el catálogo `puertos` se muestra solo en lectura. Endpoints (`/geo`, Gerente y Administrador):
 

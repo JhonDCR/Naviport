@@ -19,7 +19,7 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 
 | Pieza | Dónde | Notas |
 |---|---|---|
-| Geovisor web (MapLibre + Turf) | `web/shared/geo/geo-mapa.page.ts`, con el estilo en `geo-estilo.ts` y las fichas en `geo-fichas.ts` | Flota, puntos, geocercas circulares y poligonales, corredor ±50 km, historial de posiciones, dibujo, medición, mapa de calor, simulación hasta 1.500 buques virtuales. |
+| Geovisor web (MapLibre + Turf) | `web/shared/geo/geo-mapa.page.ts`, que coordina una pieza por responsabilidad (ver [ARQUITECTURA-WEB.md](web/ARQUITECTURA-WEB.md#mapa-geoespacial)) | Flota, puntos, geocercas circulares y poligonales, corredor ±50 km, historial de posiciones, dibujo, medición, mapa de calor, simulación hasta 1.500 buques virtuales. |
 | Cliente de la API geo | `web/shared/geo/geo.service.ts` | Respaldo local sin conexión (`localStorage`: `naviport.geo.local-points`) y flota demo. |
 | Matemática geo | `web/shared/geo/geo-math.ts`, `geo-dibujo.ts`, `geo-calor.ts`, `geo-carga.ts` | Funciones puras. |
 | Mapa del detalle (móvil) | `movil/cliente/detalle-pedido/ruta-mapa.component.ts` | Solo se dibuja si el par de puertos tiene ruta de referencia. Flechas de sentido en el tramo pendiente, base gris oscura en modo oscuro y etiqueta «Última posición reportada» / «Posición estimada por el avance». |
@@ -155,6 +155,8 @@ Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`,
 - `shared/geo/rutas-maritimas.spec.ts`: equivalencia con Turf (largo, posición < 1 m, tramos), casos límite y banco de rendimiento (50 buques × 200 pasos).
 - `shared/geo/rutas-maritimas.spec.ts` (`tramoEntre`): el tramo simulado empieza y acaba donde debe y mide lo mismo; vacío si es nulo o invertido.
 - `web/shared/geo/geo-math.spec.ts`: el descarte por latitud equivale a la distancia completa.
+- `web/shared/geo/geo-buque.spec.ts`, `geo-simulador.spec.ts`: avance, estado y desvío de un buque; cruces de geocerca registrados una sola vez, llegada y reinicio.
+- `web/shared/geo/geo-edicion.spec.ts`, `geo-trazo.spec.ts`, `geo-panel.spec.ts`: validación y permisos de los puntos, dibujo y figuras guardadas, orden y filtros del panel por rol.
 - `web/shared/geo/geo-fichas.spec.ts`: contenido de las fichas, cierre con la X, actualización en el sitio y que los datos no se interpretan como HTML.
 - Backend `common/geo/wgs84.spec.ts`: pares `[lng, lat]`, anillos (cerrado, 4–201, vértices distintos) y `@IsLngLat`.
 - Backend `redis/redis.service.spec.ts`: posiciones caducadas descartadas y borradas (memoria y Redis: `MULTI HSET+EXPIRE`, `HDEL`).
