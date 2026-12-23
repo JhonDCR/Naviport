@@ -740,7 +740,7 @@ app-geo-mapa-page {
   overflow: hidden;
   border-radius: 99px;
   background: var(--navi-progress-track, #e6ebf1);
-  i { display: block; height: 100%; border-radius: inherit; transition: width .3s ease-out; }
+  i { display: block; height: 100%; border-radius: inherit; transition: transform .3s ease-out; }
 }
 .geo-ficha-datos {
   display: grid;

@@ -117,7 +117,7 @@ export class WebMantenimientosPage {
       this.notice.show(done);
       await this.load();
     } catch (error) {
-      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo guardar el cambio. Inténtalo de nuevo.');
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos guardar el cambio. Inténtalo de nuevo.');
     } finally {
       this.pending.set('');
     }

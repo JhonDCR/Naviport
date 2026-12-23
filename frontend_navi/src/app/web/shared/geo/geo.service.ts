@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiError, SessionApi } from '../api/session-api';
 import { isRecord } from '../api/web-api';
+import { countryName } from '../ui/format';
 import { coordenadaValida, leerCoordenada, redondearCoordenada } from '../../../shared/geo/coordenadas';
 import { distanciaKm, envolver, recorridoDesdePosicion, largoKm, resolverRuta, rutaDeReferencia } from './geo-math';
 import type { DatosCalorApi, PuntoCalor } from './geo-calor';
@@ -187,7 +188,7 @@ export class GeoService {
       const datos = await this.api.list('puertos', signal);
       return datos.flatMap(dato => {
         const coord = coordenadas(dato['ubicacion']);
-        return coord ? [{ id: idDe(dato), nombre: texto(dato['nombre']), pais: texto(dato['pais']), lng: coord[0], lat: coord[1] }] : [];
+        return coord ? [{ id: idDe(dato), nombre: texto(dato['nombre']), pais: countryName(texto(dato['pais'])), lng: coord[0], lat: coord[1] }] : [];
       });
     } catch {
       return [];

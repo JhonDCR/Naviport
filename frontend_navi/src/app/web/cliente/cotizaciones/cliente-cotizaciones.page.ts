@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
@@ -62,7 +61,7 @@ function stageOf(quote: Quote): Stage {
 /** Cotizaciones del Cliente: solicitar y aceptar. La lógica y la API son las de `QuotesPage`. */
 @Component({
   selector: 'app-cliente-cotizaciones',
-  imports: [CurrencyPipe, DialogCloseComponent, IonIcon, PanelDetalleComponent, RouterLink, VacioComponent, WebSkeletonComponent],
+  imports: [DialogCloseComponent, IonIcon, PanelDetalleComponent, RouterLink, VacioComponent, WebSkeletonComponent],
   templateUrl: './cliente-cotizaciones.page.html',
   styleUrl: './cliente-cotizaciones.page.scss',
 })
@@ -199,7 +198,7 @@ export class ClienteCotizacionesPage extends QuotesPage {
       const { label, tone } = this.stage(quote);
       downloadFile(await cotizacionPdf(quote, { label, tono: pdfTones[tone] ?? 'neutro' }, this.session.session()?.usuario.nombre));
     } catch {
-      this.panelError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+      this.panelError.set('No pudimos generar el PDF. Inténtalo de nuevo.');
     } finally {
       this.pdfBusy.set(false);
     }

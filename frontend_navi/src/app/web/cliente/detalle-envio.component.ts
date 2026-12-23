@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
@@ -15,6 +14,7 @@ import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentPhoto, shipmentR
 import { RutaEnvioComponent } from './ruta-envio.component';
 import { aduana } from '../shared/cargas/carga';
 import { PanelDetalleComponent } from '../shared/ui/panel-detalle.component';
+import { formatTonnes } from '../shared/ui/format';
 
 export interface DetalleEnvio extends Omit<EnvioWeb, 'viaje'> {
   pesoToneladas: number;
@@ -35,11 +35,12 @@ function eventMark(done: boolean, date: number | null): string {
 
 @Component({
   selector: 'app-detalle-envio',
-  imports: [DecimalPipe, IonIcon, PanelDetalleComponent, RouterLink, RutaEnvioComponent, WebSkeletonComponent],
+  imports: [IonIcon, PanelDetalleComponent, RouterLink, RutaEnvioComponent, WebSkeletonComponent],
   templateUrl: './detalle-envio.component.html',
   styleUrl: './detalle-envio.component.scss',
 })
 export class DetalleEnvioComponent {
+  readonly tonnes = formatTonnes;
   private readonly sessions = inject(WebSessionService);
   private readonly destroy = inject(DestroyRef);
   private readonly lifetime = new AbortController();
@@ -124,13 +125,13 @@ export class DetalleEnvioComponent {
         token,
         signal: this.lifetime.signal,
       });
-      if (!response.ok) throw new Error('No se pudo consultar el manifiesto aduanero.');
+      if (!response.ok) throw new Error('No pudimos consultar el manifiesto aduanero.');
       const data = await readWebData(response);
       if (!isManifiesto(data)) throw new Error('Manifiesto aduanero no válido.');
       this.manifest.set(data);
     } catch (err) {
       if (!this.lifetime.signal.aborted) {
-        this.manifestError.set(err instanceof Error ? err.message : 'No se pudo cargar el manifiesto aduanero.');
+        this.manifestError.set(err instanceof Error ? err.message : 'No pudimos cargar el manifiesto aduanero.');
       }
     } finally {
       if (!this.lifetime.signal.aborted) this.manifestLoading.set(false);
@@ -145,7 +146,7 @@ export class DetalleEnvioComponent {
       const file = await manifiestoPdf(manifest);
       if (!this.lifetime.signal.aborted) downloadFile(file);
     } catch {
-      this.manifestError.set('No se pudo generar el PDF. Inténtalo de nuevo.');
+      this.manifestError.set('No pudimos generar el PDF. Inténtalo de nuevo.');
     } finally {
       this.pdfBusy.set(false);
     }

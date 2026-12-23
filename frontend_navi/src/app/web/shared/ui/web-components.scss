@@ -73,7 +73,7 @@
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--web-motion) ease-out, border-color var(--web-motion) ease-out;
+    transition: background-color var(--web-motion) ease-out, border-color var(--web-motion) ease-out, scale 120ms ease-out;
 
     ion-icon { flex: none; font-size: 1.1rem; }
 
@@ -105,12 +105,17 @@
     background: var(--g-white);
     color: var(--g-ink);
     cursor: pointer;
-    transition: border-color var(--web-motion) ease-out, color var(--web-motion) ease-out;
+    transition: border-color var(--web-motion) ease-out, color var(--web-motion) ease-out, scale 120ms ease-out;
 
     ion-icon { font-size: 1.2rem; }
     &:hover:not(:disabled) { border-color: var(--web-link); color: var(--web-link); }
     &:disabled { opacity: .55; cursor: default; }
     &[aria-busy='true'] ion-icon { animation: nav-web-spin 900ms linear infinite; }
+  }
+
+  // Respuesta inmediata al pulsar, igual en todos los botones.
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.g-button, .g-icon-button, .btn):active:not(:disabled) { scale: .97; }
   }
 
   // Selector de una opción entre pocas (filtros y pestañas).

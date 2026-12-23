@@ -1,3 +1,4 @@
+import { countryName } from '../ui/format';
 import { isRecord } from '../api/web-api';
 
 type Cell = string | number;
@@ -67,7 +68,7 @@ export const portSource: OperationSource = {
   name: 'Puertos',
   endpoint: 'puertos',
   columns: ['Puerto', 'Ciudad', 'País'],
-  cells: (row) => [text(row['nombre']), text(row['ciudad']), text(row['pais'])],
+  cells: (row) => [text(row['nombre']), text(row['ciudad']), countryName(text(row['pais']))],
 };
 
 export const tripSource: OperationSource = {

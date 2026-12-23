@@ -166,7 +166,7 @@ export class MantenimientoFormComponent {
       this.dialogRef().nativeElement.close();
       this.saved.emit(editing ? 'Mantenimiento actualizado.' : 'Mantenimiento programado.');
     } catch (failure) {
-      if (!this.lifetime.signal.aborted) this.error.set(failure instanceof ApiError ? failure.message : 'No se pudo guardar el mantenimiento.');
+      if (!this.lifetime.signal.aborted) this.error.set(failure instanceof ApiError ? failure.message : 'No pudimos guardar el mantenimiento.');
     } finally {
       this.busy.set(false);
     }

@@ -117,7 +117,7 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 .fleet-line:hover { color: var(--web-link); }
 
 .board-meter { height: 8px; overflow: hidden; border-radius: 99px; background: var(--g-bg); }
-.board-meter span { display: block; height: 100%; border-radius: inherit; background: var(--web-status-success); transition: width 300ms ease-out; }
+.board-meter span { display: block; height: 100%; border-radius: inherit; background: var(--web-status-success); }
 .board-line { margin: 10px 0 0; color: var(--g-muted); font-size: .88rem; }
 .board-line strong { color: var(--g-ink); font-size: 1.05rem; }
 

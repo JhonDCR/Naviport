@@ -41,7 +41,7 @@
             <tr>
               <th scope="row">{{ ship.nombre }}<small>{{ ship.imo }}</small></th>
               <td data-label="Trabajo" class="is-wide work">{{ item.descripcion || sentence(item.tipo) }}<small>{{ sentence(item.tipo) }}{{ item.responsable ? ' · ' + item.responsable : '' }}</small></td>
-              <td data-label="Fecha">{{ date(item.fechas?.real ?? item.fechas?.programada) }}<small>{{ item.fechas?.real ? 'Realizado' : relative(item.fechas?.programada) }}</small></td>
+              <td data-label="Fecha" class="fecha">{{ date(item.fechas?.real ?? item.fechas?.programada) }}<small>{{ item.fechas?.real ? 'Realizado' : relative(item.fechas?.programada) }}</small></td>
               <td data-label="Costo" class="g-number">{{ money(item.costoUSD) }}</td>
               <td data-label="Estado"><span class="g-status" [attr.data-tone]="situaciones[state].tone">{{ situaciones[state].label }}</span></td>
               <td class="g-row-actions">

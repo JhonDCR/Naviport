@@ -133,7 +133,7 @@ export function crearFichaBuque(datos: DatosFichaBuque, alCerrar: () => void, ac
     origen.textContent = d.origen;
     destino.textContent = d.destino;
     avanceTexto.textContent = `${d.avance} %`;
-    relleno.style.width = `${d.avance}%`;
+    relleno.style.transform = `translateX(${d.avance - 100}%)`;
     relleno.style.background = d.colorEstado;
     barra.setAttribute('aria-valuenow', String(d.avance));
     posicion.valor.textContent = d.coordenadas;

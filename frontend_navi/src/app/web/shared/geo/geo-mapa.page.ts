@@ -328,7 +328,7 @@ export class GeoMapaPage {
     const puntos = this.historial();
     if (!this.capas().historial) return 'Capa apagada en «Capas».';
     if (puntos === undefined) return 'Consultando…';
-    if (puntos === null) return this.buqueSeleccionado()?.demo ? 'La flota de demostración no guarda posiciones.' : 'No se pudo consultar el historial.';
+    if (puntos === null) return this.buqueSeleccionado()?.demo ? 'La flota de demostración no guarda posiciones.' : 'No pudimos consultar el historial.';
     if (!puntos.length) return 'Aún no hay posiciones guardadas. Con la simulación en marcha se guarda una por minuto.';
     return `${puntos.length} ${puntos.length === 1 ? 'posición' : 'posiciones'} desde ${this.fecha(puntos[0].registradaEn)}`;
   });

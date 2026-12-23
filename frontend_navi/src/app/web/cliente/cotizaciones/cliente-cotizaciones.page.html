@@ -52,7 +52,7 @@
             }
           </div>
           <footer>
-            @if (quote.montoUSD !== undefined) { <strong class="amount">{{ quote.montoUSD | currency:'USD':'symbol':'1.2-2' }}</strong> }
+            @if (quote.montoUSD !== undefined) { <strong class="amount">{{ money(quote.montoUSD) }}</strong> }
             @if (canAccept(quote)) {
               <button type="button" class="btn btn-primary accept" [disabled]="saving()" (click)="openQuote(quote)">Revisar y aceptar<ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></button>
             } @else {
@@ -142,8 +142,8 @@
       <section class="panel-seccion">
         <h3>Precio</h3>
         <dl class="g-facts">
-          <div><dt>Total</dt><dd class="price">{{ current.montoUSD | currency:'USD':'symbol':'1.2-2' }}</dd></div>
-          @if (current.cantidad > 1) { <div><dt>Por contenedor</dt><dd>{{ current.montoUSD / current.cantidad | currency:'USD':'symbol':'1.2-2' }}</dd></div> }
+          <div><dt>Total</dt><dd class="price">{{ money(current.montoUSD) }}</dd></div>
+          @if (current.cantidad > 1) { <div><dt>Por contenedor</dt><dd>{{ money(current.montoUSD / current.cantidad) }}</dd></div> }
         </dl>
       </section>
     }

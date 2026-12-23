@@ -29,7 +29,7 @@
       <div><dt>Viaje</dt><dd>{{ voyage.codigo }}</dd></div>
     }
     <div><dt>Tipo</dt><dd>{{ shipment.tipo }}</dd></div>
-    <div><dt>Peso</dt><dd>{{ shipment.pesoToneladas | number }} t</dd></div>
+    <div><dt>Peso</dt><dd>{{ tonnes(shipment.pesoToneladas) }}</dd></div>
     <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
   </dl>
 </section>
@@ -79,7 +79,7 @@
       <dl class="g-facts">
         <div><dt>Código</dt><dd>{{ bl.contenedor.codigo }}</dd></div>
         <div><dt>Tipo</dt><dd>{{ bl.contenedor.tipo }}</dd></div>
-        <div><dt>Peso</dt><dd>{{ shipment.pesoToneladas | number }} t</dd></div>
+        <div><dt>Peso</dt><dd>{{ tonnes(shipment.pesoToneladas) }}</dd></div>
         <div><dt>Partida arancelaria</dt><dd>{{ bl.partidaArancelaria }}</dd></div>
       </dl>
     </section>

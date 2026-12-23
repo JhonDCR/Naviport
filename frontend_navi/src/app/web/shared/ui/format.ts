@@ -69,6 +69,12 @@ export function relativeDay(value: Moment, now = Date.now()): string {
   return days > 0 ? `en ${days} días` : `hace ${-days} días`;
 }
 
+/** Los puertos guardan el país con su código de tres letras o con su nombre; en pantalla siempre se lee el nombre. */
+const countries: Record<string, string> = {
+  CHN: 'China', USA: 'Estados Unidos', ECU: 'Ecuador', PAN: 'Panamá', PER: 'Perú', COL: 'Colombia', MEX: 'México', CRI: 'Costa Rica', CHL: 'Chile',
+};
+export const countryName = (value: string): string => countries[value.trim().toUpperCase()] ?? value;
+
 export const plural = (count: number, one: string, many: string): string => `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 /** Valor de un `<input type="datetime-local">` en hora de Ecuador. */
