@@ -1,12 +1,12 @@
-import { Component, DestroyRef, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, output, signal, viewChild } from '@angular/core';
 import { ApiError, SessionApi } from '../api/session-api';
 import { isRecord } from '../api/web-api';
 import { isManifiesto, manifiestoTexto, type ManifiestoBL } from '../documentos/manifiesto';
 import { manifiestoPdf } from '../documentos/manifiesto-pdf';
 import { ActionButtonComponent } from '../ui/action-button.component';
-import { DialogCloseComponent } from '../ui/dialog-close.component';
 import { downloadFile } from '../ui/download-file';
 import { formatDateTime, formatMoney, formatTonnes, fromDateTimeInput, toDateTimeInput } from '../ui/format';
+import { PanelDetalleComponent } from '../ui/panel-detalle.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { clienteNombre, estadoAduana, viajeTexto, type Carga, type EventoCarga } from './carga';
 
@@ -18,14 +18,16 @@ const emptyEvent: EventForm = { estado: '', ubicacion: '', descripcion: '', fech
 /** Panel lateral de una carga: datos, historial de eventos y manifiesto de aduana. */
 @Component({
   selector: 'app-carga-detalle',
-  imports: [ActionButtonComponent, DialogCloseComponent, WebSkeletonComponent],
+  imports: [ActionButtonComponent, PanelDetalleComponent, WebSkeletonComponent],
   templateUrl: './carga-detalle.component.html',
   styleUrl: './carga-detalle.component.scss',
 })
 export class CargaDetalleComponent {
   private readonly api = inject(SessionApi);
   private readonly lifetime = new AbortController();
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly injector = inject(Injector);
+  private readonly panel = viewChild.required(PanelDetalleComponent);
+  private readonly eventFormElement = viewChild<ElementRef<HTMLFormElement>>('eventFormElement');
   readonly updated = output<Carga>();
 
   readonly tabs: readonly { value: View; label: string }[] = [
@@ -55,7 +57,7 @@ export class CargaDetalleComponent {
     this.carga.set(carga);
     this.manifest.set(null);
     this.show('datos');
-    this.dialog().nativeElement.showModal();
+    this.panel().open();
   }
 
   show(view: View): void {
@@ -68,11 +70,13 @@ export class CargaDetalleComponent {
   newEvent(): void {
     this.eventIndex.set(null);
     this.eventForm.set(emptyEvent);
+    this.revealForm();
   }
 
   editEvent(index: number, event: EventoCarga): void {
     this.eventIndex.set(index);
     this.eventForm.set({ ...emptyEvent, ...event, fecha: toDateTimeInput(event.fecha), completado: event.completado !== false });
+    this.revealForm();
   }
 
   setEvent<K extends keyof EventForm>(key: K, value: EventForm[K]): void {
@@ -92,7 +96,7 @@ export class CargaDetalleComponent {
     const fecha = form.fecha ? fromDateTimeInput(form.fecha) : null;
     const index = this.eventIndex();
     const path = `cargas/${encodeURIComponent(carga._id)}/eventos`;
-    await this.run('No se pudo guardar el evento.', async () => {
+    await this.run('No pudimos guardar el evento.', async () => {
       const data = await this.api.call(index === null ? path : `${path}/${index}`, {
         method: index === null ? 'POST' : 'PATCH',
         body: { estado, ubicacion, completado: form.completado, ...(descripcion && { descripcion }), ...(fecha && { fecha }) },
@@ -111,7 +115,16 @@ export class CargaDetalleComponent {
   }
 
   downloadPdf(manifest: ManifiestoBL): Promise<void> {
-    return this.run('No se pudo generar el PDF.', async () => downloadFile(await manifiestoPdf(manifest)));
+    return this.run('No pudimos generar el PDF.', async () => downloadFile(await manifiestoPdf(manifest)));
+  }
+
+  /** El formulario va bajo el historial: se lleva a la vista y recibe el foco, aunque la lista sea larga. */
+  private revealForm(): void {
+    afterNextRender(() => {
+      const form = this.eventFormElement()?.nativeElement;
+      form?.scrollIntoView({ block: 'end' });
+      form?.querySelector('input')?.focus({ preventScroll: true });
+    }, { injector: this.injector });
   }
 
   private async loadManifest(): Promise<void> {
@@ -123,7 +136,7 @@ export class CargaDetalleComponent {
       if (isManifiesto(data)) this.manifest.set(data);
       else throw new Error('Manifiesto no válido');
     } catch {
-      if (!this.lifetime.signal.aborted && this.carga()?._id === carga._id && this.view() === 'manifiesto') this.error.set('No se pudo consultar el manifiesto.');
+      if (!this.lifetime.signal.aborted && this.carga()?._id === carga._id && this.view() === 'manifiesto') this.error.set('No pudimos consultar el manifiesto.');
     }
   }
 

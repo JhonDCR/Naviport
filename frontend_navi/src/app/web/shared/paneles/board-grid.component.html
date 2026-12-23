@@ -31,8 +31,9 @@
         } @else if (error() || filters().invalidRange()) {
           <p class="tile-empty">Datos no disponibles.</p>
         } @else {
-          <app-board-widget [widget]="widget" [trips]="filteredTrips()" [from]="filters().range().from" [to]="filters().range().to"
-            (filterSelection)="filters().selection.set($event)" />
+          <app-board-widget [widget]="widget" [trips]="tripsFor(widget)" [from]="filters().range().from" [to]="filters().range().to"
+            [selection]="selectionOf(widget)" [scope]="filters().describe()"
+            (filterSelection)="filters().toggle($event)" (clearSelection)="filters().selection.set(null)" />
         }
       </div>
       @if (editable()) {

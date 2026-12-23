@@ -1,205 +1,74 @@
-// Inicio del Cliente: el embarque destacado manda (bloque de tinta), debajo dos cifras sin cajas,
-// los atajos y la lista de otros embarques en un solo grupo con divisores.
+// Inicio del Cliente (panel 1 de docs/naviport-referencia-v2.html). Tokens y piezas comunes: theme/_np.scss.
 
-.offline-note {
-  align-items: center;
-  margin-bottom: 16px;
+// ── Mapa a sangre; la hoja lo pisa 26 px ──
+.mapa {
+  position: relative;
+  height: 214px;
+  background: var(--np-mapa);
 
-  span { flex: 1; }
-  .navi-btn { min-height: 36px; }
+  + .np-hoja { margin-top: -26px; }
+  &:has(.sin-mapa) { display: none; + .np-hoja { margin-top: 0; } }
 }
 
-// ── Embarque destacado ──
-.featured {
+.titular { margin: 10px 0 4px; font-size: 32px; font-weight: 700; line-height: 1.12; letter-spacing: -1.1px; text-wrap: balance; }
+.frase { color: var(--np-suave); overflow-wrap: anywhere; text-wrap: balance; }
+
+.ver { width: 100%; margin-top: 16px; }
+
+// ── Contenedores por estado ──
+.flota {
+  display: flex;
+  gap: 5px;
+  margin: 14px 0 12px;
+
+  i { flex: 1 1 0; min-width: 6px; height: 30px; border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 5px, rgb(0 0 0 / 18%) 5px 7px) var(--np-caja-gris); }
+  .es-mar { background-color: var(--np-azul); }
+  .es-aduana { background-color: #6b3fc2; }
+  .es-retraso { background-color: var(--np-caja-rojo); }
+}
+.leyenda { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 6px; .np-st { font-size: 12.5px; } }
+// Tres estados caben en una línea también con números de dos cifras.
+@media (max-width: 379px) { .leyenda .np-st { gap: 5px; font-size: 12px; } }
+
+.huesos { display: grid; gap: 10px; }
+
+.es-estreno .flota i { animation: np-aparece 220ms var(--np-curva) both; }
+
+// ── Alertas: por día; un punto señala lo que falta por leer y las repetidas ocupan una sola fila ──
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.alertas__resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: -12px 0 -8px; color: var(--m-ink-2); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.alertas__dia { margin: 0 0 2px; color: var(--m-ink-2); font-size: 14px; font-weight: 500; line-height: 1.5; }
+.alerta {
+  position: relative;
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
   width: 100%;
-  padding: 20px;
-  border: 0;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.featured-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.featured-code {
-  margin-top: -6px;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.featured-route {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-
-  > ion-icon { margin-top: 4px; font-size: 18px; color: var(--m-ink-2); }
-}
-
-.route-end {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-
-  strong { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
-  small { color: var(--m-ink-2); font-size: 12.5px; line-height: 1.35; }
-  &.is-right { text-align: right; }
-}
-
-.featured-dates {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-
-  > span { display: grid; gap: 3px; }
-  small { color: var(--m-ink-2); font-size: 12px; }
-  strong { font-size: 16px; font-weight: 650; }
-  .is-right { text-align: right; }
-}
-
-.featured-note { color: var(--m-ink-2); }
-
-.featured-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
-  box-shadow: inset 0 1px 0 var(--m-line);
-  color: var(--m-ink-2);
-  font-size: 13px;
-}
-
-.featured-link {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 2px;
-  color: var(--m-accent);
-  font-weight: 650;
-}
-
-// ── Cifras ──
-.home-stats {
-  margin: 24px 0 0;
-
-  > button {
-    display: grid;
-    gap: 6px;
-    align-content: start;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    border: 0;
-    background: none;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  dd.is-pending { color: var(--m-ink-2); font-size: 20px; letter-spacing: -0.01em; }
-}
-
-// ── Atajos ──
-.home-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 24px;
-
-  .navi-btn { justify-content: flex-start; }
-  .navi-btn ion-icon { color: var(--m-accent); }
-}
-
-// ── Otros embarques ──
-.shipment-row {
-  align-items: center;
-  cursor: pointer;
-}
-
-.shipment-row__main {
-  display: grid;
-  flex: 1;
-  gap: 8px;
-  min-width: 0;
-}
-
-.shipment-row__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-
-  strong { font-size: 15.5px; font-weight: 650; }
-}
-
-.shipment-row__route { color: var(--m-ink-2); font-size: 14px; }
-
-.row-chevron { flex: 0 0 auto; color: var(--m-ink-3); font-size: 16px; }
-
-// ── Carga ──
-.home-skeleton { display: grid; gap: 14px; }
-.home-skeleton-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
-// ── Notificaciones ──
-.notif-list { display: grid; }
-
-.notif-row {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 0;
+  min-height: 56px;
+  padding: 12px 0;
   border: 0;
   background: none;
-  color: var(--m-ink);
+  color: var(--m-ink-2);
   font: inherit;
+  font-size: 14.5px;
+  line-height: 1.45;
   text-align: left;
+  overflow-wrap: anywhere;
 
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-  &:disabled { opacity: 1; cursor: default; }
-  &:not(.is-unread) .notif-body strong { font-weight: 500; }
+  & ~ & { border-top: 1px solid var(--m-line); }
+  strong { font-size: 15.5px; font-weight: 500; }
+  > span { grid-column: 1 / -1; }
+  small { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  ion-icon { align-self: center; font-size: 18px; }
+  &.sin-abrir { padding-left: 18px; strong { color: var(--m-ink); font-weight: 600; } }
+  &.sin-abrir::before { content: ''; position: absolute; top: 19px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--m-accent); }
+  &:active { opacity: 0.6; }
 }
-
-.notif-dot {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--m-ink-3);
-
-  &.tone-info { background: var(--m-accent); }
-  &.tone-success { background: var(--m-ok); }
-  &.tone-warning { background: var(--m-warn); }
-}
-
-.notif-row:not(.is-unread) .notif-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--m-line-strong); }
-
-.notif-body {
+.alerta__lista {
   display: grid;
-  gap: 4px;
-  min-width: 0;
+  margin: 0 0 10px 18px;
 
-  strong { font-size: 14.5px; font-weight: 650; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
+  button { position: relative; min-height: var(--m-touch); padding: 8px 0; border: 0; border-top: 1px solid var(--m-line); background: none; color: var(--m-ink-2); font: inherit; font-size: 14.5px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+  .sin-abrir { color: var(--m-ink); }
 }
-
-.notif-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--m-ink-3);
-  font-size: 12px;
-}
-
-.notif-mark-pill { color: var(--m-accent); font-weight: 600; }
-.notif-empty { margin: 8px 0; color: var(--m-ink-2); font-size: 14px; }
-.mark-read-btn { margin-top: 4px; }

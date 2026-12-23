@@ -4,6 +4,7 @@ import { IonIcon } from '@ionic/angular';
 import { boatOutline, chatbubbleOutline, chevronDown, chevronForward, documentTextOutline, warningOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../../shared/api/web-api';
+import { erroresConsulta, type ErroresConsulta } from '../../../shared/formularios-cliente';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { dayLabel, type Tono } from '../envio';
 
@@ -105,6 +106,9 @@ export class ClienteSoportePage {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly formError = signal('');
+  /** Errores de asunto y mensaje bajo cada campo, con las mismas reglas que la app móvil y el backend. */
+  readonly fieldErrors = signal<ErroresConsulta>({});
+  readonly attempted = signal(false);
   readonly notice = signal('');
 
   readonly prioridad = signal<TicketPriority>('media');
@@ -149,6 +153,11 @@ export class ClienteSoportePage {
     });
   }
 
+  /** Tras el primer intento, el error de cada campo se actualiza al escribir. */
+  revalidate(): void {
+    if (this.attempted()) this.fieldErrors.set(erroresConsulta({ asunto: this.asunto(), mensaje: this.mensaje() }));
+  }
+
   reload(): void {
     this.reloadTrigger.update((value) => value + 1);
   }
@@ -161,12 +170,10 @@ export class ClienteSoportePage {
     const mensaje = this.mensaje().trim();
     const codigoContenedor = this.codigoContenedor().trim();
 
-    if (asunto.length < 4) {
-      this.formError.set('Escribe un asunto de al menos 4 caracteres.');
-      return;
-    }
-    if (mensaje.length < 10) {
-      this.formError.set('Describe tu solicitud con al menos 10 caracteres.');
+    const errors = erroresConsulta({ asunto, mensaje });
+    this.fieldErrors.set(errors);
+    if (errors.asunto || errors.mensaje) {
+      this.attempted.set(true);
       return;
     }
 
@@ -194,16 +201,18 @@ export class ClienteSoportePage {
       }
       if (!response.ok) {
         const errBody: unknown = await response.json().catch(() => null);
-        throw new Error(apiError(errBody, 'No pudimos enviar la solicitud de soporte.'));
+        throw new Error(apiError(errBody, 'No pudimos enviar tu consulta.'));
       }
       this.asunto.set('');
       this.codigoContenedor.set('');
       this.mensaje.set('');
+      this.attempted.set(false);
+      this.fieldErrors.set({});
       this.notice.set('Recibimos tu consulta. La respuesta aparecerá en esta página.');
       this.reload();
     } catch (err) {
       if (!this.lifetime.signal.aborted) {
-        this.formError.set(err instanceof Error ? err.message : 'No pudimos enviar el ticket.');
+        this.formError.set(err instanceof Error ? err.message : 'No pudimos enviar tu consulta.');
       }
     } finally {
       this.saving.set(false);
@@ -223,7 +232,7 @@ export class ClienteSoportePage {
       if (!Array.isArray(data)) throw new Error();
       this.tickets.set(data as ClientTicket[]);
     } catch {
-      if (!signal.aborted) this.error.set('No pudimos cargar tus tickets de soporte.');
+      if (!signal.aborted) this.error.set('No pudimos cargar tus consultas.');
     } finally {
       if (!signal.aborted) this.loading.set(false);
     }

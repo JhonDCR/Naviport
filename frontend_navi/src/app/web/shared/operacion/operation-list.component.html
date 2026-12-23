@@ -12,7 +12,7 @@
     }
     @case ('ready') {
       <div class="g-toolbar">
-        <input #query type="search" [attr.aria-label]="'Buscar en ' + source().name.toLowerCase()" placeholder="Buscar" [value]="search()" (input)="search.set(query.value)">
+        <input #query type="search" [attr.aria-label]="'Buscar en ' + source().name.toLowerCase()" [placeholder]="management()?.searchHint ?? 'Buscar'" [value]="search()" (input)="search.set(query.value)">
         @for (field of source().filters ?? []; track field.key) {
           @if (field.options) {
             <select [attr.aria-label]="field.label" (change)="setCustomFilter(field.key, $any($event.target).value)">
@@ -158,13 +158,13 @@
                   }
                 </select>
               } @else {
-                <input [name]="field.key" [type]="field.type ?? 'text'" [value]="currentValue"
+                <input [name]="field.key" [type]="field.type ?? 'text'" [value]="currentValue" [attr.placeholder]="field.placeholder ?? null"
                   [required]="!field.optional" [disabled]="busy()" [attr.aria-invalid]="!!error" [attr.aria-describedby]="error ? 'operation-error-' + field.key : null"
                   [attr.autocomplete]="field.type === 'password' ? 'new-password' : null"
                   [attr.min]="field.type === 'number' ? field.min : null" [attr.max]="field.max" [attr.step]="field.type === 'number' ? 'any' : null"
                   (input)="change(field.key, $any($event.target).value)">
               }
-              @if (error) { <small [id]="'operation-error-' + field.key" class="field-error">{{ error }}</small> }
+              @if (error) { <small [id]="'operation-error-' + field.key" class="field-error" aria-hidden="true">{{ error }}</small> }
             </label>
           }
         </div>
@@ -173,9 +173,14 @@
           <p role="alert" class="field-error">{{ formError() }}</p>
         }
         <footer>
-          <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="close()">Cancelar</button>
+          <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="close()">{{ form.action === 'create' || form.action === 'edit' ? 'Descartar' : 'Volver sin cambios' }}</button>
           <button type="submit" class="g-button" [class.g-button-danger]="form.action === 'delete'" [disabled]="busy() || lookupBusy() || lookupFailed()">
-            {{ busy() ? 'Guardando…' : form.action === 'delete' || form.action === 'status' ? 'Confirmar' : 'Guardar' }}
+            @switch (form.action) {
+              @case ('create') { {{ busy() ? 'Guardando…' : 'Agregar ' + edit.singular }} }
+              @case ('edit') { {{ busy() ? 'Guardando…' : 'Guardar cambios' }} }
+              @case ('delete') { {{ busy() ? 'Eliminando…' : 'Eliminar ' + edit.singular }} }
+              @case ('status') { {{ busy() ? 'Aplicando…' : form.row?.data?.['activo'] ? 'Suspender usuario' : 'Activar usuario' }} }
+            }
           </button>
         </footer>
       </form>

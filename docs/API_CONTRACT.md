@@ -228,3 +228,33 @@ Todos los cuerpos de petición pasan por `ValidationPipe({ whitelist: true, forb
 - **`GET /alertas-web`** (`gerente`): Proyecta el stream de Redis y lista hasta 200 alertas persistidas en `alertas_web` con su historial de transiciones.
 - **`GET /alertas-web/eventos`** (`gerente`): Query opcional `?desde=<cursor>` (`<ms>-<seq>`). Devuelve `{ events, cursor }` (`400` si el cursor tiene formato inválido).
 - **`PATCH /alertas-web/:id/estado`** (`gerente`, `ParseObjectIdPipe`): Transiciona `nueva -> en_atencion -> resuelta` con control optimista (`400` ID o estado inválido, `409` si la alerta cambió de estado o ya no existe).
+
+### 2.11 Módulo Geoespacial: flota e historial (`/geo`)
+
+Lo demás de `/geo` (puntos, geocercas, eventos y calor) se describe en [GEODATABASE.md](GEODATABASE.md).
+
+- **`GET /geo/flota`** (`gerente`, `admin`): Devuelve la última posición en vivo de cada viaje. Sin parámetros responde igual que antes. Tiene dos filtros opcionales:
+  - `?bbox=w,s,e,n` deja solo los buques dentro del encuadre. Con oeste mayor que este, el encuadre cruza el antimeridiano. Si está fuera de rango, responde `400`.
+  - `?desde=<ISO>` deja solo las posiciones actualizadas después de esa fecha, para consultas incrementales.
+- **`PUT /geo/flota/:viajeId/posicion`** (`gerente`, `admin`, `operador`): Guarda la posición en Redis.
+  - Además, guarda como mucho un punto por minuto y viaje en la serie temporal `posiciones`.
+  - Si la posición viene de telemetría real (sin `simulado: true`) y el viaje existe, también actualiza `viajes.ultimaPosicion` con `fuente: 'telemetria'`.
+- **`GET /geo/flota/:viajeId/historial`** (`gerente`, `admin`): Acepta `?desde=&hasta=&limite=`, con un `limite` de 1 a 2000 (500 por defecto). Devuelve `{ viajeId, puntos: [{ lng, lat, rumbo, velocidadNudos, fuente, registradaEn }], linea }`.
+  - `puntos` va en orden cronológico; con `limite`, son los más recientes.
+  - `linea` es un GeoJSON `LineString`, o `null` si hay menos de dos puntos.
+  - Responde `400` si el identificador no es válido o si `desde` es posterior a `hasta`.
+
+### 2.12 Módulo de Notificaciones Push (`/notificaciones-push`)
+
+Lo puede usar cualquier rol autenticado. El proveedor por defecto está desactivado. Ver [MOVIL-PERMISOS.md](MOVIL-PERMISOS.md).
+
+- **`GET /notificaciones-push/estado`**: Devuelve `{ proveedor, activo, preferenciaActiva, dispositivos: [{ plataforma, registradoEn }] }`. Nunca expone los tokens.
+- **`POST /notificaciones-push/dispositivos`**: Recibe `{ token, plataforma: 'android' | 'ios' | 'web' }` y responde `201` con el estado.
+  - Si el token estaba registrado en otra cuenta, se quita de allí.
+  - Se conservan los 5 tokens más recientes por cuenta.
+  - Responde `400` si el token o la plataforma no son válidos.
+- **`DELETE /notificaciones-push/dispositivos`**: Recibe `{ token }` y lo da de baja. La app debe llamarlo antes de cerrar sesión.
+- Cada documento nuevo en `notificaciones` se envía como push:
+  - a su `usuarioId` o, si no tiene, a todas las cuentas de su `rolDestino`;
+  - solo a cuentas activas con `preferencias.notificacionesPush`;
+  - con `datos.tipo`, `datos.notificacionId` y, si los hay, `datos.codigoContenedor` y `datos.referenciaId`.

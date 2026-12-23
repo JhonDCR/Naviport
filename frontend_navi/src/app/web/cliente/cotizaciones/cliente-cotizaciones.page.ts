@@ -1,13 +1,20 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, ElementRef, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
+import { Component, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { addOutline, arrowForward, boat, checkmark, documentTextOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { addOutline, arrowForward, documentTextOutline, swapHorizontalOutline } from 'ionicons/icons';
 import { QuotesPage, type Quote } from '../../shared/cotizaciones/quotes.page';
+import { cotizacionPdf } from '../../shared/documentos/cotizacion-pdf';
+import { downloadFile } from '../../shared/ui/download-file';
+import { PanelDetalleComponent } from '../../shared/ui/panel-detalle.component';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { dayLabel, shipmentDate, type Tono } from '../envio';
 import { DialogCloseComponent } from '../../shared/ui/dialog-close.component';
 import { VacioComponent } from '../vacio.component';
+import type { Tono as TonoDocumento } from '../../../shared/documentos/documento-pdf';
+import {
+  CAMPOS_SOLICITUD, CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
+  type CampoSolicitud, type CategoriaMercancia, type ErroresSolicitud, type SolicitudCotizacion,
+} from '../../../shared/formularios-cliente';
 
 const tabs = [
   { value: 'todas', label: 'Todas' },
@@ -25,6 +32,9 @@ const stages: Record<Stage, { label: string; tone: Tono; step: number }> = {
   rechazadas: { label: 'Rechazada', tone: 'danger', step: 1 },
 };
 
+/** Color del estado en el PDF. */
+const pdfTones: Partial<Record<Tono, TonoDocumento>> = { success: 'ok', pending: 'aviso', danger: 'peligro' };
+
 const dayMs = 86_400_000;
 /** Días tras los que conviene repasar una respuesta antes de aceptarla. */
 const reviewAfterDays = 7;
@@ -34,6 +44,15 @@ const cargoTypes = [
   { value: 'especial', label: 'Especial', hint: 'Maquinaria o piezas fuera de medida.' },
 ] as const;
 
+function readRequest(form: HTMLFormElement): SolicitudCotizacion {
+  const input = new FormData(form);
+  const text = (name: CampoSolicitud | 'categoria' | 'indicaciones') => String(input.get(name) ?? '');
+  return {
+    origen: text('origen'), destino: text('destino'), cantidad: text('cantidad'), peso: text('peso'),
+    categoria: (text('categoria') || 'otros') as CategoriaMercancia, productos: text('productos'), indicaciones: text('indicaciones'),
+  };
+}
+
 function stageOf(quote: Quote): Stage {
   if (quote.estado === 'aprobada') return quote.aceptadaEn ? 'aceptadas' : 'responder';
   return quote.estado === 'rechazada' ? 'rechazadas' : 'revision';
@@ -42,23 +61,34 @@ function stageOf(quote: Quote): Stage {
 /** Cotizaciones del Cliente: solicitar y aceptar. La lógica y la API son las de `QuotesPage`. */
 @Component({
   selector: 'app-cliente-cotizaciones',
-  imports: [CurrencyPipe, DialogCloseComponent, IonIcon, RouterLink, VacioComponent, WebSkeletonComponent],
+  imports: [DialogCloseComponent, IonIcon, PanelDetalleComponent, RouterLink, VacioComponent, WebSkeletonComponent],
   templateUrl: './cliente-cotizaciones.page.html',
   styleUrl: './cliente-cotizaciones.page.scss',
 })
 export class ClienteCotizacionesPage extends QuotesPage {
-  private readonly acceptDialog = viewChild.required<ElementRef<HTMLDialogElement>>('acceptDialog');
-  readonly icons = { addOutline, arrowForward, boat, checkmark, documentTextOutline, swapHorizontalOutline };
+  private readonly panel = viewChild.required(PanelDetalleComponent);
+  readonly icons = { addOutline, arrowForward, documentTextOutline, swapHorizontalOutline };
   readonly day = dayLabel;
   readonly steps = ['Solicitada', 'Cotizada', 'Aceptada'];
   readonly cargoTypes = cargoTypes;
+  readonly categories = CATEGORIAS_MERCANCIA;
+  /** Errores de todos los campos; solo se muestran los de campos ya visitados o tras intentar enviar. */
+  private readonly fieldErrors = signal<ErroresSolicitud>({});
+  private readonly touched = signal<ReadonlySet<string>>(new Set());
+  readonly shownErrors = computed(() => {
+    const touched = this.touched();
+    return Object.fromEntries(Object.entries(this.fieldErrors()).filter(([field]) => touched.has(field))) as ErroresSolicitud;
+  });
   readonly tab = signal<Tab>('todas');
   readonly search = signal('');
-  /** Cotización que el cliente está a punto de aceptar. */
-  readonly accepting = signal<Quote | null>(null);
+  /** Cotización abierta en el panel lateral; desde ahí se acepta. */
+  readonly opened = signal<Quote | null>(null);
+  readonly panelError = signal('');
+  readonly pdfBusy = signal(false);
   /** Días desde la respuesta, solo cuando ya pasó tiempo suficiente para repasarla. */
   readonly waitingDays = computed(() => {
-    const quote = this.accepting();
+    const quote = this.opened();
+    if (!quote || !this.canAccept(quote)) return 0;
     const answered = shipmentDate(quote?.decididoEn ?? quote?.createdAt);
     const days = answered === null ? 0 : Math.floor((Date.now() - answered) / dayMs);
     return days >= reviewAfterDays ? days : 0;
@@ -93,27 +123,85 @@ export class ClienteCotizacionesPage extends QuotesPage {
     });
   }
 
+  override openRequest(): void {
+    this.fieldErrors.set({});
+    this.touched.set(new Set());
+    super.openRequest();
+  }
+
+  /** Al salir de un campo, sus errores pasan a verse. */
+  touch(field: unknown): void {
+    if (typeof field === 'string' && field && !this.touched().has(field)) this.touched.update(set => new Set(set).add(field));
+  }
+
+  override validateQuote(form: HTMLFormElement): void {
+    this.fieldErrors.set(erroresSolicitud(readRequest(form)));
+    this.formError.set('');
+  }
+
   swapPorts(form: HTMLFormElement): void {
     const [origin, destination] = [form['origen'], form['destino']] as HTMLInputElement[];
     [origin.value, destination.value] = [destination.value, origin.value];
     this.validateQuote(form);
   }
 
+  /** Misma solicitud que la app móvil: ruta, contenedores, mercancía, productos y peso, validados campo a campo. */
   override async submitQuote(form: HTMLFormElement): Promise<void> {
-    await super.submitQuote(form);
-    if (!this.formError()) this.tab.set('todas');
+    if (this.saving()) return;
+    const request = readRequest(form);
+    const errors = erroresSolicitud(request);
+    this.fieldErrors.set(errors);
+    const first = CAMPOS_SOLICITUD.find(field => errors[field]);
+    if (first) {
+      this.touched.set(new Set(CAMPOS_SOLICITUD));
+      (form.elements.namedItem(first) as HTMLElement | null)?.focus();
+      return;
+    }
+    const payload = { origen: request.origen.trim(), destino: request.destino.trim(), tipo: new FormData(form).get('tipo'),
+      cantidad: Number(request.cantidad), detalle: detalleSolicitud(request) };
+    if (await this.save('cotizaciones', 'POST', payload)) {
+      form.reset();
+      this.requestDialog()?.nativeElement.close();
+      this.filter.set('');
+      this.tab.set('todas');
+      this.notice.set('Solicitud enviada. Puedes seguir su estado aquí.');
+    }
   }
 
-  askAccept(quote: Quote): void {
-    this.accepting.set(quote);
-    this.acceptDialog().nativeElement.showModal();
+  canAccept(quote: Quote): boolean {
+    return stageOf(quote) === 'responder';
+  }
+
+  openQuote(quote: Quote): void {
+    this.panelError.set('');
+    this.opened.set(quote);
+    this.panel().open();
+  }
+
+  closeQuote(): void {
+    this.panel().close();
   }
 
   async confirmAccept(): Promise<void> {
-    const quote = this.accepting();
+    const quote = this.opened();
     if (!quote) return;
     await this.acceptQuote(quote);
-    this.acceptDialog().nativeElement.close();
+    this.closeQuote();
+  }
+
+  async downloadQuote(): Promise<void> {
+    const quote = this.opened();
+    if (!quote || this.pdfBusy()) return;
+    this.pdfBusy.set(true);
+    this.panelError.set('');
+    try {
+      const { label, tone } = this.stage(quote);
+      downloadFile(await cotizacionPdf(quote, { label, tono: pdfTones[tone] ?? 'neutro' }, this.session.session()?.usuario.nombre));
+    } catch {
+      this.panelError.set('No pudimos generar el PDF. Inténtalo de nuevo.');
+    } finally {
+      this.pdfBusy.set(false);
+    }
   }
 
   cargo(quote: Quote): string {

@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { WebAyudaComponent } from '../ui/web-ayuda.component';
 import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,7 +36,7 @@ const metrics = [
   selector: 'app-report-workspace',
   templateUrl: './report-workspace.component.html',
   styleUrl: './report-workspace.component.scss',
-  imports: [WebSkeletonComponent, DatePipe, IonIcon, MenuComponent, WebChartComponent, ReportPreviewComponent, BoardDateFilterComponent, WebToastComponent],
+  imports: [WebAyudaComponent, WebSkeletonComponent, DatePipe, IonIcon, MenuComponent, WebChartComponent, ReportPreviewComponent, BoardDateFilterComponent, WebToastComponent],
 })
 export class ReportWorkspaceComponent {
   private readonly session = inject(WebSessionService);
@@ -173,6 +174,11 @@ export class ReportWorkspaceComponent {
   setMetric(value: string): void {
     const metric = metrics.find((option) => option.key === value);
     if (metric) this.metric.set(metric);
+  }
+
+  /** Pulsar el mes elegido lo quita. */
+  toggleMonth(label: string): void {
+    this.selectedMonthLabel.update(current => current === label ? '' : label);
   }
 
   reload(): void {

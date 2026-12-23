@@ -9,6 +9,7 @@
     <span class="status-badge" [attr.data-status]="status()">{{ statusLabels[status()] }}</span>
     <div class="bar-actions">
       <app-board-corners-button />
+      <button type="button" class="g-button g-button-secondary" [disabled]="exporting() || !data.trips() || !current.widgets.length" (click)="downloadPdf(current.name)">{{ exporting() ? 'Preparando…' : 'Descargar PDF' }}</button>
       <button type="button" class="g-button g-button-secondary" [disabled]="!current.widgets.length" (click)="toggleFullscreen()">Pantalla completa</button>
       <a appAction="edit" label="Editar tablero" [routerLink]="['/admin/tableros', current.id, 'editar']"></a>
     </div>

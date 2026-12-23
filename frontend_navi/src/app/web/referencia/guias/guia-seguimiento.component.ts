@@ -26,7 +26,7 @@ export class GuiaSeguimientoComponent {
   readonly states = [
     { tone: 'scheduled', label: 'Programado', meaning: 'El viaje tiene buque y fecha de salida, pero aún no zarpa.', action: 'Confirma origen y código del contenedor.' },
     { tone: 'route', label: 'En ruta', meaning: 'El buque zarpó y la carga está en tránsito.', action: 'Revisa el último evento y la llegada estimada.' },
-    { tone: 'late', label: 'Retrasado', meaning: 'La llegada prevista se superó o se movió.', action: 'Mira la nueva fecha y los avisos del envío.' },
+    { tone: 'late', label: 'Con retraso', meaning: 'La llegada prevista se superó o se movió.', action: 'Mira la nueva fecha y los avisos del envío.' },
     { tone: 'port', label: 'En puerto', meaning: 'El buque atracó en Guayaquil y se descarga.', action: 'Coordina el retiro de la carga.' },
     { tone: 'done', label: 'Completado', meaning: 'El envío se cerró.', action: 'Queda en el historial de Mis envíos.' },
   ];

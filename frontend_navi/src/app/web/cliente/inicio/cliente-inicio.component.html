@@ -51,7 +51,11 @@
     } @else {
       <app-vacio [heading]="data().totalContenedores ? 'No tienes envíos en curso' : 'Aún no tienes envíos'" [icon]="icons.boatOutline">
         <p>Solicita una cotización con tu ruta y el contenedor que necesitas; cuando se confirme, podrás seguirlo desde aquí.</p>
-        @if (data().totalContenedores) { <a class="btn" routerLink="/portal-cliente/envios">Ver envíos anteriores</a> }
+        @if (data().totalContenedores) {
+          <a class="btn" routerLink="/portal-cliente/envios">Ver envíos anteriores</a>
+        } @else {
+          <a class="btn btn-primary" routerLink="/portal-cliente/cotizaciones" [queryParams]="{ nueva: 1 }">Solicitar cotización</a>
+        }
       </app-vacio>
     }
 

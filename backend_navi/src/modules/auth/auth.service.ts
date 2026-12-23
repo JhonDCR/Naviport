@@ -37,6 +37,7 @@ import {
   registerSessionInRegistry,
   removeSessionFromRegistry,
   SessionChannel,
+  keepOnlySession,
 } from './session-registry.util';
 
 export interface LoginResult {
@@ -600,7 +601,11 @@ export class AuthService {
     return this.obtenerPerfil(idUsuario);
   }
 
-  async cambiarPassword(idUsuario: string, dto: CambiarPasswordDto) {
+  async cambiarPassword(
+    idUsuario: string,
+    dto: CambiarPasswordDto,
+    sessionId?: string,
+  ) {
     const usuario = await this.usuarioModel.findById(idUsuario).exec();
     if (!usuario) {
       throw new NotFoundException('Usuario no encontrado');
@@ -616,15 +621,41 @@ export class AuthService {
 
     usuario.password_hash = await bcrypt.hash(dto.passwordNueva, 10);
     await usuario.save();
+    const otrasCerradas = await this.cerrarOtrasSesiones(idUsuario, sessionId);
 
     await this.persistirAuditoria({
       usuarioId: idUsuario,
       accion: 'CAMBIAR_PASSWORD',
       entidad: 'usuarios',
       entidadId: idUsuario,
+      detalle: otrasCerradas ? 'Se cerraron las demás sesiones' : undefined,
     });
 
-    return { actualizado: true };
+    return { actualizado: true, otrasSesionesCerradas: otrasCerradas };
+  }
+
+  /**
+   * Tras un cambio de contraseña, revoca todas las sesiones salvo la actual.
+   * Si la actual no se encuentra (token antiguo sin jti), se revocan todas.
+   */
+  private async cerrarOtrasSesiones(
+    idUsuario: string,
+    sessionId?: string,
+  ): Promise<boolean> {
+    const sesion = await this.redisService.obtenerSesion(idUsuario);
+    if (!sesion) return false;
+    const soloActual = keepOnlySession(sesion.token, sessionId);
+    if (soloActual === sesion.token) return false;
+    if (soloActual) {
+      await this.redisService.guardarSesion(idUsuario, {
+        token: soloActual,
+        rol: sesion.rol,
+        activo: sesion.activo,
+      });
+    } else {
+      await this.redisService.revocarSesion(idUsuario);
+    }
+    return true;
   }
 
   async obtenerAuditoria(limite = 50) {

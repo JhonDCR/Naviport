@@ -59,7 +59,14 @@ export class OperationListComponent {
     const value = this.query().get('estado') ?? '';
     return this.management()?.filter?.choices.some(([choice]) => choice === value) ? value : '';
   });
-  readonly customFilters = signal<Record<string, string>>({});
+  /** Filtros propios de la lista; `?rol=cliente` (o la clave de otro filtro) en la dirección lo preselecciona. */
+  readonly customFilters = linkedSignal<Record<string, string>>(() => {
+    const query = this.query();
+    return Object.fromEntries((this.source().filters ?? []).flatMap(field => {
+      const value = query.get(field.key);
+      return value ? [[field.key, value]] : [];
+    }));
+  });
   /** Filtros de fecha («Desde», «Hasta»), que se muestran juntos. */
   readonly dateFilters = computed(() => (this.source().filters ?? []).filter(field => field.type));
   readonly editor = signal<Editor | null>(null);
@@ -256,6 +263,8 @@ export class OperationListComponent {
     if (!editor || !this.admin() || !account || this.busy() || this.lookupBusy() || this.lookupFailed()) return;
     if (this.invalid()) {
       this.touched.set(new Set(this.fields().map(field => field.key)));
+      // Al primer campo con error, para corregir sin buscarlo en un formulario largo.
+      afterNextRender(() => this.dialog()?.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), { injector: this.injector });
       return;
     }
     if (this.fields().some(field => field.lookup && !this.options()[field.lookup]?.some(([id]) => id === this.values()[field.key]))) {
@@ -284,14 +293,14 @@ export class OperationListComponent {
         const error: unknown = await response.json().catch(() => null);
         const message = isRecord(error) ? error['message'] : undefined;
         throw new Error(typeof message === 'string' ? message
-          : Array.isArray(message) ? message.filter(item => typeof item === 'string').join(' ') : 'No se pudo guardar el cambio.');
+          : Array.isArray(message) ? message.filter(item => typeof item === 'string').join(' ') : 'No pudimos guardar el cambio. Vuelve a intentarlo.');
       }
       if (this.sessions.session()?.accessToken !== account.accessToken) return;
       this.dialog()?.nativeElement.close();
-      this.notice.show(action === 'delete' ? 'Registro eliminado.' : 'Cambios guardados.');
+      this.notice.show(doneMessage(action, this.admin()?.singular ?? 'registro', row?.data['activo'] === true));
       this.refresh();
     } catch (error) {
-      this.formError.set(error instanceof Error ? error.message : 'No se pudo completar la operación.');
+      this.formError.set(error instanceof Error ? error.message : 'No pudimos completar la acción. Revisa la conexión y vuelve a intentarlo.');
     } finally {
       this.busy.set(false);
     }
@@ -326,7 +335,15 @@ export class OperationListComponent {
       if (!response.ok) throw new Error('API request failed');
       return { kind: 'ready', rows: operationRows(await readWebData(response), source, users) };
     } catch {
-      return { kind: 'error', message: 'No pudimos cargar los datos. Intenta de nuevo.' };
+      return { kind: 'error', message: 'No pudimos cargar los datos. Inténtalo de nuevo.' };
     }
   }
+}
+
+/** Aviso tras guardar: dice qué pasó con qué, no solo «Cambios guardados». */
+function doneMessage(action: Editor['action'], singular: string, wasActive: boolean): string {
+  const name = singular.charAt(0).toLocaleUpperCase('es') + singular.slice(1);
+  if (action === 'status') return wasActive ? 'Usuario suspendido: su sesión se cerró al instante.' : 'Usuario activado: ya puede iniciar sesión.';
+  if (action === 'delete') return `${name} eliminado.`;
+  return action === 'create' ? `${name} agregado.` : 'Cambios guardados.';
 }

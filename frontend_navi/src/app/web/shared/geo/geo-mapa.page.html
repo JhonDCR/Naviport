@@ -7,11 +7,15 @@
         <p>
           <span class="geo-fuente" [class.sin-conexion]="!enLinea()">{{ enLinea() ? 'Conectado a la API' : 'Respaldo local' }}</span>
           @if (flotaDemo()) { <span class="geo-fuente demo">Flota de demostración</span> }
+          @if (simulacionActiva()) { <span class="geo-fuente simulada" title="Las posiciones en pantalla las calcula el simulador; Reiniciar las devuelve a la última reportada.">Simulación activa</span> }
         </p>
       </div>
-      <button class="geo-icono" type="button" title="Contraer panel" aria-label="Contraer panel" (click)="panelAbierto.set(false)">
-        <ion-icon [icon]="icons.chevronBackOutline" aria-hidden="true" />
-      </button>
+      <span class="geo-cabecera-acciones">
+        <app-web-ayuda tema="geovisor" />
+        <button class="geo-icono" type="button" title="Contraer panel" aria-label="Contraer panel" (click)="panelAbierto.set(false)">
+          <ion-icon [icon]="icons.chevronBackOutline" aria-hidden="true" />
+        </button>
+      </span>
     </header>
 
     @if (modo === 'gerente') {
@@ -20,7 +24,7 @@
           <b>{{ conteos().transito }}</b><span>En tránsito</span>
         </button>
         <button type="button" class="kpi-aviso" [class.activo]="filtro() === 'demorado'" [class.vacio]="!conteos().demorado" (click)="verEstado('demorado')">
-          <b>{{ conteos().demorado }}</b><span>Demorados</span>
+          <b>{{ conteos().demorado }}</b><span>Con retraso</span>
         </button>
         <button type="button" class="kpi-alerta" [class.activo]="filtro() === 'desviado'" [class.vacio]="!conteos().desviado" (click)="verEstado('desviado')">
           <b>{{ conteos().desviado }}</b><span>Desviados</span>
@@ -39,9 +43,10 @@
       </div>
     }
 
-    <label class="geo-buscar">
+    <label class="geo-buscar" title="Enter abre el primer resultado">
       <ion-icon [icon]="icons.searchOutline" aria-hidden="true" />
-      <input type="search" placeholder="Buscar buque, viaje, puerto o punto" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" aria-label="Buscar" />
+      <input type="search" placeholder="Buscar buque, viaje, puerto o punto" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)"
+        (keydown.enter)="abrirPrimerResultado()" aria-label="Buscar buque, viaje, puerto o punto" />
     </label>
 
     <nav class="geo-pestanas" aria-label="Contenido del panel">
@@ -54,16 +59,22 @@
       @if (cargando() && !conteos().todos) {
         <p class="geo-vacio">Cargando flota y geocercas…</p>
       } @else if (error()) {
-        <p class="geo-vacio" role="alert">{{ error() }} <button class="g-button g-button-secondary" type="button" (click)="cargar()">Reintentar</button></p>
+        <div class="geo-vacio geo-vacio-accion" role="alert">
+          <p>{{ error() }}</p>
+          <button class="g-button g-button-secondary" type="button" (click)="cargar()">Reintentar</button>
+        </div>
       } @else {
         @switch (pestana()) {
           @case ('flota') {
             <div class="geo-filtros" role="group" aria-label="Filtrar por estado">
               <button type="button" [class.activo]="filtro() === 'todos'" (click)="filtro.set('todos')">Todos <b>{{ conteos().todos }}</b></button>
               @for (estado of estados; track estado) {
-                <button type="button" [class.activo]="filtro() === estado" (click)="filtro.set(estado)">
+                <button type="button" [class.activo]="filtro() === estado" [attr.aria-pressed]="filtro() === estado" (click)="filtro.set(estado)">
                   <i [style.background]="coloresEstado[estado]"></i>{{ etiquetasEstado[estado] }} <b>{{ conteos()[estado] }}</b>
                 </button>
+              }
+              @if (hayFiltros()) {
+                <button type="button" class="geo-limpiar" (click)="limpiarFiltros()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" />Limpiar filtros</button>
               }
             </div>
             @if (modo === 'gerente' && filtro() === 'todos' && requierenAtencion()) {
@@ -81,11 +92,21 @@
                     <span class="geo-progreso" role="progressbar" aria-label="Avance del viaje" [attr.aria-valuenow]="buque.avance" aria-valuemin="0" aria-valuemax="100">
                       <span [style.width.%]="buque.avance" [style.background]="coloresEstado[buque.estado]"></span>
                     </span>
-                    <span class="geo-tarjeta-fila geo-meta"><span>{{ buque.codigo }}</span><span>{{ buque.avance }} % · {{ buque.velocidad }} kn</span></span>
+                    <span class="geo-tarjeta-fila geo-meta">
+                      <span>{{ buque.codigo }}@if (buque.fuenteNoReal) { <span class="geo-etiqueta-fuente" [attr.title]="'Posición: ' + buque.fuenteTexto.toLowerCase()">{{ buque.fuenteTexto }}</span> }</span>
+                      <span>{{ buque.avance }} % · {{ buque.velocidad }} kn</span>
+                    </span>
                   </button>
                 </li>
               } @empty {
-                <li class="geo-vacio">No hay buques con ese filtro.</li>
+                <li class="geo-vacio geo-vacio-accion">
+                  @if (hayFiltros()) {
+                    <p>Ningún buque coincide con la búsqueda o el filtro.</p>
+                    <button type="button" class="g-button g-button-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+                  } @else {
+                    <p>No hay viajes activos con puertos ubicados en el mapa.</p>
+                  }
+                </li>
               }
             </ul>
           }
@@ -94,7 +115,7 @@
               <p class="geo-ayuda">
                 {{ esAdmin() ? 'Puertos, waypoints, controles y zonas de alerta.' : 'Gerencia marca puntos de control y zonas de alerta.' }}
                 @if (etiquetaFiltroTipo(); as etiqueta) {
-                  Filtro: <b>{{ etiqueta }}</b> · <button type="button" class="geo-enlace" (click)="filtroTipo.set('todos')">ver todos</button>
+                  Filtro: <b>{{ etiqueta }}</b> · <button type="button" class="geo-enlace" (click)="filtroTipo.set('todos')">Ver todos</button>
                 }
               </p>
               <button type="button" class="g-button geo-nuevo" [class.activo]="editando()" [attr.aria-pressed]="editando()" (click)="alternarEdicion()">
@@ -116,7 +137,14 @@
                   </button>
                 </li>
               } @empty {
-                <li class="geo-vacio">No hay puntos que coincidan.</li>
+                <li class="geo-vacio geo-vacio-accion">
+                  @if (hayFiltros()) {
+                    <p>Ningún punto coincide con la búsqueda o el filtro.</p>
+                    <button type="button" class="g-button g-button-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+                  } @else {
+                    <p>Aún no hay puntos. Usa «{{ esAdmin() ? 'Nuevo punto' : 'Marcar alerta' }}» y haz clic en el mapa.</p>
+                  }
+                </li>
               }
             </ul>
           }
@@ -185,7 +213,7 @@
             <ion-icon [icon]="icons.createOutline" aria-hidden="true" /><span class="geo-texto">{{ esAdmin() ? 'Editar puntos' : 'Marcar alerta' }}</span>
           </button>
           <span class="geo-separador" aria-hidden="true"></span>
-          <button type="button" class="geo-alternar" (click)="recentrar()" title="Ver toda la flota" aria-label="Ver toda la flota">
+          <button type="button" class="geo-alternar" (click)="recentrar()" title="Encuadrar toda la flota" aria-label="Encuadrar toda la flota">
             <ion-icon [icon]="icons.locateOutline" aria-hidden="true" /><span class="geo-texto">Flota</span>
           </button>
           <button type="button" class="geo-alternar" [class.activo]="enfoque()" [attr.aria-pressed]="enfoque()" (click)="alternarEnfoque()"
@@ -301,7 +329,7 @@
           </button>
         }
       </div>
-      <button type="button" class="geo-icono" (click)="reiniciarSimulacion()" title="Reiniciar simulación" aria-label="Reiniciar simulación">
+      <button type="button" class="geo-icono" (click)="reiniciarSimulacion()" title="Reiniciar: los buques vuelven a su última posición reportada" aria-label="Reiniciar simulación">
         <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
       </button>
       <button type="button" class="geo-icono" (click)="simuladorAbierto.set(false)" title="Plegar simulador" aria-label="Plegar simulador">
@@ -319,7 +347,7 @@
         <ul class="geo-capas">
           @for (capa of capasLeyenda; track capa) {
             <li>
-              <button type="button" [class.apagada]="!capas()[capa]" [attr.aria-pressed]="capas()[capa]" (click)="alternarCapa(capa)">
+              <button type="button" [class.apagada]="!capas()[capa]" [attr.aria-pressed]="capas()[capa]" (click)="alternarCapa(capa)" [attr.title]="ayudasCapa[capa]">
                 <i [class]="'muestra muestra-' + capa" aria-hidden="true"></i>
                 <span>{{ etiquetasCapa[capa] }}</span>
                 <ion-icon [icon]="capas()[capa] ? icons.eyeOutline : icons.eyeOffOutline" aria-hidden="true" />
@@ -346,160 +374,213 @@
             }
           </div>
         }
-        <ul class="geo-simbologia">
-          @for (estado of estados; track estado) { <li><i class="buque" [style.background]="coloresEstado[estado]"></i>{{ etiquetasEstado[estado] }}</li> }
-          @for (tipo of tiposLeyenda; track tipo) { <li><i [style.background]="coloresTipo[tipo]"></i>{{ etiquetasTipo[tipo] }}</li> }
-        </ul>
+        <div class="geo-simbologia">
+          <span class="geo-simbologia-titulo">Trazado</span>
+          <ul class="geo-trazos">
+            <li><i class="trazo trazo-recorrido" aria-hidden="true"></i>Recorrido</li>
+            <li><i class="trazo trazo-simulado" aria-hidden="true"></i>Simulado</li>
+            <li><i class="trazo trazo-pendiente" aria-hidden="true"></i>Pendiente</li>
+            <li><i class="trazo trazo-estimada" aria-hidden="true"></i>Estimada</li>
+          </ul>
+          <span class="geo-simbologia-titulo">Buques y puntos</span>
+          <ul>
+            @for (estado of estados; track estado) { <li><i class="buque" [style.background]="coloresEstado[estado]"></i>{{ etiquetasEstado[estado] }}</li> }
+            @for (tipo of tiposLeyenda; track tipo) { <li><i [style.background]="coloresTipo[tipo]"></i>{{ etiquetasTipo[tipo] }}</li> }
+          </ul>
+        </div>
       }
     </section>
 
     <!-- Detalle: telemetría del buque o formulario del punto -->
     @if (buqueSeleccionado(); as buque) {
-      <aside class="geo-detalle" aria-label="Telemetría del buque">
-        <header>
-          <div>
-            <span class="geo-estado" [style.--estado]="coloresEstado[buque.estado]">{{ etiquetasEstado[buque.estado] }}</span>
+      <aside class="geo-detalle panel-detalle" aria-label="Telemetría del buque">
+        <header class="panel-cabecera">
+          <p class="panel-tipo">Buque</p>
+          <div class="panel-titulo">
             <h2>{{ buque.nombre }}</h2>
-            <p>{{ buque.codigo }}{{ buque.demo ? ' · demostración' : '' }}</p>
+            <span class="geo-estado" [style.--estado]="coloresEstado[buque.estado]">{{ etiquetasEstado[buque.estado] }}</span>
           </div>
-          <button class="geo-icono" type="button" aria-label="Cerrar telemetría" (click)="cerrarDetalle()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" /></button>
+          <p class="panel-contexto">Viaje {{ buque.codigo }} <span class="geo-etiqueta-fuente" [class.real]="!buque.fuenteNoReal">{{ buque.fuenteTexto }}</span></p>
+          <button class="geo-icono" type="button" aria-label="Cerrar ficha del buque" title="Cerrar (Esc)" (click)="cerrarDetalle()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" /></button>
         </header>
-        <div class="geo-trayecto">
-          <span><small>Origen</small>{{ buque.origen }}</span>
-          <span aria-hidden="true">→</span>
-          <span><small>Destino</small>{{ buque.destino }}</span>
+        <div class="panel-cuerpo">
+          <section class="panel-seccion">
+            <h3>Trayecto</h3>
+            <div class="geo-trayecto">
+              <span><small>Origen</small>{{ buque.origen }}</span>
+              <span aria-hidden="true">→</span>
+              <span><small>Destino</small>{{ buque.destino }}</span>
+            </div>
+            <div class="geo-avance">
+              <span class="geo-tarjeta-fila"><span>Avance</span><strong>{{ buque.avance }} %</strong></span>
+              <span class="geo-progreso grande"><span [style.width.%]="buque.avance" [style.background]="coloresEstado[buque.estado]"></span></span>
+              <small>{{ buque.viaje.rutaReferencia }}{{ buque.rutaEstimada ? ' · ruta estimada' : '' }}</small>
+            </div>
+            <dl class="g-facts">
+              <div class="is-wide"><dt>ETA</dt><dd>{{ buque.eta }}</dd></div>
+              <div class="is-wide"><dt>Distancia restante</dt><dd>{{ buque.restante }}</dd></div>
+            </dl>
+          </section>
+          <section class="panel-seccion">
+            <h3>Posición</h3>
+            <dl class="g-facts">
+              <div><dt>Velocidad</dt><dd>{{ buque.velocidad }} kn</dd></div>
+              <div><dt>Rumbo</dt><dd>{{ buque.rumbo }}°</dd></div>
+              <div class="is-wide"><dt>Coordenadas</dt><dd>{{ buque.coordenadas }}</dd></div>
+              <div class="is-wide"><dt>Actualizada</dt><dd>{{ buque.actualizada }}</dd></div>
+              <div class="is-wide"><dt>Geocerca más cercana</dt><dd>{{ buque.cercana }}</dd></div>
+              <div class="is-wide geo-historial">
+                <dt>Posiciones reportadas</dt>
+                <dd>
+                  <span>{{ textoHistorial() }}</span>
+                  @if (capas().historial && historial() !== undefined && !buque.demo) {
+                    <button type="button" class="geo-mini" (click)="actualizarHistorial()"><ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />Actualizar</button>
+                  }
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section class="panel-seccion">
+            <h3>Identificación</h3>
+            <dl class="g-facts">
+              <div><dt>IMO</dt><dd>{{ buque.viaje.imo }}</dd></div>
+              <div><dt>MMSI</dt><dd>{{ buque.viaje.mmsi }}</dd></div>
+              <div class="is-wide"><dt>Bandera</dt><dd>{{ buque.viaje.bandera }}</dd></div>
+            </dl>
+          </section>
+          <section class="panel-seccion geo-contenedores">
+            <h3>Carga</h3>
+            @if (buque.contenedores.length) {
+              <details [open]="buque.contenedores.length <= 3">
+                <summary>Contenedores <b>{{ buque.totalContenedores }}</b></summary>
+                <ul>
+                  @for (contenedor of buque.contenedores.slice(0, 6); track $index) {
+                    <li><code>{{ contenedor.codigo }}</code><span>{{ contenedor.tipo }} · {{ contenedor.pesoToneladas }} t</span></li>
+                  }
+                </ul>
+                @if (buque.contenedores.length > 6) { <small>y {{ buque.contenedores.length - 6 }} más</small> }
+              </details>
+            } @else {
+              <p>{{ buque.totalContenedores ? buque.totalContenedores + ' contenedores, sin detalle registrado.' : 'Sin contenedores registrados para este viaje.' }}</p>
+            }
+          </section>
         </div>
-        <div class="geo-avance">
-          <span class="geo-tarjeta-fila"><span>Avance</span><strong>{{ buque.avance }} %</strong></span>
-          <span class="geo-progreso grande"><span [style.width.%]="buque.avance" [style.background]="coloresEstado[buque.estado]"></span></span>
-          <small>{{ buque.viaje.rutaReferencia }}</small>
-        </div>
-        <dl class="geo-datos">
-          <div><dt>Velocidad</dt><dd>{{ buque.velocidad }} kn</dd></div>
-          <div><dt>Rumbo</dt><dd>{{ buque.rumbo }}°</dd></div>
-          <div class="ancho"><dt>Posición</dt><dd>{{ buque.coordenadas }}</dd></div>
-          <div class="ancho"><dt>Distancia restante</dt><dd>{{ buque.restante }}</dd></div>
-          <div class="ancho"><dt>ETA</dt><dd>{{ buque.eta }}</dd></div>
-          <div><dt>IMO</dt><dd>{{ buque.viaje.imo }}</dd></div>
-          <div><dt>MMSI</dt><dd>{{ buque.viaje.mmsi }}</dd></div>
-          <div><dt>Bandera</dt><dd>{{ buque.viaje.bandera }}</dd></div>
-          <div><dt>Carga</dt><dd>{{ buque.totalContenedores }} cont.</dd></div>
-          <div class="ancho"><dt>Geocerca más cercana</dt><dd>{{ buque.cercana }}</dd></div>
-        </dl>
-        <details class="geo-contenedores" [open]="buque.contenedores.length <= 3">
-          <summary>Contenedores asociados <b>{{ buque.totalContenedores }}</b></summary>
-          @if (buque.contenedores.length) {
-            <ul>
-              @for (contenedor of buque.contenedores.slice(0, 6); track $index) {
-                <li><code>{{ contenedor.codigo }}</code><span>{{ contenedor.tipo }} · {{ contenedor.pesoToneladas }} t</span></li>
-              }
-            </ul>
-            @if (buque.contenedores.length > 6) { <small>y {{ buque.contenedores.length - 6 }} más</small> }
-          } @else {
-            <p>Sin contenedores registrados para este viaje.</p>
-          }
-        </details>
-        <footer>
-          <label class="geo-check"><input type="checkbox" [checked]="seguir()" (change)="seguir.set($any($event.target).checked)" /> Seguir buque</label>
-          @if (buque.estado !== 'puerto' || buque.desviado) {
-            <button type="button" class="g-button g-button-secondary" (click)="alternarDesvio(buque.id)">{{ buque.desviado ? 'Corregir rumbo' : 'Simular desvío' }}</button>
-          }
+        <footer class="panel-pie">
+          <label class="geo-check" title="El mapa acompaña al buque mientras avanza la simulación"><input type="checkbox" [checked]="seguir()" (change)="seguir.set($any($event.target).checked)" /> Seguir buque</label>
+          <span class="geo-detalle-acciones">
+            @if (buque.estado !== 'puerto' || buque.desviado) {
+              <button type="button" class="g-button g-button-secondary" (click)="alternarDesvio(buque.id)"
+                [attr.title]="buque.desviado ? 'Devuelve el buque a su ruta' : 'Aparta el buque 85 km de su ruta para probar la alerta de desvío'">{{ buque.desviado ? 'Corregir rumbo' : 'Simular desvío' }}</button>
+            }
+            <button type="button" class="g-button g-button-secondary" (click)="centrarRuta(buque.id)"><ion-icon [icon]="icons.scanOutline" aria-hidden="true" />Centrar ruta</button>
+          </span>
         </footer>
       </aside>
     } @else if (borrador(); as punto) {
-      <aside class="geo-detalle" aria-label="Formulario del punto">
-        <header>
-          <div>
-            <span class="geo-estado" [style.--estado]="coloresTipo[punto.tipo]">{{ etiquetasTipo[punto.tipo] }}</span>
+      <aside class="geo-detalle panel-detalle" aria-label="Formulario del punto">
+        <header class="panel-cabecera">
+          <p class="panel-tipo">Punto del mapa</p>
+          <div class="panel-titulo">
             <h2>{{ punto.id ? 'Editar punto' : 'Nuevo punto' }}</h2>
-            <p>{{ punto.id ? 'Arrastra el marcador o edita las coordenadas.' : 'Arrastra el marcador «Nuevo» para ajustar la posición.' }}</p>
+            <span class="geo-estado" [style.--estado]="coloresTipo[punto.tipo]">{{ etiquetasTipo[punto.tipo] }}</span>
           </div>
-          <button class="geo-icono" type="button" aria-label="Cerrar formulario" (click)="cerrarDetalle()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" /></button>
+          <p class="panel-contexto">{{ punto.id ? 'Arrastra el marcador o edita las coordenadas.' : 'Arrastra el marcador «Nuevo» para ajustar la posición.' }}</p>
+          <button class="geo-icono" type="button" aria-label="Cerrar formulario" title="Cerrar sin guardar" (click)="cerrarDetalle()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" /></button>
         </header>
-        <figure class="geo-lugar">
-          <img [src]="rutaImagen(imagenBorrador())" [alt]="etiquetasImagen[imagenBorrador()]" />
-          <figcaption>
-            <span>{{ punto.codigo || 'Sin UN/LOCODE' }}</span>
-            <span>{{ punto.lat }}, {{ punto.lng }} · {{ punto.zona ? 'zona poligonal' : punto.radioKm ? punto.radioKm + ' km' : 'sin geocerca' }}</span>
-          </figcaption>
-        </figure>
-        <form class="geo-formulario" (submit)="$event.preventDefault(); guardarBorrador()">
-          <label class="ancho">Nombre
-            <input required maxlength="80" [value]="punto.nombre" (input)="cambiarBorrador('nombre', $any($event.target).value)" placeholder="p. ej. Esclusas de Agua Clara" />
-          </label>
-          <label>Código UN/LOCODE
-            <input maxlength="5" [value]="punto.codigo" (input)="cambiarBorrador('codigo', $any($event.target).value.toUpperCase())" placeholder="ECGYE" />
-          </label>
-          <label>Tipo
-            <select [value]="punto.tipo" (change)="cambiarBorrador('tipo', $any($event.target).value)">
-              @for (tipo of tiposPermitidos(); track tipo) { <option [value]="tipo" [selected]="tipo === punto.tipo">{{ etiquetasTipo[tipo] }}</option> }
-            </select>
-          </label>
-          <label>Latitud
-            <input type="number" step="0.00001" min="-90" max="90" [value]="punto.lat" (input)="cambiarBorrador('lat', numero($any($event.target).value))" />
-          </label>
-          <label>Longitud
-            <input type="number" step="0.00001" min="-180" max="180" [value]="punto.lng" (input)="cambiarBorrador('lng', numero($any($event.target).value))" />
-          </label>
-          @if (punto.zona) {
-            <div class="geo-zona ancho">
-              <span><b>Geocerca poligonal</b>{{ zonaBorrador() }}</span>
-              <button type="button" class="geo-mini" (click)="quitarZona()">Quitar zona</button>
-            </div>
-          } @else {
-            <label class="ancho">Radio de geocerca: <b>{{ punto.radioKm }} km</b>
-              <input type="range" min="0" max="500" step="5" [value]="punto.radioKm" (input)="cambiarBorrador('radioKm', numero($any($event.target).value))" />
+        <div class="panel-cuerpo">
+          <figure class="geo-lugar">
+            <img [src]="rutaImagen(imagenBorrador())" [alt]="etiquetasImagen[imagenBorrador()]" />
+            <figcaption>
+              <span>{{ punto.codigo || 'Sin UN/LOCODE' }}</span>
+              <span>{{ punto.lat }}, {{ punto.lng }} · {{ punto.zona ? 'zona poligonal' : punto.radioKm ? punto.radioKm + ' km' : 'sin geocerca' }}</span>
+            </figcaption>
+          </figure>
+          <form id="geo-punto" class="geo-formulario" (submit)="$event.preventDefault(); guardarBorrador()">
+            <label class="ancho">Nombre
+              <input required maxlength="80" [value]="punto.nombre" (input)="cambiarBorrador('nombre', $any($event.target).value)" placeholder="p. ej. Esclusas de Agua Clara" />
             </label>
+            <label>Código UN/LOCODE
+              <input maxlength="5" [value]="punto.codigo" (input)="cambiarBorrador('codigo', $any($event.target).value.toUpperCase())" placeholder="ECGYE" />
+            </label>
+            <label>Tipo
+              <select [value]="punto.tipo" (change)="cambiarBorrador('tipo', $any($event.target).value)">
+                @for (tipo of tiposPermitidos(); track tipo) { <option [value]="tipo" [selected]="tipo === punto.tipo">{{ etiquetasTipo[tipo] }}</option> }
+              </select>
+            </label>
+            <label>Latitud
+              <input type="number" step="0.00001" min="-90" max="90" [value]="punto.lat" (input)="cambiarBorrador('lat', numero($any($event.target).value))" />
+            </label>
+            <label>Longitud
+              <input type="number" step="0.00001" min="-180" max="180" [value]="punto.lng" (input)="cambiarBorrador('lng', numero($any($event.target).value))" />
+            </label>
+            @if (punto.zona) {
+              <div class="geo-zona ancho">
+                <span><b>Geocerca poligonal</b>{{ zonaBorrador() }}</span>
+                <button type="button" class="geo-mini" (click)="quitarZona()">Quitar zona</button>
+              </div>
+            } @else {
+              <label class="ancho">Radio de geocerca: <b>{{ punto.radioKm }} km</b>
+                <input type="range" min="0" max="500" step="5" [value]="punto.radioKm" (input)="cambiarBorrador('radioKm', numero($any($event.target).value))" />
+              </label>
+            }
+            <fieldset class="geo-imagenes ancho">
+              <legend>Imagen del lugar</legend>
+              <button type="button" [class.activo]="!punto.imagen" [attr.aria-pressed]="!punto.imagen" (click)="cambiarBorrador('imagen', null)">Según el tipo</button>
+              @for (clave of imagenesLugar; track clave) {
+                <button type="button" class="geo-miniatura" [class.activo]="punto.imagen === clave" [attr.aria-pressed]="punto.imagen === clave" (click)="cambiarBorrador('imagen', clave)" [attr.title]="etiquetasImagen[clave]">
+                  <img [src]="rutaImagen(clave)" alt="" /><span>{{ etiquetasImagen[clave] }}</span>
+                </button>
+              }
+            </fieldset>
+            <label class="ancho">Notas
+              <textarea rows="3" maxlength="500" [value]="punto.notas" (input)="cambiarBorrador('notas', $any($event.target).value)"></textarea>
+            </label>
+            @if (errorFormulario()) { <p class="geo-error ancho" role="alert">{{ errorFormulario() }}</p> }
+          </form>
+        </div>
+        <footer class="panel-pie">
+          @if (punto.id && esAdmin()) {
+            <button type="button" class="g-button g-button-secondary geo-peligro" (click)="eliminarSeleccion()"><ion-icon [icon]="icons.trashOutline" aria-hidden="true" />Eliminar punto</button>
           }
-          <fieldset class="geo-imagenes ancho">
-            <legend>Imagen del lugar</legend>
-            <button type="button" [class.activo]="!punto.imagen" [attr.aria-pressed]="!punto.imagen" (click)="cambiarBorrador('imagen', null)">Según el tipo</button>
-            @for (clave of imagenesLugar; track clave) {
-              <button type="button" class="geo-miniatura" [class.activo]="punto.imagen === clave" [attr.aria-pressed]="punto.imagen === clave" (click)="cambiarBorrador('imagen', clave)" [attr.title]="etiquetasImagen[clave]">
-                <img [src]="rutaImagen(clave)" alt="" /><span>{{ etiquetasImagen[clave] }}</span>
-              </button>
-            }
-          </fieldset>
-          <label class="ancho">Notas
-            <textarea rows="3" maxlength="500" [value]="punto.notas" (input)="cambiarBorrador('notas', $any($event.target).value)"></textarea>
-          </label>
-          @if (errorFormulario()) { <p class="geo-error ancho" role="alert">{{ errorFormulario() }}</p> }
-          <footer class="ancho">
-            @if (punto.id && esAdmin()) {
-              <button type="button" class="g-button g-button-secondary geo-peligro" (click)="eliminarSeleccion()"><ion-icon [icon]="icons.trashOutline" aria-hidden="true" />Eliminar</button>
-            }
-            <button type="button" class="g-button g-button-secondary" (click)="cerrarDetalle()">Cancelar</button>
-            <button type="submit" class="g-button" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
-          </footer>
-        </form>
+          <button type="button" class="g-button g-button-secondary" (click)="cerrarDetalle()">{{ punto.id ? 'Descartar cambios' : 'Descartar' }}</button>
+          <button type="submit" form="geo-punto" class="g-button" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : punto.id ? 'Guardar cambios' : 'Crear punto' }}</button>
+        </footer>
       </aside>
     } @else if (puntoSeleccionado(); as punto) {
-      <aside class="geo-detalle" aria-label="Detalle del punto">
-        <header>
-          <div>
-            <span class="geo-estado" [style.--estado]="coloresTipo[punto.tipo]">{{ etiquetasTipo[punto.tipo] }}</span>
+      <aside class="geo-detalle panel-detalle" aria-label="Detalle del punto">
+        <header class="panel-cabecera">
+          <p class="panel-tipo">Punto del mapa</p>
+          <div class="panel-titulo">
             <h2>{{ punto.nombre }}</h2>
-            <p>{{ punto.codigo ?? 'Sin código UN/LOCODE' }}</p>
+            <span class="geo-estado" [style.--estado]="coloresTipo[punto.tipo]">{{ etiquetasTipo[punto.tipo] }}</span>
           </div>
-          <button class="geo-icono" type="button" aria-label="Cerrar detalle" (click)="cerrarDetalle()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" /></button>
+          <p class="panel-contexto">{{ punto.codigo ?? 'Sin código UN/LOCODE' }}</p>
+          <button class="geo-icono" type="button" aria-label="Cerrar detalle del punto" title="Cerrar (Esc)" (click)="cerrarDetalle()"><ion-icon [icon]="icons.closeOutline" aria-hidden="true" /></button>
         </header>
-        @if (vistaPunto(); as vista) {
-          <figure class="geo-lugar">
-            <img [src]="rutaImagen(vista.imagen)" [alt]="etiquetasImagen[vista.imagen]" />
-            <figcaption><span>{{ punto.codigo ?? 'Sin UN/LOCODE' }}</span><span>{{ etiquetasTipo[punto.tipo] }}</span></figcaption>
-          </figure>
-        }
-        <dl class="geo-datos">
-          <div class="ancho"><dt>Posición</dt><dd>{{ formatoCoord(punto) }}</dd></div>
-          @if (vistaPunto()?.zona; as zona) {
-            <div class="ancho"><dt>Geocerca</dt><dd>{{ zona }}</dd></div>
-          } @else {
-            <div><dt>Geocerca</dt><dd>{{ punto.radioKm ? punto.radioKm + ' km' : 'Sin radio' }}</dd></div>
+        <div class="panel-cuerpo">
+          @if (vistaPunto(); as vista) {
+            <figure class="geo-lugar">
+              <img [src]="rutaImagen(vista.imagen)" [alt]="etiquetasImagen[vista.imagen]" />
+              <figcaption><span>{{ punto.codigo ?? 'Sin UN/LOCODE' }}</span><span>{{ etiquetasTipo[punto.tipo] }}</span></figcaption>
+            </figure>
           }
-          <div><dt>Actualizado</dt><dd>{{ punto.actualizado ? fecha(punto.actualizado) : '—' }}</dd></div>
-          @if (punto.notas) { <div class="ancho"><dt>Notas</dt><dd>{{ punto.notas }}</dd></div> }
-        </dl>
-        <p class="geo-ayuda">Los puertos y waypoints los administra el rol Administrador.</p>
+          <section class="panel-seccion">
+            <h3>Ubicación</h3>
+            <dl class="g-facts">
+              <div class="is-wide"><dt>Coordenadas</dt><dd>{{ formatoCoord(punto) }}</dd></div>
+              @if (vistaPunto()?.zona; as zona) {
+                <div class="is-wide"><dt>Geocerca</dt><dd>{{ zona }}</dd></div>
+              } @else {
+                <div><dt>Geocerca</dt><dd>{{ punto.radioKm ? punto.radioKm + ' km' : 'Sin radio' }}</dd></div>
+              }
+              <div><dt>Actualizado</dt><dd>{{ punto.actualizado ? fecha(punto.actualizado) : '—' }}</dd></div>
+            </dl>
+          </section>
+          @if (punto.notas) {
+            <section class="panel-seccion"><h3>Notas</h3><p>{{ punto.notas }}</p></section>
+          }
+          <p class="geo-ayuda">Gerencia ve los puertos y waypoints; solo Administración puede editarlos.</p>
+        </div>
       </aside>
     }
 

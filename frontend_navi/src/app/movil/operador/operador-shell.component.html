@@ -7,9 +7,8 @@
   <app-confirm-sheet />
   <div [class]="isScannerView() ? 'navi-mobile-fullbleed' : 'navi-mobile-shell'">
     <router-outlet (activate)="refresco.activar($event)" (deactivate)="refresco.desactivar()" />
-    @if (!isScannerView()) {
-      <app-mobile-navbar mode="operador" />
-    }
+    <!-- También en el escáner: el operador siempre puede ir a Inicio, Métricas o Perfil. -->
+    <app-mobile-navbar mode="operador" />
   </div>
   <ion-toast
     class="m-toast"

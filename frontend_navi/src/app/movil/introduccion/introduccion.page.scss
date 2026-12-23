@@ -242,3 +242,13 @@ button.start-slider {
   .slider-thumb,
   .slider-fill { transition: none; }
 }
+
+// Oscuro: el degradado azul pasa a carbón y termina en el negro del fondo (antes acababa en el gris claro
+// del tema claro y dejaba una franja). El botón usa el relleno azul apagado, con blanco encima ≥ 5:1.
+:host-context(html.navi-dark) {
+  .hero-ocean { background: linear-gradient(180deg, #16181c 0%, #0a0a0a 62%, var(--navi-bg-app) 100%); }
+  .dot-pill { background: #3e4246; }
+  .dot-pill.is-active { background: var(--m-accent); }
+  button.start-slider { background: var(--m-accent-fill); box-shadow: none; }
+  .slider-thumb { background: var(--m-ink); color: var(--m-accent-fill); }
+}

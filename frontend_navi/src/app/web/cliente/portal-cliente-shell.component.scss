@@ -72,7 +72,7 @@ app-portal-cliente-shell {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 16px;
     border: 1px solid var(--web-line); border-radius: 8px; background: var(--navi-surface-card); color: var(--g-ink);
     font: inherit; font-size: .88rem; font-weight: 600; text-decoration: none; cursor: pointer;
-    transition: background-color 140ms, border-color 140ms;
+    transition: background-color 140ms, border-color 140ms, scale 120ms ease-out;
   }
   .btn:hover:not(:disabled) { border-color: var(--web-link); }
   .btn:disabled { opacity: .55; cursor: default; }
@@ -98,6 +98,8 @@ app-portal-cliente-shell {
   .segments button:focus-visible { outline-offset: -2px; }
   .segments button[aria-pressed='true'] { background: var(--segment-active, var(--navi-surface-card)); color: var(--g-ink); font-weight: 600; box-shadow: 0 1px 2px rgb(15 23 42 / 14%); }
   .segments small { margin-inline-start: 4px; color: var(--g-muted); font-size: .78rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  // En el segmento activo el fondo es más claro (sobre todo en oscuro): el conteo toma el color del texto para seguir en AA.
+  .segments button[aria-pressed='true'] small { color: inherit; }
 
   @media (max-width: 560px) {
     .segments { gap: 2px; width: 100%; }

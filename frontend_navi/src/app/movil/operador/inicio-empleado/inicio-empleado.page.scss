@@ -1,148 +1,74 @@
-// Inicio del Operador: el viaje en operación en el bloque de tinta, tres cifras del día sin cajas,
-// la acción de escanear, tres atajos y los últimos registros en un grupo con divisores. Las hojas
-// (foto, avisos, incidente, hito) usan la misma superficie y el mismo ritmo.
+// Inicio de Operador (panel 4 de docs/naviport-referencia-v2.html). Tokens y piezas comunes: theme/_np.scss.
 
-.op-note {
+.primero { margin-top: 6px; }
+.huesos { display: grid; gap: 12px; }
+
+// ── Turno: la tarjeta oscura que manda ──
+.turno {
+  margin: 6px var(--np-lado) 0;
+  padding: 18px 20px 12px;
+  border-radius: 22px;
+  background: var(--np-cubierta);
+  color: #fff;
+
+  h2 { margin: 8px 0 14px; font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -1px; text-wrap: balance; }
+  .np-st { color: #6fd49c; &.es-vencido { color: #f0b659; } }
+  .huesos { padding-bottom: 8px; }
+}
+:host-context(html.navi-dark) .turno { border: 1px solid var(--np-cubierta-linea); }
+.turno__linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; font-variant-numeric: tabular-nums; b { font-size: 13px; font-weight: 600; } }
+
+// Una barra por hora; la que va a medias se llena hasta donde va.
+.horas {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 4px;
+
+  i { height: 10px; border-radius: 3px; background: linear-gradient(#fff, #fff) 0 / calc(var(--h) * 100%) 100% no-repeat, var(--np-cubierta-linea); }
+}
+.es-estreno .horas i { animation: np-aparece 220ms var(--np-curva) both; }
+
+.turno__pie {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 14px;
+  gap: 0 18px;
+  margin-top: 8px;
+  color: var(--np-cubierta-suave);
+  font-size: 13px;
 
-  span { flex: 1; }
-  .navi-btn { min-height: 36px; }
+  b { color: #fff; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  button { min-height: 48px; margin-left: auto; padding: 0 6px; border: 0; background: none; color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; &:disabled { opacity: 0.6; } }
+}
+// En 360 px las dos cuentas y el botón siguen en una línea.
+@media (max-width: 379px) { .turno__pie { gap: 0 11px; font-size: 12.5px; b { font-size: 16px; } button { padding: 0; font-size: 13.5px; } } }
+.turno button:focus-visible { outline-color: #fff; }
+.iniciar { width: 100%; margin: 4px 0 8px; }
+
+// ── Acciones ──
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px var(--np-lado) 0;
+
+  button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 58px; padding: 0 8px; border: 0; border-radius: 16px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 150ms var(--np-curva); &:active { transform: scale(0.98); } }
+  ion-icon { flex: none; font-size: 22px; }
 }
 
 // ── Viaje ──
-.voyage {
-  display: grid;
-  gap: 6px;
-  padding: 20px 20px 22px;
+.viaje {
+  margin-top: 0;
 
-  .m-progress { margin-top: 14px; }
+  .np-extremos strong { min-width: 0; font-size: 19px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+  .np-extremos span { font-size: 13px; }
 }
+.viaje__ruta { color: var(--np-suave); overflow-wrap: anywhere; b { color: var(--np-texto); font-weight: 600; } }
+.vacio { color: var(--np-suave); }
 
-.voyage-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-
-.voyage-code {
-  margin: 0;
-  color: var(--m-hero-ink);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-
-.voyage-route {
-  margin: 0;
-  color: var(--m-hero-ink-2);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-// ── Cifras y acciones ──
-.op-stats {
-  margin: 24px 0 22px;
-
-  .has-alert dd { color: var(--m-warn); }
-}
-
-.scan-primary {
-  min-height: 56px;
-  font-size: 16px;
-
-  ion-icon { font-size: 22px; }
-}
-
-.op-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.op-action {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  min-height: 72px;
-  padding: 12px 6px;
-  border: 0;
-  border-radius: var(--m-radius);
-  background: var(--m-surface);
-  color: var(--m-ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-  transition: transform var(--m-motion) var(--m-ease), background-color var(--m-motion) var(--m-ease);
-
-  ion-icon { color: var(--m-ink-2); font-size: 22px; }
-  &:active:not(:disabled) { background: var(--m-surface-2); transform: scale(0.98); }
-  &:disabled { opacity: 0.45; }
-}
-
-// ── Registros ──
-.record {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-}
-
-.record-thumb {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 12px;
-  background: var(--m-surface-2);
-  color: var(--m-ink-3);
-  font-size: 20px;
-  cursor: pointer;
-
-  img { width: 100%; height: 100%; object-fit: cover; }
-  &.is-empty { cursor: default; }
-}
-
-.record-skeleton-lines { display: grid; flex: 1; gap: 8px; }
-
-.record-body { display: grid; flex: 1; gap: 3px; min-width: 0; }
-
-.record-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-
-  strong { min-width: 0; overflow: hidden; color: var(--m-ink); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-  ion-badge { margin-left: auto; }
-}
-
-.record-info {
-  margin: 0;
-  overflow: hidden;
-  color: var(--m-ink-2);
-  font-size: 13.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// ── Hojas ──
+// ── Hojas: fuera del panel, con los tokens --m-* de siempre ──
 .incident-modal,
-.operator-notifications-modal,
-.photo-preview-modal {
+.operator-notifications-modal {
   display: grid;
   align-content: start;
   gap: 12px;
@@ -166,13 +92,6 @@
   .close-btn { background: var(--m-surface-2); }
 }
 
-.photo-preview-modal > img {
-  width: 100%;
-  border-radius: var(--m-radius);
-  object-fit: contain;
-  background: var(--m-surface-2);
-}
-
 .field-label {
   margin: 6px 2px -4px;
   color: var(--m-ink-2);
@@ -193,6 +112,8 @@
   border: 1px solid var(--m-line-strong);
   border-radius: 14px;
   overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
+
+  &.m-invalid { --highlight-color-focused: var(--m-danger); border-color: var(--m-danger); }
 }
 
 .form-hint { margin: -2px 2px 0; color: var(--m-ink-3); font-size: 12.5px; }

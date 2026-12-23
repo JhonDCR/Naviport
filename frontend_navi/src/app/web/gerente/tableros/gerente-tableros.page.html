@@ -19,11 +19,15 @@
       [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
       <ion-icon [icon]="icons.funnelOutline" aria-hidden="true" />
     </button>
+    <button type="button" class="g-icon-button" aria-label="Descargar PDF del tablero" title="Descargar PDF" [disabled]="exporting() || !trips()" [attr.aria-busy]="exporting()" (click)="downloadPdf(board.name)">
+      <ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />
+    </button>
     <button type="button" class="g-icon-button" [attr.aria-label]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'"
       [title]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'" (click)="toggleFullscreen()">
       <ion-icon [icon]="presenting() ? icons.contractOutline : icons.expandOutline" aria-hidden="true" />
     </button>
   </header>
+  @if (exportError()) { <p class="g-alert" role="alert">{{ exportError() }}</p> }
   @if (presentationError()) { <p class="g-alert" role="alert">{{ presentationError() }}</p> }
   <app-board-grid [widgets]="board.widgets" [trips]="trips()" [error]="tripsError()" [filters]="filters" (retry)="reload()">
     <div boardEmpty class="g-panel g-empty"><strong>Este tablero aún no tiene contenido</strong><p>Administración puede agregar sus gráficas.</p></div>

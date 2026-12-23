@@ -207,17 +207,18 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Cambiar contraseña del usuario autenticado verificando la actual',
+    summary:
+      'Cambiar contraseña verificando la actual; cierra las demás sesiones abiertas y conserva la actual',
   })
   @ApiResponse({
     status: 200,
     description: 'Contraseña actualizada correctamente',
   })
   async cambiarPassword(
-    @CurrentUser() user: JwtPayload,
+    @CurrentUser() user: AuthenticatedJwtPayload,
     @Body() dto: CambiarPasswordDto,
   ) {
-    const data = await this.authService.cambiarPassword(user.sub, dto);
+    const data = await this.authService.cambiarPassword(user.sub, dto, user.jti);
     return {
       message: 'Contraseña actualizada correctamente',
       data,

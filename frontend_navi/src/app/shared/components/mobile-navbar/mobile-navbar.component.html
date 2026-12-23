@@ -1,14 +1,83 @@
-<nav class="dock" aria-label="Navegación principal móvil">
-  @for (item of items(); track item.ruta) {
-    <a
-      [routerLink]="item.ruta"
-      class="dock-item"
-      [class.is-active]="isActive(item.ruta)"
-      [attr.aria-current]="isActive(item.ruta) ? 'page' : null"
-      (click)="tocar()"
-    >
-      <ion-icon [name]="isActive(item.ruta) ? item.icono : item.icono + '-outline'" aria-hidden="true"></ion-icon>
-      <span>{{ item.etiqueta }}</span>
-    </a>
-  }
-</nav>
+@if (estilo() === 'drawer') {
+  <!-- Menú lateral: la barra inferior desaparece y este botón queda siempre a la vista arriba. -->
+  <div class="barra-menu">
+    <button type="button" class="abrir" aria-label="Abrir menú" aria-haspopup="dialog" (click)="abrirMenu()">
+      <ion-icon name="menu-outline" aria-hidden="true"></ion-icon>
+    </button>
+    <span>{{ actual()?.etiqueta ?? 'NaviPort' }}</span>
+  </div>
+
+  <!-- El panel entra de una pieza: sus filas ya están puestas, no llegan una por una. -->
+  <dialog #menu class="cajon" aria-label="Menú principal" (click)="cerrarSiEsFondo($event)">
+    <div class="cajon__panel">
+      <header class="cajon__marca">
+        <img class="es-claro" src="assets/brand/naviport-horizontal-azul.svg" alt="NaviPort" width="149" height="55" />
+        <img class="es-oscuro" src="assets/brand/naviport-horizontal-blanco.svg" alt="" aria-hidden="true" width="149" height="55" />
+        <button type="button" class="abrir" aria-label="Cerrar menú" (click)="cerrarMenu()"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
+      </header>
+
+      <nav class="cajon__secciones" aria-label="Navegación principal móvil">
+        @for (seccion of secciones(); track seccion.titulo) {
+          <section>
+            <h2>{{ seccion.titulo }}</h2>
+            @for (item of seccion.items; track item.ruta) {
+              <a [routerLink]="item.ruta" class="cajon__destino" [class.is-active]="isActive(item.ruta)" [attr.aria-current]="isActive(item.ruta) ? 'page' : null" (click)="tocar(); cerrarMenu()">
+                <ion-icon [name]="isActive(item.ruta) ? item.icono : item.icono + '-outline'" aria-hidden="true"></ion-icon>
+                <span>{{ item.titulo ?? item.etiqueta }}</span>
+              </a>
+            }
+            @if ($last && mode() === 'cliente') {
+              <a routerLink="/cliente/inicio" [queryParams]="{ alertas: 1 }" class="cajon__destino" (click)="tocar(); cerrarMenu()">
+                <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+                <span>Alertas</span>
+                @if (sinLeer()) { <strong class="cajon__cuenta" role="img" [attr.aria-label]="sinLeer() + ' sin leer'">{{ sinLeer() > 9 ? '9+' : sinLeer() }}</strong> }
+              </a>
+            }
+          </section>
+        }
+      </nav>
+
+      <footer class="cajon__pie">
+        <p><strong>{{ nombre }}</strong><span>{{ mode() === 'cliente' ? 'Cuenta de cliente' : 'Cuenta de operador' }}</span></p>
+        <button type="button" class="cajon__destino es-salir" (click)="cerrarSesion()">
+          <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+} @else {
+  <nav class="dock es-{{ estilo() }}" aria-label="Navegación principal móvil">
+    <!-- Una sola marca para toda la barra: viaja de la pestaña anterior a la nueva. -->
+    <span class="dock-pista" aria-hidden="true">
+      @if (estilo() === 'pill') {
+        <!-- La cápsula es una ventana: dentro va la misma barra en negativo, que se mueve al revés para quedar quieta. -->
+        <span class="dock-ventana" [class.is-oculta]="indice() < 0" [style.width.%]="100 / items().length" [style.transform]="'translateX(' + (indice() < 0 ? 0 : indice()) * 100 + '%)'">
+          <span class="dock-negativo" [style.width.%]="100 * items().length" [style.transform]="'translateX(' + (indice() < 0 ? 0 : indice()) * -100 / items().length + '%)'">
+            @for (item of items(); track item.ruta) {
+              <span class="dock-item"><span class="dock-icono"><ion-icon [name]="item.icono"></ion-icon></span><span class="dock-texto">{{ item.etiqueta }}</span></span>
+            }
+          </span>
+        </span>
+      } @else {
+      <span class="dock-marca" [class.is-oculta]="indice() < 0" [style.width.%]="100 / items().length" [style.transform]="'translateX(' + (indice() < 0 ? 0 : indice()) * 100 + '%)'"></span>
+      }
+    </span>
+    @for (item of items(); track item.ruta) {
+      <a
+        [routerLink]="item.ruta"
+        class="dock-item"
+        [class.is-active]="isActive(item.ruta)"
+        [attr.aria-current]="isActive(item.ruta) ? 'page' : null"
+        [attr.aria-label]="item.etiqueta"
+        (click)="tocar()"
+      >
+        <span class="dock-icono" aria-hidden="true">
+          <ion-icon class="de-linea" [name]="item.icono + '-outline'"></ion-icon>
+          <ion-icon class="lleno" [name]="item.icono"></ion-icon>
+        </span>
+        @if (estilo() !== 'minimal') { <span class="dock-texto">{{ item.etiqueta }}</span> }
+      </a>
+    }
+  </nav>
+}

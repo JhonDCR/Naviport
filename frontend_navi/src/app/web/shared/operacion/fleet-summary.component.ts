@@ -75,7 +75,7 @@ export class FleetSummaryComponent {
         filename: `naviport-flota-${new Date().toISOString().slice(0, 10)}.xlsx`,
       }));
     } catch {
-      if (!this.lifetime.signal.aborted) this.error.set('No se pudo exportar la flota.');
+      if (!this.lifetime.signal.aborted) this.error.set('No pudimos exportar la flota.');
     } finally {
       this.exporting.set(false);
     }
@@ -89,7 +89,7 @@ export class FleetSummaryComponent {
       this.summary.set(data as unknown as FleetSummaryData);
       this.error.set('');
     } catch {
-      if (!signal.aborted) this.error.set('No se pudo consultar el resumen de flota.');
+      if (!signal.aborted) this.error.set('No pudimos consultar el resumen de flota.');
     }
   }
 }

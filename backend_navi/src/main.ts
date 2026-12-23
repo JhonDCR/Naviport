@@ -229,10 +229,14 @@ export function createUploadsSecurityMiddleware(
   };
 }
 
-async function bootstrap(): Promise<void> {
-  const logger = new Logger('Bootstrap');
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-
+/**
+ * Middleware, prefijo, validación, interceptor y filtro globales. Lo usan el arranque real y las
+ * pruebas E2E, para que estas ejerciten exactamente el mismo pipeline HTTP.
+ */
+export function configurarApp(
+  app: NestExpressApplication,
+  opciones: { uploadsDir?: string } = {},
+): void {
   const configService = app.get(ConfigService);
   const jwtService = app.get(JwtService);
   const redisService = app.get(RedisService);
@@ -240,7 +244,7 @@ async function bootstrap(): Promise<void> {
     configService.get<string>('CORS_ORIGINS'),
   );
   const jwtSecret = getRequiredEnv(configService, 'JWT_SECRET');
-  const uploadsDir = join(process.cwd(), 'uploads');
+  const uploadsDir = opciones.uploadsDir ?? join(process.cwd(), 'uploads');
 
   app.use(
     helmet({
@@ -285,6 +289,12 @@ async function bootstrap(): Promise<void> {
 
   app.useGlobalInterceptors(new TransformInterceptor());
   app.useGlobalFilters(new AllExceptionsFilter());
+}
+
+async function bootstrap(): Promise<void> {
+  const logger = new Logger('Bootstrap');
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  configurarApp(app);
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('NaviPort Tracking API (OceanTrack)')
