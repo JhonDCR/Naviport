@@ -145,6 +145,118 @@ describe('TrackingService', () => {
     expect(mockRedisService.marcarNotificacionLeida).not.toHaveBeenCalled();
   });
 
+  describe('avisos de arribo próximo', () => {
+    const DIA_MS = 24 * 60 * 60 * 1000;
+    const cliente = {
+      sub: new Types.ObjectId().toString(),
+      correo: 'qa@example.com',
+      rol: RolUsuario.CLIENTE,
+      nombre: 'QA',
+    };
+
+    const crearCargaPoblada = (
+      codigoContenedor: string,
+      estado: string,
+      diasParaLlegada: number,
+    ) => ({
+      _id: new Types.ObjectId(),
+      codigoContenedor,
+      viajeId: {
+        codigo: `V-${codigoContenedor}`,
+        estado,
+        destinoId: { ciudad: 'Guayaquil' },
+        fechas: {
+          salida: new Date(Date.now() - 20 * DIA_MS),
+          llegadaEstimada: new Date(Date.now() + diasParaLlegada * DIA_MS),
+        },
+      },
+      historialEventos: [
+        {
+          estado: 'Desembarque en puerto',
+          fecha: new Date(),
+          ubicacion: 'Guayaquil',
+          completado: true,
+        },
+      ],
+    });
+
+    const entregada = crearCargaPoblada('#CN-ENTREGADA', 'finalizado', -3);
+    const entregadaAdelantada = crearCargaPoblada('#CN-ADELANTADA', 'finalizado', 2);
+    const enCurso = crearCargaPoblada('#CN-ENCURSO', 'en_ruta', 3);
+    const lejana = crearCargaPoblada('#CN-LEJANA', 'en_ruta', 20);
+
+    beforeEach(() => {
+      mockNotificacionModel.find.mockReturnValue({
+        sort: () => ({
+          limit: () => ({
+            lean: () => ({ exec: jest.fn().mockResolvedValue([]) }),
+          }),
+        }),
+      });
+      mockNotificacionModel.updateMany.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({}),
+      });
+      mockCargaModel.find.mockReturnValue({
+        populate: () => ({
+          lean: () => ({
+            exec: jest
+              .fn()
+              .mockResolvedValue([
+                entregada,
+                entregadaAdelantada,
+                enCurso,
+                lejana,
+              ]),
+          }),
+        }),
+      });
+    });
+
+    it('avisa solo de los envíos en curso con llegada próxima, no de los entregados', async () => {
+      const avisos = await service.obtenerNotificacionesCliente(cliente);
+
+      expect(avisos.filter((a) => a.tipo === 'arribo_proximo')).toEqual([
+        {
+          id: `notif-arribo-${String(enCurso._id)}`,
+          tipo: 'arribo_proximo',
+          titulo: 'Arribo estimado en 3 días',
+          mensaje: 'Tu contenedor #CN-ENCURSO llegará pronto a Guayaquil.',
+          codigoContenedor: '#CN-ENCURSO',
+          fecha: expect.any(Date),
+          leida: false,
+        },
+      ]);
+    });
+
+    it('conserva el último evento del timeline de los envíos entregados', async () => {
+      const avisos = await service.obtenerNotificacionesCliente(cliente);
+
+      expect(
+        avisos
+          .filter((a) => a.codigoContenedor === '#CN-ENTREGADA')
+          .map((a) => a.id),
+      ).toEqual([`notif-ev-${String(entregada._id)}`]);
+    });
+
+    it('marca como leídos exactamente los avisos que se muestran', async () => {
+      const avisos = await service.obtenerNotificacionesCliente(cliente);
+      const resultado = await service.marcarTodasNotificacionesLeidas(cliente);
+
+      expect(resultado.totalMarcadas).toBe(avisos.length);
+      expect(
+        mockRedisService.marcarTodasNotificacionesLeidas,
+      ).toHaveBeenCalledWith(
+        cliente.sub,
+        avisos.map((a) => a.id),
+      );
+
+      const idArribo = `notif-arribo-${String(enCurso._id)}`;
+      await expect(
+        service.marcarNotificacionLeida(cliente, idArribo),
+      ).resolves.toEqual({ id: idArribo, leida: true });
+    });
+  });
+
   it('should push Redis alert and persist notifications when trip state changes to retrasado', async () => {
     const mockSave = jest.fn().mockResolvedValue(true);
     const viajeId = new Types.ObjectId();
