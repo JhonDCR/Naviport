@@ -1,0 +1,85 @@
+// Superficies flotantes de la web: diálogos, panel de detalle y panel de datos del tablero.
+// Diálogos modales de la web: formulario en columna, error junto al campo y entrada discreta.
+.nav-web .web-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  --dialog-pad: 22px;
+  padding: var(--dialog-pad);
+  border: 1px solid var(--g-line);
+  border-radius: 16px;
+  background: var(--g-white);
+  color: var(--g-ink);
+  box-shadow: var(--web-overlay-shadow);
+  // El contenido cabe; si la pantalla es muy baja se desplaza sin barra y la × y los botones siguen a la vista.
+  overflow: hidden auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+  &::backdrop { background: rgb(12 20 32 / 40%); }
+  &[open] { animation: nav-web-dialog var(--web-motion) ease-out; }
+  form { display: grid; gap: 14px; }
+  h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  p { margin: 0; font-size: .88rem; line-height: 1.5; }
+  footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+}
+.nav-web .web-dialog-wide {
+  width: min(860px, calc(100vw - 32px));
+
+  .g-form { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+  .g-form > .is-double { grid-column: span 2; }
+  .field-error:empty { display: none; }
+  form > footer { position: sticky; inset-block-end: calc(var(--dialog-pad) * -1); margin: 0 calc(var(--dialog-pad) * -1) calc(var(--dialog-pad) * -1); padding: 14px var(--dialog-pad); border-top: 1px solid var(--g-line); background: var(--g-white); }
+
+  @media (max-width: 760px) {
+    .g-form { grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g-form > .is-double { grid-column: 1 / -1; }
+  }
+}
+
+// Panel de detalle: entra por el borde derecho; en el teléfono ocupa toda la pantalla.
+.nav-web .web-drawer {
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  scrollbar-width: thin;
+
+  &[open] { display: flex; flex-direction: column; gap: 20px; animation-name: nav-web-drawer; }
+  > * { flex: none; }
+  > .g-button { align-self: flex-start; }
+  header p { margin-top: 4px; color: var(--g-muted); }
+  h3 { margin: 0; font-size: .95rem; font-weight: 600; }
+  > footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--g-line); }
+}
+.nav-web .field-error { margin: 0; min-height: 1.2em; color: var(--web-status-danger); font-size: .8rem; }
+.nav-web .field-error:empty { min-height: 0; }
+
+.nav-web .board-data-drawer {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(520px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: clamp(14px, 2vw, 24px);
+  overflow: auto;
+  border: 1px solid var(--g-line);
+  border-radius: 0;
+  background: var(--g-white);
+  color: var(--g-ink);
+}
+.nav-web .board-data-drawer::backdrop { background: rgb(12 20 32 / 28%); }
+
+@keyframes nav-web-spin { to { transform: rotate(1turn); } }
+
+@keyframes nav-web-dialog {
+  from { opacity: 0; transform: translateY(6px) scale(.99); }
+}
+
+@keyframes nav-web-drawer {
+  from { opacity: 0; transform: translateX(24px); }
+}

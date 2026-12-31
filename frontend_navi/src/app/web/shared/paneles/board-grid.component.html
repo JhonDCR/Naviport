@@ -1,0 +1,66 @@
+@if (error()) {
+  <p class="grid-alert" role="alert">{{ error() }}
+    <button type="button" class="g-button g-button-secondary" (click)="retry.emit()">Reintentar</button></p>
+} @else if (filters().invalidRange()) {
+  <p class="grid-alert" role="alert">Corrige el rango de fechas para ver los datos.</p>
+}
+
+<div class="grid" [class.is-editable]="editable()" [style.--rows]="rows()"
+  (dragover)="onGridDragOver($event)" (dragleave)="onGridDragLeave($event)" (drop)="onGridDrop($event)"
+  [attr.aria-label]="editable() ? 'Visualizaciones del tablero (Alt + flechas para mover, Alt + Mayús + flechas para cambiar el tamaño)' : 'Visualizaciones del tablero'">
+  @for (widget of ordered(); track widget.id) {
+    @let current = place(widget);
+    @let locked = editable() && locks.has(widget.id);
+    <article class="tile" [attr.data-widget]="widget.id" [attr.data-height]="current.height" [attr.data-kind]="widget.kind"
+      [attr.data-widget-background]="widget.background" [attr.data-width]="current.width"
+      [style.--x]="current.x" [style.--y]="current.y" [style.--w]="current.width" [style.--slots]="heightSlots[current.height]"
+      [class.is-selected]="selected() === widget.id" [class.is-resizing]="target()?.mode === 'resize' && target()?.id === widget.id"
+      [class.is-locked]="locked" [attr.tabindex]="editable() ? 0 : null"
+      [attr.aria-label]="editable() ? label(widget) + '. Enter para editar, Supr para quitar' + (locked ? '. Bloqueada' : ', Alt + flechas para mover, Alt + Mayús + flechas para cambiar el tamaño') : null"
+      (click)="editable() && selectWidget.emit(widget.id)" (dblclick)="editable() && editWidget.emit(widget.id)"
+      (keydown)="onKeydown($event, widget)" (pointerdown)="startMove($event, widget)">
+      <header class="tile-head">
+        <h3>{{ label(widget) }}</h3>
+        @if (subtitle(widget); as text) { <small>{{ text }}</small> }
+      </header>
+      <div class="tile-body">
+        @if (widget.kind === 'image') {
+          <app-board-widget [widget]="widget" [trips]="[]" />
+        } @else if (trips() === null) {
+          <app-web-skeleton label="Cargando datos…" [kind]="widget.kind === 'table' ? 'table' : 'chart'" />
+        } @else if (error() || filters().invalidRange()) {
+          <p class="tile-empty">Datos no disponibles.</p>
+        } @else {
+          <app-board-widget [widget]="widget" [trips]="filteredTrips()" [from]="filters().range().from" [to]="filters().range().to"
+            (filterSelection)="filters().selection.set($event)" />
+        }
+      </div>
+      @if (editable()) {
+        <!-- Controles de edición superpuestos: la tarjeta conserva el mismo diseño que en la vista y en Gerencia. -->
+        <button type="button" class="tile-lock" [attr.aria-pressed]="locked"
+          [attr.aria-label]="(locked ? 'Desbloquear ' : 'Bloquear ') + label(widget)"
+          [title]="locked ? 'Desbloquear: permitir mover y cambiar el tamaño' : 'Bloquear posición y tamaño'"
+          (pointerdown)="$event.stopPropagation()" (click)="$event.stopPropagation(); locks.toggle(widget.id)"><ion-icon [icon]="locked ? icons.locked : icons.unlocked" aria-hidden="true" /></button>
+        <button type="button" class="tile-edit" [attr.aria-label]="'Editar ' + label(widget)" title="Editar visualización"
+          (pointerdown)="$event.stopPropagation()" (click)="$event.stopPropagation(); editWidget.emit(widget.id)"><ion-icon [icon]="icons.edit" aria-hidden="true" /></button>
+        @if (!locked) {
+          @for (edge of resizeEdges; track edge) {
+            <span class="resize-handle" [attr.data-edge]="edge" aria-hidden="true" (pointerdown)="startResize($event, widget, edge)"></span>
+          }
+        }
+        @if (target()?.mode === 'resize' && target()?.id === widget.id) {
+          <span class="size-badge" aria-hidden="true">{{ current.width }} / 12 columnas · {{ heightLabels[current.height] }}</span>
+        }
+      }
+    </article>
+  } @empty {
+    @if (target()?.mode !== 'insert') { <div class="grid-empty"><ng-content select="[boardEmpty]" /></div> }
+  }
+  @if (target(); as ghost) {
+    @if (ghost.mode !== 'resize') {
+      <!-- Dónde quedará la tarjeta al soltar. -->
+      <div class="drop-ghost" aria-hidden="true" [style.--x]="ghost.x" [style.--y]="ghost.y" [style.--w]="ghost.width"
+        [style.--slots]="heightSlots[ghost.height]"></div>
+    }
+  }
+</div>

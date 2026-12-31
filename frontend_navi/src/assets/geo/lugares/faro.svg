@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Faro costero sobre rocas">
+  <rect width="320" height="180" fill="#e9f1f8"/>
+  <path d="M168 40 320 10v40zM152 40 0 14v40z" fill="#fff3d0"/>
+  <rect y="128" width="320" height="52" fill="#b8d2ea"/>
+  <path d="M0 148h320M0 166h320" stroke="#a3c3e0" stroke-width="2" stroke-dasharray="12 10"/>
+  <path d="M96 132c10-20 34-28 64-26s56 6 70 26z" fill="#8c97a3"/>
+  <path d="M140 116h40l-6-72h-28z" fill="#fff" stroke="#1c2a3e" stroke-width="2"/>
+  <path d="M143 92h34l-1.5-16h-31zM145 62h30l-1-12h-28z" fill="#c22f3d"/>
+  <rect x="146" y="30" width="28" height="14" fill="#ffd98a" stroke="#1c2a3e" stroke-width="2"/>
+  <path d="M142 30h36l-18-14z" fill="#1c2a3e"/>
+  <rect x="154" y="100" width="12" height="16" fill="#1c2a3e"/>
+</svg>

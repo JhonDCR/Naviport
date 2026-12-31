@@ -1,0 +1,37 @@
+:host { display: block; color: var(--g-ink); }
+.quote-workspace { display: grid; gap: 14px; padding-block-end: 20px; }
+.quote-workspace > .g-toolbar { margin-bottom: 0; }
+h2, p { margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; font-weight: 650; }
+
+.quote-list { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--g-line); border-radius: var(--web-card-radius); background: var(--g-white); list-style: none; }
+.quote-panel {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  animation: quote-enter 200ms cubic-bezier(.2, .7, .3, 1) both;
+}
+.quote-panel + .quote-panel { border-top: 1px solid var(--g-line); }
+.quote-panel.empty { color: var(--g-muted); }
+
+.quote-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 6px 16px; }
+.quote-heading div { display: grid; gap: 2px; min-width: 0; }
+.quote-heading p { font-size: .85rem; }
+.detail { font-size: .9rem; }
+.answer { font-size: .88rem; }
+.process { margin-inline-end: auto; color: var(--web-status-info); font-size: .85rem; font-weight: 600; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.decision { display: grid; gap: 10px; margin-top: 4px; padding: 14px; border: 1px solid var(--g-line); border-radius: var(--web-control-radius); background: var(--g-bg); animation: quote-enter 160ms ease-out both; }
+fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 8px; font-weight: 650; }
+.g-control span { color: var(--g-muted); font-size: .78rem; font-weight: 400; }
+.full { grid-column: 1 / -1; }
+textarea { resize: vertical; }
+:user-invalid { border-color: var(--web-status-danger); }
+
+.notice { margin: 0; padding: 10px 14px; border-radius: var(--web-control-radius); background: var(--web-status-success-bg); color: var(--web-status-success); font-size: .88rem; }
+
+@keyframes quote-enter { from { opacity: 0; transform: translateY(4px); } }
+@media (max-width: 560px) { fieldset { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .quote-panel, .decision { animation: none; } }

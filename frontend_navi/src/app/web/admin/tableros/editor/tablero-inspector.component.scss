@@ -1,0 +1,80 @@
+// Panel de propiedades: controles de 36 px, etiquetas discretas y secciones con aire.
+:host {
+  --web-control-height: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 18px;
+  border: 1px solid var(--g-line);
+  border-radius: inherit;
+  background: var(--g-white);
+}
+
+.inspector-head { display: flex; align-items: center; gap: 12px; }
+// En el panel flotante la cabecera sirve para moverlo (en la hoja inferior móvil no).
+@media (min-width: 721px) { .inspector-head { cursor: move; touch-action: none; user-select: none; } }
+.inspector-head > div { flex: 1; min-width: 0; }
+.inspector-head h2 { overflow: hidden; margin: 0; font-size: 1rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-head small, .hint { color: var(--g-muted); font-size: .76rem; }
+.type-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--board-series-1) 10%, transparent);
+}
+.type-badge svg { width: 26px; height: 17px; fill: none; stroke: var(--board-series-1); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint { margin: -8px 0 0; line-height: 1.45; }
+.hint.is-error { color: var(--web-status-danger); }
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--g-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.icon-button:hover { background: var(--g-bg); color: var(--g-ink); }
+
+.fields { display: grid; align-content: start; gap: 16px; overflow: auto; margin-inline: -4px; padding-inline: 4px; }
+.fields .g-control { gap: 6px; color: var(--g-muted); font-size: .74rem; font-weight: 600; letter-spacing: .01em; }
+.fields .g-control :is(input, select) { border-radius: 8px; color: var(--g-ink); font-size: .86rem; font-weight: 500; }
+
+fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 6px; color: var(--g-muted); font-size: .74rem; font-weight: 600; }
+.group-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.group-row select {
+  min-height: var(--web-control-height);
+  padding: 7px 10px;
+  border: 1px solid var(--g-line);
+  border-radius: var(--web-control-radius);
+  background: var(--g-white);
+  color: inherit;
+  font: inherit;
+}
+
+.inspector-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--g-line); }
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--web-status-danger);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.danger:hover { text-decoration: underline; }
+

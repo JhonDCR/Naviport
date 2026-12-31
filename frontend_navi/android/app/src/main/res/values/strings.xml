@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NaviPort</string>
+    <string name="title_activity_main">NaviPort</string>
+    <string name="package_name">ec.naviport.app</string>
+    <string name="custom_url_scheme">ec.naviport.app</string>
+</resources>

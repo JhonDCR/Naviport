@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Boya de navegación en mar abierto">
+  <rect width="320" height="180" fill="#e9f1f8"/>
+  <rect y="104" width="320" height="76" fill="#b8d2ea"/>
+  <path d="M0 126c20-8 40 8 60 0s40 8 60 0 40 8 60 0 40 8 60 0 40 8 60 0M0 152c20-8 40 8 60 0s40 8 60 0 40 8 60 0 40 8 60 0 40 8 60 0" fill="none" stroke="#9fc0df" stroke-width="3"/>
+  <path d="M136 118h48l-8 18h-32z" fill="#1c2a3e"/>
+  <path d="M146 118l8-56h12l8 56z" fill="#c22f3d" stroke="#1c2a3e" stroke-width="2"/>
+  <path d="M150 92h20l1.5 10h-23z" fill="#fff"/>
+  <rect x="152" y="50" width="16" height="12" fill="#ffd98a" stroke="#1c2a3e" stroke-width="2"/>
+  <path d="M160 50V40" stroke="#1c2a3e" stroke-width="2"/>
+  <circle cx="160" cy="56" r="20" fill="#ffd98a" opacity=".35"/>
+  <path d="M232 112h40l-6 10h-28z" fill="#418e4a"/>
+</svg>

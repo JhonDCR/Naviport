@@ -1,0 +1,36 @@
+.confirmar {
+  display: grid;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 18px var(--m-page-x) calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-surface);
+  color: var(--m-ink);
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  p { margin: 0; color: var(--m-ink-2); font-size: 14.5px; line-height: 1.45; }
+  footer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+}
+
+.confirmar-cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--m-touch);
+  height: var(--m-touch);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-surface-2);
+  color: var(--m-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* Acción que cierra o pierde algo: rojo sobrio, legible en claro y oscuro. */
+.confirmar-peligro {
+  background: #c22f3d;
+  color: #fff;
+
+  &:active { background: #a32431; }
+}

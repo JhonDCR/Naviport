@@ -1,0 +1,64 @@
+:host { display: block; }
+.crumbs { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--g-muted); font-size: .85rem; }
+.crumbs a { font-weight: 600; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.title h1 { overflow-wrap: anywhere; }
+
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.summary { display: grid; grid-template-columns: minmax(0, 24%) minmax(0, 1fr); grid-template-rows: 1fr auto; margin-bottom: clamp(16px, 1.6vw, 24px); padding: 0; overflow: hidden; }
+.summary img { grid-row: 1 / -1; width: 100%; height: 100%; min-height: 0; object-fit: cover; contain: size; }
+.summary app-ruta-envio { align-self: center; padding: clamp(28px, 3vw, 44px) clamp(18px, 2.4vw, 36px); }
+.summary dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); justify-content: space-between; gap: 14px 24px; margin-inline: clamp(18px, 2.4vw, 36px); padding-block: 18px 22px; border-top: 1px solid var(--web-line); }
+.summary.bare { grid-template-columns: minmax(0, 1fr); }
+.summary.bare dl { border-top: 0; }
+.summary dt { color: var(--g-muted); font-size: .8rem; }
+.summary dd { margin-top: 2px; font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
+
+// Cada movimiento: fecha, punto en la línea, qué pasó y su detalle.
+.events { --rail: 112px; margin-top: 18px; }
+.events li { position: relative; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 40px; padding-bottom: 26px; overflow-wrap: anywhere; }
+.events li:last-child { padding-bottom: 0; }
+.events li > div { grid-column: 2; }
+.events li > p { grid-column: 3; padding-top: 1px; }
+.events li::before { content: ''; position: absolute; top: 22px; bottom: 2px; left: calc(var(--rail) + 12px); width: 2px; border-radius: 1px; background: var(--web-line); }
+.events li:last-child::before { display: none; }
+.events li::after { content: ''; position: absolute; top: 5px; left: calc(var(--rail) + 5px); width: 12px; height: 12px; border: 2px solid var(--web-status-success); border-radius: 50%; background: var(--web-status-success); }
+.events li.pending::after { border-color: var(--g-muted); background: var(--navi-surface-card); }
+.events li.latest::after { border-color: var(--web-action); background: var(--web-action); box-shadow: 0 0 0 4px color-mix(in srgb, var(--web-action) 22%, transparent); }
+.events h3 { font-size: .95rem; font-weight: 600; line-height: 1.5; }
+.events h3::first-letter { text-transform: uppercase; }
+.events .pending h3 { color: var(--g-muted); font-weight: 500; }
+.events p { color: var(--g-muted); font-size: .86rem; line-height: 1.55; }
+.events :is(time, small) { padding-top: 1px; font-size: .86rem; line-height: 1.5; text-align: start; white-space: nowrap; }
+.events :is(time span, small) { color: var(--g-muted); }
+.events time span { display: block; font-size: .8rem; }
+.manifest > header { display: flex; align-items: center; gap: 14px; }
+.manifest > header ion-icon { flex: none; padding: 11px; border-radius: 50%; background: var(--web-status-info-bg); color: var(--web-link); font-size: 1.35rem; }
+.sentence::first-letter { text-transform: uppercase; }
+.sentence { display: inline-block; }
+
+.tally { color: var(--g-muted); font-size: .82rem; }
+.all { width: 100%; margin-top: 18px; }
+.none { color: var(--g-muted); font-size: .9rem; }
+
+@media (max-width: 900px) {
+  .summary dl { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .events li { grid-template-columns: var(--rail) minmax(0, 1fr); }
+  .events li > p { grid-column: 2; }
+}
+@media (max-width: 620px) {
+  .summary { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .summary img { grid-row: auto; height: 120px; }
+  .summary app-ruta-envio { padding: 18px 18px 20px; }
+  .summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .quick .btn { padding-inline: 8px; }
+  .events { --rail: 0px; }
+  .events li { grid-template-columns: minmax(0, 1fr); padding-left: 32px; }
+  .events li > :is(div, p) { grid-column: 1; }
+  .events :is(time, small) { order: 1; padding-top: 4px; font-size: .8rem; text-align: start; }
+  .events time span { display: inline; margin-inline-start: 6px; }
+  .events li::before { left: 12px; }
+  .events li::after { left: 5px; }
+}

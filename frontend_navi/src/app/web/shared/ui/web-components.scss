@@ -1,0 +1,219 @@
+// Piezas de página de la web (cabecera, paneles, botones, segmentos, cifras, formularios y barras).
+// Las listas y tablas están en web-data.scss y las superficies flotantes en web-overlays.scss.
+.nav-web {
+  // Cabecera de página: título y acciones sobre el fondo.
+  :is(.g-page-head, .nav-web-title) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    min-height: var(--web-control-height);
+    margin-bottom: clamp(16px, 1.8vw, 24px);
+
+    > div:first-child:not(:only-child) { flex: 1; min-width: 180px; }
+    h1 { margin: 0; font-size: var(--web-page-title); font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
+    p { margin: 4px 0 0; color: var(--g-muted); font-size: .9rem; line-height: 1.5; }
+  }
+
+  .g-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .g-panel {
+    min-width: 0;
+    padding: var(--web-card-padding);
+    border: 1px solid var(--g-line);
+    border-radius: var(--web-card-radius);
+    background: var(--g-white);
+  }
+
+  .g-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 18px;
+
+    h2 {
+      font-size: 1.08rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin-top: 5px;
+    }
+  }
+
+  .g-muted {
+    color: var(--g-muted);
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+
+  .g-link {
+    color: var(--g-blue);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  .g-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--web-control-height);
+    padding: 8px 12px;
+    border: 1px solid var(--web-button);
+    border-radius: var(--web-control-radius);
+    background: var(--web-button);
+    color: var(--web-button-ink);
+    font: inherit;
+    font-size: 0.83rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--web-motion) ease-out, border-color var(--web-motion) ease-out;
+
+    ion-icon { flex: none; font-size: 1.1rem; }
+
+    &:hover:not(:disabled) {
+      border-color: var(--web-button-hover);
+      background: var(--web-button-hover);
+    }
+
+    &:disabled { opacity: .55; cursor: default; }
+  }
+
+  .g-button-secondary { border-color: var(--g-line); background: var(--g-white); color: var(--g-ink); }
+  .g-button-secondary:hover:not(:disabled) { border-color: var(--web-link); background: var(--g-bg); }
+  .g-button-danger { border-color: #c22f3d; background: #c22f3d; }
+  .g-button-danger:hover:not(:disabled) { border-color: #a32431; background: #a32431; }
+
+  // Botón de solo ícono, para acciones secundarias como actualizar.
+  .g-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: var(--web-control-height);
+    height: var(--web-control-height);
+    padding: 0;
+    border: 1px solid var(--g-line);
+    border-radius: var(--web-control-radius);
+    background: var(--g-white);
+    color: var(--g-ink);
+    cursor: pointer;
+    transition: border-color var(--web-motion) ease-out, color var(--web-motion) ease-out;
+
+    ion-icon { font-size: 1.2rem; }
+    &:hover:not(:disabled) { border-color: var(--web-link); color: var(--web-link); }
+    &:disabled { opacity: .55; cursor: default; }
+    &[aria-busy='true'] ion-icon { animation: nav-web-spin 900ms linear infinite; }
+  }
+
+  // Selector de una opción entre pocas (filtros y pestañas).
+  .g-segments {
+    display: flex;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--g-muted) 13%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    :is(button, a) {
+      flex: none;
+      min-height: 36px;
+      padding: 7px 14px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--g-muted);
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 500;
+      line-height: 22px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--web-motion) ease-out, color var(--web-motion) ease-out;
+    }
+    :is(button, a):hover { color: var(--g-ink); }
+    :is(button, a):focus-visible { outline-offset: -2px; }
+    :is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) { background: var(--segment-active, var(--g-white)); color: var(--g-ink); font-weight: 600; box-shadow: 0 1px 2px rgb(15 23 42 / 14%); }
+    small { margin-inline-start: 4px; color: var(--g-muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+  }
+
+  // Franja de indicadores clave.
+  .g-figures {
+    display: grid; grid-template-columns: repeat(var(--figures, 4), minmax(0, 1fr)); margin: 0 0 clamp(14px, 1.4vw, 20px); padding: 0;
+
+    > div { padding: clamp(16px, 1.6vw, 22px) clamp(16px, 1.8vw, 26px); border-inline-start: 1px solid var(--g-line); }
+    > div:first-child { border-inline-start: 0; }
+    dt { color: var(--g-muted); font-size: .86rem; }
+    dd { margin: 4px 0 0; }
+    strong { display: block; font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    dd span { display: block; margin-top: 2px; color: var(--g-muted); font-size: .82rem; line-height: 1.4; }
+
+    @media (max-width: 860px) {
+      grid-template-columns: 1fr 1fr;
+      > div:nth-child(odd) { border-inline-start: 0; }
+      > div:nth-child(n + 3) { border-top: 1px solid var(--g-line); }
+    }
+  }
+
+  .g-alert { margin: 0 0 16px; padding: 11px 14px; border-radius: var(--web-control-radius); background: var(--web-status-danger-bg); color: var(--web-status-danger); font-size: .88rem; line-height: 1.5; }
+  .g-alert[data-tone='info'] { background: var(--web-status-info-bg); color: var(--web-status-info); }
+
+  .g-empty {
+    display: grid; justify-items: center; gap: 6px; padding: clamp(24px, 4vw, 48px) 20px; color: var(--g-muted); font-size: .9rem; line-height: 1.5; text-align: center;
+    ion-icon { font-size: 1.9rem; color: var(--web-status-success); }
+    :is(strong, h2) { margin: 0; color: var(--g-ink); font-size: 1rem; font-weight: 600; }
+    p { margin: 0; max-width: 46ch; }
+    .g-button { margin-top: 8px; }
+  }
+
+  .g-control {
+    display: grid;
+    gap: 6px;
+    color: var(--g-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    input, select {
+      width: 100%;
+      min-height: var(--web-control-height);
+      padding: 7px 10px;
+      border: 1px solid var(--g-line);
+      border-radius: var(--web-control-radius);
+      background: var(--g-white);
+      color: var(--g-ink);
+      font: inherit;
+      font-weight: 400;
+    }
+  }
+
+  .g-control textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--g-line); border-radius: var(--web-control-radius); background: var(--g-white); color: var(--g-ink); font: inherit; font-weight: 400; line-height: 1.5; resize: vertical; }
+  .g-control:has(> input[type='checkbox']) { display: flex; align-items: center; align-self: end; min-height: var(--web-control-height); }
+  .g-control input[type='checkbox'] { width: 18px; min-height: 18px; margin: 0; accent-color: var(--web-action); }
+
+  // Formulario en dos columnas; `.is-wide` ocupa la fila.
+  .g-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .g-form > .is-wide { grid-column: 1 / -1; }
+
+  // Barra de una lista: búsqueda, filtros y acciones sobre el fondo.
+  .g-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px;
+
+    > input[type='search'] { flex: 1 1 220px; max-width: 380px; }
+    > select { flex: 0 1 auto; max-width: min(100%, 320px); }
+    > :is(input, select) { min-width: 0; min-height: var(--web-control-height); padding: 7px 12px; border: 1px solid var(--g-line); border-radius: var(--web-control-radius); background: var(--g-white); color: var(--g-ink); font: inherit; font-size: .86rem; }
+    > input::placeholder { color: var(--g-muted); }
+    > .g-actions { margin-inline-start: auto; }
+  }
+}
+
+@media (max-width: 560px) {
+  .nav-web .g-form { grid-template-columns: minmax(0, 1fr); }
+  .nav-web .g-toolbar > :is(input[type='search'], select) { flex: 1 1 100%; max-width: none; }
+}

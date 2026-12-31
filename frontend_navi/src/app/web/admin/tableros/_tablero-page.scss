@@ -1,0 +1,67 @@
+// Estructura común de la vista y el editor de un tablero: barra, filtros, lienzo y estado vacío.
+:host {
+  display: block;
+  min-height: 100%;
+  padding: 0 var(--web-gutter) 40px;
+  background: var(--board-canvas);
+}
+
+// Única barra fija: identidad, guardado y acciones.
+.board-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-inline: calc(var(--web-gutter) * -1);
+  padding: 12px var(--web-gutter);
+  border-bottom: 1px solid var(--g-line);
+  background: var(--g-white);
+}
+
+.back { color: var(--g-blue); font-size: .85rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.back:hover { text-decoration: underline; }
+
+.board-title { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
+.bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.bar-actions .g-button { min-height: 38px; text-decoration: none; }
+
+.status-badge {
+  padding: 4px 8px;
+  border-radius: var(--web-control-radius);
+  background: var(--web-status-info-bg);
+  color: var(--web-status-info);
+  font-size: var(--web-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-badge[data-status='published'] { background: var(--web-status-success-bg); color: var(--web-status-success); }
+.status-badge[data-status='changed'] { background: var(--web-status-pending-bg); color: var(--web-status-pending); }
+
+.filter-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; padding-block: 14px; }
+.canvas { min-width: 0; }
+.canvas.is-presenting { overflow: auto; padding: 20px; background: var(--board-canvas); }
+.presentation-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.presentation-head h2 { margin: 0; font-size: 1.2rem; }
+
+.empty-board {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  border: 1px dashed var(--board-line);
+  border-radius: 4px;
+  background: var(--board-surface);
+  text-align: center;
+  h2 { margin: 0; font-size: 1.05rem; }
+  p { margin: 0 0 8px; color: var(--g-muted); font-size: .88rem; }
+  .g-button { text-decoration: none; }
+}
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .bar-actions { width: 100%; margin-inline-start: 0; }
+}

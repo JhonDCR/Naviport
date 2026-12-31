@@ -1,0 +1,131 @@
+<header class="g-page-head">
+  <div>
+    <h1>Incidentes</h1>
+    @if (incidentes.items(); as all) { <p>{{ summary() }}</p> }
+  </div>
+  <button type="button" class="g-icon-button" aria-label="Actualizar" title="Actualizar" [disabled]="current().loading()" [attr.aria-busy]="current().loading()" (click)="current().load()">
+    <ion-icon [icon]="icons.refreshOutline" aria-hidden="true" />
+  </button>
+</header>
+
+<div class="g-toolbar">
+  <div class="g-segments" role="group" aria-label="Información del puerto">
+    @for (option of views; track option.value) {
+      <button type="button" [attr.aria-pressed]="view() === option.value" (click)="show(option.value)">{{ option.label }}</button>
+    }
+  </div>
+  @if (view() === 'incidentes') {
+      <select aria-label="Estado" (change)="state.set($any($event.target).value)">
+        <option value="" [selected]="!state()">Todos los estados</option>
+        @for (option of stateOptions; track option[0]) { <option [value]="option[0]" [selected]="state() === option[0]">{{ option[1].label }}</option> }
+      </select>
+  } @else if (view() === 'inspecciones') {
+      <select aria-label="Estado del sello" (change)="seal.set($any($event.target).value)">
+        <option value="" [selected]="!seal()">Todos los sellos</option>
+        @for (option of sealOptions; track option[0]) { <option [value]="option[0]" [selected]="seal() === option[0]">{{ option[1].label }}</option> }
+      </select>
+      <p class="g-muted">Últimas 50 lecturas del escáner</p>
+  } @else {
+      <select aria-label="Operador" (change)="operator.set($any($event.target).value)">
+        <option value="" [selected]="!operator()">Todos los operadores</option>
+        @for (name of operators(); track name) { <option [value]="name" [selected]="operator() === name">{{ name }}</option> }
+      </select>
+      <select aria-label="Tipo de turno" (change)="shiftKind.set($any($event.target).value)">
+        <option value="" [selected]="!shiftKind()">Todos los turnos</option>
+        @for (kind of shiftKinds(); track kind) { <option [value]="kind" [selected]="shiftKind() === kind">{{ kind }}</option> }
+      </select>
+      <select aria-label="Estado del turno" (change)="shiftState.set($any($event.target).value)">
+        <option value="" [selected]="!shiftState()">Todos los estados</option>
+        <option value="activo" [selected]="shiftState() === 'activo'">En curso</option>
+        <option value="finalizado" [selected]="shiftState() === 'finalizado'">Finalizado</option>
+      </select>
+      @if (filteringShifts()) { <button type="button" class="g-button g-button-secondary" (click)="clearShiftFilters()">Limpiar filtros</button> }
+  }
+</div>
+
+@if (current().error() || error(); as message) {
+  <p class="g-alert" role="alert">{{ message }}</p>
+  @if (!current().items()) { <button type="button" class="g-button g-button-secondary" (click)="current().load()">Reintentar</button> }
+} @else if (!current().items()) {
+  <app-web-skeleton label="Consultando…" />
+}
+
+@if (current().items()) {
+  @switch (view()) {
+    @case ('incidentes') {
+      @if (visibleIncidents().length) {
+        <section class="g-panel g-list" aria-label="Listado de incidentes">
+          <table class="g-records">
+            <thead><tr><th scope="col">Incidente</th><th scope="col">Viaje</th><th scope="col">Gravedad</th><th scope="col">Fecha</th><th scope="col">Estado</th>@if (isAdmin()) { <th scope="col" aria-label="Acciones"></th> }</tr></thead>
+            <tbody>
+              @for (item of incidentPages.rows(); track item._id) {
+                @let status = estadosIncidente[item.estado];
+                <tr>
+                  <th scope="row" class="text"><button type="button" class="g-open" (click)="detail().open(item)">{{ tipoIncidente(item) }}</button><small>{{ item.descripcion }}</small></th>
+                  <td data-label="Viaje">{{ nombreDe(item.viajeId) }}<small>{{ nombreDe(item.buqueId) }}</small></td>
+                  <td data-label="Gravedad">{{ sentence(item.gravedad) }}</td>
+                  <td data-label="Fecha">{{ dateTime(item.fecha) }}</td>
+                  <td data-label="Estado"><span class="g-status" [attr.data-tone]="status.tone">{{ status.label }}</span></td>
+                  @if (isAdmin()) {
+                    <td class="g-row-actions"><button type="button" appAction="delete" label="Eliminar incidente" [disabled]="busy()" (click)="remove(item)"></button></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+          <app-paginas [page]="incidentPages.page()" [total]="incidentPages.total()" [size]="incidentPages.size" unit="incidentes" (pageChange)="incidentPages.page.set($event)" />
+        </section>
+      } @else { <section class="g-panel g-empty"><strong>{{ state() ? 'Ningún incidente en este estado' : 'No hay incidentes registrados' }}</strong></section> }
+    }
+    @case ('inspecciones') {
+      @if (visibleScans().length) {
+        <section class="g-panel g-list" aria-label="Listado de inspecciones">
+          <table class="g-records">
+            <thead><tr><th scope="col">Contenedor</th><th scope="col">Observaciones</th><th scope="col">Fecha</th><th scope="col" class="g-number">Confianza</th><th scope="col">Sello</th><th scope="col">Foto</th></tr></thead>
+            <tbody>
+              @for (scan of scanPages.rows(); track scan.id) {
+                @let status = estadosSello[scan.estadoSello];
+                <tr>
+                  <th scope="row">{{ scan.codigoLeido }}<small>{{ scan.buqueNombre }}</small></th>
+                  <td data-label="Observaciones" class="is-wide text">{{ scan.observaciones || '—' }}</td>
+                  <td data-label="Fecha">{{ dateTime(scan.fecha) }}</td>
+                  <td data-label="Confianza" class="g-number">{{ percent(scan.confianza) }}</td>
+                  <td data-label="Sello"><span class="g-status" [attr.data-tone]="status.tone">{{ status.label }}</span></td>
+                  <td data-label="Foto">@if (urlArchivo(scan.rutaArchivo); as url) { <a class="g-link" [href]="url" target="_blank" rel="noopener noreferrer">Ver foto</a> } @else { — }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <app-paginas [page]="scanPages.page()" [total]="scanPages.total()" [size]="scanPages.size" unit="inspecciones" (pageChange)="scanPages.page.set($event)" />
+        </section>
+      } @else { <section class="g-panel g-empty"><strong>{{ seal() ? 'Ninguna inspección en este estado' : 'No hay inspecciones registradas' }}</strong></section> }
+    }
+    @case ('turnos') {
+      @if (shiftPages.total()) {
+        <section class="g-panel g-list" aria-label="Listado de turnos">
+          <table class="g-records">
+            <thead><tr><th scope="col">Operador</th><th scope="col">Turno</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col" class="g-number">Escaneos</th><th scope="col" class="g-number">Incidentes</th><th scope="col">Estado</th></tr></thead>
+            <tbody>
+              @for (shift of shiftPages.rows(); track shift._id) {
+                <tr>
+                  <th scope="row">{{ nombreDe(shift.operadorId) }}<small>{{ shift.observacionesCierre }}</small></th>
+                  <td data-label="Turno">{{ shiftKindOf(shift) }}<small>{{ shift.horarioAsignado }}</small></td>
+                  <td data-label="Inicio">{{ dateTime(shift.fechaInicio) }}</td>
+                  <td data-label="Fin">{{ shift.fechaFin ? dateTime(shift.fechaFin) : '—' }}</td>
+                  <td data-label="Escaneos" class="g-number">{{ shift.escaneosRealizados ?? 0 }}</td>
+                  <td data-label="Incidentes" class="g-number">{{ shift.incidentesReportados ?? 0 }}</td>
+                  <td data-label="Estado"><span class="g-status" [attr.data-tone]="shift.estado === 'activo' ? 'info' : 'neutral'">{{ shift.estado === 'activo' ? 'En curso' : 'Finalizado' }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <app-paginas [page]="shiftPages.page()" [total]="shiftPages.total()" [size]="shiftPages.size" unit="turnos" (pageChange)="shiftPages.page.set($event)" />
+        </section>
+      } @else { <section class="g-panel g-empty"><strong>{{ filteringShifts() ? 'Ningún turno coincide con los filtros' : 'No hay turnos registrados' }}</strong></section> }
+    }
+  }
+}
+
+<app-incidente-detalle (updated)="onUpdated()" />
+<app-confirm-dialog />
+<app-web-toast [notice]="notice" />

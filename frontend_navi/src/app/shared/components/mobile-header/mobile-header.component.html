@@ -1,0 +1,36 @@
+<header class="navi-mobile-header">
+  <div class="navi-user-info">
+    <div class="navi-avatar-circle">
+      @if (avatarImage(); as imgSrc) {
+        <img [src]="imgSrc" [alt]="title()" />
+      } @else {
+        <span>{{ avatarLetter() }}</span>
+      }
+    </div>
+
+    <div>
+      @if (shiftMode()) {
+        <!-- Solo indica el estado; el turno se inicia o termina desde las acciones del inicio. -->
+        <p class="shift-status" role="status">
+          <span class="status-dot" [class.is-paused]="!shiftActive()"></span>
+          <span>{{ shiftActive() ? 'En turno' + (shiftSchedule() ? ' · ' + shiftSchedule() : '') : 'Sin turno activo' }}</span>
+        </p>
+      } @else if (subtitle()) {
+        <p class="navi-greeting-sub">{{ subtitle() }}</p>
+      }
+      <h1 class="navi-greeting-name">{{ title() }}</h1>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="navi-bell-btn"
+    aria-label="Ver notificaciones"
+    (click)="bellClick.emit()"
+  >
+    <ion-icon name="notifications-outline"></ion-icon>
+    @if (showUnreadDot()) {
+      <span class="bell-dot" aria-hidden="true"></span>
+    }
+  </button>
+</header>

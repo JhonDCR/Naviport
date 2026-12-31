@@ -1,0 +1,575 @@
+// Sistema de diseño de la app móvil (Cliente, Operador, acceso e introducción).
+//
+// Principios: superficies planas (sin sombras), jerarquía por tipografía y no por cajas, divisores finos
+// dentro de un mismo grupo, estados con punto de color en lugar de pastillas pastel y una sola acción
+// principal por bloque. Las pantallas solo usan los tokens `--m-*`, así que el modo oscuro es cambiar los
+// tokens: no hacen falta reglas propias por pantalla. La web usa su propio sistema (`--web-*`).
+
+// ── Tokens ──────────────────────────────────────────────────────────────────────────────────────────
+:root {
+  // Superficies
+  --m-bg: #f4f6f9;          // fondo de pantalla
+  --m-surface: #ffffff;     // grupos, hojas y la barra inferior
+  --m-surface-2: #edf1f5;   // campos, chips, botones secundarios
+  --m-hero: #0c1a2e;        // bloque destacado (embarque o turno): tinta profunda, también en claro
+  --m-hero-ink: #f5f8fc;
+  --m-hero-ink-2: #a7b6cb;
+  --m-hero-line: rgb(255 255 255 / 12%);
+
+  // Texto
+  --m-ink: #0c1a2e;
+  --m-ink-2: #526176;
+  --m-ink-3: #8592a4;
+
+  // Líneas
+  --m-line: #e3e8ef;
+  --m-line-strong: #cfd7e2;
+
+  // Marca y estados (tinta, no relleno)
+  --m-accent: #005cff;
+  --m-accent-ink: #ffffff;
+  --m-accent-fill: #005cff;  // relleno de botones (más profundo en oscuro para que el texto blanco se lea)
+  --m-accent-soft: rgb(0 92 255 / 9%);
+  --m-ok: #13804a;
+  --m-warn: #b45d09;
+  --m-danger: #c42b3c;
+  --m-violet: #6b3fc2;
+  --m-neutral: #64748b;
+
+  // Forma y ritmo
+  --m-radius: 16px;
+  --m-radius-sm: 12px;
+  --m-radius-lg: 22px;
+  // Margen lateral: 20 px, o más si la pantalla curva o la muesca reservan borde (horizontal).
+  --m-page-x: max(20px, calc(env(safe-area-inset-left, 0px) + 12px), calc(env(safe-area-inset-right, 0px) + 12px));
+  --m-gap: 12px;
+  --m-section: 28px;
+  --m-touch: 44px;
+  // Barra inferior: 8 px arriba, 52 px de destinos y abajo el área segura (mínimo 10 px de respiro).
+  --m-dock-h: 60px;
+  --m-dock-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  --m-dock-space: calc(var(--m-dock-h) + var(--m-dock-bottom) + 24px);
+
+  // Movimiento
+  --m-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --m-motion: 160ms;
+
+  // Compatibilidad con los nombres anteriores que aún usan algunas piezas.
+  --navi-line: var(--m-line);
+  --navi-line-strong: var(--m-line-strong);
+  --navi-surface-muted: var(--m-surface-2);
+  --navi-shadow-soft: none;
+  --navi-shadow-raised: none;
+  --navi-ease: var(--m-ease);
+  --navi-motion: var(--m-motion);
+  --navi-touch: var(--m-touch);
+}
+
+// Horizontal en teléfono: la barra pasa a una fila baja (icono y etiqueta lado a lado) para no comerse la
+// quinta parte de la altura. Los 40 px de destino siguen siendo un blanco táctil usable.
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --m-dock-h: 48px; --m-dock-space: calc(var(--m-dock-h) + var(--m-dock-bottom) + 16px); }
+}
+
+html.navi-dark {
+  --m-bg: #0a111d;
+  --m-surface: #131c2c;
+  --m-surface-2: #1c2739;
+  --m-hero: #16243b;
+  --m-hero-ink: #f2f5fa;
+  --m-hero-ink-2: #a5b3c7;
+  --m-hero-line: rgb(255 255 255 / 10%);
+  --m-ink: #f2f5fa;
+  --m-ink-2: #a9b5c6;
+  --m-ink-3: #7a879b;
+  --m-line: #222e42;
+  --m-line-strong: #2f3d55;
+  --m-accent: #4d8dff;
+  --m-accent-fill: #2f6fe8;
+  --m-accent-soft: rgb(77 141 255 / 16%);
+  --m-ok: #4ade80;
+  --m-warn: #fbbf24;
+  --m-danger: #fb7185;
+  --m-violet: #b39bff;
+  --m-neutral: #94a3b8;
+}
+
+// Las raíces móviles traducen los tokens a los nombres que todavía usan Ionic y las piezas antiguas.
+// Se declaran en el propio elemento, así ganan a los valores heredados del documento.
+ion-content.navi-mobile-backdrop,
+.navi-mobile-shell,
+.navi-mobile-fullbleed,
+ion-modal,
+ion-popover,
+ion-action-sheet,
+ion-alert,
+ion-toast {
+  --navi-bg-app: var(--m-bg);
+  --navi-surface-card: var(--m-surface);
+  --navi-text-principal: var(--m-ink);
+  --navi-text-secundario: var(--m-ink-2);
+  --navi-color-primary: var(--m-accent);
+  --navi-progress-track: var(--m-line-strong);
+  --ion-text-color: var(--m-ink);
+  --ion-color-step-50: var(--m-surface-2);
+  -webkit-tap-highlight-color: transparent;
+}
+
+ion-content.navi-mobile-backdrop {
+  --background: var(--m-bg);
+}
+
+.navi-mobile-shell,
+.navi-mobile-fullbleed {
+  color: var(--m-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+// Shell con barra: arriba respeta la muesca, a los lados el margen seguro y abajo deja libre la barra.
+.navi-mobile-shell {
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--m-page-x) var(--m-dock-space);
+}
+
+// ── Tipografía ──────────────────────────────────────────────────────────────────────────────────────
+// Display para la cifra o el título que manda en la pantalla; el resto, en una escala corta.
+.m-eyebrow { margin: 0; color: var(--m-ink-3); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.m-title { margin: 0; color: var(--m-ink); font-size: 28px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
+.m-h2 { margin: 0; color: var(--m-ink); font-size: 17px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
+.m-body { margin: 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.5; }
+.m-meta { margin: 0; color: var(--m-ink-3); font-size: 12.5px; line-height: 1.4; }
+.m-figure { color: var(--m-ink); font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.m-code { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.navi-num { font-variant-numeric: tabular-nums; }
+
+// ── Superficies ─────────────────────────────────────────────────────────────────────────────────────
+// Grupo: una superficie con filas separadas por divisores finos (en vez de una tarjeta por elemento).
+.m-group {
+  overflow: hidden;
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+}
+
+.m-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--m-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+
+  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
+}
+
+// Bloque destacado: el único con fondo propio en cada pantalla. Dentro, los estados y el acento se
+// aclaran para leerse sobre la tinta, en claro y en oscuro.
+.m-hero {
+  --m-accent: #8db4ff;
+  --m-ok: #5ee39a;
+  --m-warn: #fcc94a;
+  --m-danger: #ff8a9a;
+  --m-violet: #c4b1ff;
+  --m-ink: var(--m-hero-ink);
+  --m-ink-2: var(--m-hero-ink-2);
+  --m-ink-3: var(--m-hero-ink-2);
+  --m-line: var(--m-hero-line);
+  border-radius: var(--m-radius-lg);
+  background: var(--m-hero);
+  color: var(--m-hero-ink);
+}
+
+// Avance de un viaje: riel fino con el tramo recorrido y un punto en la posición actual (`--p` de 0 a 1).
+.m-progress {
+  position: relative;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--m-line-strong);
+
+  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--m-accent); }
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: calc(var(--p, 0) * (100% - 12px));
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--m-accent);
+    box-shadow: 0 0 0 3px var(--m-progress-ring, var(--m-surface));
+    transform: translateY(-50%);
+  }
+}
+.m-hero .m-progress { --m-progress-ring: var(--m-hero); background: var(--m-hero-line); }
+
+// Encabezado de sección.
+.m-section-head,
+.navi-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: var(--m-section) 0 10px;
+
+  h2, h3 { margin: 0; color: var(--m-ink); font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  button, a {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: var(--m-touch);
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--m-accent);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+// ── Estados ─────────────────────────────────────────────────────────────────────────────────────────
+// Punto + texto en el color del estado. Sin relleno pastel.
+.m-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--m-status, var(--m-ink-2));
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+
+  &::before { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
+.m-status--info { --m-status: var(--m-accent); }
+.m-status--ok { --m-status: var(--m-ok); }
+.m-status--warn { --m-status: var(--m-warn); }
+.m-status--danger { --m-status: var(--m-danger); }
+.m-status--violet { --m-status: var(--m-violet); }
+
+// Las etiquetas de estado existentes (ion-badge) adoptan el mismo lenguaje dentro de la app móvil.
+:is(.navi-mobile-shell, .navi-mobile-fullbleed, ion-modal) ion-badge.navi-badge {
+  --background: transparent;
+  --color: var(--m-status, var(--m-ink-2));
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+
+  &::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
+:is(.navi-mobile-shell, .navi-mobile-fullbleed, ion-modal) {
+  ion-badge.badge-ruta, ion-badge.badge-ruta-soft, ion-badge.badge-puerto { --m-status: var(--m-accent); }
+  ion-badge.badge-ok { --m-status: var(--m-ok); }
+  ion-badge.badge-sello { --m-status: var(--m-warn); }
+  ion-badge.badge-retraso { --m-status: var(--m-danger); }
+  ion-badge.badge-aduana, ion-badge.badge-mantenimiento { --m-status: var(--m-violet); }
+}
+
+// Nota en línea: icono + texto, sin caja. `--warn` y `--danger` solo colorean el icono.
+.m-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--m-ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+
+  ion-icon { flex: 0 0 auto; margin-top: 1px; font-size: 16px; color: var(--m-ink-3); }
+  &.m-note--warn ion-icon { color: var(--m-warn); }
+  &.m-note--danger ion-icon { color: var(--m-danger); }
+}
+
+// Marca de dato de prueba: una etiqueta pequeña en tinta tenue junto al código, no en el código.
+.demo-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--m-surface-2);
+  color: var(--m-ink-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+// Fila de cifras separadas por divisores verticales.
+.m-stats {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+
+  > * { display: grid; gap: 6px; padding: 0 14px; }
+  > * + * { box-shadow: inset 1px 0 0 var(--m-line); }
+  > :first-child { padding-left: 0; }
+  dt, .m-stats__label { color: var(--m-ink-3); font-size: 12px; font-weight: 600; }
+  dd, .m-stats__value { margin: 0; color: var(--m-ink); font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+}
+
+// Chips de filtro: el activo en tinta (contraste) en lugar de azul.
+.m-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.m-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--m-surface-2);
+  color: var(--m-ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  .m-chip__count { color: var(--m-ink-3); font-weight: 600; }
+  &.is-active { background: var(--m-ink); color: var(--m-bg); }
+  &.is-active .m-chip__count { color: inherit; opacity: 0.7; }
+}
+
+// Botón redondo de icono (volver, cerrar).
+.m-icon-btn {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: var(--m-touch);
+  height: var(--m-touch);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font-size: 20px;
+}
+
+// Hoja de una ventana (ion-modal): título y cerrar arriba, contenido con el mismo ritmo de la pantalla.
+.m-sheet {
+  display: grid;
+  gap: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 20px var(--m-page-x) calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-surface);
+  color: var(--m-ink);
+
+  .m-icon-btn { background: var(--m-surface-2); }
+}
+
+.m-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  p { margin: 4px 0 0; color: var(--m-ink-2); font-size: 13.5px; }
+}
+
+ion-modal {
+  --background: var(--m-surface);
+  --border-radius: 22px;
+}
+
+// Hoja inferior (todas las ventanas de la app): alto según el contenido, se cierra con la X de su
+// cabecera, tocando el fondo o deslizando hacia abajo desde el asa.
+ion-modal.m-sheet-modal {
+  --width: 100%;
+  --max-width: 430px;
+  --height: auto;
+  --max-height: none;
+  --border-radius: 22px;
+  --backdrop-opacity: 0.4;
+  --handle-background: var(--m-line-strong);
+  align-items: flex-end;
+
+  .ion-page { position: relative; display: block; contain: content; }
+  .ion-page > * {
+    box-sizing: border-box;
+    height: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px);
+    overflow-y: auto;
+    padding-top: 22px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+}
+
+// Selectores (ion-select → hoja de acciones): título, opciones en filas y «Cerrar» separado.
+ion-action-sheet.m-select-sheet {
+  --background: var(--m-surface);
+  --button-background: transparent;
+  --button-background-selected: transparent;
+  --button-color: var(--m-ink);
+  --button-color-selected: var(--m-accent);
+  --color: var(--m-ink-3);
+  --backdrop-opacity: 0.4;
+
+  .action-sheet-wrapper { max-width: 430px; }
+  .action-sheet-container { padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .action-sheet-group { border-radius: 18px; background: var(--m-surface); }
+  .action-sheet-title { padding: 18px 16px 10px; color: var(--m-ink-3); font-size: 13px; font-weight: 600; text-align: left; }
+  .action-sheet-button { min-height: 52px; font-size: 16px; }
+  .action-sheet-selected { font-weight: 650; }
+  .action-sheet-group-cancel { margin-top: 8px; }
+  .action-sheet-cancel { color: var(--m-accent); font-weight: 650; }
+}
+
+// Avisos breves: superficie de tinta, texto corto y X para descartarlos.
+ion-toast.m-toast {
+  --background: var(--m-ink);
+  --color: var(--m-bg);
+  --button-color: var(--m-bg);
+  --box-shadow: none;
+  --border-radius: 14px;
+  font-size: 14px;
+}
+
+// ── Botones ─────────────────────────────────────────────────────────────────────────────────────────
+//   .navi-btn                 base (48 px, texto en una línea)
+//   .navi-btn--primary        acción principal del bloque
+//   .navi-btn--secondary      alternativa sobre fondo neutro
+//   .navi-btn--tonal          alternativa junto a la principal, en el color de marca suave
+//   .navi-btn--text           acción menor, sin fondo
+//   .navi-btn--danger         acción destructiva
+//   .navi-btn--block / --sm   ancho completo / 40 px
+.navi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--m-accent);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--m-motion) var(--m-ease), transform var(--m-motion) var(--m-ease), background-color var(--m-motion) var(--m-ease);
+
+  ion-icon { flex: 0 0 auto; font-size: 18px; }
+  &:active:not(:disabled) { opacity: 0.86; transform: scale(0.98); }
+  &:disabled { opacity: 0.45; cursor: default; }
+}
+
+.navi-btn--primary { background: var(--m-accent-fill); color: var(--m-accent-ink); }
+.navi-btn--secondary { background: var(--m-surface-2); color: var(--m-ink); }
+.navi-btn--tonal { background: var(--m-accent-soft); color: var(--m-accent); }
+.navi-btn--text { min-height: var(--m-touch); padding: 0 6px; }
+.navi-btn--danger { background: transparent; color: var(--m-danger); }
+.navi-btn--block { width: 100%; }
+.navi-btn--sm { min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13.5px; }
+
+// ── Piezas de Ionic dentro de la app ────────────────────────────────────────────────────────────────
+// Tarjetas: planas, sin borde ni sombra. Las pantallas nuevas usan `.m-group`; esto cubre las restantes.
+:is(.navi-mobile-shell, .navi-mobile-fullbleed, ion-modal) ion-card.navi-card {
+  --background: var(--m-surface);
+  --color: var(--m-ink);
+  margin: 0;
+  border: 0;
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+  box-shadow: none;
+}
+
+// Sin destellos al tocar: ni el resaltado del navegador ni la onda de Ionic. La respuesta es la leve
+// reducción de escala.
+:is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion-action-sheet, ion-alert, ion-toast)
+  :is(ion-card, ion-button, ion-select, ion-select-option, ion-item, ion-back-button) {
+  --ripple-color: transparent;
+}
+
+.navi-mobile-shell,
+.navi-mobile-fullbleed,
+ion-modal {
+  :is(button, a[href], ion-card[button='true']):not(:disabled):not(.navi-sin-presion):active { transform: scale(0.98); }
+  :is(button, a[href], ion-card, ion-button):focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+}
+
+ion-alert.navi-alert {
+  --background: var(--m-surface);
+  .alert-wrapper { border-radius: 18px; }
+  .alert-title { font-weight: 700; color: var(--m-ink); }
+  .alert-message { color: var(--m-ink-2); line-height: 1.45; }
+  .alert-button { text-transform: none; font-weight: 650; letter-spacing: 0; color: var(--m-accent); }
+  .alert-button.navi-alert-danger { color: var(--m-danger); }
+}
+
+// ── Estados de carga y vacío ────────────────────────────────────────────────────────────────────────
+.navi-skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--m-surface-2) 0%, var(--m-surface) 45%, var(--m-surface-2) 90%);
+  background-size: 200% 100%;
+  animation: navi-brillo 1.3s ease-in-out infinite;
+}
+
+.navi-skeleton-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+}
+
+@keyframes navi-brillo {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.navi-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 32px 20px;
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+  color: var(--m-ink-2);
+  text-align: center;
+
+  ion-icon { width: 28px; height: 28px; margin-bottom: 4px; color: var(--m-ink-3); }
+  strong { color: var(--m-ink); font-size: 15px; font-weight: 650; }
+  p { margin: 0; max-width: 30ch; font-size: 13.5px; line-height: 1.5; }
+}
+
+// Entrada de cada pantalla: un desplazamiento corto que no retrasa la navegación.
+.navi-mobile-shell > router-outlet + *,
+.navi-mobile-fullbleed > router-outlet + * {
+  display: block;
+  animation: navi-entrar 220ms var(--m-ease) both;
+}
+
+@keyframes navi-entrar {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navi-mobile-shell > router-outlet + *,
+  .navi-mobile-fullbleed > router-outlet + *,
+  .navi-skeleton { animation: none; }
+  .navi-mobile-shell :is(button, a[href], ion-card[button='true']):active,
+  .navi-btn:active { transform: none; }
+}

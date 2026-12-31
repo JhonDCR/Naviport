@@ -1,0 +1,81 @@
+import { TestBed } from '@angular/core/testing';
+import {
+  decideMobileUi, isMobileUserAgent, isPublicWebUrl, MOBILE_VIEWPORT_QUERY, mobileHomeFor, mobileStartUrl, parseForcedView, PlataformaService,
+} from './plataforma';
+
+describe('vista móvil', () => {
+  it('lleva al inicio del rol móvil o, sin sesión móvil, a la introducción', () => {
+    expect(mobileStartUrl('t', 'cliente')).toBe('/cliente/inicio');
+    expect(mobileStartUrl('t', 'operador')).toBe('/operador/inicio');
+    expect(mobileStartUrl('t', 'gerente')).toBe('/introduccion');
+    expect(mobileStartUrl(null, 'cliente')).toBe('/introduccion');
+  });
+
+  it('reconoce las páginas públicas de la web', () => {
+    expect(isPublicWebUrl('/servicios?acceso=login')).toBe(true);
+    expect(isPublicWebUrl('/portal-cliente/pedidos')).toBe(true);
+    expect(isPublicWebUrl('/gerente/dashboard')).toBe(false);
+    expect(isPublicWebUrl('/serviciosx')).toBe(false);
+  });
+
+  it('elige la app móvil en teléfonos aunque estén en horizontal o se manejen con ratón', () => {
+    const base = { native: false, forced: null, userAgent: 'Mozilla/5.0 (Windows NT 10.0)', compactTouch: false };
+    expect(decideMobileUi(base)).toBe(false);
+    expect(decideMobileUi({ ...base, compactTouch: true })).toBe(true);
+    expect(decideMobileUi({ ...base, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36' })).toBe(true);
+    expect(decideMobileUi({ ...base, uaDataMobile: true })).toBe(true);
+    expect(decideMobileUi({ ...base, native: true, forced: 'web' })).toBe(true);
+  });
+
+  it('respeta el forzado manual de vista', () => {
+    const phone = { native: false, forced: 'web' as const, userAgent: 'iPhone', compactTouch: true };
+    expect(decideMobileUi(phone)).toBe(false);
+    expect(decideMobileUi({ ...phone, forced: 'movil', userAgent: 'Windows', compactTouch: false })).toBe(true);
+    expect(parseForcedView('movil')).toBe('movil');
+    expect(parseForcedView('otra')).toBeNull();
+  });
+
+  it('distingue agentes móviles de tablets y escritorio', () => {
+    expect(isMobileUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')).toBe(true);
+    expect(isMobileUserAgent('Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36')).toBe(false);
+    expect(isMobileUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)')).toBe(false);
+  });
+
+  it('solo Cliente y Operador tienen inicio móvil', () => {
+    expect(mobileHomeFor('cliente')).toBe('/cliente/inicio');
+    expect(mobileHomeFor('admin')).toBeNull();
+  });
+});
+
+describe('PlataformaService', () => {
+  const original = window.matchMedia;
+  let matches = false;
+  let listener: (() => void) | null = null;
+
+  beforeEach(() => {
+    matches = false;
+    listener = null;
+    sessionStorage.clear();
+    window.matchMedia = vi.fn(() => ({
+      get matches() { return matches; },
+      addEventListener: (_: string, fn: () => void) => { listener = fn; },
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it('no toma por móvil una laptop táctil con ratón o panel táctil', () => {
+    expect(MOBILE_VIEWPORT_QUERY.split(',').every(part => part.includes('(hover: none)'))).toBe(true);
+  });
+
+  it('cambia la señal solo cuando cambia la pantalla', () => {
+    const plataforma = TestBed.inject(PlataformaService);
+    expect(plataforma.modoMovil()).toBe(false);
+    matches = true;
+    listener?.();
+    expect(plataforma.modoMovil()).toBe(true);
+  });
+});

@@ -1,0 +1,562 @@
+// Hoja global del mapa (junto a maplibre-gl.css): marcadores y ventanas que MapLibre crea fuera de la plantilla,
+// y la adaptación a pantallas estrechas.
+.geo-buque {
+  width: 18px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 1px 2px rgb(17 24 39 / 45%));
+  cursor: pointer;
+
+  svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .casco { fill: var(--color-buque); stroke: #fff; stroke-width: 1.4; }
+  .carga { fill: rgb(255 255 255 / 78%); }
+  .puente { fill: #fff; }
+  &.estado-transito { --color-buque: #0a6c8c; }
+  &.estado-puerto { --color-buque: #4b5b70; }
+  &.estado-demorado { --color-buque: #b26a00; }
+  &.estado-desviado { --color-buque: #c22f3d; }
+  &.activo { width: 24px; height: 48px; z-index: 2; }
+  &.activo .casco { stroke: #ffd66b; stroke-width: 2; }
+}
+
+.geo-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  .geo-pin-cabeza {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #fff;
+    border-radius: 50% 50% 50% 0;
+    background: var(--color-pin, #1b365d);
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1;
+    transform: rotate(-45deg);
+    box-shadow: 0 2px 6px rgb(17 24 39 / 30%);
+
+    // El símbolo no gira con la gota.
+    > b { font-weight: 700; transform: rotate(45deg); }
+  }
+  .geo-pin-nombre {
+    margin-top: 5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 92%);
+    color: #1c2a3e;
+    font: 600 .66rem/1.4 Poppins, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgb(17 24 39 / 18%);
+  }
+  &.geo-pin-puerto { --color-pin: #1b365d; }
+  &.geo-pin-waypoint { --color-pin: #0a6c8c; }
+  &.geo-pin-control { --color-pin: #6b4fbb; }
+  &.geo-pin-alerta { --color-pin: #c22f3d; }
+  &.geo-pin-borrador { --color-pin: #1c2a3e; }
+  &.local .geo-pin-nombre::after { content: ' · local'; color: #774800; }
+  &.activo .geo-pin-cabeza { border-color: #ffd66b; width: 28px; height: 28px; }
+  &.geo-arrastrable { cursor: grab; }
+}
+
+.geo-medida {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1c2a3e;
+  color: #fff;
+  font: 600 .76rem/1.4 Poppins, sans-serif;
+  white-space: nowrap;
+  box-shadow: var(--geo-sombra);
+}
+
+.geo-popup .maplibregl-popup-content {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font: .78rem/1.4 Poppins, sans-serif;
+  color: #1c2a3e;
+  span { color: #4b5b70; }
+}
+
+// Controles de MapLibre con la estética del panel.
+.geo .maplibregl-ctrl-group { border-radius: 8px; box-shadow: var(--geo-sombra); }
+.geo .maplibregl-ctrl-top-right { top: 0; transition: right var(--web-motion) ease-out; }
+.geo-con-detalle .maplibregl-ctrl-top-right { right: calc(var(--geo-detalle) + 12px); }
+.geo .maplibregl-ctrl-bottom-right { bottom: 10px; }
+.geo-con-detalle .maplibregl-ctrl-bottom-right { right: calc(var(--geo-detalle) + 12px); }
+
+// Etiquetas de puntos: se ocultan por zoom o colisión (ver `ajustarEtiquetas`); conservan su hueco para no mover el pin.
+.geo-pin.sin-etiqueta .geo-pin-nombre { visibility: hidden; }
+
+// Pulso sobre la ubicación de un evento elegido en la pestaña «Eventos».
+.geo-pulso {
+  --pulso: #0a6c8c;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--pulso);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulso) 55%, transparent);
+  animation: geo-pulso 1.4s ease-out infinite;
+  &.geo-pulso-desvio { --pulso: #c22f3d; }
+  &.geo-pulso-punto_eliminado { --pulso: #b26a00; }
+}
+@keyframes geo-pulso { to { box-shadow: 0 0 0 22px transparent; } }
+
+// Piezas del panel y del mapa añadidas a la página (sin encapsulación, prefijo del anfitrión).
+app-geo-mapa-page {
+  .geo-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0 18px 12px;
+
+    button {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+      padding: 8px 6px;
+      border: 1px solid var(--g-line);
+      border-radius: 8px;
+      background: var(--g-white);
+      color: var(--g-ink);
+      text-align: left;
+      &:hover { border-color: color-mix(in srgb, var(--web-link) 45%, var(--g-line)); }
+      &.activo { border-color: var(--web-link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--web-link) 14%, transparent); }
+    }
+    b { display: flex; align-items: center; gap: 5px; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+    span { display: flex; align-items: center; gap: 4px; color: var(--g-muted); font-size: .66rem; line-height: 1.25; }
+    i { flex: none; width: 7px; height: 7px; border-radius: 2px; }
+    .kpi-aviso b { color: #b26a00; }
+    .kpi-alerta b { color: #c22f3d; }
+    .vacio b { color: var(--g-muted); }
+  }
+
+  .geo-atencion {
+    margin: 0 0 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #fff3dc;
+    color: #774800;
+    font-size: .76rem;
+  }
+
+  .geo-puntos-cabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    .geo-ayuda { margin-top: 2px; }
+  }
+  .geo-nuevo {
+    flex: none;
+    gap: 5px;
+    padding: 6px 12px;
+    font-size: .78rem;
+    &.activo { background: #1c2a3e; }
+  }
+  .geo-enlace { padding: 0; border: 0; background: none; color: var(--web-link); font: inherit; text-decoration: underline; }
+
+  .geo-evento {
+    cursor: pointer;
+    &:not(:disabled):hover { border-color: color-mix(in srgb, var(--web-link) 45%, var(--g-line)); }
+    &:disabled { cursor: default; }
+  }
+  .geo-ver { display: inline-flex; align-items: center; gap: 3px; color: var(--web-link) !important; font-weight: 500; }
+
+
+  .geo-alternar.geo-editar-admin:not(.activo) { border-color: color-mix(in srgb, var(--geo-acento) 35%, transparent); color: var(--geo-acento); }
+
+  .geo-simulador.plegado { gap: 6px; padding-right: 12px; }
+  .geo-simulador-abrir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--g-ink);
+    font-size: .8rem;
+    font-weight: 600;
+  }
+
+  // Leyenda: capas que se muestran u ocultan con un clic, mapa de calor y simbología.
+  .geo-leyenda-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    background: none;
+    color: var(--g-ink);
+    font-size: .8rem;
+    font-weight: 600;
+    ion-icon { font-size: 1rem; }
+    .geo-leyenda-flecha { margin-left: auto; color: var(--g-muted); }
+  }
+  .geo-capas {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0 6px 6px;
+    list-style: none;
+
+    button {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: var(--g-ink);
+      font-size: .76rem;
+      text-align: left;
+      &:hover { background: var(--g-bg); }
+      &.apagada { color: var(--g-muted); .muestra { opacity: .35; } }
+      ion-icon { margin-left: auto; color: var(--g-muted); font-size: .95rem; }
+    }
+  }
+  .muestra {
+    flex: none;
+    width: 22px;
+    height: 10px;
+    border-radius: 3px;
+    &.muestra-geocercas { border: 1.5px dashed #6b4fbb; border-radius: 50%; background: rgb(107 79 187 / 14%); }
+    &.muestra-rutas { height: 0; border-top: 2.5px dashed #334155; border-radius: 0; }
+    &.muestra-estelas { height: 4px; border-radius: 2px; background: #0a6c8c; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--g-line); }
+    &.muestra-puntos { width: 12px; height: 12px; margin: 0 5px; border: 2px solid #fff; border-radius: 50% 50% 50% 0; background: #1b365d; transform: rotate(-45deg); }
+    &.muestra-calor { background: linear-gradient(90deg, rgb(0 92 255 / 35%), #ffd166, #ffb703, #b42318); }
+  }
+  .geo-calor {
+    display: grid;
+    gap: 6px;
+    margin: 0 12px 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--g-bg);
+    .geo-segmento { display: flex; background: var(--g-white); button { flex: 1; } }
+    > small { color: var(--g-muted); font-size: .68rem; line-height: 1.4; }
+  }
+  .geo-calor-escala {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgb(0 92 255 / 30%), rgb(84 160 255 / 60%), #ffd166, #ffb703, #e4572e, #b42318);
+  }
+  .geo-calor-escala-texto { display: flex; justify-content: space-between; margin-top: -4px; }
+  .geo-simbologia {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 4px 12px;
+    margin: 0;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--g-line);
+    list-style: none;
+    font-size: .7rem;
+    li { display: flex; align-items: center; gap: 6px; }
+    i { width: 9px; height: 9px; border-radius: 3px; }
+    i.buque { border-radius: 50%; }
+  }
+
+  .geo-contenedores summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    b { color: var(--g-muted); font-weight: 500; }
+  }
+
+  // Portátiles y pantallas medianas: panel y ficha más estrechos, la ficha no ocupa todo el alto y la barra queda en iconos.
+  @media (max-width: 1280px) and (min-width: 901px) {
+    --geo-panel: 300px;
+    --geo-detalle: 320px;
+    .geo-detalle { bottom: auto; max-height: calc(100% - 24px); }
+    .geo-alternar { padding: 6px 8px; }
+    .geo-kpis { margin-inline: 14px; }
+  }
+}
+
+// Pantallas estrechas: el panel y el detalle pasan a ser hojas sobre el mapa.
+@media (max-width: 900px) {
+  // Prefijo del anfitrión: estas reglas deben ganar a las del componente, que se cargan después.
+  app-geo-mapa-page {
+    .geo, .geo.geo-sin-panel { display: block; }
+    .geo-escenario { height: 100%; }
+    .geo-panel {
+      position: absolute;
+      z-index: 6;
+      inset: 0 auto 0 0;
+      width: min(340px, 88vw);
+      box-shadow: var(--web-overlay-shadow);
+    }
+    .geo:not(.geo-sin-panel) .geo-barra { visibility: hidden; }
+    .geo-simulador { left: 12px; right: 12px; bottom: 12px; width: auto; margin-inline: 0; justify-content: space-between; }
+    .geo-reloj { min-width: 0; small { display: none; } }
+    .geo-detalle { top: auto; left: 12px; width: auto; max-height: 58%; }
+    .geo-con-detalle .geo-simulador, .geo-con-detalle .geo-leyenda { display: none; }
+    .geo-simulador { flex-wrap: wrap; }
+    .geo-leyenda { bottom: 68px; max-height: 55%; }
+    .geo-con-detalle .maplibregl-ctrl-top-right, .geo-con-detalle .maplibregl-ctrl-bottom-right { right: 0; }
+    .geo-avisos, .geo-con-detalle .geo-avisos { top: auto; right: 12px; bottom: 76px; }
+  }
+}
+
+// ---------- Barra superior, herramientas de dibujo y medida, enfoque y carga (tanda 2) ----------
+app-geo-mapa-page {
+  // La barra vive en el hueco libre: del borde izquierdo del mapa a los controles de MapLibre (o a la ficha abierta).
+  // Es un contenedor de consulta: cuando se estrecha, los botones pasan a solo icono en vez de cortarse.
+  .geo-barra {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    left: 12px;
+    right: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    container-type: inline-size;
+    pointer-events: none;
+    transition: right var(--web-motion) ease-out;
+    > * { pointer-events: auto; }
+  }
+  .geo-con-detalle .geo-barra { right: calc(var(--geo-detalle) + 24px + 44px); }
+  // En pantallas estrechas la ficha es una hoja inferior: la barra conserva todo el ancho y las tarjetas de herramienta se ocultan.
+  @media (max-width: 900px) {
+    .geo-barra, .geo-con-detalle .geo-barra { right: 56px; }
+    .geo-con-detalle .geo-tarjeta-herramienta { display: none; }
+    .geo-dibujo .geo-figuras { max-height: 24vh; }
+  }
+  .geo-barra-fila { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; pointer-events: none; > * { pointer-events: auto; } }
+  .geo-herramientas { row-gap: 4px; }
+  @container (max-width: 860px) { .geo-texto { display: none; } }
+  @container (max-width: 560px) { .geo-separador { display: none; } }
+
+  .geo-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border: 1px solid var(--g-line);
+    border-radius: 999px;
+    background: var(--g-white);
+    color: var(--g-ink);
+    font: 500 .74rem/1.3 Poppins, sans-serif;
+    white-space: nowrap;
+    transition: background var(--web-motion), border-color var(--web-motion);
+    ion-icon { font-size: .9rem; }
+    &:hover:not(:disabled) { border-color: color-mix(in srgb, var(--geo-acento) 45%, var(--g-line)); background: color-mix(in srgb, var(--geo-acento) 7%, var(--g-white)); }
+    &:disabled { opacity: .45; cursor: default; }
+  }
+
+  .geo-tarjeta-herramienta {
+    display: grid;
+    gap: 8px;
+    width: min(420px, 100%);
+    padding: 10px 12px;
+    border: 1px solid var(--g-line);
+    border-radius: var(--geo-radio);
+    background: var(--geo-vidrio);
+    box-shadow: var(--geo-sombra);
+    backdrop-filter: blur(6px);
+    animation: geo-aparecer var(--web-motion, .2s) ease-out;
+    p { margin: 0; color: var(--g-muted); font-size: .78rem; line-height: 1.45; }
+    .geo-error { color: #b4232f; }
+  }
+  .geo-herramienta-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; strong { font-size: .84rem; } }
+  .geo-medida-resumen { color: var(--geo-acento); font-size: .9rem; font-weight: 600; }
+  .geo-herramienta-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .geo-dibujo { gap: 10px; }
+  .geo-dibujo .geo-segmento { justify-self: start; flex-wrap: wrap; }
+  .geo-dibujo-medida {
+    justify-self: start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #005cff 8%, var(--g-white));
+    color: #0b3a8c !important;
+    font-weight: 500;
+  }
+  .geo-radio {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    label { display: grid; gap: 3px; color: var(--g-muted); font-size: .72rem; }
+    input { width: 110px; padding: 5px 8px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--g-white); color: var(--g-ink); font: inherit; font-size: .8rem; }
+  }
+  .geo-mini.geo-mini-principal { border-color: #005cff; background: #005cff; color: #fff; &:hover:not(:disabled) { background: #004ad0; } }
+
+  .geo-figuras {
+    display: grid;
+    gap: 6px;
+    max-height: min(300px, 40vh);
+    margin: 0;
+    padding: 8px 0 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--g-line);
+    list-style: none;
+    li {
+      position: relative;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      transition: background var(--web-motion), border-color var(--web-motion);
+    }
+    li.activa { border-color: color-mix(in srgb, #005cff 25%, transparent); background: color-mix(in srgb, #005cff 6%, transparent); }
+    .geo-icono { width: 28px; height: 28px; border: 0; background: none; }
+  }
+  // Fila 1: nombre (las acciones flotan a su derecha). Fila 2: área, perímetro y radio en columnas con aire.
+  .geo-figura-nombre {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    strong { min-height: 28px; overflow: hidden; padding-right: 190px; font-size: .82rem; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  .geo-figura-datos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    color: var(--g-ink);
+    font-size: .76rem;
+    line-height: 1.35;
+    > span { display: grid; gap: 1px; min-width: 0; }
+    small { color: var(--g-muted); font-size: .62rem; letter-spacing: .05em; text-transform: uppercase; }
+  }
+  .geo-figura-acciones { position: absolute; top: 8px; right: 6px; display: flex; align-items: center; gap: 2px; }
+
+  .geo-banda-carga {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 6px 8px 6px 12px;
+    border: 1px solid #f0c36b;
+    border-radius: 999px;
+    background: #fff7e6;
+    color: #6b4500;
+    font-size: .78rem;
+    box-shadow: var(--geo-sombra);
+    animation: geo-aparecer var(--web-motion, .2s) ease-out;
+    ion-icon { font-size: 1rem; }
+  }
+  .geo-simulador .geo-carga button { white-space: nowrap; }
+
+  // Imagen del lugar (recursos locales, funcionan sin conexión).
+  .geo-lugar {
+    position: relative;
+    flex: none;
+    margin: 0 0 12px;
+    overflow: hidden;
+    border-radius: var(--geo-radio);
+    background: var(--g-bg);
+    img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    figcaption {
+      position: absolute;
+      inset: auto 0 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 18px 10px 6px;
+      background: linear-gradient(transparent, rgb(17 24 39 / 62%));
+      color: #fff;
+      font-size: .72rem;
+      span:first-child { font-weight: 600; letter-spacing: .04em; }
+    }
+  }
+  .geo-imagenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    legend { margin-bottom: 6px; padding: 0; font-size: .78rem; font-weight: 500; }
+    > button {
+      padding: 4px 8px;
+      border: 1px solid var(--g-line);
+      border-radius: 8px;
+      background: var(--g-white);
+      color: var(--g-ink);
+      font-size: .72rem;
+      transition: border-color var(--web-motion), box-shadow var(--web-motion);
+      &.activo { border-color: var(--geo-acento); box-shadow: 0 0 0 2px color-mix(in srgb, var(--geo-acento) 20%, transparent); }
+    }
+  }
+  .geo-miniatura {
+    display: grid;
+    gap: 2px;
+    width: 64px;
+    padding: 3px !important;
+    img { width: 100%; aspect-ratio: 16 / 9; border-radius: 5px; object-fit: cover; }
+    span { font-size: .66rem; text-align: center; }
+  }
+  .geo-zona {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px dashed color-mix(in srgb, #005cff 50%, var(--g-line));
+    border-radius: 8px;
+    background: color-mix(in srgb, #005cff 5%, var(--g-white));
+    span { display: grid; color: var(--g-muted); font-size: .74rem; }
+    b { color: var(--g-ink); font-size: .8rem; }
+  }
+
+  // Modo enfoque: pantalla completa del navegador o, si no se permite, el mapa cubre la ventana.
+  &:fullscreen { height: 100vh; background: var(--g-bg); }
+  .geo.geo-enfoque { position: fixed; z-index: 1000; inset: 0; }
+  &:fullscreen .geo.geo-enfoque { position: relative; inset: auto; }
+}
+
+.geo-medida-total { background: #005cff; }
+.geo-figura-etiqueta {
+  display: grid;
+  gap: 1px;
+  max-width: 160px;
+  white-space: nowrap;
+  transition: opacity .2s ease-out;
+  padding: 3px 8px;
+  border: 1px solid rgb(0 92 255 / 35%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 92%);
+  color: #1c2a3e;
+  font: .7rem/1.3 Poppins, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(17 24 39 / 12%);
+  strong { font-weight: 600; }
+  span { color: #4b5b70; }
+  &.activa { border-color: #005cff; }
+  &.oculta { opacity: 0; }
+}
+
+@keyframes geo-aparecer {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geo, .geo-detalle, .geo-aviso, .geo-pulso { transition: none; animation: none; }
+}

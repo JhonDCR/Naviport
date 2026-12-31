@@ -1,0 +1,83 @@
+:host { display: block; }
+
+// Con un tablero abierto: lienzo a todo el ancho y una franja blanca fija con el nombre, los filtros y las acciones.
+:host(.is-viewing) { min-height: 100%; padding: 0 var(--web-gutter) 40px; background: var(--board-canvas); }
+.viewer-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 calc(var(--web-gutter) * -1) 16px;
+  padding: 12px var(--web-gutter);
+  border-bottom: 1px solid var(--g-line);
+  background: var(--g-white);
+}
+.viewer-bar h1 {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--g-ink);
+  font-size: clamp(1.2rem, 1.05rem + .4vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer-bar .g-icon-button { flex: none; width: 36px; height: 36px; min-height: 0; }
+.viewer-bar .filters-toggle { display: none; }
+.filters-toggle.has-filters { border-color: var(--web-link); color: var(--web-link); }
+
+.presentation { min-width: 0; }
+.presentation.is-presenting { overflow: auto; padding: 0 var(--web-gutter) 24px; background: var(--board-canvas); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: clamp(14px, 1.4vw, 20px); margin: 0; padding: 0; list-style: none; }
+.no-match { grid-column: 1 / -1; }
+// Todas las tarjetas comparten estructura y alto: miniatura fija, título en una línea y botón al pie.
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  transition: border-color var(--web-motion) ease-out;
+}
+.card:hover { border-color: color-mix(in srgb, var(--web-link) 45%, var(--g-line)); }
+.card h2 { margin: 12px 4px 0; overflow: hidden; font-size: 1.05rem; font-weight: 650; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.card p { margin: 0 4px 12px; font-size: .85rem; }
+.card .g-button { width: 100%; margin-top: auto; }
+
+// Miniatura del tablero: sus primeras visualizaciones, siempre en dos filas.
+.figure {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 8px;
+  block-size: 144px;
+  padding: 12px;
+  border-radius: var(--web-control-radius);
+  background: var(--board-canvas);
+}
+.figure svg { width: 100%; height: 100%; padding: 10px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--g-white); fill: none; stroke: var(--web-link); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.figure .is-wide { grid-column: span 2; }
+.figure span { grid-column: 1 / -1; grid-row: 1 / -1; align-self: center; color: var(--g-muted); font-size: .85rem; text-align: center; }
+
+#view-title { overflow-wrap: anywhere; }
+.web-dialog p { margin-top: 8px; color: var(--g-muted); }
+.web-dialog footer { margin-top: 20px; }
+
+// Si no caben junto al nombre, los filtros bajan a su propia fila.
+@media (max-width: 1060px) { .viewer-filters { order: 1; width: 100%; } }
+// En el teléfono los filtros se despliegan a pedido, para que los datos queden primero.
+@media (max-width: 640px) {
+  .viewer-bar h1 { flex-basis: 0; }
+  .viewer-bar .g-icon-button { width: 40px; height: 40px; }
+  .viewer-bar .filters-toggle { display: grid; }
+  .viewer-filters:not(.is-open) { display: none; }
+}

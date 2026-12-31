@@ -1,0 +1,287 @@
+:host {
+  --access-blue: var(--web-link);
+  --access-amber: var(--navi-color-accent);
+  --access-white: var(--navi-surface-card);
+  --access-ink: var(--navi-text-principal);
+  --access-muted: var(--navi-text-secundario);
+  --access-night: var(--navi-navbar-dark);
+  // Alto fijo, el de «Crear cuenta» (el modo con más campos): los dos modos y sus errores ocupan exactamente lo mismo.
+  --access-height: 552px;
+  --access-danger: var(--web-status-danger, #b4232f);
+  --access-button: var(--web-button, #1c2a3e);
+  --access-button-hover: var(--web-button-hover, #2b3c55);
+  --access-button-ink: var(--web-button-ink, #f5f8fc);
+  --access-line: var(--web-line);
+}
+
+.access-dialog {
+  width: min(calc(100% - 32px), 720px);
+  max-width: none;
+  block-size: min(var(--access-height), calc(100dvh - 32px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--access-white);
+  color: var(--access-ink);
+  box-shadow: 0 24px 60px rgb(8 15 30 / .28);
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--access-night) 70%, transparent);
+  }
+
+  &[open], &[open]::backdrop { animation: access-fade 160ms ease-out both; }
+}
+
+// Dos columnas: fotografía a la izquierda y formulario a la derecha. Al cambiar de modo nada se mueve ni se anima.
+.access-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  block-size: 100%;
+}
+
+// La foto acompaña el alto del formulario sin imponer el suyo.
+.access-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 0;
+  min-block-size: 100%;
+  object-fit: cover;
+  object-position: 30% 50%;
+}
+
+.access-form-area {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 26px 32px 16px;
+  overflow: hidden auto;
+}
+
+.close-button,
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--web-control-radius);
+  background: transparent;
+  color: var(--access-muted);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+
+  &:hover { background: var(--navi-bg-app); color: var(--access-ink); }
+}
+
+.close-button { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
+
+
+// El formulario se centra en el alto fijo; el pie de acceso de prueba queda abajo.
+.form-body { margin-block: auto; padding-block-end: 12px; }
+
+.form-body h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+}
+
+// Espacio fijo para la descripción o el aviso: un error no empuja el formulario.
+.form-lead {
+  display: flex;
+  align-items: flex-start;
+  block-size: 40px;
+  margin: 4px 0 8px;
+
+  > p:not(.access-alert) {
+    overflow-wrap: anywhere;
+    margin: 0;
+    color: var(--access-muted);
+    font-size: .86rem;
+    line-height: 1.5;
+  }
+}
+
+form { display: grid; gap: 8px; }
+
+.form-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.field-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding-inline: 12px 4px;
+  border: 1px solid var(--access-line);
+  border-radius: var(--web-control-radius);
+  background: var(--access-white);
+  color: var(--access-muted);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+
+  ion-icon { flex: none; font-size: 1.05rem; }
+
+  &:focus-within {
+    border-color: var(--access-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--access-blue) 16%, transparent);
+  }
+
+  &:has(input[aria-invalid='true']) {
+    border-color: var(--access-danger);
+    color: var(--access-danger);
+  }
+  &:has(input[aria-invalid='true']):focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--access-danger) 14%, transparent); }
+
+  input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--access-ink);
+    font: inherit;
+    font-size: .9rem;
+  }
+  input::placeholder { color: color-mix(in srgb, var(--access-muted) 70%, transparent); }
+}
+
+// Línea reservada bajo cada campo: el aviso aparece sin cambiar el alto.
+.field-message {
+  overflow: hidden;
+  block-size: 1.15rem;
+  margin: 4px 0 0;
+  color: var(--access-muted);
+  font-size: .78rem;
+  line-height: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-error { color: var(--access-danger); font-weight: 500; }
+}
+
+.submit-button,
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--access-button);
+  border-radius: var(--web-control-radius);
+  background: var(--access-button);
+  color: var(--access-button-ink);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+
+  &:hover:not(:disabled) { border-color: var(--access-button-hover); background: var(--access-button-hover); }
+  &:disabled { opacity: .7; cursor: wait; }
+}
+.submit-button { margin-top: 4px; }
+.secondary-button { border-color: var(--access-line); background: transparent; color: var(--access-ink); }
+.secondary-button:hover:not(:disabled) { border-color: var(--access-ink); background: var(--navi-bg-app); }
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: access-spin 700ms linear infinite;
+}
+
+.access-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  inline-size: 100%;
+  max-block-size: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-radius: var(--web-control-radius);
+  background: var(--web-status-danger-bg, #fde4e6);
+  color: var(--access-danger);
+  font-size: .82rem;
+  line-height: 1.4;
+  animation: access-fade 180ms ease-out both;
+
+  ion-icon { flex: none; margin-top: 1px; font-size: 1rem; }
+  &.is-ok { background: var(--navi-good-bg); color: var(--navi-good-text); }
+}
+
+.account-actions { display: grid; gap: 10px; margin-top: 8px; }
+.account-note { margin: 0; color: var(--access-muted); font-size: .88rem; line-height: 1.5; }
+
+// Única forma de cambiar de modo: una línea bajo el botón principal.
+.mode-switch {
+  margin: 14px 0 0;
+  color: var(--access-muted);
+  font-size: .84rem;
+  text-align: center;
+
+  button {
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: var(--access-blue);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { text-decoration: underline; }
+  button:disabled { opacity: .6; cursor: wait; }
+}
+
+// Pie con el acceso de prueba: separado del formulario para poder retirarlo sin tocar nada más.
+.access-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--access-line);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: var(--web-focus);
+  outline-offset: 3px;
+}
+
+@keyframes access-fade { from { opacity: 0; } }
+@keyframes access-spin { to { transform: rotate(360deg); } }
+
+// Pantallas estrechas: una columna con una franja de foto arriba; sin desplazamiento lateral.
+@media (max-width: 720px) {
+  .access-dialog { --access-height: 648px; width: min(calc(100% - 24px), 440px); block-size: min(var(--access-height), calc(100dvh - 24px)); }
+  .access-layout { display: flex; flex-direction: column; }
+  .form-body { margin-block: 0 auto; }
+  .access-photo { flex: none; block-size: 84px; min-block-size: 0; object-position: 50% 42%; }
+  .access-form-area { padding: 16px 18px 12px; }
+  // Sobre la foto: círculo oscuro para que la X se lea.
+  .close-button { inset-block-start: 10px; inset-inline-end: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgb(8 15 30 / .55); color: #fff; }
+  .close-button:hover { background: rgb(8 15 30 / .75); color: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .access-dialog[open], .access-dialog[open]::backdrop, .access-alert { animation: none; }
+}

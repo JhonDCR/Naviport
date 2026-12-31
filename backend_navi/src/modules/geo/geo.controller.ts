@@ -1,0 +1,124 @@
+import {
+  BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseFloatPipe, Patch, Post, Put, Query, UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { RolUsuario } from '../../common/enums/rol.enum';
+import type { JwtPayload } from '../../common/interfaces/api-response.interface';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import {
+  CalorQueryDto, CreateGeoPuntoDto, EventoGeocercaDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto,
+} from './dto/geo.dto';
+import { GeoService } from './geo.service';
+
+/** Identificador de viaje para la posición en vivo: ObjectId o el identificador de un viaje simulado. */
+const viajeIdValido = /^[A-Za-z0-9_-]{1,40}$/;
+
+@ApiTags('Geoespacial: puntos, geocercas y posiciones en vivo (/geo)')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Controller('geo')
+export class GeoController {
+  constructor(private readonly geo: GeoService) {}
+
+  @Get('puntos')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Listar puertos, waypoints, puntos de control y alertas con su geocerca (caché Redis)' })
+  @ApiResponse({ status: 200, description: 'Puntos obtenidos correctamente' })
+  async listarPuntos() {
+    return { message: 'Puntos geográficos obtenidos correctamente', data: await this.geo.listarPuntos() };
+  }
+
+  @Get('puntos/cercanos')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Puntos dentro de un radio (consulta $nearSphere sobre el índice 2dsphere)' })
+  @ApiQuery({ name: 'lat' }) @ApiQuery({ name: 'lng' }) @ApiQuery({ name: 'km', required: false })
+  async puntosCercanos(
+    @Query('lat', ParseFloatPipe) lat: number,
+    @Query('lng', ParseFloatPipe) lng: number,
+    @Query('km') km?: string,
+  ) {
+    const radio = km === undefined ? 500 : Number(km);
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || !Number.isFinite(radio) || radio <= 0 || radio > 20000) {
+      throw new BadRequestException('Coordenadas o radio fuera de rango.');
+    }
+    return { message: 'Puntos cercanos obtenidos correctamente', data: await this.geo.puntosCercanos(lat, lng, radio) };
+  }
+
+  @Post('puntos')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Crear un punto geográfico (Gerencia: solo alertas y puntos de control)' })
+  @ApiResponse({ status: 201, description: 'Punto creado' })
+  @ApiResponse({ status: 403, description: 'Tipo de punto no permitido para el rol' })
+  async crearPunto(@Body() dto: CreateGeoPuntoDto, @CurrentUser() user: JwtPayload) {
+    return { message: 'Punto geográfico creado correctamente', data: await this.geo.crearPunto(dto, user) };
+  }
+
+  @Patch('puntos/:id')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Actualizar o mover un punto geográfico' })
+  @ApiResponse({ status: 200, description: 'Punto actualizado' })
+  async actualizarPunto(@Param('id') id: string, @Body() dto: UpdateGeoPuntoDto, @CurrentUser() user: JwtPayload) {
+    return { message: 'Punto geográfico actualizado correctamente', data: await this.geo.actualizarPunto(id, dto, user) };
+  }
+
+  @Delete('puntos/:id')
+  @Roles(RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Eliminar un punto geográfico (solo Administración)' })
+  @ApiResponse({ status: 200, description: 'Punto eliminado' })
+  async eliminarPunto(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    await this.geo.eliminarPunto(id, user);
+    return { message: 'Punto geográfico eliminado correctamente', data: null };
+  }
+
+  @Get('flota')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Última posición en vivo de cada viaje (Hash Redis geo:flota:posiciones)' })
+  async flota() {
+    return { message: 'Posiciones en vivo obtenidas correctamente', data: await this.geo.flota() };
+  }
+
+  @Put('flota/:viajeId/posicion')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN, RolUsuario.OPERADOR)
+  @ApiOperation({ summary: 'Registrar la posición en vivo de un viaje (telemetría o simulador)' })
+  async guardarPosicion(@Param('viajeId') viajeId: string, @Body() dto: PosicionBuqueDto) {
+    if (!viajeIdValido.test(viajeId)) throw new BadRequestException('Identificador de viaje no válido.');
+    return { message: 'Posición registrada correctamente', data: await this.geo.guardarPosicion(viajeId, dto) };
+  }
+
+  @Delete('flota')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Reiniciar las posiciones simuladas (vuelve a la última posición registrada de cada viaje)' })
+  async limpiarFlota() {
+    await this.geo.limpiarFlota();
+    return { message: 'Posiciones en vivo reiniciadas', data: null };
+  }
+
+  @Get('eventos')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Auditoría geográfica: cambios de puntos, cruces de geocercas y desvíos (filtros por tipo, viaje y fecha)' })
+  @ApiResponse({ status: 200, description: 'Eventos obtenidos correctamente' })
+  @ApiResponse({ status: 400, description: 'Filtro no válido' })
+  async listarEventos(@Query() filtros: ListarEventosQueryDto) {
+    return { message: 'Eventos geográficos obtenidos correctamente', data: await this.geo.listarEventos(filtros) };
+  }
+
+  @Get('calor')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Mapa de calor: eventos de geocerca y desvíos agregados por celda (caché Redis) y posiciones de la flota' })
+  @ApiResponse({ status: 200, description: 'Datos del mapa de calor obtenidos correctamente' })
+  async calor(@Query() query: CalorQueryDto) {
+    return { message: 'Mapa de calor obtenido correctamente', data: await this.geo.calor(query.dias ?? 30) };
+  }
+
+  @Post('eventos')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Registrar la entrada o salida de una geocerca, o un desvío de ruta' })
+  async registrarEvento(@Body() dto: EventoGeocercaDto, @CurrentUser() user: JwtPayload) {
+    return { message: 'Evento geográfico registrado correctamente', data: await this.geo.registrarEvento(dto, user) };
+  }
+}

@@ -1,0 +1,284 @@
+<section class="profile-hero">
+      <div class="avatar-large">
+        <span>{{ companyInitial }}</span>
+        <button
+          type="button"
+          class="edit-badge"
+          aria-label="Editar perfil empresarial"
+          (click)="companyModalOpen.set(true)"
+        >
+          <ion-icon name="create-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="profile-copy">
+        <h1 class="profile-name">{{ companyName }}</h1>
+        <p class="profile-email">{{ profileEmail }}</p>
+      </div>
+    </section>
+
+    <h2 class="section-label">Cuenta</h2>
+    <div class="menu-group">
+      <button
+        type="button"
+        class="menu-row"
+        (click)="companyModalOpen.set(true)"
+      >
+        <span class="row-icon">
+          <ion-icon name="business-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Datos de la empresa</strong>
+          <span>Nombre, RUC y dirección legal</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
+      <button type="button" class="menu-row" (click)="passwordModalOpen.set(true)">
+        <span class="row-icon">
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Cambiar contraseña</strong>
+          <span>Cámbiala si crees que alguien más la conoce</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
+      <button
+        type="button"
+        class="menu-row"
+        (click)="openQuotes()"
+      >
+        <span class="row-icon">
+          <ion-icon name="receipt-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Cotizaciones y pagos</strong>
+          <span>Precios solicitados, pagos y comprobantes</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+    </div>
+
+    <h2 class="section-label">Preferencias</h2>
+    <div class="menu-group">
+      <div class="menu-row">
+        <span class="row-icon">
+          <ion-icon name="notifications-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Avisos de mis envíos</strong>
+          <span>{{ avisosBloqueados() ?? 'Te avisamos cuando cambie el estado de un envío' }}</span>
+        </span>
+        <ion-toggle
+          class="navi-toggle"
+          aria-label="Avisos de mis envíos"
+          [checked]="pushEnabled()"
+          [disabled]="avisosBloqueados() !== null"
+          (ionChange)="togglePush($event)"
+        ></ion-toggle>
+      </div>
+
+      <div class="row-divider"></div>
+
+      <div class="menu-row">
+        <span class="row-icon">
+          <ion-icon name="moon-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Modo oscuro</strong>
+          <span>Fondo oscuro para usar la app de noche</span>
+        </span>
+        <ion-toggle
+          class="navi-toggle"
+          aria-label="Modo oscuro"
+          [checked]="darkMode()"
+          (ionChange)="toggleDarkMode($event)"
+        ></ion-toggle>
+      </div>
+
+    </div>
+
+    <h2 class="section-label">Ayuda</h2>
+    <div class="menu-group">
+      <button type="button" class="menu-row" (click)="openSupportModal()">
+        <span class="row-icon">
+          <ion-icon name="headset-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Escribir a un agente</strong>
+          <span>Dudas sobre un envío, aduanas o pagos</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
+      <button type="button" class="menu-row" (click)="openSupportTickets()">
+        <span class="row-icon">
+          <ion-icon name="chatbubbles-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Mis tickets de soporte</strong>
+          <span>Revisa el estado y las respuestas de tus consultas</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
+      <button
+        type="button"
+        class="menu-row"
+        (click)="termsModalOpen.set(true)"
+      >
+        <span class="row-icon">
+          <ion-icon name="document-text-outline"></ion-icon>
+        </span>
+        <span class="row-copy">
+          <strong>Términos y privacidad</strong>
+          <span>Cómo usamos tus datos y condiciones del servicio</span>
+        </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+    </div>
+
+    <button type="button" class="logout-pill" (click)="logout()">Cerrar sesión</button>
+
+    <footer class="app-version">
+      <strong>NaviPort Móvil · v1.0</strong>
+      <span>Desarrollado por Insaniza G3</span>
+    </footer>
+
+  <ion-modal [isOpen]="supportModalOpen()" (didDismiss)="supportModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="support-modal">
+        <div class="modal-head">
+          <h2>Escribir a un agente</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar soporte" (click)="supportModalOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        <p class="modal-desc">Cuéntanos tu duda sobre un envío o un trámite aduanero (SENAE). La respuesta aparecerá en «Mis tickets de soporte».</p>
+        <ion-input
+          aria-label="Asunto de tu consulta"
+          [(ngModel)]="supportSubject"
+          placeholder="Asunto de tu consulta"
+          class="modal-input"
+        ></ion-input>
+        <ion-textarea
+          aria-label="Descripción de tu solicitud"
+          [(ngModel)]="supportMessage"
+          placeholder="Incluye el código del contenedor si aplica"
+          [rows]="5"
+          class="modal-textarea"
+        ></ion-textarea>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="sendingSupport()" (click)="sendSupportTicket()">
+          {{ sendingSupport() ? 'Enviando…' : 'Enviar consulta' }}
+        </button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="supportTicketsOpen()" (didDismiss)="supportTicketsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="support-modal tickets-modal">
+        <div class="modal-head">
+          <h2>Mis tickets de soporte</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar" (click)="supportTicketsOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+
+        @if (loadingSupportTickets()) {
+          <p class="tickets-empty">Cargando tus tickets…</p>
+        } @else if (supportTicketsError()) {
+          <p class="ticket-error" role="alert">{{ supportTicketsError() }}</p>
+          <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="loadSupportTickets()">Reintentar</button>
+        } @else {
+          @for (ticket of supportTickets(); track ticket._id ?? ticket.codigo) {
+            <article class="support-ticket">
+              <div class="ticket-heading">
+                <strong>{{ ticket.codigo ?? ticket.asunto }}</strong>
+                <ion-badge [class.ticket-resolved]="ticket.estado === 'resuelto' || ticket.estado === 'cerrado'">
+                  {{ ticketStateLabel(ticket.estado) }}
+                </ion-badge>
+              </div>
+              <div class="ticket-meta">
+                <span class="ticket-priority" [class]="'priority-' + (ticket.prioridad ?? 'media')">
+                  {{ ticketPriorityLabel(ticket.prioridad) }}
+                </span>
+                <span>{{ ticketDate(ticket.createdAt) }}</span>
+              </div>
+              <p>{{ ticket.asunto }}</p>
+              @if (ticket.respuesta) {
+                <div class="ticket-reply">
+                  <strong>Respuesta</strong>
+                  <p>{{ ticket.respuesta }}</p>
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="tickets-empty">Todavía no has enviado tickets de soporte.</p>
+          }
+        }
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="companyModalOpen()" (didDismiss)="companyModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="support-modal">
+        <div class="modal-head">
+          <h2>Datos empresariales</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar datos empresariales" (click)="companyModalOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        <ion-input [(ngModel)]="companyName" label="Empresa" labelPlacement="floating" class="modal-input"></ion-input>
+        <ion-input [(ngModel)]="companyTaxId" label="RUC" labelPlacement="floating" class="modal-input"></ion-input>
+        <ion-textarea [(ngModel)]="companyAddress" label="Dirección legal" labelPlacement="floating" [rows]="3" class="modal-textarea"></ion-textarea>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="saveCompany()">Guardar datos</button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="termsModalOpen()" (didDismiss)="termsModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+    <ng-template>
+      <div class="support-modal terms-modal">
+        <div class="modal-head">
+          <h2>Términos y privacidad</h2>
+          <button type="button" class="close-btn" aria-label="Cerrar términos y privacidad" (click)="termsModalOpen.set(false)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        <div class="terms-copy">
+          <h3>Uso de NaviPort</h3>
+          <p>La plataforma permite consultar el estado de cargas, documentos aduaneros y comunicaciones de soporte.</p>
+          <h3>Protección de datos</h3>
+          <p>Los datos empresariales se usan para gestionar embarques y solicitudes relacionadas con tu cuenta.</p>
+        </div>
+        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="termsModalOpen.set(false)">Entendido</button>
+      </div>
+    </ng-template>
+  </ion-modal>
+
+  <app-change-password-modal
+    [isOpen]="passwordModalOpen()"
+    (isOpenChange)="passwordModalOpen.set($event)"
+    (notify)="showInfoToast($event)"
+  />
+
+  <ion-toast
+    class="m-toast"
+    [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2200"
+    position="top"
+    (didDismiss)="toastMessage.set(null)"
+  ></ion-toast>

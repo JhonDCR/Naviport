@@ -24,6 +24,23 @@ module.exports = tseslint.config(
     },
   },
   {
+    // Fronteras: la app móvil, el login y lo compartido no dependen del portal web (lo común va a core/ o shared/).
+    files: ["src/app/movil/**/*.ts", "src/app/login/**/*.ts", "src/app/shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)web(/|$)",
+              message: "La app móvil y shared/ no importan de web/: mueve lo común a core/ o shared/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.html"],
     extends: [...angular.configs.templateRecommended],
     rules: {},

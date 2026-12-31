@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Canal con esclusas y buque en tránsito">
+  <rect width="320" height="180" fill="#e9f1f8"/>
+  <path d="M0 92c40-26 80-30 120-14s80 12 120-6 60-10 80-2v30H0z" fill="#b9d8b0"/>
+  <path d="M0 102c50-18 100-16 150-4s110 10 170-8v24H0z" fill="#9cc792"/>
+  <rect x="0" y="112" width="320" height="68" fill="#9aa6b4"/>
+  <rect x="0" y="124" width="150" height="44" fill="#a8c8e6"/>
+  <rect x="160" y="132" width="160" height="36" fill="#b8d2ea"/>
+  <rect x="148" y="114" width="14" height="56" fill="#4b5b70"/>
+  <path d="M30 124h96l-10 16H40z" fill="#1c2a3e"/>
+  <g stroke="#fff" stroke-width="1.2">
+    <rect x="46" y="110" width="18" height="14" fill="#005cff"/><rect x="64" y="110" width="18" height="14" fill="#ffb703"/><rect x="82" y="110" width="18" height="14" fill="#418e4a"/>
+  </g>
+  <rect x="104" y="104" width="14" height="20" fill="#f3f6f8" stroke="#1c2a3e" stroke-width="1.5"/>
+  <path d="M0 168h320" stroke="#4b5b70" stroke-width="4"/>
+  <path d="M200 150h100" stroke="#a3c3e0" stroke-width="2" stroke-dasharray="10 8"/>
+</svg>
