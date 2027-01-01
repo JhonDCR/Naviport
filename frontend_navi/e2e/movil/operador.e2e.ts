@@ -26,6 +26,8 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
     await hoja.getByRole('button', { name: 'Guardar hito' }).click();
     await expect(hoja.getByText('Escribe el hito (3 caracteres o más).')).toBeVisible();
     await expect(hoja.getByText('Escribe la ubicación o terminal.')).toBeVisible();
+    await expect(hoja.getByText('Elige un contenedor o escribe su código.')).toBeVisible();
+    await hoja.getByRole('group', { name: 'Contenedores sugeridos' }).getByRole('button').first().click();
 
     // Un hito frecuente rellena el campo y su error desaparece al momento.
     await hoja.getByRole('button', { name: 'En aduana de destino' }).click();
@@ -44,6 +46,8 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
     await expect(hoja.getByRole('heading', { name: 'Reportar incidente' })).toBeVisible();
     await expect(hoja.getByText('Cargando viajes…')).toBeHidden();
 
+    await hoja.getByRole('radio', { name: 'Alta' }).click();
+    await expect(hoja.getByRole('radio', { name: 'Alta' })).toHaveAttribute('aria-checked', 'true');
     await hoja.locator('ion-textarea textarea').fill('Roto');
     await hoja.getByRole('button', { name: 'Registrar incidente' }).click();
     await expect(hoja.getByText('Describe qué pasó (10 caracteres o más).')).toBeVisible();
@@ -54,6 +58,24 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
     await expect(page.getByText('¿Descartar el reporte?')).toBeVisible();
     await page.getByRole('button', { name: 'Descartar', exact: true }).click();
     await expect(hoja).toBeHidden();
+  });
+
+  await test.step('revisa un contenedor de la lista, marca el daño y lo lleva al incidente', async () => {
+    await page.goto('/operador/revision');
+    await expect(page.getByText(/de \d+ contenedores revisados/).first()).toBeVisible();
+    await page.goto('/operador/escaner?codigo=CN-7741');
+    await page.getByRole('radio', { name: 'Daño o avería' }).click();
+    await page.getByRole('button', { name: 'Puertas' }).click();
+    await page.getByRole('button', { name: 'Techo' }).click();
+    await page.getByRole('button', { name: 'Guardar inspección' }).click();
+    await expect(page.getByRole('heading', { name: 'Inspección registrada' })).toBeVisible();
+    await page.getByRole('button', { name: 'Reportar incidente' }).click();
+    await expect(page.locator('.incident-modal ion-textarea textarea')).toHaveValue('Daño en: puertas y techo.');
+
+    // Sin foto también queda en la lista de revisados.
+    await page.goto('/operador/revision');
+    await page.getByRole('button', { name: /Con problemas/ }).click();
+    await expect(page.getByRole('button', { name: /CN-7741/ })).toContainText('Avería');
   });
 
   await test.step('Métricas muestra los escaneos del periodo, o que aún no hay', async () => {

@@ -56,8 +56,8 @@ export const AYUDA = {
     resumen: 'Desde aquí inicias el turno y ves el trabajo pendiente.',
     pasos: [
       'Inicia el turno antes de inspeccionar; termínalo al salir.',
-      'Para registrar una inspección, abre «Escanear» en la barra. «Registrar hito» e «Incidente» están debajo del turno.',
-      'Las inspecciones hechas sin conexión se envían solas al volver la red.',
+      '«Por revisar» muestra los contenedores que faltan; toca uno para empezar. «Registrar hito» e «Incidente» están bajo el botón de escanear.',
+      'Sin conexión, las inspecciones se envían solas al volver la red. «Compartir» pasa el resumen del turno a quien sigue.',
     ],
   },
   escaner: {
@@ -65,8 +65,8 @@ export const AYUDA = {
     resumen: 'Lee el código del contenedor con la cámara y registra la inspección.',
     pasos: [
       'Lee el código con «Cámara», una foto de «Galería» o escríbelo en «Código». Todo se analiza en el teléfono.',
-      'Comprueba el código y que el precinto diga lo mismo que la pantalla. Para corregirlo, toca «Código».',
-      'Elige cómo está el contenedor y guarda. El servidor confirma que exista la carga; un sello roto o un daño crean una alerta.',
+      'Comprueba el código y di si el precinto coincide con el de la pantalla. Para corregir el código, toca «Código».',
+      'Elige cómo está. Si hay daño, toca la parte en el dibujo. Al guardar puedes reportar el incidente o seguir con el próximo.',
     ],
   },
   geovisor: {

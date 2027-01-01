@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon, IonToast } from '@ionic/angular';
 import { NaviportApiService } from '../../core/naviport-api.service';
 import { PortadaComponent } from '../../shared/components/portada/portada.component';
-import { alertasPorDia, destinoDeAlerta, leerAlertas, TEMAS } from '../cliente/alertas';
+import { alertasPorDia, destinoDeAlerta, destinoParaOperador, leerAlertas, TEMAS } from '../cliente/alertas';
 import { AlertaCliente, TemaAlerta } from '../mobile.models';
 import { Refrescable } from '../refresco-de-pagina';
 
@@ -45,7 +45,7 @@ export class AlertasPage implements Refrescable {
   readonly frase = computed(() => {
     if (this.loading() && !this.alertas().length) return 'Buscando novedades…';
     if (this.fallo()) return 'No pudimos actualizarlas';
-    return this.alertas().length ? 'Retrasos, llegadas y respuestas' : 'No tienes alertas por ahora';
+    return this.alertas().length ? (this.rol === 'cliente' ? 'Retrasos, llegadas y respuestas' : 'Tu turno, contenedores y respuestas') : 'No tienes alertas por ahora';
   });
 
   constructor() {
@@ -69,7 +69,7 @@ export class AlertasPage implements Refrescable {
   }
 
   destino(alerta: AlertaCliente): string | null {
-    return this.rol === 'cliente' ? destinoDeAlerta(alerta) : null;
+    return this.rol === 'cliente' ? destinoDeAlerta(alerta) : destinoParaOperador(alerta);
   }
 
   /** Abre aquello de lo que habla la alerta; tocarla también la da por leída. */

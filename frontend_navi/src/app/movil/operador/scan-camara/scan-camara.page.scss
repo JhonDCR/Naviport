@@ -159,8 +159,19 @@
 
   ion-icon { flex: none; font-size: 22px; }
   p { min-width: 0; color: var(--np-suave); font-size: 12.5px; line-height: 19.6px; }
+  p { flex: 1; }
   strong { display: block; color: var(--np-texto); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: 0.6px; overflow-wrap: anywhere; }
 }
+
+.coincide {
+  display: flex;
+  flex: none;
+  gap: 6px;
+
+  button { width: 50px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  [aria-pressed='true'] { background: #11733f; color: #fff; &.es-no { background: #c2242f; } }
+}
+.llega { flex: none; max-width: 44%; color: var(--np-suave); font-size: 13px; text-align: right; }
 
 .pregunta { margin: 22px 0 10px; font-size: 16px; font-weight: 600; line-height: 1.4; }
 .resultados {

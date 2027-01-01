@@ -132,6 +132,12 @@
         <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
         @if (datos.seal) {
           <p>El precinto debe decir<strong>{{ datos.seal }}</strong></p>
+          @if (!scanCaptured()) {
+            <div class="coincide" role="group" aria-label="¿El precinto dice lo mismo?">
+              <button type="button" aria-label="Sí, coincide" [attr.aria-pressed]="precintoCoincide() === true" (click)="compararPrecinto(true)">Sí</button>
+              <button type="button" class="es-no" aria-label="No coincide" [attr.aria-pressed]="precintoCoincide() === false" (click)="compararPrecinto(false)">No</button>
+            </div>
+          }
         } @else {
           <p>Precinto no registrado</p>
         }
@@ -144,9 +150,12 @@
         <em class="np-st {{ resultadoElegido()?.clase }}">{{ inspectionStateLabel }}</em>
         <p class="sub">
           {{ savedOffline() ? 'Se enviará sola cuando vuelva la conexión' + (photoFile() ? '; la foto no se conserva sin conexión' : '') + '.' : 'Ya está en tu historial y en Métricas.' }}
-          @if (inspectionState() !== 'ok') { Si necesita atención del gerente, reporta un incidente desde Inicio. }
         </p>
-        <button type="button" class="np-btn np-btn--azul" (click)="startNextInspection()">Otra inspección</button>
+        @if (inspectionState() !== 'ok') { <button type="button" class="np-btn np-btn--azul" (click)="reportarIncidente()"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>Reportar incidente</button> }
+        @if (siguiente(); as otro) {
+          <button type="button" class="np-btn" [class.np-btn--azul]="inspectionState() === 'ok'" [class.es-suave]="inspectionState() !== 'ok'" (click)="revisar(otro.original)">Seguir con {{ otro.codigo }}</button>
+        }
+        <button type="button" class="np-btn es-suave" (click)="startNextInspection()"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon>Escanear otro</button>
         <button type="button" class="np-btn es-suave" (click)="openTimelineForScanned()"><ion-icon name="flag-outline" aria-hidden="true"></ion-icon>Registrar hito</button>
       </div>
     } @else {
@@ -159,6 +168,8 @@
         }
       </div>
 
+      @if (inspectionState() === 'averia') { <app-zonas-danio [marcadas]="zonas()" (tocar)="tocarZona($event)" /> }
+
       <ion-textarea aria-label="Observaciones (opcional)" placeholder="Observaciones (opcional)" [(ngModel)]="inspectionObservations" [rows]="1" [autoGrow]="true" class="observaciones"></ion-textarea>
 
       @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
@@ -168,6 +179,15 @@
     }
   }
 </section>
+
+@if (!listo && !camera.active() && !ocrInProgress() && revision.faltan().length) {
+  <div class="np-grupo"><h2>Por revisar</h2><button type="button" class="np-enlace" (click)="verLista()">Ver {{ revision.faltan().length > 1 ? 'los ' + revision.faltan().length : 'todo' }}</button></div>
+  <div class="np-lista">
+    @for (c of revision.faltan().slice(0, 4); track c.original) {
+      <button type="button" class="np-fila" (click)="revisar(c.original)"><span><b>{{ c.codigo }}</b><span>{{ c.buque }}</span></span><span class="llega">{{ c.llegada }}</span></button>
+    }
+  </div>
+}
 
 <ion-modal [isOpen]="manualModalOpen()" (didDismiss)="manualModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
   <ng-template>

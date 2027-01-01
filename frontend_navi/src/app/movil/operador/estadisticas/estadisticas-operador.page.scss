@@ -68,3 +68,5 @@
 
 // En 360 px el título y el periodo caben en una línea.
 @media (max-width: 379px) { .np-cab { gap: 8px; h1 { font-size: 26px; } } .periodo button { padding: 0 10px; } .cifra { gap: 6px; span { font-size: 12.5px; } } }
+
+ion-searchbar { --box-shadow: none; --border-radius: 14px; --background: var(--np-superficie); --color: var(--np-texto); --placeholder-color: var(--np-suave); --placeholder-opacity: 1; --icon-color: var(--np-suave); height: 50px; margin-bottom: 12px; padding: 0; }

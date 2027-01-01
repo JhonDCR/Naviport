@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
@@ -8,19 +8,19 @@ import { estadoParaCliente, isTicket, ultimo, type Ticket } from '../../../share
 import { fechaBreve } from '../../llegada';
 import { Refrescable } from '../../refresco-de-pagina';
 
-/** Mis consultas: cada una abre su conversación. */
+/** Consultas del cliente o solicitudes del operador: cada una abre su conversación. */
 @Component({
   selector: 'app-consultas',
   imports: [IonIcon, PortadaComponent],
   template: `
-    <app-portada foto="grua" linea="Mis consultas" [titulo]="titulo()" [frase]="frase()" volver (atras)="ir('/cliente/perfil')" />
+    <app-portada foto="grua" [linea]="rol() === 'operador' ? 'Mis solicitudes' : 'Mis consultas'" [titulo]="titulo()" [frase]="frase()" volver (atras)="ir('/perfil')" />
     <div class="np-cuerpo">
-      <button type="button" class="np-btn np-btn--azul nueva" (click)="ir('/cliente/perfil?soporte=1')"><ion-icon name="add" aria-hidden="true"></ion-icon>Nueva consulta</button>
+      <button type="button" class="np-btn np-btn--azul nueva" (click)="ir('/perfil?soporte=1')"><ion-icon name="add" aria-hidden="true"></ion-icon>{{ rol() === 'operador' ? 'Nueva solicitud' : 'Nueva consulta' }}</button>
       @if (filas().length) {
         <div class="np-grupo"><h2>Conversaciones</h2></div>
         <div class="np-lista">
           @for (fila of filas(); track fila.id) {
-            <button type="button" class="np-tarea" (click)="ir('/cliente/consultas/' + fila.id)">
+            <button type="button" class="np-tarea" (click)="ir('/consultas/' + fila.id)">
               <i [class.es-respondida]="fila.respondida"><ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon></i>
               <span><b>{{ fila.asunto }}</b><span class="texto">{{ fila.texto }}</span><span>{{ fila.estado }}, {{ fila.fecha }}</span></span>
               <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
@@ -34,7 +34,7 @@ import { Refrescable } from '../../refresco-de-pagina';
           @if (fallo()) {
             <strong>No pudimos cargar tus consultas</strong><p>Revisa la conexión y vuelve a intentarlo.</p>
             <button type="button" class="np-btn np-btn--azul" (click)="refrescar()">Reintentar</button>
-          } @else { <strong>Sin consultas todavía</strong><p>Pregunta por un envío, la aduana o un pago. Te respondemos aquí.</p> }
+          } @else { <strong>Sin consultas todavía</strong><p>{{ rol() === 'operador' ? 'Escribe a tu supervisor o avisa de un fallo de la app.' : 'Pregunta por un envío, la aduana o un pago.' }} Te respondemos aquí.</p> }
         </div>
       }
     </div>
@@ -48,6 +48,7 @@ import { Refrescable } from '../../refresco-de-pagina';
 export class ConsultasPage implements Refrescable {
   private readonly api = inject(NaviportApiService);
   private readonly router = inject(Router);
+  readonly rol = input<'cliente' | 'operador'>('cliente');
   private readonly tickets = signal<Ticket[]>([]);
   readonly loading = signal(true);
   readonly fallo = signal(false);
@@ -81,6 +82,6 @@ export class ConsultasPage implements Refrescable {
   }
 
   ir(ruta: string): void {
-    void this.router.navigateByUrl(ruta);
+    void this.router.navigateByUrl(`/${this.rol()}${ruta}`);
   }
 }

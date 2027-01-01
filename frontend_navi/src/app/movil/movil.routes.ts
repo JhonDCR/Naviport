@@ -50,10 +50,12 @@ export const movilRoutes: Routes = [
       },
       {
         path: 'consultas',
+        data: { rol: 'cliente' },
         loadComponent: () => import('./cliente/consultas/consultas.page').then((m) => m.ConsultasPage),
       },
       {
         path: 'consultas/:id',
+        data: { rol: 'cliente' },
         loadComponent: () => import('./cliente/consultas/conversacion.page').then((m) => m.ConversacionPage),
       },
       {
@@ -93,6 +95,20 @@ export const movilRoutes: Routes = [
         path: 'alertas',
         data: { rol: 'operador' },
         loadComponent: () => import('./alertas/alertas.page').then((m) => m.AlertasPage),
+      },
+      {
+        path: 'consultas',
+        data: { rol: 'operador' },
+        loadComponent: () => import('./cliente/consultas/consultas.page').then((m) => m.ConsultasPage),
+      },
+      {
+        path: 'consultas/:id',
+        data: { rol: 'operador' },
+        loadComponent: () => import('./cliente/consultas/conversacion.page').then((m) => m.ConversacionPage),
+      },
+      {
+        path: 'revision',
+        loadComponent: () => import('./operador/revision/revision.page').then((m) => m.RevisionPage),
       },
       {
         path: 'escaner',

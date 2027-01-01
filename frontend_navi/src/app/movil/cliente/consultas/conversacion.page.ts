@@ -9,7 +9,7 @@ import { fechaBreve } from '../../llegada';
 
 const CADA_MS = 8_000;
 
-/** Chat de una consulta: lo que escribe el cliente a la derecha y lo que responde NaviPort a la izquierda. */
+/** Chat de una consulta: lo que escribe la persona a la derecha y lo que responde NaviPort a la izquierda. */
 @Component({
   selector: 'app-conversacion',
   imports: [IonIcon],
@@ -66,6 +66,7 @@ export class ConversacionPage {
   private readonly fin = viewChild<ElementRef<HTMLElement>>('fin');
 
   readonly id = input.required<string>();
+  readonly rol = input<'cliente' | 'operador'>('cliente');
   readonly ticket = signal<Ticket | null>(null);
   readonly fallo = signal(false);
   readonly borrador = signal('');
@@ -126,6 +127,6 @@ export class ConversacionPage {
   }
 
   volver(): void {
-    void this.router.navigateByUrl('/cliente/consultas');
+    void this.router.navigateByUrl(`/${this.rol()}/consultas`);
   }
 }

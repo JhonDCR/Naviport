@@ -39,6 +39,12 @@ export function destinoDeAlerta({ tema, contenedor, referencia }: Pick<AlertaCli
   return contenedor ? `/cliente/detalle/${encodeURIComponent(contenedor)}` : null;
 }
 
+/** Lo mismo para el operador: las respuestas abren su chat y lo que habla de un contenedor lo abre para revisarlo. */
+export function destinoParaOperador({ tema, contenedor, referencia }: Pick<AlertaCliente, 'tema' | 'contenedor' | 'referencia'>): string | null {
+  if (tema === 'consultas') return referencia ? `/operador/consultas/${encodeURIComponent(referencia)}` : '/operador/consultas';
+  return contenedor ? `/operador/escaner?codigo=${encodeURIComponent(contenedor.replace(/^#/, ''))}` : null;
+}
+
 /** Alertas tal como llegan de la API; lo que falta se sustituye, nunca se inventa una fecha. */
 export function leerAlertas(datos: readonly unknown[]): AlertaCliente[] {
   if (!Array.isArray(datos)) return [];

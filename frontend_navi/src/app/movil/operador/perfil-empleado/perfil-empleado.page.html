@@ -14,11 +14,19 @@
   <p class="profile-email">{{ operatorEmail }}</p>
 </section>
 
+@if (actividad(); as a) {
+  <dl class="actividad" aria-label="Tu actividad">
+    <div><dd>{{ a.hoy }}</dd><dt>hoy</dt></div>
+    <div><dd>{{ a.total }}</dd><dt>revisados</dt></div>
+    <div><dd>{{ a.turnos }}</dd><dt>{{ a.turnos === '1' ? 'turno' : 'turnos' }}</dt></div>
+  </dl>
+}
+
 <h2 class="section-label">Turno y cuenta</h2>
 <div class="menu-group">
   <button type="button" class="menu-row" (click)="shiftHistoryOpen.set(true)">
     <span class="row-icon"><ion-icon name="time-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Mi turno actual</strong></span>
+    <span class="row-copy"><strong>Mis turnos</strong></span>
     <ion-badge class="shift-badge">{{ currentShift() }}</ion-badge>
   </button>
   <div class="row-divider"></div>
@@ -28,9 +36,9 @@
     <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
   </button>
   <div class="row-divider"></div>
-  <button type="button" class="menu-row" (click)="scanHistoryOpen.set(true)">
+  <button type="button" class="menu-row" (click)="abrir('/operador/estadisticas')">
     <span class="row-icon"><ion-icon name="qr-code-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Historial de escaneos</strong><span>Últimos códigos validados</span></span>
+    <span class="row-copy"><strong>Mis escaneos</strong><span>Resultados, fotos y búsqueda</span></span>
     <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
   </button>
 </div>
@@ -77,9 +85,9 @@
     <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
   </button>
   <div class="row-divider"></div>
-  <button type="button" class="menu-row" (click)="openSupportTickets()">
-    <span class="row-icon"><ion-icon name="document-text-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Mis solicitudes</strong><span>Consulta estados y respuestas</span></span>
+  <button type="button" class="menu-row" (click)="abrir('/operador/consultas')">
+    <span class="row-icon"><ion-icon name="chatbubbles-outline"></ion-icon></span>
+    <span class="row-copy"><strong>Mis solicitudes</strong><span>{{ respuestas() ? (respuestas() === 1 ? 'Tienes una respuesta' : 'Tienes ' + respuestas() + ' respuestas') : 'Sigue la conversación' }}</span></span>
     <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
   </button>
 </div>
@@ -113,7 +121,7 @@
         </button>
       </div>
       <p class="support-destination">
-        Este formulario crea un ticket que recibirá {{ supportType() === 'fallo_app' ? 'Administración' : 'Gerencia' }}.
+        Lo recibe {{ supportType() === 'fallo_app' ? 'Administración' : 'Gerencia' }} y te responde en «Mis solicitudes».
       </p>
       @let errors = supportErrors();
       <ion-input
@@ -140,46 +148,8 @@
       ></ion-textarea>
       @if (errors.mensaje) { <p class="m-field-error" role="alert">{{ errors.mensaje }}</p> }
       <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="sending()" (click)="sendReport()">
-        {{ sending() ? 'Enviando…' : 'Crear ticket' }}
+        {{ sending() ? 'Enviando…' : 'Enviar' }}
       </button>
-    </div>
-  </ng-template>
-</ion-modal>
-
-<ion-modal [isOpen]="supportTicketsOpen()" (didDismiss)="supportTicketsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-  <ng-template>
-    <div class="support-modal tickets-modal">
-      <div class="modal-head">
-        <h2>Mis solicitudes</h2>
-        <button type="button" class="close-btn" aria-label="Cerrar mis solicitudes" (click)="supportTicketsOpen.set(false)">
-          <ion-icon name="close"></ion-icon>
-        </button>
-      </div>
-      @if (loadingSupportTickets()) {
-        <p class="history-empty">Cargando tus tickets…</p>
-      } @else if (supportTicketsError()) {
-        <p class="ticket-error" role="alert">{{ supportTicketsError() }}</p>
-        <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="openSupportTickets()">Reintentar</button>
-      } @else {
-        @for (ticket of supportTickets(); track ticket._id ?? ticket.codigo) {
-          <article class="support-ticket">
-            <div class="ticket-heading">
-              <strong>{{ ticket.codigo ?? ticket.asunto }}</strong>
-              <ion-badge [class.shift-active]="ticket.estado === 'resuelto'">
-                {{ ticketStateLabel(ticket.estado) }}
-              </ion-badge>
-            </div>
-            <span>{{ ticket.tipo === 'fallo_app' ? 'Fallo de la app' : 'Solicitud al supervisor' }}</span>
-            <span>{{ ticketDate(ticket.createdAt) }}</span>
-            <p>{{ ticket.asunto }}</p>
-            @if (ticket.respuesta) {
-              <div class="ticket-reply"><strong>Respuesta</strong><p>{{ ticket.respuesta }}</p></div>
-            }
-          </article>
-        } @empty {
-          <p class="history-empty">Todavía no has enviado solicitudes de soporte.</p>
-        }
-      }
     </div>
   </ng-template>
 </ion-modal>
@@ -217,37 +187,6 @@
         </div>
       } @empty {
         <p class="history-empty">Todavía no hay turnos registrados.</p>
-      }
-    </div>
-  </ng-template>
-</ion-modal>
-
-<ion-modal [isOpen]="scanHistoryOpen()" (didDismiss)="scanHistoryOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-  <ng-template>
-    <div class="support-modal">
-      <div class="modal-head">
-        <h2>Historial de escaneos</h2>
-        <button type="button" class="close-btn" aria-label="Cerrar historial de escaneos" (click)="scanHistoryOpen.set(false)">
-          <ion-icon name="close"></ion-icon>
-        </button>
-      </div>
-      @for (scan of historyScans(); track scan.id) {
-        <div class="history-row">
-          @if (scan.image) {
-            <img
-              class="history-scan-image"
-              [src]="scan.image"
-              [alt]="'Foto de inspección de ' + scan.code"
-              (error)="onHistoryPhotoError(scan.id)"
-            />
-          } @else {
-            <span class="history-icon"><ion-icon name="qr-code-outline"></ion-icon></span>
-          }
-          <div><strong>{{ scan.code }}</strong><span>{{ scan.timeAgo }}</span></div>
-          <ion-badge [class.shift-active]="scan.status === 'OK'">{{ scan.status }}</ion-badge>
-        </div>
-      } @empty {
-        <p class="history-empty">Todavía no hay inspecciones registradas.</p>
       }
     </div>
   </ng-template>

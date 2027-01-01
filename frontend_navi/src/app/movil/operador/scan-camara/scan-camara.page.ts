@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonIcon,
   IonInput,
@@ -33,6 +33,8 @@ import { BarcodeReaderService } from './barcode-reader.service';
 import { isNetworkError } from '../../../core/conexion.service';
 import { InspeccionesPendientesService, InspectionPayload } from '../inspecciones-pendientes.service';
 import { registrarError } from '../../../core/registro-errores';
+import { RevisionService } from '../revision/revision.service';
+import { fraseDeZonas, type Zona, ZonasDanioComponent } from './zonas-danio.component';
 
 type InspectionState = 'ok' | 'sello_roto' | 'averia';
 
@@ -49,10 +51,12 @@ type InspectionState = 'ok' | 'sello_roto' | 'averia';
     IonProgressBar,
     IonToast,
     IonTextarea,
+    ZonasDanioComponent,
   ],
 })
 export class ScanCamaraPage implements OnDestroy {
   private readonly router = inject(Router);
+  readonly revision = inject(RevisionService);
   private readonly api = inject(NaviportApiService);
   private readonly ocr = inject(ContainerOcrService);
   private readonly cameraNative = inject(CameraNativeService);
@@ -103,6 +107,11 @@ export class ScanCamaraPage implements OnDestroy {
     { value: 'averia', label: 'Daño o avería', icono: 'warning-outline', clase: 'es-retraso' },
   ];
   readonly resultadoElegido = computed(() => this.inspectionOptions.find((option) => option.value === this.inspectionState()));
+  /** ¿El precinto del contenedor dice lo mismo que la pantalla? */
+  readonly precintoCoincide = signal<boolean | null>(null);
+  readonly zonas = signal<readonly Zona[]>([]);
+  /** El contenedor que toca después de guardar. */
+  readonly siguiente = computed(() => (this.scanCaptured() ? this.revision.siguiente(this.detectedCode()) : null));
   readonly submitError = signal<string | null>(null);
 
   /** Contenedor encontrado para el código leído: ruta, estado y llegada antes de guardar la inspección. */
@@ -118,6 +127,10 @@ export class ScanCamaraPage implements OnDestroy {
   private resumeCameraOnVisible = false;
 
   constructor() {
+    void this.revision.cargar();
+    // Desde la lista o una alerta se llega con el contenedor ya elegido.
+    const codigo = inject(ActivatedRoute).snapshot.queryParamMap.get('codigo');
+    if (codigo) this.revisar(codigo);
     // Busca la carga cuando el código deja de cambiar (al escribirlo a mano llega letra por letra).
     effect(() => {
       const code = this.displayedCode();
@@ -125,12 +138,54 @@ export class ScanCamaraPage implements OnDestroy {
       const sequence = ++this.lookupSequence;
       this.containerSummary.set(null);
       this.inspectionState.set(null);
+      this.precintoCoincide.set(null);
+      this.zonas.set([]);
       if (code.length < 4) {
         this.lookupState.set('idle');
         return;
       }
       this.lookupState.set('loading');
       this.lookupTimer = setTimeout(() => void this.lookupContainer(code, sequence), 450);
+    });
+  }
+
+  /** Un precinto distinto cuenta como sello roto; si luego resulta que coincide, se vuelve a preguntar. */
+  compararPrecinto(coincide: boolean): void {
+    this.precintoCoincide.set(coincide);
+    if (!coincide) this.inspectionState.set('sello_roto');
+    else if (this.inspectionState() === 'sello_roto') this.inspectionState.set(null);
+    void this.haptics.impactLight();
+  }
+
+  tocarZona(zona: Zona): void {
+    this.zonas.update((lista) => (lista.includes(zona) ? lista.filter((z) => z !== zona) : [...lista, zona]));
+    void this.haptics.impactLight();
+  }
+
+  /** Lo marcado en la pantalla, en palabras: se guarda con la inspección y pasa al reporte de incidente. */
+  private hallazgos(): string {
+    const precinto = this.containerSummary()?.seal;
+    return [
+      this.inspectionState() === 'averia' ? fraseDeZonas(this.zonas()) : '',
+      this.inspectionState() === 'sello_roto' && this.precintoCoincide() === false && precinto ? `El precinto no coincide con ${precinto}.` : '',
+      this.inspectionObservations.trim(),
+    ].filter(Boolean).join(' ');
+  }
+
+  /** Abre un contenedor de la lista sin escribirlo. */
+  revisar(codigo: string): void {
+    this.limpiar();
+    this.detectedCode.set(`#${codigo.trim().toUpperCase().replace(/^#/, '')}`);
+    this.codeSource.set('manual');
+  }
+
+  verLista(): void {
+    void this.router.navigateByUrl('/operador/revision');
+  }
+
+  reportarIncidente(): void {
+    void this.router.navigate(['/operador/inicio'], {
+      queryParams: { incidente: '1', contenedor: this.detectedCode(), detalle: this.hallazgos() || `${this.inspectionStateLabel}.` },
     });
   }
 
@@ -210,8 +265,6 @@ export class ScanCamaraPage implements OnDestroy {
       if (imagen && !this.destroyed && !this.photoPreview() && this.codeSource() === 'qr') this.photoPreview.set(URL.createObjectURL(imagen));
     });
     void this.haptics.notifySuccess();
-    this.toastMessage.set(`Código ${code} leído. Revísalo y guarda la inspección.`);
-    this.toastColor.set('success');
   }
 
   async switchCamera(): Promise<void> {
@@ -314,7 +367,7 @@ export class ScanCamaraPage implements OnDestroy {
     this.scanning.set(true);
     let payload: InspectionPayload | null = null;
     try {
-      const observations = this.inspectionObservations.trim()
+      const observations = this.hallazgos()
         || `Inspección manual: ${this.inspectionStateLabel.toLowerCase()}.`;
       const photo = this.photoFile();
       payload = {
@@ -338,17 +391,15 @@ export class ScanCamaraPage implements OnDestroy {
       }
       this.detectedCode.set(payload.codigoContenedor);
       this.scanCaptured.set(true);
+      this.revision.marcar(payload.codigoContenedor, state);
       void this.haptics.notifySuccess();
-      this.toastMessage.set(
-        `${this.inspectionStateLabel} registrado para ${this.detectedCode()}.`,
-      );
-      this.toastColor.set('success');
     } catch (error) {
       if (payload && isNetworkError(error) && this.pendientes.add(payload)) {
         // Sin conexión: el registro queda en el teléfono y se envía solo al volver la red.
         this.detectedCode.set(payload.codigoContenedor);
         this.scanCaptured.set(true);
         this.savedOffline.set(true);
+        this.revision.marcar(payload.codigoContenedor, state);
         void this.haptics.notifyWarning();
         this.toastMessage.set('Sin conexión: la inspección se enviará sola al volver la red.');
         this.toastColor.set('success');
@@ -357,7 +408,6 @@ export class ScanCamaraPage implements OnDestroy {
       const message = error instanceof Error ? error.message : 'No se pudo registrar la inspección.';
       this.submitError.set(message);
       void this.haptics.notifyError();
-      this.showError(message);
     } finally {
       this.scanning.set(false);
     }
@@ -383,6 +433,10 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   startNextInspection(): void {
+    this.limpiar();
+  }
+
+  private limpiar(): void {
     this.detectedCode.set('');
     this.codeSource.set(null);
     this.inspectionState.set(null);
@@ -394,8 +448,6 @@ export class ScanCamaraPage implements OnDestroy {
     this.ocrError.set('');
     this.submitError.set(null);
     this.releasePhotoPreview();
-    this.toastMessage.set('Listo para inspeccionar otro contenedor.');
-    this.toastColor.set('success');
   }
 
   applyManualCode(): void {
@@ -409,8 +461,6 @@ export class ScanCamaraPage implements OnDestroy {
       this.submitError.set(null);
       this.manualModalOpen.set(false);
       void this.haptics.impactLight();
-      this.toastMessage.set(`Código ${this.detectedCode()} listo para inspeccionar.`);
-      this.toastColor.set('success');
     } else {
       void this.haptics.notifyWarning();
       this.showError('Ingresa un código de contenedor válido.');

@@ -1,6 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { IonIcon, IonModal } from '@ionic/angular';
-import { codigoVisible, EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
+import { compartirTexto } from '../../compartir';
+import { codigoVisible, EsDemoPipe, sinDemo, SinDemoPipe } from '../../demo.pipe';
 
 /** Lo que se muestra de una inspección, venga del Inicio o de Métricas. */
 export interface InspeccionVista {
@@ -63,6 +65,10 @@ export class FilaInspeccionComponent {
               <div><dt>Registrada</dt><dd>{{ i.cuando }}</dd></div>
               @if (i.confianza > 0) { <div><dt>Lectura</dt><dd>{{ i.confianza }} % de confianza</dd></div> }
             </dl>
+            <div class="botones">
+              <button type="button" class="navi-btn navi-btn--primary" (click)="otraVez(i)">Revisar otra vez</button>
+              <button type="button" class="navi-btn suave" (click)="compartir(i)">{{ copiado() ? 'Copiado' : 'Compartir' }}</button>
+            </div>
           </div>
         }
       </ng-template>
@@ -79,6 +85,8 @@ export class FilaInspeccionComponent {
     dl > div { display: grid; grid-template-columns: minmax(92px, 30%) minmax(0, 1fr); gap: 12px; padding: 10px 0; }
     dl > div + div { border-top: 1px solid var(--m-line); }
     dt { color: var(--m-ink-2); font-size: 14px; }
+    .botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .suave { background: var(--m-surface-2); color: var(--m-ink); }
     dd { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
   `,
 })
@@ -87,4 +95,19 @@ export class HojaInspeccionComponent {
   readonly cerrar = output<void>();
   readonly fotoRota = output<string>();
   protected readonly nombre = nombreResultado;
+  protected readonly copiado = signal(false);
+  private readonly router = inject(Router);
+
+  protected otraVez(i: InspeccionVista): void {
+    this.cerrar.emit();
+    void this.router.navigate(['/operador/escaner'], { queryParams: { codigo: i.codigo.replace(/^#/, '') } });
+  }
+
+  protected async compartir(i: InspeccionVista): Promise<void> {
+    const codigo = codigoVisible(i.codigo);
+    const resultado = await compartirTexto(`Inspección ${codigo}`, `Contenedor ${codigo}: ${nombreResultado(i.resultado).toLowerCase()}\n${sinDemo(i.detalle)}`);
+    if (resultado !== 'copiado') return;
+    this.copiado.set(true);
+    setTimeout(() => this.copiado.set(false), 2000);
+  }
 }

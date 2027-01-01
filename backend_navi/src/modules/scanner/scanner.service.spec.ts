@@ -19,6 +19,7 @@ describe('ScannerService', () => {
     create: jest.fn(),
     find: jest.fn(),
     countDocuments: jest.fn(),
+    aggregate: jest.fn(),
   };
 
   const mockCargaModel = {
@@ -47,6 +48,16 @@ describe('ScannerService', () => {
     }).compile();
 
     service = module.get<ScannerService>(ScannerService);
+  });
+
+  it('returns only the latest inspection of each container', async () => {
+    const revisados = [{ codigo: '#CN-1', fecha: new Date(), estadoSello: 'averia' }];
+    mockImagenModel.aggregate.mockReturnValue({ exec: jest.fn().mockResolvedValue(revisados) });
+
+    await expect(service.obtenerRevisados()).resolves.toEqual(revisados);
+    const [orden, grupo] = mockImagenModel.aggregate.mock.calls[0][0];
+    expect(orden).toEqual({ $sort: { createdAt: -1 } });
+    expect(grupo.$group._id).toBe('$resultadoIA.codigoLeido');
   });
 
   it('rejects optical scans when the OCR result and manual code are both empty', async () => {
@@ -177,6 +188,8 @@ describe('ScannerService', () => {
       }),
     });
 
+    mockImagenModel.create.mockResolvedValue({ _id: new Types.ObjectId() });
+
     const resWithoutFile = await service.procesarInspeccionOptica(
       { codigoContenedor: '#CN-9823', estadoSello: 'averia', confianza: 92 },
       undefined,
@@ -197,7 +210,11 @@ describe('ScannerService', () => {
     expect(resWithEmptyBuffer.imagenId).toBeNull();
     expect(mkdirSpy).not.toHaveBeenCalled();
     expect(writeFileSpy).not.toHaveBeenCalled();
-    expect(mockImagenModel.create).not.toHaveBeenCalled();
+    // Sin foto la inspección también queda en el historial.
+    expect(mockImagenModel.create).toHaveBeenCalledTimes(2);
+    expect(mockImagenModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ rutaArchivo: null }),
+    );
     mkdirSpy.mockRestore();
     writeFileSpy.mockRestore();
   });

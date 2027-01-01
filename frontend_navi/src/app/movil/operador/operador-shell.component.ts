@@ -37,6 +37,9 @@ export class OperadorShellComponent {
   /** El escáner va a sangre (la cámara llega al borde superior); la barra inferior sigue visible. */
   readonly isScannerView = computed(() => this.currentUrl().includes('/operador/escaner'));
 
+  /** El chat ocupa toda la pantalla, sin la barra. */
+  readonly esChat = computed(() => /\/operador\/consultas\//.test(this.currentUrl()));
+
   constructor() {
     watchMobileSession('operador');
     this.router.events
