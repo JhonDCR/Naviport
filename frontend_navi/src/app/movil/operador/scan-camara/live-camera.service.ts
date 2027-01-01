@@ -84,7 +84,7 @@ export class LiveCameraService {
 
     this.starting.set(true);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await this.pedirCamara(session, {
         audio: false,
         video: deviceId
           ? { deviceId: { exact: deviceId } }
@@ -99,7 +99,9 @@ export class LiveCameraService {
       this.stream = stream;
       this.video = video;
       video.srcObject = stream;
-      await video.play();
+      // Algunos navegadores tardan en resolver `play()`: con la imagen ya conectada no se espera más.
+      await Promise.race([video.play(), new Promise((listo) => setTimeout(listo, 1_500))]);
+      if (session !== this.session) return false;
 
       const track = stream.getVideoTracks()[0];
       this.deviceId = track?.getSettings().deviceId ?? null;
@@ -117,6 +119,18 @@ export class LiveCameraService {
       return false;
     } finally {
       if (session === this.session) this.starting.set(false);
+    }
+  }
+
+  /** Recién apagada, la cámara puede seguir ocupada un instante: se reintenta una vez en lugar de mostrar el error. */
+  private async pedirCamara(session: number, opciones: MediaStreamConstraints): Promise<MediaStream> {
+    try {
+      return await navigator.mediaDevices.getUserMedia(opciones);
+    } catch (error) {
+      if (cameraErrorKind(error) !== 'busy' || session !== this.session) throw error;
+      await new Promise((listo) => setTimeout(listo, 400));
+      if (session !== this.session) throw error;
+      return navigator.mediaDevices.getUserMedia(opciones);
     }
   }
 

@@ -27,7 +27,8 @@
 .es-entera { --lado: min(340px, 86vw, 46dvh); }
 .es-entera img { width: calc(var(--lado) - 24px); height: calc(var(--lado) - 24px); inset: auto; top: 47%; left: 50%; border-radius: 20px; object-fit: contain; transform: translate(-50%, -50%); }
 .es-entera.es-reducido img { --lado: 250px; top: 45%; }
-.en-vivo { display: none; &.is-visible { display: block; } }
+// Oculta pero presente: con `display: none` algunos navegadores no arrancan el video.
+.en-vivo { opacity: 0; &.is-visible { opacity: 1; } }
 .oculto { display: none; }
 
 // El recuadro: lo de fuera se oscurece y dentro pasa el láser.
@@ -109,7 +110,25 @@
   &.es-leido { color: var(--leido); }
   ion-icon { font-size: 18px; }
 }
-.ayuda-visor { position: absolute; top: 10px; right: 10px; }
+.descartar {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #0f1316;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+
+  &::after { content: ''; position: absolute; inset: -4px; }
+}
 
 .controles {
   position: absolute;

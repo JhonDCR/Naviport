@@ -65,7 +65,7 @@ export const AYUDA = {
     resumen: 'Lee el código del contenedor con la cámara y registra la inspección.',
     pasos: [
       'Lee el código con «Cámara», una foto de «Galería» o escríbelo en «Código». Todo se analiza en el teléfono.',
-      'Comprueba el código y di si el precinto coincide con el de la pantalla. Para corregir el código, toca «Código».',
+      'Comprueba el código y di si el precinto coincide con el de la pantalla. La X lo descarta sin guardar para leer otro.',
       'Elige cómo está. Si hay daño, toca la parte en el dibujo. Al guardar puedes reportar el incidente o seguir con el próximo.',
     ],
   },

@@ -53,7 +53,6 @@
 
   @if (listo) {
     <span class="ficha es-leido"><ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ codeSource() === 'manual' ? 'Código escrito' : 'Código leído' }}</span>
-    <app-ayuda class="ayuda-visor" tema="escaner" />
   } @else if (camera.active()) {
     <span class="ficha">{{ barcode.reading() ? 'QR en vivo' : 'En vivo' }}</span>
     <div class="controles">
@@ -67,6 +66,10 @@
         </button>
       }
     </div>
+  }
+
+  @if (!camera.active() && (listo || ocrInProgress())) {
+    <button type="button" class="descartar" [attr.aria-label]="scanCaptured() ? 'Cerrar y escanear otro' : 'Descartar y escanear otro'" [disabled]="scanning()" (click)="descartar()"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
   }
 
   <input #cameraInput class="oculto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" (change)="onPhotoSelected($event)" />
@@ -87,10 +90,10 @@
     @if (camera.active()) {
       <button type="button" class="es-principal" [disabled]="ocrInProgress() || scanning()" (click)="readFromLiveCamera()"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon>Leer</button>
     } @else {
-      <button type="button" [class.es-principal]="!listo" [disabled]="scanCaptured() || ocrInProgress() || scanning() || camera.starting()" (click)="startLiveCamera()"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>Cámara</button>
+      <button type="button" [class.es-principal]="!listo" [disabled]="scanning() || camera.starting()" (click)="startLiveCamera()"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>Cámara</button>
     }
-    <button type="button" [disabled]="scanCaptured() || ocrInProgress() || scanning()" (click)="selectPhoto(galleryInput)"><ion-icon name="image-outline" aria-hidden="true"></ion-icon>Galería</button>
-    <button type="button" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()"><ion-icon name="keypad-outline" aria-hidden="true"></ion-icon>Código</button>
+    <button type="button" [disabled]="scanning()" (click)="selectPhoto(galleryInput)"><ion-icon name="image-outline" aria-hidden="true"></ion-icon>Galería</button>
+    <button type="button" [disabled]="scanning()" (click)="openManualEntry()"><ion-icon name="keypad-outline" aria-hidden="true"></ion-icon>Código</button>
   </div>
 
   @if (ocrInProgress() && ocrProgress() > 0) {

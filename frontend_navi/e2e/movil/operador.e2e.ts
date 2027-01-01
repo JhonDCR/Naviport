@@ -78,6 +78,16 @@ test('operador: hito, incidente y métricas', async ({ page }) => {
     await expect(page.getByRole('button', { name: /CN-7741/ })).toContainText('Avería');
   });
 
+  await test.step('una foto con QR se lee y la X la descarta para escanear otra', async () => {
+    await page.goto('/operador/escaner');
+    for (let vez = 0; vez < 2; vez++) {
+      await page.locator('input[type=file]').last().setInputFiles('e2e/fixtures/qr-cn-9823.png');
+      await expect(page.locator('.codigo')).toHaveText('CN-9823');
+      await page.getByRole('button', { name: 'Descartar y escanear otro' }).click();
+      await expect(page.getByRole('heading', { name: 'Escanea el contenedor' })).toBeVisible();
+    }
+  });
+
   await test.step('Métricas muestra los escaneos del periodo, o que aún no hay', async () => {
     await page.goto('/operador/estadisticas');
     await expect(page.getByRole('heading', { name: 'Mis escaneos' })).toBeVisible();
