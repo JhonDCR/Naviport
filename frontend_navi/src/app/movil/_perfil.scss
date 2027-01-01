@@ -344,3 +344,18 @@ ion-toggle.navi-toggle {
 }
 
 .history-scan-image { object-fit: cover; }
+
+// Tres cifras de actividad bajo el nombre.
+.actividad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 20px 0 4px;
+  padding: 16px 0;
+  border-radius: 16px;
+  background: var(--m-surface);
+  text-align: center;
+
+  div { display: flex; flex-direction: column; min-width: 0; + div { border-left: 1px solid var(--m-line); } }
+  dd { margin: 0; color: var(--m-ink); font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  dt { color: var(--m-ink-2); font-size: 13px; }
+}

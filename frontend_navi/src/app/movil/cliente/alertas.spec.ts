@@ -4,7 +4,7 @@ import { alertasPorDia, cuentaCorta, detalleDeAlerta, tituloDeAlerta } from './a
 
 const ahora = Date.parse('2026-12-22T18:00:00Z');
 const alerta = (id: string, title: string, fecha: string | null, unread = true): AlertaCliente => ({
-  id, title, detail: `Tu contenedor DEMO-CARGA-00${id} llegará pronto a Balboa.`, date: fecha ? new Date(fecha) : null, unread,
+  id, title, detail: `Tu contenedor DEMO-CARGA-00${id} llegará pronto a Balboa.`, date: fecha ? new Date(fecha) : null, unread, tema: 'envios', contenedor: null, referencia: null,
 });
 
 describe('Alertas del Cliente', () => {

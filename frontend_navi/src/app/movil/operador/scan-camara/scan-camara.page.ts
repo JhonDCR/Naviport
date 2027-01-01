@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonIcon,
   IonInput,
@@ -29,10 +29,17 @@ import { codigoVisible } from '../../demo.pipe';
 import { ContainerOcrService } from './container-ocr.service';
 import { ApiCargaBusqueda, ContainerSummary, summarizeContainer } from './container-lookup';
 import { cameraErrorMessage, LiveCameraService } from './live-camera.service';
-import { BarcodeReaderService } from './barcode-reader.service';
+import { BarcodeReaderService, codigoEnFoto } from './barcode-reader.service';
 import { isNetworkError } from '../../../core/conexion.service';
 import { InspeccionesPendientesService, InspectionPayload } from '../inspecciones-pendientes.service';
 import { registrarError } from '../../../core/registro-errores';
+import { RevisionService } from '../revision/revision.service';
+import { fraseDeZonas, type Zona, ZonasDanioComponent } from './zonas-danio.component';
+
+/** Con una foto la lectura es instantánea: se deja ver una pasada completa del láser. */
+const PASADA_MS = 1_500;
+const CONFIRMACION_MS = 800;
+const ENCUADRE_MS = 900;
 
 type InspectionState = 'ok' | 'sello_roto' | 'averia';
 
@@ -49,10 +56,12 @@ type InspectionState = 'ok' | 'sello_roto' | 'averia';
     IonProgressBar,
     IonToast,
     IonTextarea,
+    ZonasDanioComponent,
   ],
 })
 export class ScanCamaraPage implements OnDestroy {
   private readonly router = inject(Router);
+  readonly revision = inject(RevisionService);
   private readonly api = inject(NaviportApiService);
   private readonly ocr = inject(ContainerOcrService);
   private readonly cameraNative = inject(CameraNativeService);
@@ -78,8 +87,12 @@ export class ScanCamaraPage implements OnDestroy {
   readonly detectedCode = signal('');
   readonly displayedCode = computed(() => this.detectedCode().replace(/^#/, ''));
   readonly codigoVisible = codigoVisible;
+  /** Un momento con el visto verde sobre la imagen antes de pasar a la ficha. */
+  readonly confirmando = signal(false);
+  readonly escaneando = computed(() => !this.confirmando() && (this.camera.active() || this.ocrInProgress()));
+  private confirmTimer?: ReturnType<typeof setTimeout>;
   /** Hay un código por inspeccionar. Mientras la cámara vuelve a estar abierta, el visor grande la muestra. */
-  readonly conCodigo = computed(() => !!this.detectedCode() && !this.camera.active() && !this.camera.starting());
+  readonly conCodigo = computed(() => !!this.detectedCode() && !this.confirmando() && !this.camera.active() && !this.camera.starting());
   readonly scanCaptured = signal(false);
   readonly manualModalOpen = signal(false);
   readonly toastMessage = signal<string | null>(null);
@@ -103,6 +116,11 @@ export class ScanCamaraPage implements OnDestroy {
     { value: 'averia', label: 'Daño o avería', icono: 'warning-outline', clase: 'es-retraso' },
   ];
   readonly resultadoElegido = computed(() => this.inspectionOptions.find((option) => option.value === this.inspectionState()));
+  /** ¿El precinto del contenedor dice lo mismo que la pantalla? */
+  readonly precintoCoincide = signal<boolean | null>(null);
+  readonly zonas = signal<readonly Zona[]>([]);
+  /** El contenedor que toca después de guardar. */
+  readonly siguiente = computed(() => (this.scanCaptured() ? this.revision.siguiente(this.detectedCode()) : null));
   readonly submitError = signal<string | null>(null);
 
   /** Contenedor encontrado para el código leído: ruta, estado y llegada antes de guardar la inspección. */
@@ -116,8 +134,14 @@ export class ScanCamaraPage implements OnDestroy {
   private lookupSequence = 0;
   /** La cámara se pausa al ocultar la app y se reanuda al volver. */
   private resumeCameraOnVisible = false;
+  /** Cada lectura nueva, cancelación o salida sube el turno; lo que quedó a medias de un turno anterior se ignora. */
+  private turno = 0;
 
   constructor() {
+    void this.revision.cargar();
+    // Desde la lista o una alerta se llega con el contenedor ya elegido.
+    const codigo = inject(ActivatedRoute).snapshot.queryParamMap.get('codigo');
+    if (codigo) this.revisar(codigo);
     // Busca la carga cuando el código deja de cambiar (al escribirlo a mano llega letra por letra).
     effect(() => {
       const code = this.displayedCode();
@@ -125,6 +149,8 @@ export class ScanCamaraPage implements OnDestroy {
       const sequence = ++this.lookupSequence;
       this.containerSummary.set(null);
       this.inspectionState.set(null);
+      this.precintoCoincide.set(null);
+      this.zonas.set([]);
       if (code.length < 4) {
         this.lookupState.set('idle');
         return;
@@ -132,6 +158,53 @@ export class ScanCamaraPage implements OnDestroy {
       this.lookupState.set('loading');
       this.lookupTimer = setTimeout(() => void this.lookupContainer(code, sequence), 450);
     });
+  }
+
+  /** Un precinto distinto cuenta como sello roto; si luego resulta que coincide, se vuelve a preguntar. */
+  compararPrecinto(coincide: boolean): void {
+    this.precintoCoincide.set(coincide);
+    if (!coincide) this.inspectionState.set('sello_roto');
+    else if (this.inspectionState() === 'sello_roto') this.inspectionState.set(null);
+    void this.haptics.impactLight();
+  }
+
+  tocarZona(zona: Zona): void {
+    this.zonas.update((lista) => (lista.includes(zona) ? lista.filter((z) => z !== zona) : [...lista, zona]));
+    void this.haptics.impactLight();
+  }
+
+  /** Lo marcado en la pantalla, en palabras: se guarda con la inspección y pasa al reporte de incidente. */
+  private hallazgos(): string {
+    const precinto = this.containerSummary()?.seal;
+    return [
+      this.inspectionState() === 'averia' ? fraseDeZonas(this.zonas()) : '',
+      this.inspectionState() === 'sello_roto' && this.precintoCoincide() === false && precinto ? `El precinto no coincide con ${precinto}.` : '',
+      this.inspectionObservations.trim(),
+    ].filter(Boolean).join(' ');
+  }
+
+  /** Abre un contenedor de la lista sin escribirlo. */
+  revisar(codigo: string): void {
+    this.limpiar();
+    this.detectedCode.set(`#${codigo.trim().toUpperCase().replace(/^#/, '')}`);
+    this.codeSource.set('manual');
+  }
+
+  verLista(): void {
+    void this.router.navigateByUrl('/operador/revision');
+  }
+
+  reportarIncidente(): void {
+    void this.router.navigate(['/operador/inicio'], {
+      queryParams: { incidente: '1', contenedor: this.detectedCode(), detalle: this.hallazgos() || `${this.inspectionStateLabel}.` },
+    });
+  }
+
+  private celebrarLectura(): void {
+    clearTimeout(this.confirmTimer);
+    this.confirmando.set(true);
+    this.confirmTimer = setTimeout(() => this.confirmando.set(false), CONFIRMACION_MS);
+    void this.haptics.notifySuccess();
   }
 
   private async lookupContainer(code: string, sequence: number): Promise<void> {
@@ -153,24 +226,35 @@ export class ScanCamaraPage implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
-    this.barcode.stop();
-    this.camera.stop();
+    this.detener();
     clearTimeout(this.lookupTimer);
     this.releasePhotoPreview();
     void this.ocr.terminate();
   }
 
-  ionViewWillLeave(): void {
+  /** Corta lo que se esté leyendo, venga de la cámara o de una foto, y devuelve el turno nuevo. */
+  private detener(): number {
     this.barcode.stop();
     this.camera.stop();
+    clearTimeout(this.confirmTimer);
+    this.confirmando.set(false);
+    this.ocrInProgress.set(false);
+    return ++this.turno;
+  }
+
+  /** La X: deja lo leído sin guardar y vuelve al comienzo. */
+  descartar(): void {
+    if (this.scanning()) return;
+    this.limpiar();
+    void this.haptics.impactLight();
   }
 
   @HostListener('document:visibilitychange')
   onVisibilityChange(): void {
     if (document.hidden) {
-      this.resumeCameraOnVisible = this.camera.active();
-      this.barcode.stop();
-      this.camera.stop();
+      // El aviso de permiso del sistema también oculta la app: si se estaba abriendo, se vuelve a abrir al regresar.
+      this.resumeCameraOnVisible = this.camera.active() || this.camera.starting();
+      if (this.resumeCameraOnVisible) this.detener();
     } else if (this.resumeCameraOnVisible) {
       this.resumeCameraOnVisible = false;
       void this.startLiveCamera();
@@ -180,15 +264,23 @@ export class ScanCamaraPage implements OnDestroy {
   /** El permiso de cámara se pide aquí, al activarla y con explicación previa; nunca al abrir la app. */
   async startLiveCamera(): Promise<void> {
     const video = this.liveVideo()?.nativeElement;
-    if (!video || this.camera.starting() || this.ocrInProgress() || this.scanCaptured()) return;
-    if (!(await this.permisos.asegurar('camara'))) {
+    if (!video || this.camera.starting() || this.scanning()) return;
+    // Abrir la cámara es empezar otra lectura: lo anterior se suelta.
+    this.limpiar();
+    const turno = this.turno;
+    // En la app se explica antes de preguntar; el navegador ya muestra su propio aviso y dos serían un toque de más.
+    const permitido = !this.cameraNative.isNative() || (await this.permisos.asegurar('camara'));
+    if (turno !== this.turno) return;
+    if (!permitido) {
       // Omitir el permiso es una decisión válida, no un error: nada se bloquea y la guía del visor lo dice.
       this.cameraSkipped.set(true);
       return;
     }
-    this.cameraSkipped.set(false);
     if (await this.camera.start(video)) {
       void this.haptics.impactLight();
+      // Un instante para encuadrar y ver el láser antes de la primera lectura.
+      await new Promise((listo) => setTimeout(listo, ENCUADRE_MS));
+      if (turno !== this.turno || !this.camera.active()) return;
       // Con la cámara abierta, los QR y códigos de barras se leen solos; la etiqueta pintada sigue por OCR.
       void this.barcode.start(video, (code) => this.onBarcodeRead(code));
     }
@@ -196,9 +288,9 @@ export class ScanCamaraPage implements OnDestroy {
 
   private onBarcodeRead(code: string): void {
     if (this.destroyed || this.scanCaptured()) return;
+    const turno = this.turno;
     // El fotograma se copia antes de apagar la cámara: es la imagen que queda en el visor, no una foto de evidencia.
     const fotograma = this.camera.captureFrame();
-    this.camera.stop();
     this.releasePhotoPreview();
     this.photoFile.set(null);
     this.ocrCandidates.set([]);
@@ -206,12 +298,12 @@ export class ScanCamaraPage implements OnDestroy {
     this.submitError.set(null);
     this.detectedCode.set(`#${code}`);
     this.codeSource.set('qr');
+    this.celebrarLectura();
     void fotograma.then((imagen) => {
-      if (imagen && !this.destroyed && !this.photoPreview() && this.codeSource() === 'qr') this.photoPreview.set(URL.createObjectURL(imagen));
+      if (turno !== this.turno) return;
+      this.camera.stop();
+      if (imagen && !this.photoPreview() && this.codeSource() === 'qr') this.photoPreview.set(URL.createObjectURL(imagen));
     });
-    void this.haptics.notifySuccess();
-    this.toastMessage.set(`Código ${code} leído. Revísalo y guarda la inspección.`);
-    this.toastColor.set('success');
   }
 
   async switchCamera(): Promise<void> {
@@ -224,16 +316,16 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   closeLiveCamera(): void {
-    this.barcode.stop();
-    this.camera.stop();
+    this.detener();
   }
 
   /** Congela el fotograma actual, apaga la cámara y lo pasa al OCR. */
   async readFromLiveCamera(): Promise<void> {
     if (this.ocrInProgress() || this.scanning()) return;
+    const turno = this.turno;
     const file = await this.camera.captureFrame();
-    this.barcode.stop();
-    this.camera.stop();
+    if (turno !== this.turno) return;
+    this.detener();
     if (!file) {
       this.showError('No se pudo capturar la imagen. Inténtalo de nuevo.');
       return;
@@ -243,7 +335,9 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   selectPhoto(input: HTMLInputElement): void {
-    if (this.ocrInProgress() || this.scanning()) return;
+    if (this.scanning()) return;
+    // La cámara se apaga ya: si no, seguía leyendo detrás mientras se elegía la foto.
+    this.detener();
     input.click();
   }
 
@@ -286,16 +380,10 @@ export class ScanCamaraPage implements OnDestroy {
       if (input) input.value = '';
       return;
     }
+    this.limpiar();
     this.camera.error.set(null);
-    this.releasePhotoPreview();
     this.photoFile.set(file);
     this.photoPreview.set(URL.createObjectURL(file));
-    this.detectedCode.set('');
-    this.codeSource.set(null);
-    this.ocrCandidates.set([]);
-    this.ocrError.set('');
-    this.submitError.set(null);
-    this.scanCaptured.set(false);
     if (input) input.value = '';
     void this.readContainerCode(file);
   }
@@ -314,7 +402,7 @@ export class ScanCamaraPage implements OnDestroy {
     this.scanning.set(true);
     let payload: InspectionPayload | null = null;
     try {
-      const observations = this.inspectionObservations.trim()
+      const observations = this.hallazgos()
         || `Inspección manual: ${this.inspectionStateLabel.toLowerCase()}.`;
       const photo = this.photoFile();
       payload = {
@@ -338,17 +426,15 @@ export class ScanCamaraPage implements OnDestroy {
       }
       this.detectedCode.set(payload.codigoContenedor);
       this.scanCaptured.set(true);
+      this.revision.marcar(payload.codigoContenedor, state);
       void this.haptics.notifySuccess();
-      this.toastMessage.set(
-        `${this.inspectionStateLabel} registrado para ${this.detectedCode()}.`,
-      );
-      this.toastColor.set('success');
     } catch (error) {
       if (payload && isNetworkError(error) && this.pendientes.add(payload)) {
         // Sin conexión: el registro queda en el teléfono y se envía solo al volver la red.
         this.detectedCode.set(payload.codigoContenedor);
         this.scanCaptured.set(true);
         this.savedOffline.set(true);
+        this.revision.marcar(payload.codigoContenedor, state);
         void this.haptics.notifyWarning();
         this.toastMessage.set('Sin conexión: la inspección se enviará sola al volver la red.');
         this.toastColor.set('success');
@@ -357,13 +443,14 @@ export class ScanCamaraPage implements OnDestroy {
       const message = error instanceof Error ? error.message : 'No se pudo registrar la inspección.';
       this.submitError.set(message);
       void this.haptics.notifyError();
-      this.showError(message);
     } finally {
       this.scanning.set(false);
     }
   }
 
   openManualEntry(): void {
+    if (this.scanning()) return;
+    this.detener();
     this.manualCodeInput = this.displayedCode();
     this.manualModalOpen.set(true);
   }
@@ -383,6 +470,14 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   startNextInspection(): void {
+    this.limpiar();
+  }
+
+  private limpiar(): void {
+    this.detener();
+    this.precintoCoincide.set(null);
+    this.zonas.set([]);
+    this.cameraSkipped.set(false);
     this.detectedCode.set('');
     this.codeSource.set(null);
     this.inspectionState.set(null);
@@ -394,23 +489,16 @@ export class ScanCamaraPage implements OnDestroy {
     this.ocrError.set('');
     this.submitError.set(null);
     this.releasePhotoPreview();
-    this.toastMessage.set('Listo para inspeccionar otro contenedor.');
-    this.toastColor.set('success');
   }
 
   applyManualCode(): void {
     const clean = this.manualCodeInput.trim().toUpperCase().replace(/^#/, '');
     if (clean) {
-      this.barcode.stop();
-      this.camera.stop();
+      this.limpiar();
       this.detectedCode.set(`#${clean}`);
       this.codeSource.set('manual');
-      this.scanCaptured.set(false);
-      this.submitError.set(null);
       this.manualModalOpen.set(false);
       void this.haptics.impactLight();
-      this.toastMessage.set(`Código ${this.detectedCode()} listo para inspeccionar.`);
-      this.toastColor.set('success');
     } else {
       void this.haptics.notifyWarning();
       this.showError('Ingresa un código de contenedor válido.');
@@ -418,16 +506,27 @@ export class ScanCamaraPage implements OnDestroy {
   }
 
   private async readContainerCode(file: File): Promise<void> {
+    const turno = this.turno;
+    const vigente = () => turno === this.turno && !this.destroyed;
     this.ocrInProgress.set(true);
     this.ocrProgress.set(0);
-    this.ocrStatus.set('Preparando el lector');
+    this.ocrStatus.set('Buscando un QR');
     try {
+      const [qr] = await Promise.all([codigoEnFoto(file), new Promise((listo) => setTimeout(listo, PASADA_MS))]);
+      if (!vigente()) return;
+      if (qr) {
+        this.detectedCode.set(`#${qr}`);
+        this.codeSource.set('qr');
+        this.celebrarLectura();
+        return;
+      }
+      this.ocrStatus.set('Preparando el lector');
       const result = await this.ocr.read(file, ({ label, progress }) => {
-        if (this.destroyed) return;
+        if (!vigente()) return;
         this.ocrStatus.set(label);
         this.ocrProgress.set(Math.round(progress * 100));
       });
-      if (this.destroyed) return;
+      if (!vigente()) return;
 
       this.ocrCandidates.set(result.candidates);
       this.ocrConfidence.set(result.confidence);
@@ -442,13 +541,13 @@ export class ScanCamaraPage implements OnDestroy {
         );
       }
     } catch (error) {
-      if (this.destroyed) return;
+      if (!vigente()) return;
       registrarError('ocr-foto', error);
       this.ocrError.set(
         'No se pudo iniciar la lectura automática. Puedes escribir el código manualmente.',
       );
     } finally {
-      if (!this.destroyed) this.ocrInProgress.set(false);
+      if (vigente()) this.ocrInProgress.set(false);
     }
   }
 

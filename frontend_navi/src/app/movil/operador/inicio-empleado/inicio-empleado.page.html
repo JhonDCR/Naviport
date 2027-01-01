@@ -49,8 +49,14 @@
   </nav>
 
   @if (cuentas() || pendingCount()) {
-    <div class="np-grupo"><h2>Tu turno hasta ahora</h2></div>
+    <div class="np-grupo"><h2>Tu turno hasta ahora</h2><button type="button" class="np-enlace" (click)="compartirTurno()">Compartir</button></div>
     <div class="np-lista">
+      @if (t && t.horas.length && t.horas[0] > 0) {
+        <div class="horas">
+          <p><b>{{ t.titular }}</b><span>{{ horasHechas(t.horas) }}</span></p>
+          <div aria-hidden="true">@for (hora of t.horas; track $index) { <i [style.--p]="hora"></i> }</div>
+        </div>
+      }
       @if (cuentas(); as c) {
         <button type="button" class="np-tarea" (click)="openStatistics()">
           <i><ion-icon name="cube-outline" aria-hidden="true"></ion-icon></i>
@@ -71,6 +77,21 @@
           <span><b>{{ total }} {{ total === 1 ? 'inspección' : 'inspecciones' }} sin enviar</b><span>Se envían solas al volver la señal</span></span>
           <button type="button" class="np-enlace" [disabled]="pendientes.sending()" (click)="pendientes.flush()">{{ pendientes.sending() ? 'Enviando…' : 'Enviar' }}</button>
         </div>
+      }
+    </div>
+  }
+
+  @if (revision.contenedores().length) {
+    <div class="np-grupo"><h2>Por revisar</h2><button type="button" class="np-enlace" (click)="abrir('/operador/revision')">Ver todos</button></div>
+    <div class="np-lista">
+      <div class="avance">
+        <p><b>{{ revision.faltan().length ? 'Faltan ' + revision.faltan().length : 'Todo revisado' }}</b><span>{{ revision.hechos() }} de {{ revision.contenedores().length }}</span></p>
+        <i aria-hidden="true" [style.--p]="revision.avance()"></i>
+      </div>
+      @for (c of revision.faltan().slice(0, 3); track c.original) {
+        <button type="button" class="np-fila" (click)="abrir('/operador/escaner?codigo=' + codificar(c.original))">
+          <span><b>{{ c.codigo }}</b><span>{{ c.buque }}</span></span><span class="llega">{{ c.llegada }}</span>
+        </button>
       }
     </div>
   }
@@ -133,6 +154,7 @@
         id="inc-code"
         aria-label="Contenedor (opcional)"
         [(ngModel)]="incidentContainer"
+        (ngModelChange)="elegirViajeDelContenedor()"
         placeholder="Ej. CN-9823"
         class="modal-field"
       ></ion-input>
@@ -147,7 +169,7 @@
         [class.m-invalid]="!!incidentErr.viaje"
         [disabled]="loadingVoyages() || voyages().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Viaje asociado', cssClass: 'm-select-sheet' }">
         @for (voyage of voyages(); track voyage._id) {
-          <ion-select-option [value]="voyage._id">{{ voyage.codigo }}</ion-select-option>
+          <ion-select-option [value]="voyage._id">{{ codigoVisible(voyage.codigo) }}</ion-select-option>
         }
       </ion-select>
       @if (loadingVoyages()) {
@@ -158,24 +180,20 @@
         <p class="m-field-error" role="alert">{{ incidentErr.viaje }}</p>
       }
 
-      <label class="field-label" for="inc-type">Tipo de novedad</label>
-      <ion-select id="inc-type" aria-label="Tipo de novedad" [(ngModel)]="incidentType" class="modal-field" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Tipo de novedad', cssClass: 'm-select-sheet' }">
-        <ion-select-option value="averia">Avería o precinto dañado</ion-select-option>
-        <ion-select-option value="retraso">Retraso de viaje</ion-select-option>
-        <ion-select-option value="clima">Condición climática</ion-select-option>
-      </ion-select>
+      <span class="field-label" id="inc-type">Qué pasó</span>
+      <div class="opciones" role="radiogroup" aria-labelledby="inc-type">
+        @for (o of tiposIncidente; track o.valor) { <button type="button" role="radio" [attr.aria-checked]="incidentType === o.valor" (click)="incidentType = o.valor">{{ o.nombre }}</button> }
+      </div>
 
-      <label class="field-label" for="inc-severity">Gravedad</label>
-      <ion-select id="inc-severity" aria-label="Gravedad" [(ngModel)]="incidentSeverity" class="modal-field" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Gravedad', cssClass: 'm-select-sheet' }">
-        <ion-select-option value="alta">Alta</ion-select-option>
-        <ion-select-option value="media">Media</ion-select-option>
-        <ion-select-option value="baja">Baja</ion-select-option>
-      </ion-select>
+      <span class="field-label" id="inc-severity">Gravedad</span>
+      <div class="opciones" role="radiogroup" aria-labelledby="inc-severity">
+        @for (o of gravedades; track o.valor) { <button type="button" role="radio" class="es-{{ o.valor }}" [attr.aria-checked]="incidentSeverity === o.valor" (click)="incidentSeverity = o.valor">{{ o.nombre }}</button> }
+      </div>
 
-      <label class="field-label" for="inc-desc">Qué pasó</label>
+      <label class="field-label" for="inc-desc">Cuéntalo</label>
       <ion-textarea
         id="inc-desc"
-        aria-label="Qué pasó"
+        aria-label="Cuéntalo"
         [(ngModel)]="incidentDetail"
         (ngModelChange)="revalidateIncident()"
         [rows]="3"
@@ -203,37 +221,23 @@
       </div>
 
       @let timelineErr = timelineErrors();
-      <label class="field-label" for="tl-container">Contenedor activo</label>
-      <ion-select
-        id="tl-container"
-        aria-label="Contenedor activo"
-        [ngModel]="timelineSelectedContainerId"
-        (ngModelChange)="onTimelineContainerSelect($event)"
-        placeholder="Selecciona un contenedor…"
-        class="modal-field"
-        [class.m-invalid]="!!timelineErr.contenedor"
-        [disabled]="loadingContainers() || containers().length === 0" interface="action-sheet" cancelText="Cerrar" [interfaceOptions]="{ header: 'Contenedor activo', cssClass: 'm-select-sheet' }">
-        @for (container of containers(); track container.id) {
-          <ion-select-option [value]="container.id">{{ container.label }}</ion-select-option>
-        }
-      </ion-select>
-      @if (loadingContainers()) {
-        <p class="form-hint">Cargando contenedores activos…</p>
-      } @else if (containersLoadError()) {
-        <p class="form-hint">{{ containersLoadError() }}</p>
-      }
-
-      <label class="field-label" for="tl-manual">O escribe el código del contenedor</label>
+      <label class="field-label" for="tl-manual">Contenedor</label>
       <ion-input
         id="tl-manual"
-        aria-label="O escribe el código del contenedor"
-        [ngModel]="timelineManualContainer"
-        (ngModelChange)="onTimelineManualContainerChange($event)"
-        placeholder="Ej. #CN-9823"
+        aria-label="Contenedor"
+        autocapitalize="characters"
+        [ngModel]="hitoContenedor()"
+        (ngModelChange)="cambiarContenedorDelHito($event)"
+        placeholder="Ej. CN-9823"
         class="modal-field"
         [class.m-invalid]="!!timelineErr.contenedor"
       ></ion-input>
       @if (timelineErr.contenedor) { <p class="m-field-error" role="alert">{{ timelineErr.contenedor }}</p> }
+      @if (sugeridos().length) {
+        <div class="timeline-presets" role="group" aria-label="Contenedores sugeridos">
+          @for (c of sugeridos(); track c.original) { <button type="button" class="preset-chip" (click)="cambiarContenedorDelHito(c.codigo)">{{ c.codigo }}</button> }
+        </div>
+      }
 
       <label class="field-label" for="tl-state">Estado o hito</label>
       <div class="timeline-presets" aria-label="Hitos frecuentes">
@@ -271,6 +275,8 @@
       ></ion-input>
       @if (timelineErr.ubicacion) { <p class="m-field-error" role="alert">{{ timelineErr.ubicacion }}</p> }
 
+      <details>
+        <summary>Añadir detalles</summary>
       <label class="field-label" for="tl-desc">Descripción operativa (opcional)</label>
       <ion-textarea
         id="tl-desc"
@@ -288,6 +294,7 @@
         </div>
         <ion-toggle aria-label="Hito completado" [(ngModel)]="timelineCompleted"></ion-toggle>
       </div>
+      </details>
 
       <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" [disabled]="submittingTimeline()" (click)="submitTimelineEvent()">
         {{ submittingTimeline() ? 'Registrando…' : 'Guardar hito' }}

@@ -10,6 +10,8 @@ import { cuentaCorta, leerAlertas } from '../alertas';
 import { shipmentSummary } from '../envio-textos';
 import { type CotizacionPendiente, type Tarea, rutaDeEnvio, tareasDelCliente, titularEnvio } from '../panel-envio';
 import { fechaBreve } from '../../llegada';
+import { CalendarioLlegadasComponent, hayLlegadas } from '../piezas/calendario-llegadas.component';
+import { envioFijado } from '../envio-fijado';
 import { FilaRutaComponent } from '../piezas/fila-ruta.component';
 import { codigoVisible } from '../../demo.pipe';
 import { Refrescable } from '../../refresco-de-pagina';
@@ -25,7 +27,7 @@ interface ClientSummary {
   selector: 'app-inicio-cliente',
   templateUrl: './inicio-cliente.page.html',
   styleUrls: ['./inicio-cliente.page.scss'],
-  imports: [AyudaComponent, FilaRutaComponent, IonIcon, PortadaComponent],
+  imports: [AyudaComponent, CalendarioLlegadasComponent, FilaRutaComponent, IonIcon, PortadaComponent],
 })
 export class InicioClientePage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -59,6 +61,9 @@ export class InicioClientePage implements Refrescable {
     return this.activeShipments().filter((item) => !vistos.has(item.id)).slice(0, 3);
   });
 
+  readonly conCalendario = computed(() => hayLlegadas(this.activeShipments()));
+  readonly fijado = signal(false);
+
   constructor() {
     void this.loadDashboard();
   }
@@ -88,7 +93,10 @@ export class InicioClientePage implements Refrescable {
       this.apiConnected.set(true);
       this.apiStatusMessage.set('');
       this.activeShipments.set(mappedShipments.filter((item) => item.status !== 'ENTREGADO'));
-      this.primaryShipment.set(featured);
+      // El que el cliente fijó desde su detalle va primero, mientras siga en camino.
+      const elegido = mappedShipments.find((item) => item.id === envioFijado() && item.status !== 'ENTREGADO');
+      this.fijado.set(!!elegido);
+      this.primaryShipment.set(elegido ?? featured);
       this.cotizaciones.set(Array.isArray(quotes) ? quotes : []);
       this.notifications.set(leerAlertas(notifications));
     } catch (error) {

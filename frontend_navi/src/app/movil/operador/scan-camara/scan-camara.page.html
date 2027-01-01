@@ -1,5 +1,5 @@
 @let listo = conCodigo();
-<section class="visor" [class.es-reducido]="listo && !cameraErrorText()">
+<section class="visor" [class.es-reducido]="listo && !cameraErrorText()" [class.es-entera]="!!photoFile()">
   <!-- Siempre en el DOM: la cámara en vivo necesita el elemento antes de pedir el permiso. -->
   <video #liveVideo class="imagen en-vivo" [class.is-visible]="camera.active()" playsinline muted autoplay aria-label="Vista de la cámara en vivo"></video>
 
@@ -17,11 +17,13 @@
     @if (!camera.active() && !camera.starting()) {
       @if (photoPreview(); as foto) { <img [src]="foto" [alt]="photoFile() ? 'Foto del contenedor' : 'Imagen leída por la cámara'" class="imagen" /> }
     }
-    <div class="marco">
-      @if (ocrInProgress()) { <span class="barrido" aria-hidden="true"></span> }
+    <div class="marco" [class.es-leyendo]="escaneando()" [class.es-logrado]="confirmando()">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M3 22V13A10 10 0 0 1 13 3H22M78 3H87A10 10 0 0 1 97 13V22M97 78V87A10 10 0 0 1 87 97H78M22 97H13A10 10 0 0 1 3 87V78" /></svg>
+      @if (escaneando()) { <span class="pista" aria-hidden="true"><i></i></span> }
+      @if (confirmando()) { <span class="logrado" aria-hidden="true"><ion-icon name="checkmark"></ion-icon></span> }
       @if (camera.starting()) {
         <span class="espera" aria-hidden="true"></span>
-      } @else if (!camera.active() && !photoPreview()) {
+      } @else if (!camera.active() && !photoPreview() && !confirmando()) {
         <ion-icon [name]="listo ? 'image-outline' : 'camera-outline'" aria-hidden="true"></ion-icon>
         @if (listo) { <span>Sin foto</span> }
       }
@@ -29,7 +31,9 @@
     @if (!listo) {
       <p class="guia" aria-live="polite">
         {{
-          ocrInProgress()
+          confirmando()
+            ? 'Código leído'
+            : ocrInProgress()
             ? 'Analizando la imagen…'
             : camera.starting()
               ? 'Abriendo la cámara…'
@@ -49,7 +53,6 @@
 
   @if (listo) {
     <span class="ficha es-leido"><ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ codeSource() === 'manual' ? 'Código escrito' : 'Código leído' }}</span>
-    <app-ayuda class="ayuda-visor" tema="escaner" />
   } @else if (camera.active()) {
     <span class="ficha">{{ barcode.reading() ? 'QR en vivo' : 'En vivo' }}</span>
     <div class="controles">
@@ -65,6 +68,10 @@
     </div>
   }
 
+  @if (!camera.active() && (listo || ocrInProgress())) {
+    <button type="button" class="descartar" [attr.aria-label]="scanCaptured() ? 'Cerrar y escanear otro' : 'Descartar y escanear otro'" [disabled]="scanning()" (click)="descartar()"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
+  }
+
   <input #cameraInput class="oculto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" (change)="onPhotoSelected($event)" />
   <input #galleryInput class="oculto" type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhotoSelected($event)" />
 </section>
@@ -72,10 +79,10 @@
 <section class="np-hoja panel">
   @if (!listo) {
     <header class="titulo">
-      <h1>{{ ocrInProgress() ? 'Leyendo código…' : camera.active() ? 'Encuadra el código' : 'Escanea el contenedor' }}</h1>
+      <h1>{{ confirmando() ? codigoVisible(displayedCode()) : ocrInProgress() ? 'Leyendo código…' : camera.active() ? 'Encuadra el código' : 'Escanea el contenedor' }}</h1>
       <app-ayuda tema="escaner" />
     </header>
-    <p class="sub">{{ camera.active() && !barcode.supported() ? 'Este teléfono no lee QR: usa «Leer» o «Código».' : 'Usa la cámara, elige una foto o escribe el código.' }}</p>
+    <p class="sub">{{ confirmando() ? 'Abriendo su ficha…' : ocrInProgress() ? 'No muevas nada, tarda un momento.' : camera.active() && !barcode.supported() ? 'Este teléfono no lee QR: usa «Leer» o «Código».' : 'Usa la cámara, elige una foto o escribe el código.' }}</p>
   }
 
   <!-- Las tres formas de leer el código, siempre a la vista. Con la cámara abierta, la primera lee la etiqueta. -->
@@ -83,13 +90,13 @@
     @if (camera.active()) {
       <button type="button" class="es-principal" [disabled]="ocrInProgress() || scanning()" (click)="readFromLiveCamera()"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon>Leer</button>
     } @else {
-      <button type="button" [class.es-principal]="!listo" [disabled]="scanCaptured() || ocrInProgress() || scanning() || camera.starting()" (click)="startLiveCamera()"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>Cámara</button>
+      <button type="button" [class.es-principal]="!listo" [disabled]="scanning() || camera.starting()" (click)="startLiveCamera()"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>Cámara</button>
     }
-    <button type="button" [disabled]="scanCaptured() || ocrInProgress() || scanning()" (click)="selectPhoto(galleryInput)"><ion-icon name="image-outline" aria-hidden="true"></ion-icon>Galería</button>
-    <button type="button" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()"><ion-icon name="keypad-outline" aria-hidden="true"></ion-icon>Código</button>
+    <button type="button" [disabled]="scanning()" (click)="selectPhoto(galleryInput)"><ion-icon name="image-outline" aria-hidden="true"></ion-icon>Galería</button>
+    <button type="button" [disabled]="scanning()" (click)="openManualEntry()"><ion-icon name="keypad-outline" aria-hidden="true"></ion-icon>Código</button>
   </div>
 
-  @if (ocrInProgress()) {
+  @if (ocrInProgress() && ocrProgress() > 0) {
     <div class="lectura" role="status" aria-live="polite">
       <p><span>{{ ocrStatus() }}</span><span>{{ ocrProgress() }} %</span></p>
       <ion-progress-bar [value]="ocrProgress() / 100" aria-label="Progreso de lectura óptica"></ion-progress-bar>
@@ -132,6 +139,12 @@
         <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
         @if (datos.seal) {
           <p>El precinto debe decir<strong>{{ datos.seal }}</strong></p>
+          @if (!scanCaptured()) {
+            <div class="coincide" role="group" aria-label="¿El precinto dice lo mismo?">
+              <button type="button" aria-label="Sí, coincide" [attr.aria-pressed]="precintoCoincide() === true" (click)="compararPrecinto(true)">Sí</button>
+              <button type="button" class="es-no" aria-label="No coincide" [attr.aria-pressed]="precintoCoincide() === false" (click)="compararPrecinto(false)">No</button>
+            </div>
+          }
         } @else {
           <p>Precinto no registrado</p>
         }
@@ -144,9 +157,12 @@
         <em class="np-st {{ resultadoElegido()?.clase }}">{{ inspectionStateLabel }}</em>
         <p class="sub">
           {{ savedOffline() ? 'Se enviará sola cuando vuelva la conexión' + (photoFile() ? '; la foto no se conserva sin conexión' : '') + '.' : 'Ya está en tu historial y en Métricas.' }}
-          @if (inspectionState() !== 'ok') { Si necesita atención del gerente, reporta un incidente desde Inicio. }
         </p>
-        <button type="button" class="np-btn np-btn--azul" (click)="startNextInspection()">Otra inspección</button>
+        @if (inspectionState() !== 'ok') { <button type="button" class="np-btn np-btn--azul" (click)="reportarIncidente()"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>Reportar incidente</button> }
+        @if (siguiente(); as otro) {
+          <button type="button" class="np-btn" [class.np-btn--azul]="inspectionState() === 'ok'" [class.es-suave]="inspectionState() !== 'ok'" (click)="revisar(otro.original)">Seguir con {{ otro.codigo }}</button>
+        }
+        <button type="button" class="np-btn es-suave" (click)="startNextInspection()"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon>Escanear otro</button>
         <button type="button" class="np-btn es-suave" (click)="openTimelineForScanned()"><ion-icon name="flag-outline" aria-hidden="true"></ion-icon>Registrar hito</button>
       </div>
     } @else {
@@ -159,6 +175,8 @@
         }
       </div>
 
+      @if (inspectionState() === 'averia') { <app-zonas-danio [marcadas]="zonas()" (tocar)="tocarZona($event)" /> }
+
       <ion-textarea aria-label="Observaciones (opcional)" placeholder="Observaciones (opcional)" [(ngModel)]="inspectionObservations" [rows]="1" [autoGrow]="true" class="observaciones"></ion-textarea>
 
       @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
@@ -168,6 +186,15 @@
     }
   }
 </section>
+
+@if (!listo && !camera.active() && !ocrInProgress() && revision.faltan().length) {
+  <div class="np-grupo"><h2>Por revisar</h2><button type="button" class="np-enlace" (click)="verLista()">Ver {{ revision.faltan().length > 1 ? 'los ' + revision.faltan().length : 'todo' }}</button></div>
+  <div class="np-lista">
+    @for (c of revision.faltan().slice(0, 4); track c.original) {
+      <button type="button" class="np-fila" (click)="revisar(c.original)"><span><b>{{ c.codigo }}</b><span>{{ c.buque }}</span></span><span class="llega">{{ c.llegada }}</span></button>
+    }
+  </div>
+}
 
 <ion-modal [isOpen]="manualModalOpen()" (didDismiss)="manualModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
   <ng-template>

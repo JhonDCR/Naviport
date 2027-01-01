@@ -12,46 +12,77 @@
 // ── Visor ──
 .visor {
   position: relative;
-  height: 430px;
+  height: clamp(340px, 60dvh, 600px);
   overflow: hidden;
   background: var(--visor);
   color: #fff;
 
   // La hora y la batería del teléfono siguen sobre el visor.
   &::before { content: ''; position: fixed; z-index: 5; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--visor); }
-  &.es-reducido { height: 270px; }
+  &.es-reducido { height: 300px; }
 }
 .imagen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.en-vivo { display: none; &.is-visible { display: block; } }
+// Una foto de la galería se ve entera: recortada, el QR parecía roto.
+.visor { --lado: min(290px, 74vw, 38dvh); }
+.es-entera { --lado: min(340px, 86vw, 46dvh); }
+.es-entera img { width: calc(var(--lado) - 24px); height: calc(var(--lado) - 24px); inset: auto; top: 47%; left: 50%; border-radius: 20px; object-fit: contain; transform: translate(-50%, -50%); }
+.es-entera.es-reducido img { --lado: 250px; top: 45%; }
+// Oculta pero presente: con `display: none` algunos navegadores no arrancan el video.
+.en-vivo { opacity: 0; &.is-visible { opacity: 1; } }
 .oculto { display: none; }
 
-// Cuatro esquinas de 28 px dibujadas con fondos, como en la referencia.
+// El recuadro: lo de fuera se oscurece y dentro pasa el láser.
 .marco {
-  --c: #fff;
   position: absolute;
-  top: 110px;
-  right: 50px;
-  left: 50px;
+  top: 47%;
+  left: 50%;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 2px;
-  height: 170px;
-  background:
-    linear-gradient(var(--c), var(--c)) 0 0 / 28px 4px, linear-gradient(var(--c), var(--c)) 0 0 / 4px 28px,
-    linear-gradient(var(--c), var(--c)) 100% 0 / 28px 4px, linear-gradient(var(--c), var(--c)) 100% 0 / 4px 28px,
-    linear-gradient(var(--c), var(--c)) 0 100% / 28px 4px, linear-gradient(var(--c), var(--c)) 0 100% / 4px 28px,
-    linear-gradient(var(--c), var(--c)) 100% 100% / 28px 4px, linear-gradient(var(--c), var(--c)) 100% 100% / 4px 28px;
-  background-repeat: no-repeat;
-  font-size: 13px;
+  width: var(--lado);
+  aspect-ratio: 1;
+  border-radius: 30px;
+  color: #fff;
+  transform: translate(-50%, -50%);
+  transition: color 180ms, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  ion-icon { font-size: 42px; }
+  svg { position: absolute; inset: 0; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  ion-icon { font-size: 46px; }
+  &.es-leyendo { color: #2fe08a; box-shadow: 0 0 0 1000px rgb(8 12 15 / 52%); }
+  &.es-logrado { color: #2fe08a; transform: translate(-50%, -50%) scale(0.94); box-shadow: 0 0 0 1000px rgb(8 12 15 / 52%); }
 }
-.es-reducido .marco { --c: #4fd08a; top: 78px; right: 66px; left: 66px; height: 96px; ion-icon { font-size: 28px; } }
+.es-reducido .marco { display: none; }
+
+// Láser: una línea viva con su estela, de arriba abajo y de vuelta.
+.pista {
+  position: absolute;
+  inset: 6px;
+  overflow: hidden;
+  border-radius: 24px;
+
+  i { position: absolute; inset: 0; animation: laser 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+  i::before { content: ''; position: absolute; top: -56px; right: 0; left: 0; height: 112px; background: linear-gradient(transparent, rgb(47 224 138 / 42%) 50%, transparent); }
+  i::after { content: ''; position: absolute; top: -2px; right: 4px; left: 4px; height: 4px; border-radius: 2px; background: #6dffb5; box-shadow: 0 0 16px 3px #2fe08a; }
+}
+@keyframes laser { from { transform: translateY(3%); } to { transform: translateY(97%); } }
+
+.logrado {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: #14a05a;
+  color: #fff;
+  animation: sello 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
+  ion-icon { font-size: 54px; }
+}
+@keyframes sello { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
 
 .guia {
   position: absolute;
-  top: 310px;
+  bottom: 44px;
   right: 24px;
   left: 24px;
   font-size: 14px;
@@ -59,8 +90,6 @@
   text-shadow: 0 0 6px rgb(0 0 0 / 80%), 0 1px 2px rgb(0 0 0 / 80%);
 }
 
-.barrido { position: absolute; top: 50%; right: 12px; left: 12px; height: 2px; background: #fff; animation: barrer 1.2s ease-in-out infinite alternate; }
-@keyframes barrer { from { transform: translateY(-68px); } to { transform: translateY(68px); } }
 .espera { width: 30px; height: 30px; border: 3px solid rgb(255 255 255 / 25%); border-top-color: #fff; border-radius: 50%; animation: girar 0.9s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
@@ -81,15 +110,32 @@
   &.es-leido { color: var(--leido); }
   ion-icon { font-size: 18px; }
 }
-.ayuda-visor { position: absolute; top: 10px; right: 10px; }
+.descartar {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #0f1316;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+
+  &::after { content: ''; position: absolute; inset: -4px; }
+}
 
 .controles {
   position: absolute;
-  bottom: 38px;
-  left: 50%;
+  top: 10px;
+  right: 10px;
   display: flex;
-  gap: 14px;
-  transform: translateX(-50%);
+  gap: 8px;
 
   button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 14px; background: #0f1316; color: #fff; font-size: 22px; cursor: pointer; &.is-on { background: #fff; color: #0f1316; } }
 }
@@ -159,8 +205,19 @@
 
   ion-icon { flex: none; font-size: 22px; }
   p { min-width: 0; color: var(--np-suave); font-size: 12.5px; line-height: 19.6px; }
+  p { flex: 1; }
   strong { display: block; color: var(--np-texto); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: 0.6px; overflow-wrap: anywhere; }
 }
+
+.coincide {
+  display: flex;
+  flex: none;
+  gap: 6px;
+
+  button { width: 50px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  [aria-pressed='true'] { background: #11733f; color: #fff; &.es-no { background: #c2242f; } }
+}
+.llega { flex: none; max-width: 44%; color: var(--np-suave); font-size: 13px; text-align: right; }
 
 .pregunta { margin: 22px 0 10px; font-size: 16px; font-weight: 600; line-height: 1.4; }
 .resultados {
@@ -209,11 +266,8 @@
 }
 
 // Teléfonos bajos: el visor cede alto para que los tres botones se vean sin deslizar.
-@media (max-height: 740px) {
-  .visor:not(.es-reducido) { height: 340px; .marco { top: 68px; height: 136px; } .guia { top: 222px; } }
-  .barrido { animation-name: barrer-corto; }
-}
-@keyframes barrer-corto { from { transform: translateY(-52px); } to { transform: translateY(52px); } }
+@media (max-height: 740px) { .visor:not(.es-reducido) { height: clamp(300px, 54dvh, 400px); } .visor.es-reducido { height: 240px; } .es-entera .guia { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pista i { animation: none; transform: translateY(50%); } .logrado { animation: none; } }
 
 // ── Hoja de ingreso manual: fuera del panel, con los tokens --m-* de siempre ──
 .manual-modal {

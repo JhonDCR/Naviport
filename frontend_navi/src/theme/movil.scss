@@ -529,13 +529,16 @@ ion-action-sheet.m-select-sheet {
 
 // Avisos breves: superficie de tinta, texto corto y X para descartarlos.
 ion-toast.m-toast {
-  --background: var(--m-ink);
-  --color: var(--m-bg);
-  --button-color: var(--m-bg);
-  --box-shadow: none;
+  --background: #0b1b2e;
+  --color: #ffffff;
+  --button-color: #ffffff;
+  --box-shadow: 0 6px 20px rgb(11 27 46 / 18%);
   --border-radius: 14px;
   font-size: 14px;
+
+  &::part(cancel) { color: inherit; }
 }
+html.navi-dark ion-toast.m-toast { --background: #2c3236; --box-shadow: none; }
 
 // ── Botones ─────────────────────────────────────────────────────────────────────────────────────────
 //   .navi-btn                 base (48 px, texto en una línea)

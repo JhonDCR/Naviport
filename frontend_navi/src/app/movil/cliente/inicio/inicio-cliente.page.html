@@ -13,7 +13,7 @@
 <div class="np-cuerpo">
   @if (envio) {
     <section class="principal" aria-label="Envío principal">
-      <p class="np-extremos"><strong>{{ rutaDeEnvio(envio) }}</strong><span>{{ codigoVisible(envio.code) }}</span></p>
+      <p class="np-extremos"><strong>{{ rutaDeEnvio(envio) }}</strong><span>@if (fijado()) { <ion-icon name="pin" aria-label="Fijado"></ion-icon> }{{ codigoVisible(envio.code) }}</span></p>
       <div class="np-viaje" [class.es-tarde]="envio.status === 'RETRASADO'" [style.--p]="envio.progress" aria-hidden="true"><i></i></div>
       <p class="tramo">
         <span>{{ envio.status === 'PROGRAMADO' ? 'Sale' : 'Salió' }} {{ fechaBreve(envio.departureDate) }}</span>
@@ -36,7 +36,13 @@
       </div>
     }
 
-    @if (otherShipments().length) {
+    @if (conCalendario()) {
+      <div class="np-grupo">
+        <h2>Próximas llegadas</h2>
+        <button type="button" class="np-enlace" aria-label="Ver todos los envíos" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
+      </div>
+      <app-calendario-llegadas [envios]="activeShipments()" (abrir)="openDetail($event)" />
+    } @else if (otherShipments().length) {
       <div class="np-grupo">
         <h2>También en camino</h2>
         <button type="button" class="np-enlace" aria-label="Ver todos los envíos" (click)="navigate('/cliente/seguimiento')">Ver todos</button>

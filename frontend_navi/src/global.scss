@@ -117,10 +117,6 @@ ion-toast {
   --end: 14px;
 }
 
-ion-toast[position="top"] {
-  transform: translateY(58px);
-}
-
 /* Dark mode overrides for Ionic controls and operator/client surfaces */
 :is(html.navi-dark, html.nav-web-dark),
 :is(html.navi-dark, html.nav-web-dark) body,

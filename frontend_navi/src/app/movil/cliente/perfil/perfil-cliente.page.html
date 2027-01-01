@@ -16,6 +16,14 @@
       </div>
     </section>
 
+    @if (actividad(); as a) {
+      <dl class="actividad" aria-label="Tu actividad">
+        <div><dd>{{ a.enCurso }}</dd><dt>en camino</dt></div>
+        <div><dd>{{ a.completados }}</dd><dt>{{ a.completados === 1 ? 'entregado' : 'entregados' }}</dt></div>
+        <div><dd>{{ a.toneladas }}</dd><dt>toneladas</dt></div>
+      </dl>
+    }
+
     <h2 class="section-label">Cuenta</h2>
     <div class="menu-group">
       <button
@@ -30,6 +38,14 @@
           <strong>Datos de la empresa</strong>
           <span>Nombre, RUC y dirección legal</span>
         </span>
+        <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+      </button>
+
+      <div class="row-divider"></div>
+
+      <button type="button" class="menu-row" (click)="compartirEmpresa()">
+        <span class="row-icon"><ion-icon name="share-social-outline"></ion-icon></span>
+        <span class="row-copy"><strong>Compartir mis datos</strong><span>Para tu transportista o agente de aduana</span></span>
         <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
       </button>
 
@@ -124,7 +140,7 @@
         </span>
         <span class="row-copy">
           <strong>Mis consultas</strong>
-          <span>Revisa el estado y las respuestas de tus consultas</span>
+          <span>{{ respuestas() ? (respuestas() === 1 ? 'Tienes una respuesta' : 'Tienes ' + respuestas() + ' respuestas') : 'Sigue la conversación con NaviPort' }}</span>
         </span>
         <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
       </button>
@@ -218,52 +234,6 @@
         <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="sendingSupport()" (click)="sendSupportTicket()">
           {{ sendingSupport() ? 'Enviando…' : 'Enviar consulta' }}
         </button>
-      </div>
-    </ng-template>
-  </ion-modal>
-
-  <ion-modal [isOpen]="supportTicketsOpen()" (didDismiss)="supportTicketsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-    <ng-template>
-      <div class="support-modal tickets-modal">
-        <div class="modal-head">
-          <h2>Mis consultas</h2>
-          <button type="button" class="close-btn" aria-label="Cerrar" (click)="supportTicketsOpen.set(false)">
-            <ion-icon name="close"></ion-icon>
-          </button>
-        </div>
-
-        @if (loadingSupportTickets()) {
-          <p class="tickets-empty">Cargando tus tickets…</p>
-        } @else if (supportTicketsError()) {
-          <p class="ticket-error" role="alert">{{ supportTicketsError() }}</p>
-          <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" (click)="loadSupportTickets()">Reintentar</button>
-        } @else {
-          @for (ticket of supportTickets(); track ticket._id ?? ticket.codigo) {
-            <article class="support-ticket">
-              <div class="ticket-heading">
-                <strong>{{ ticket.codigo ?? ticket.asunto }}</strong>
-                <ion-badge [class.ticket-resolved]="ticket.estado === 'resuelto' || ticket.estado === 'cerrado'">
-                  {{ ticketStateLabel(ticket.estado) }}
-                </ion-badge>
-              </div>
-              <div class="ticket-meta">
-                <span class="ticket-priority" [class]="'priority-' + (ticket.prioridad ?? 'media')">
-                  {{ ticketPriorityLabel(ticket.prioridad) }}
-                </span>
-                <span>{{ ticketDate(ticket.createdAt) }}</span>
-              </div>
-              <p>{{ ticket.asunto }}</p>
-              @if (ticket.respuesta) {
-                <div class="ticket-reply">
-                  <strong>Respuesta</strong>
-                  <p>{{ ticket.respuesta }}</p>
-                </div>
-              }
-            </article>
-          } @empty {
-            <p class="tickets-empty">Todavía no has enviado consultas.</p>
-          }
-        }
       </div>
     </ng-template>
   </ion-modal>

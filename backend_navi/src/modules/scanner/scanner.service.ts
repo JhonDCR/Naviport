@@ -95,7 +95,7 @@ export class ScannerService {
       : `#${rawCodigo}`;
 
     const carga = await this.cargaModel
-      .findOne({ codigoContenedor: { $in: [rawCodigo, codigoObjetivo] } })
+      .findOne({ codigoContenedor: { $in: [rawCodigo, codigoObjetivo, rawCodigo.replace(/^#/, '')] } })
       .populate({
         path: 'viajeId',
         model: this.viajeModel,
@@ -140,31 +140,31 @@ export class ScannerService {
       estadoSello,
     };
 
-    let nuevaImagen: ImagenDocument | null = null;
+    // La inspección se guarda siempre; la foto es opcional.
+    let rutaArchivo: string | null = null;
     if (fileBuffer && fileBuffer.length > 0) {
       const safeFileName = nombreArchivo
         ? `${Date.now()}-${nombreArchivo.replace(/[^a-zA-Z0-9._-]/g, '_')}`
         : `${Date.now()}-scan.jpg`;
-      const rutaArchivo = `/uploads/scans/${safeFileName}`;
+      rutaArchivo = `/uploads/scans/${safeFileName}`;
 
       const dir = join(process.cwd(), 'uploads', 'scans');
       await mkdir(dir, { recursive: true });
       await writeFile(join(dir, safeFileName), fileBuffer);
-
-      nuevaImagen = await this.imagenModel.create({
-        entidadId,
-        tipoEntidad: 'carga',
-        operadorId:
-          user?.sub && isValidObjectId(user.sub)
-            ? new Types.ObjectId(user.sub)
-            : undefined,
-        viajeId: viajeIdObj,
-        buqueNombre,
-        observaciones: dto.observaciones?.trim(),
-        rutaArchivo,
-        resultadoIA,
-      });
     }
+    const registro: ImagenDocument = await this.imagenModel.create({
+      entidadId,
+      tipoEntidad: 'carga',
+      operadorId:
+        user?.sub && isValidObjectId(user.sub)
+          ? new Types.ObjectId(user.sub)
+          : undefined,
+      viajeId: viajeIdObj,
+      buqueNombre,
+      observaciones: dto.observaciones?.trim(),
+      rutaArchivo,
+      resultadoIA,
+    });
 
     if (resultadoIA.dañosDetectados) {
       await this.redisService.agregarAlerta(
@@ -221,7 +221,7 @@ export class ScannerService {
       destino,
       estadoRuta,
       fechaEstimada,
-      imagenId: nuevaImagen ? String(nuevaImagen._id) : null,
+      imagenId: rutaArchivo ? String(registro._id) : null,
     };
   }
 
@@ -306,6 +306,24 @@ export class ScannerService {
         tiempoRelativo: this.calcularTiempoRelativo(fecha),
       };
     });
+  }
+
+  /** Última inspección de cada contenedor, la haya hecho quien la haya hecho: con esto el operador sabe cuáles faltan. */
+  async obtenerRevisados() {
+    return this.imagenModel
+      .aggregate<{ codigo: string; fecha: Date; estadoSello: EstadoSelloIA }>([
+        { $sort: { createdAt: -1 } },
+        {
+          $group: {
+            _id: '$resultadoIA.codigoLeido',
+            fecha: { $first: '$createdAt' },
+            estadoSello: { $first: { $ifNull: ['$resultadoIA.estadoSello', 'ok'] } },
+          },
+        },
+        { $match: { _id: { $type: 'string' } } },
+        { $project: { _id: 0, codigo: '$_id', fecha: 1, estadoSello: 1 } },
+      ])
+      .exec();
   }
 
   async obtenerResumenOperador(user?: JwtPayload) {

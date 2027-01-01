@@ -6,7 +6,7 @@ import { motivoDeBloqueo, PermisosService } from '../../../core/permisos/permiso
 import { cerrarSesionMovil } from '../../../core/cierre-sesion';
 import { ConfirmacionService } from '../../../core/confirmacion.service';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBadge,
   IonIcon,
@@ -22,9 +22,9 @@ import { ChangePasswordModalComponent } from '../../../shared/components/change-
 import { EstiloNavegacionComponent } from '../../../shared/components/estilo-navegacion/estilo-navegacion.component';
 import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
 import { documentosParaPerfil, type DocumentoLegible } from '../../../core/contenido/indice';
-import { MobileScanRecord } from '../../mobile.models';
 import { erroresConsulta, type ErroresConsulta } from '../../../shared/formularios-cliente';
-import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+import { estadoParaCliente, isTicket } from '../../../shared/soporte/conversacion';
+import { miles } from '../../llegada';
 
 interface OperatorProfile {
   nombre?: string;
@@ -40,29 +40,6 @@ interface OperatorShift {
   fechaFin?: string;
   horarioAsignado?: string;
   estado: string;
-}
-
-interface ApiScanRecord {
-  id: string;
-  codigoLeido?: string;
-  buqueNombre?: string;
-  observaciones?: string | null;
-  confianza?: number;
-  estadoVerificacion?: string;
-  estadoSello?: string;
-  rutaArchivo?: string;
-  tiempoRelativo?: string;
-  fecha?: string | Date;
-}
-
-interface SupportTicket {
-  _id?: string;
-  codigo?: string;
-  tipo: 'supervisor' | 'fallo_app' | string;
-  asunto: string;
-  estado: 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado' | string;
-  respuesta?: string;
-  createdAt?: string;
 }
 
 @Component({
@@ -98,16 +75,11 @@ export class PerfilEmpleadoPage {
   readonly toastMessage = signal<string | null>(null);
   readonly darkMode = signal(temaInicial());
   readonly editProfileOpen = signal(false);
-  readonly scanHistoryOpen = signal(false);
   readonly shiftHistoryOpen = signal(false);
   readonly passwordModalOpen = signal(false);
   /** Manual y políticas del bloque «Ayuda y legal». */
   readonly documentos = documentosParaPerfil('operador');
   readonly documentoAbierto = signal<DocumentoLegible | null>(null);
-  readonly supportTicketsOpen = signal(false);
-  readonly loadingSupportTickets = signal(false);
-  readonly supportTickets = signal<SupportTicket[]>([]);
-  readonly supportTicketsError = signal('');
   readonly sending = signal(false);
 
   readonly currentShift = signal('Sin turno activo');
@@ -116,7 +88,18 @@ export class PerfilEmpleadoPage {
   operatorName = this.storedUser?.nombre?.trim() || 'Operador';
   operatorEmail = this.storedUser?.correo?.trim() || '';
   shiftHistory: Array<{ date: string; hours: string; status: string }> = [];
-  readonly historyScans = signal<MobileScanRecord[]>([]);
+  /** Lo hecho hoy y en total. Es un complemento: si falla, el perfil se ve igual. */
+  readonly actividad = signal<{ hoy: string; total: string; turnos: string } | null>(null);
+  readonly respuestas = signal(0);
+
+  private async loadActividad(turnos: number): Promise<void> {
+    await Promise.allSettled([
+      this.api.get<{ escaneosHoy?: number; totalEscaneos?: number }>('/escaner/resumen-operador').then((r) =>
+        this.actividad.set({ hoy: miles(r.escaneosHoy ?? 0), total: miles(r.totalEscaneos ?? 0), turnos: miles(turnos) })),
+      this.api.get<unknown[]>('/soporte/mis-tickets').then((tickets) =>
+        this.respuestas.set(tickets.filter(isTicket).filter((t) => estadoParaCliente(t).label === 'Respondida').length)),
+    ]);
+  }
 
   constructor() {
     this.applyDarkMode(this.darkMode());
@@ -126,6 +109,7 @@ export class PerfilEmpleadoPage {
       if (motivo) this.pushEnabled.set(false);
     });
     void this.loadProfile();
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('soporte') === '1') this.supportModalOpen.set(true);
   }
 
   bugSubject = '';
@@ -206,43 +190,19 @@ export class PerfilEmpleadoPage {
     }
 
     try {
-      const [turns, scans] = await Promise.all([
-        this.api.get<{ turnoActivo?: OperatorShift | null; historial?: OperatorShift[] }>(
-          '/auth/turnos/mi-historial',
-        ),
-        this.api.get<ApiScanRecord[]>('/escaner/historial?soloMios=true&limit=10'),
-      ]);
+      const turns = await this.api.get<{ turnoActivo?: OperatorShift | null; historial?: OperatorShift[] }>('/auth/turnos/mi-historial');
       this.shiftHistory = (turns.historial ?? []).map((turn) => ({
         date: new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' }).format(new Date(turn.fechaInicio)),
         hours: turn.horarioAsignado || 'Horario sin asignar',
         status: turn.estado === 'activo' ? 'Activo' : 'Completado',
       }));
       this.currentShift.set(turns.turnoActivo?.horarioAsignado || 'Sin turno activo');
-      this.historyScans.set(scans.map((scan) => {
-        const code = scan.codigoLeido || 'Código desconocido';
-        const verification = `${scan.estadoVerificacion ?? scan.estadoSello ?? ''}`.toLowerCase();
-        return {
-          id: scan.id,
-          code: code.startsWith('#') ? code : `#${code}`,
-          vessel: scan.buqueNombre || 'Buque asignado',
-          timeAgo: scan.tiempoRelativo || 'Reciente',
-          info: scan.observaciones || 'Inspección registrada',
-          status: verification.includes('aver') ? 'Avería' : verification.includes('sello') ? 'Sello' : 'OK',
-          confidence: scan.confianza ?? 0,
-          image: this.api.getMediaUrl(scan.rutaArchivo),
-        };
-      }));
+      await this.loadActividad(this.shiftHistory.length);
     } catch (error) {
       this.toastMessage.set(
         error instanceof Error ? `No se pudo cargar el historial: ${error.message}` : 'No se pudo cargar el historial.',
       );
     }
-  }
-
-  onHistoryPhotoError(scanId: string): void {
-    this.historyScans.update((items) =>
-      items.map((item) => item.id === scanId ? { ...item, image: null } : item),
-    );
   }
 
   openSupportModal(type: 'supervisor' | 'fallo_app'): void {
@@ -252,34 +212,8 @@ export class PerfilEmpleadoPage {
     this.supportModalOpen.set(true);
   }
 
-  async openSupportTickets(): Promise<void> {
-    this.supportTicketsOpen.set(true);
-    this.loadingSupportTickets.set(true);
-    this.supportTicketsError.set('');
-    try {
-      const tickets = await this.api.get<SupportTicket[]>('/soporte/mis-tickets');
-      this.supportTickets.set(tickets);
-    } catch (error) {
-      this.supportTicketsError.set(
-        error instanceof Error ? error.message : 'No se pudieron cargar tus solicitudes.',
-      );
-    } finally {
-      this.loadingSupportTickets.set(false);
-    }
-  }
-
-  ticketStateLabel(state: string): string {
-    const labels: Record<string, string> = {
-      abierto: 'Abierto',
-      en_proceso: 'En proceso',
-      resuelto: 'Resuelto',
-      cerrado: 'Cerrado',
-    };
-    return labels[state] ?? state;
-  }
-
-  ticketDate(date?: string): string {
-    return fechaCorta(date) || 'Fecha no disponible';
+  abrir(ruta: string): void {
+    void this.router.navigateByUrl(ruta);
   }
 
   async sendReport(): Promise<void> {
@@ -290,19 +224,15 @@ export class PerfilEmpleadoPage {
     if (Object.keys(errors).length) return;
     this.sending.set(true);
     try {
-      const ticket = await this.api.post<SupportTicket>('/soporte', {
+      const ticket = await this.api.post<{ _id?: string }>('/soporte', {
         tipo: this.supportType(),
         asunto: this.bugSubject.trim(),
         mensaje: this.bugDescription.trim(),
       });
-      this.toastMessage.set(
-        `Ticket${ticket.codigo ? ` ${ticket.codigo}` : ''} enviado a ${
-          this.supportType() === 'fallo_app' ? 'administración' : 'gerencia'
-        }. Puedes seguirlo en Mis solicitudes.`,
-      );
       this.supportModalOpen.set(false);
       this.bugSubject = '';
       this.bugDescription = '';
+      this.abrir(ticket._id ? `/operador/consultas/${ticket._id}` : '/operador/consultas');
     } catch (error) {
       this.toastMessage.set(
         error instanceof Error ? `No se pudo enviar el reporte: ${error.message}` : 'No se pudo enviar el reporte.',

@@ -4,6 +4,7 @@ import { NoPreloading, PreloadAllModules, RouteReuseStrategy, provideRouter, wit
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { AppComponent } from './app/app.component';
 import { isNative, routes } from './app/app.routes';
+import { entrarAviso, salirAviso } from './app/core/animacion-avisos';
 import { NaviportErrorHandler } from './app/core/registro-errores';
 import { webNavigationAnimation } from './app/web/web-navigation-animation';
 
@@ -14,7 +15,7 @@ async function start(): Promise<void> {
     providers: [
       { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
       { provide: ErrorHandler, useClass: NaviportErrorHandler },
-      provideIonicAngular(isNative ? {} : { navAnimation: webNavigationAnimation }),
+      provideIonicAngular({ toastEnter: entrarAviso, toastLeave: salirAviso, ...(isNative ? {} : { navAnimation: webNavigationAnimation }) }),
       provideRouter(routes, withComponentInputBinding(), withPreloading(isNative ? PreloadAllModules : NoPreloading)),
     ],
   });

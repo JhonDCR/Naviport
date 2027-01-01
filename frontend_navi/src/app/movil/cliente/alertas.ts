@@ -1,6 +1,6 @@
 import { fechaCorta, fechaYHora } from '../../shared/fecha-corta.pipe';
 import { sinDemo } from '../demo.pipe';
-import { AlertaCliente } from '../mobile.models';
+import { AlertaCliente, TemaAlerta } from '../mobile.models';
 
 /** Una fila de Alertas: una alerta suelta o varias iguales del mismo día. */
 export interface FilaDeAlertas {
@@ -16,6 +16,35 @@ export interface DiaDeAlertas {
   filas: FilaDeAlertas[];
 }
 
+export const TEMAS: Record<TemaAlerta, { nombre: string; icono: string }> = {
+  retrasos: { nombre: 'Retrasos', icono: 'time-outline' },
+  envios: { nombre: 'Envíos', icono: 'boat-outline' },
+  cotizaciones: { nombre: 'Precios', icono: 'pricetag-outline' },
+  consultas: { nombre: 'Respuestas', icono: 'chatbubbles-outline' },
+  otros: { nombre: 'Otras', icono: 'information-circle-outline' },
+};
+
+function temaDe(tipo: string, titulo: string): TemaAlerta {
+  if (tipo === 'retraso' || tipo.includes('incidente')) return 'retrasos';
+  if (tipo === 'arribo_proximo' || tipo === 'evento_timeline') return 'envios';
+  // El servidor manda las cotizaciones como avisos de sistema: se reconocen por su título.
+  if (titulo.startsWith('Cotización')) return 'cotizaciones';
+  return tipo === 'soporte' ? 'consultas' : 'otros';
+}
+
+/** Dónde se resuelve una alerta del cliente; `null` si no hay nada que abrir. */
+export function destinoDeAlerta({ tema, contenedor, referencia }: Pick<AlertaCliente, 'tema' | 'contenedor' | 'referencia'>): string | null {
+  if (tema === 'cotizaciones') return '/cliente/cotizaciones';
+  if (tema === 'consultas') return referencia ? `/cliente/consultas/${encodeURIComponent(referencia)}` : '/cliente/consultas';
+  return contenedor ? `/cliente/detalle/${encodeURIComponent(contenedor)}` : null;
+}
+
+/** Lo mismo para el operador: las respuestas abren su chat y lo que habla de un contenedor lo abre para revisarlo. */
+export function destinoParaOperador({ tema, contenedor, referencia }: Pick<AlertaCliente, 'tema' | 'contenedor' | 'referencia'>): string | null {
+  if (tema === 'consultas') return referencia ? `/operador/consultas/${encodeURIComponent(referencia)}` : '/operador/consultas';
+  return contenedor ? `/operador/escaner?codigo=${encodeURIComponent(contenedor.replace(/^#/, ''))}` : null;
+}
+
 /** Alertas tal como llegan de la API; lo que falta se sustituye, nunca se inventa una fecha. */
 export function leerAlertas(datos: readonly unknown[]): AlertaCliente[] {
   if (!Array.isArray(datos)) return [];
@@ -28,6 +57,9 @@ export function leerAlertas(datos: readonly unknown[]): AlertaCliente[] {
       detail: String(item['mensaje'] ?? item['detail'] ?? 'Hay información nueva.'),
       date: Number.isNaN(fecha.getTime()) ? null : fecha,
       unread: item['leida'] === false || item['unread'] === true,
+      tema: temaDe(String(item['tipo'] ?? ''), String(item['titulo'] ?? '')),
+      contenedor: typeof item['codigoContenedor'] === 'string' ? item['codigoContenedor'] : null,
+      referencia: typeof item['referenciaId'] === 'string' ? item['referenciaId'] : null,
     };
   });
 }

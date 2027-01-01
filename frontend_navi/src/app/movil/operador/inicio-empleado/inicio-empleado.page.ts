@@ -14,6 +14,8 @@ import {
   IonToast,
   IonToggle,
 } from '@ionic/angular';
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+import { compartirTexto } from '../../compartir';
 import { codigoVisible } from '../../demo.pipe';
 import { MobileScanRecord } from '../../mobile.models';
 import { ConfirmacionService } from '../../../core/confirmacion.service';
@@ -22,8 +24,11 @@ import { HapticsNativeService } from '../../../core/native/haptics-native.servic
 import { InspeccionesPendientesService } from '../inspecciones-pendientes.service';
 import { Refrescable } from '../../refresco-de-pagina';
 import { cuentaCorta, leerAlertas } from '../../cliente/alertas';
-import { miles } from '../../llegada';
+import { fechaBreve, miles } from '../../llegada';
+import { mismaClave, resumenDeTurno } from '../revision/revision';
+import { RevisionService } from '../revision/revision.service';
 import { buqueDeViaje, horarioVisible, llegadaDeViaje, rutaDeViaje, type TurnoActivo, vistaTurno } from '../panel-operador';
+import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista, nombreResultado } from '../piezas/inspeccion.component';
 import { erroresHito, erroresIncidente, type CampoHito, type CampoIncidente } from '../formularios-operador';
 
 interface ApiVoyage {
@@ -38,26 +43,15 @@ interface ApiVoyage {
   resumenCarga?: { contenedores?: number; toneladas?: number };
 }
 
-interface ApiContainer {
-  _id: string;
-  codigoContenedor: string;
-  tipo?: string;
-  viajeId?:
-    | string
-    | {
-        codigo?: string;
-        estado?: string;
-        destinoId?: { ciudad?: string; nombre?: string };
-      };
+/** Casi siempre se trabaja en la misma terminal: la última escrita ya sale puesta. */
+const CLAVE_UBICACION = 'naviport.operador-ubicacion';
+function leerUbicacion(): string {
+  try { return localStorage.getItem(CLAVE_UBICACION) ?? ''; } catch { return ''; }
+}
+function guardarUbicacion(ubicacion: string): void {
+  try { localStorage.setItem(CLAVE_UBICACION, ubicacion); } catch { /* Sin almacenamiento se escribe cada vez. */ }
 }
 
-interface ContainerOption {
-  id: string;
-  code: string;
-  label: string;
-}
-
-import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista } from '../piezas/inspeccion.component';
 
 @Component({
   selector: 'app-inicio-empleado',
@@ -80,6 +74,7 @@ import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista 
 export class InicioEmpleadoPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
   refrescar(): Promise<void> {
+    void this.revision.cargar();
     return this.loadOperatorData();
   }
 
@@ -89,6 +84,7 @@ export class InicioEmpleadoPage implements Refrescable {
   private readonly haptics = inject(HapticsNativeService);
   private readonly confirmacion = inject(ConfirmacionService);
   readonly pendientes = inject(InspeccionesPendientesService);
+  readonly revision = inject(RevisionService);
   /** Inspecciones guardadas sin conexión que aún no llegan al servidor. */
   readonly pendingCount = computed(() => this.pendientes.mine().length);
 
@@ -102,13 +98,10 @@ export class InicioEmpleadoPage implements Refrescable {
   readonly unreadCount = signal(0);
   readonly incidentModalOpen = signal(false);
   readonly timelineModalOpen = signal(false);
-  readonly loadingContainers = signal(false);
   readonly submittingTimeline = signal(false);
   /** Bloquean el doble toque mientras la petición está en curso. */
   readonly submittingIncident = signal(false);
   readonly shiftBusy = signal(false);
-  readonly containers = signal<ContainerOption[]>([]);
-  readonly containersLoadError = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
   readonly apiConnected = signal(false);
   readonly loading = signal(false);
@@ -145,6 +138,9 @@ export class InicioEmpleadoPage implements Refrescable {
   readonly rutaDeViaje = rutaDeViaje;
   readonly llegadaDeViaje = llegadaDeViaje;
   readonly codigoVisible = codigoVisible;
+  readonly codificar = encodeURIComponent;
+  /** «Van 5 de 8 h». */
+  readonly horasHechas = (horas: readonly number[]) => `Van ${Math.floor(horas.reduce((a, b) => a + b, 0))} de ${horas.length} h`;
   readonly cuentaCorta = cuentaCorta;
   readonly miles = miles;
   readonly voyages = signal<ApiVoyage[]>([]);
@@ -162,11 +158,18 @@ export class InicioEmpleadoPage implements Refrescable {
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
     void this.loadOperatorData();
     void this.loadNotifications();
+    void this.revision.cargar();
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      if (params.get('hito') === '1') {
-        const containerCode = params.get('contenedor') ?? undefined;
-        this.openTimelineModal(containerCode);
-      }
+      const contenedor = params.get('contenedor') ?? '';
+      if (params.get('hito') === '1') this.openTimelineModal(contenedor || undefined);
+      else if (params.get('incidente') === '1') {
+        this.incidentContainer = codigoVisible(contenedor);
+        this.incidentDetail = params.get('detalle') ?? '';
+        this.incidentType = 'averia';
+        this.openIncidentModal();
+      } else return;
+      // La hoja ya está abierta: recargar la página no debe abrirla otra vez.
+      void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     });
   }
 
@@ -256,12 +259,28 @@ export class InicioEmpleadoPage implements Refrescable {
   incidentSeverity: 'alta' | 'media' | 'baja' = 'media';
   incidentDetail = '';
 
-  timelineSelectedContainerId = '';
-  timelineManualContainer = '';
   timelineState = 'Inspección en terminal';
-  timelineLocation = '';
+  timelineLocation = leerUbicacion();
   timelineDescription = '';
   timelineCompleted = true;
+
+  readonly tiposIncidente = [
+    { valor: 'averia', nombre: 'Avería o precinto' },
+    { valor: 'retraso', nombre: 'Retraso' },
+    { valor: 'clima', nombre: 'Clima' },
+  ] as const;
+  readonly gravedades = [
+    { valor: 'baja', nombre: 'Baja' },
+    { valor: 'media', nombre: 'Media' },
+    { valor: 'alta', nombre: 'Alta' },
+  ] as const;
+  /** Contenedor del hito, escrito o elegido entre los que coinciden. */
+  readonly hitoContenedor = signal('');
+  readonly sugeridos = computed(() => {
+    const texto = mismaClave(this.hitoContenedor());
+    const lista = this.revision.contenedores().filter((c) => mismaClave(c.original).includes(texto));
+    return lista.some((c) => mismaClave(c.original) === texto || mismaClave(c.codigo) === texto) ? [] : lista.slice(0, 4);
+  });
 
   /** Errores bajo cada campo: aparecen tras el primer intento de guardar y se actualizan mientras se corrige. */
   readonly incidentErrors = signal<Partial<Record<CampoIncidente, string>>>({});
@@ -274,7 +293,7 @@ export class InicioEmpleadoPage implements Refrescable {
   }
 
   private timelineData() {
-    return { contenedor: this.timelineManualContainer.trim() || this.timelineSelectedContainerId, estado: this.timelineState, ubicacion: this.timelineLocation };
+    return { contenedor: this.hitoContenedor(), estado: this.timelineState, ubicacion: this.timelineLocation };
   }
 
   revalidateIncident(): void {
@@ -325,10 +344,26 @@ export class InicioEmpleadoPage implements Refrescable {
   private async confirmEndShift(): Promise<boolean> {
     return this.confirmacion.confirmar({
       titulo: '¿Terminar el turno?',
-      detalle: 'Gerencia dejará de verte en turno.',
+      detalle: this.pendingCount()
+        ? `Tienes ${this.pendingCount()} sin enviar: saldrán cuando vuelva la señal.`
+        : this.revision.faltan().length ? `Quedan ${this.revision.faltan().length} contenedores por revisar.` : 'Gerencia dejará de verte en turno.',
       seguro: 'Seguir en turno',
       accion: 'Terminar turno',
     });
+  }
+
+  /** Para pasar el turno a quien sigue: lo hecho, lo que salió mal y lo que falta. */
+  async compartirTurno(): Promise<void> {
+    const resultado = await compartirTexto('Resumen del turno', resumenDeTurno({
+      nombre: this.operatorName(),
+      fecha: fechaBreve(fechaCorta(new Date())),
+      revisados: this.cuentas()?.escaneos ?? this.scans().length,
+      incidentes: this.cuentas()?.incidentes,
+      problemas: this.scans().filter(({ status }) => status !== 'OK').map(({ code, status }) => ({ codigo: code, resultado: nombreResultado(status) })),
+      faltan: this.revision.faltan().length,
+    }));
+    if (resultado === 'copiado') this.toastMessage.set('Resumen copiado. Pégalo en WhatsApp o donde quieras.');
+    else if (resultado === 'fallo') this.toastMessage.set('No se pudo compartir en este teléfono.');
   }
 
   toggleViewAll(): void {
@@ -389,6 +424,7 @@ export class InicioEmpleadoPage implements Refrescable {
     try {
       const voyages = await this.api.get<ApiVoyage[]>('/viajes');
       this.voyages.set(voyages.filter((voyage) => voyage.estado !== 'finalizado'));
+      this.elegirViajeDelContenedor();
       if (!this.incidentVoyageId && this.voyages().length) {
         this.incidentVoyageId = this.voyages()[0]._id;
       }
@@ -399,6 +435,17 @@ export class InicioEmpleadoPage implements Refrescable {
     } finally {
       this.loadingVoyages.set(false);
     }
+  }
+
+  /** El código tal como lo guarda el servidor, aunque se haya escrito sin prefijo. */
+  private codigoReal(escrito: string): string {
+    return this.revision.buscar(escrito)?.original ?? escrito.trim();
+  }
+
+  /** El contenedor ya dice en qué viaje va. */
+  elegirViajeDelContenedor(): void {
+    const viajeId = this.revision.buscar(this.incidentContainer)?.viajeId;
+    if (viajeId && this.voyages().some(({ _id }) => _id === viajeId)) this.incidentVoyageId = viajeId;
   }
 
   async submitIncident(): Promise<void> {
@@ -423,7 +470,7 @@ export class InicioEmpleadoPage implements Refrescable {
         tipo: this.incidentType,
         descripcion: description,
         gravedad: this.incidentSeverity,
-        codigoContenedor: this.incidentContainer.trim() || undefined,
+        codigoContenedor: this.codigoReal(this.incidentContainer) || undefined,
       });
       void this.haptics.notifySuccess();
       this.toastMessage.set(`Incidente registrado para ${selectedVoyage.codigo}.`);
@@ -443,72 +490,14 @@ export class InicioEmpleadoPage implements Refrescable {
 
   openTimelineModal(preferredContainerCode?: string): void {
     const cleanedCode = preferredContainerCode?.trim() ?? '';
-    this.timelineManualContainer = cleanedCode;
-    this.timelineSelectedContainerId = '';
+    this.hitoContenedor.set(codigoVisible(cleanedCode));
     this.timelineAttempted = false;
     this.timelineErrors.set({});
     this.timelineModalOpen.set(true);
-    void this.loadContainers(cleanedCode || undefined);
   }
 
-  async loadContainers(preferredCode?: string): Promise<void> {
-    this.loadingContainers.set(true);
-    this.containersLoadError.set(null);
-    try {
-      const allContainers = await this.api.get<ApiContainer[]>('/cargas');
-      const activeContainers = allContainers.filter((item) => {
-        const voyage = typeof item.viajeId === 'object' ? item.viajeId : null;
-        return voyage?.estado !== 'finalizado';
-      });
-      const source = activeContainers.length ? activeContainers : allContainers;
-      const options: ContainerOption[] = source.map((item) => {
-        const voyage = typeof item.viajeId === 'object' ? item.viajeId : null;
-        const suffix = voyage?.codigo ? ` · ${voyage.codigo}` : '';
-        return {
-          id: item._id,
-          code: item.codigoContenedor,
-          label: `${item.codigoContenedor}${suffix}`,
-        };
-      });
-      this.containers.set(options);
-
-      if (preferredCode) {
-        const normalized = preferredCode.replace(/^#/, '').toUpperCase();
-        const matched = options.find(
-          (opt) => opt.code.replace(/^#/, '').toUpperCase() === normalized || opt.id === preferredCode,
-        );
-        if (matched) {
-          this.timelineSelectedContainerId = matched.id;
-          this.timelineManualContainer = '';
-        }
-      } else if (!this.timelineSelectedContainerId && !this.timelineManualContainer && options.length) {
-        this.timelineSelectedContainerId = options[0].id;
-      }
-    } catch (error) {
-      this.containers.set([]);
-      this.containersLoadError.set(
-        error instanceof Error
-          ? `${error.message}. Puedes escribir el código manualmente.`
-          : 'No se pudo cargar la lista de contenedores. Escribe el código manualmente.',
-      );
-    } finally {
-      this.loadingContainers.set(false);
-    }
-  }
-
-  onTimelineContainerSelect(value: string | null | undefined): void {
-    this.timelineSelectedContainerId = value ?? '';
-    if (this.timelineSelectedContainerId) {
-      this.timelineManualContainer = '';
-    }
-    this.revalidateTimeline();
-  }
-
-  onTimelineManualContainerChange(value: string | null | undefined): void {
-    this.timelineManualContainer = value ?? '';
-    if (this.timelineManualContainer.trim()) {
-      this.timelineSelectedContainerId = '';
-    }
+  cambiarContenedorDelHito(valor: string | null | undefined): void {
+    this.hitoContenedor.set(valor ?? '');
     this.revalidateTimeline();
   }
 
@@ -520,7 +509,7 @@ export class InicioEmpleadoPage implements Refrescable {
 
   async submitTimelineEvent(): Promise<void> {
     if (this.submittingTimeline()) return;
-    const containerRef = this.timelineManualContainer.trim() || this.timelineSelectedContainerId.trim();
+    const containerRef = this.codigoReal(this.hitoContenedor());
     const estado = this.timelineState.trim();
     const ubicacion = this.timelineLocation.trim();
     const descripcion = this.timelineDescription.trim();
@@ -549,7 +538,8 @@ export class InicioEmpleadoPage implements Refrescable {
       this.toastMessage.set(`Hito "${estado}" registrado en ${targetLabel}.`);
       this.timelineModalOpen.set(false);
       this.timelineDescription = '';
-      this.timelineManualContainer = '';
+      this.hitoContenedor.set('');
+      guardarUbicacion(ubicacion);
       this.timelineCompleted = true;
       void this.loadNotifications();
     } catch (error) {
@@ -560,10 +550,6 @@ export class InicioEmpleadoPage implements Refrescable {
     } finally {
       this.submittingTimeline.set(false);
     }
-  }
-
-  onIncidentVoyageChange(event: CustomEvent<{ value?: string }>): void {
-    this.incidentVoyageId = event.detail.value ?? '';
   }
 
   quickAction(action: 'timeline' | 'incident'): void {

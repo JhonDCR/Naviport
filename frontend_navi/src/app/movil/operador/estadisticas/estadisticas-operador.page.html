@@ -49,8 +49,12 @@
 
   <div class="np-grupo">
     <h2>Resultados{{ tituloBarra() }}</h2>
+    @if (!barraElegida()) { <button type="button" class="np-enlace" (click)="compartir()">{{ copiado() ? 'Copiado' : 'Compartir' }}</button> }
     @if (barraElegida()) { <button type="button" class="np-enlace" (click)="elegirBarra(null)">Ver todos</button> }
   </div>
+  @if (periodScans().length > 5) {
+    <ion-searchbar aria-label="Buscar contenedor o buque" placeholder="Contenedor o buque" searchIcon="search-outline" (ionInput)="busqueda.set($event.detail.value ?? '')"></ion-searchbar>
+  }
   <div class="np-chips" role="group" aria-label="Filtrar por resultado">
     @for (filtro of filtros(); track filtro.id) {
       <button type="button" [attr.aria-pressed]="selectedFilter() === filtro.id" (click)="setFilter(filtro.id)">{{ filtro.nombre }}<b>{{ filtro.total }}</b></button>

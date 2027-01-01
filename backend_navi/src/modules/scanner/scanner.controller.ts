@@ -121,6 +121,17 @@ export class ScannerController {
     };
   }
 
+  @Get('revisados')
+  @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Última inspección de cada contenedor ya revisado' })
+  @ApiResponse({ status: 200, description: 'Contenedores revisados obtenidos' })
+  async obtenerRevisados() {
+    return {
+      message: 'Contenedores revisados obtenidos',
+      data: await this.scannerService.obtenerRevisados(),
+    };
+  }
+
   @Get('resumen-operador')
   @Roles(RolUsuario.OPERADOR, RolUsuario.GERENTE, RolUsuario.ADMIN)
   @ApiOperation({

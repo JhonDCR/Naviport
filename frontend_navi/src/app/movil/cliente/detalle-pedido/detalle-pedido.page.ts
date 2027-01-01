@@ -13,15 +13,20 @@ import { rutaDeEnvio, titularEnvio } from '../panel-envio';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
 import { cargarLogo, renderPdf } from '../../../shared/documentos/documento-pdf';
 import { type ManifiestoCarga, manifiestoPdf } from '../../../shared/documentos/manifiesto-pdf';
-import { rutaDeReferencia } from '../../../shared/geo/rutas-maritimas';
+import { rutaPorMar } from '../../../shared/geo/red-maritima';
+import { compartirTexto, enlaceCalendario } from '../../compartir';
+import { codigoVisible, EsDemoPipe, sinDemo, SinDemoPipe } from '../../demo.pipe';
+import { dia } from '../../llegada';
+import { envioFijado, fijarEnvio } from '../envio-fijado';
+import { ContenedorLlenoComponent } from './contenedor-lleno.component';
+import { PreparativosComponent } from './preparativos.component';
 import { RutaMapaComponent } from './ruta-mapa.component';
-import { EsDemoPipe, SinDemoPipe } from '../../demo.pipe';
 
 @Component({
   selector: 'app-detalle-pedido',
   templateUrl: './detalle-pedido.page.html',
   styleUrls: ['./detalle-pedido.page.scss'],
-  imports: [AyudaComponent, DecimalPipe, IonIcon, IonToast, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
+  imports: [AyudaComponent, DecimalPipe, IonIcon, IonToast, ContenedorLlenoComponent, PreparativosComponent, RutaMapaComponent, EsDemoPipe, SinDemoPipe],
 })
 export class DetallePedidoPage {
   private readonly router = inject(Router);
@@ -40,10 +45,19 @@ export class DetallePedidoPage {
   /** 400/403/404: el código no existe o no es de esta cuenta; reintentar no ayuda. */
   readonly noDisponible = signal(false);
   readonly creatingManifest = signal(false);
-  /** Ruta marítima real para las rutas conocidas (Shanghái, Miami ↔ Guayaquil); si no, no hay mapa. */
+  /** Ruta por mar entre los puertos que la app conoce; si falta alguno, no hay mapa. */
   readonly route = computed(() => {
     const shipment = this.shipment();
-    return shipment ? rutaDeReferencia(shipment.originCity, shipment.destinationCity)?.puntos ?? null : null;
+    return shipment ? rutaPorMar({ ciudad: shipment.originCity }, { ciudad: shipment.destinationCity }) : null;
+  });
+  readonly fijado = signal(false);
+  /** Llegada como evento de calendario; sin fecha vigente no se ofrece. */
+  readonly enlaceLlegada = computed(() => {
+    const envio = this.shipment();
+    const llegada = envio && envio.status !== 'ENTREGADO' && !envio.arrivalOverdue ? dia(envio.arrivalDate) : null;
+    return envio && llegada !== null
+      ? enlaceCalendario(`Llega ${codigoVisible(envio.code)} a ${envio.destinationCity}`, llegada, `${rutaDeEnvio(envio)}, buque ${sinDemo(envio.vessel)}. Fecha estimada.`, sinDemo(envio.destinationTerminal))
+      : null;
   });
   readonly mapUnavailable = signal(false);
   /** Los pasos ya cumplidos, salvo el último, quedan plegados hasta que el cliente los pide. */
@@ -77,6 +91,7 @@ export class DetallePedidoPage {
       const details = await this.api.get<ApiShipment>(`/cargas/${encodeURIComponent(id)}`);
       if (requestId !== this.requestSequence) return;
       this.shipment.set(mapApiShipment(details));
+      this.fijado.set(envioFijado() === details.id);
     } catch (error) {
       if (requestId !== this.requestSequence) return;
       this.shipment.set(null);
@@ -92,6 +107,29 @@ export class DetallePedidoPage {
     } finally {
       if (requestId === this.requestSequence) this.loading.set(false);
     }
+  }
+
+  async compartir(envio: MobileShipment): Promise<void> {
+    const { titular, detalle } = titularEnvio(envio);
+    const texto = [`Envío ${codigoVisible(envio.code)}: ${rutaDeEnvio(envio)}`, `${titular}. ${detalle}`, `Buque ${sinDemo(envio.vessel)}, ${Math.round(envio.progress * 100)} % del viaje`].join('\n');
+    const resultado = await compartirTexto(`Envío ${codigoVisible(envio.code)}`, texto);
+    if (resultado === 'copiado') this.avisar('Copiado. Pégalo en WhatsApp o donde quieras.');
+    if (resultado === 'fallo') this.avisar('No se pudo compartir en este teléfono.');
+  }
+
+  preguntar(envio: MobileShipment): void {
+    void this.router.navigate(['/cliente/perfil'], { queryParams: { soporte: 1, contenedor: envio.code } });
+  }
+
+  alternarFijado(envio: MobileShipment): void {
+    this.fijado.update((fijado) => !fijado);
+    fijarEnvio(this.fijado() ? envio.id : null);
+    this.avisar(this.fijado() ? 'Lo verás primero en Inicio.' : 'Inicio vuelve a mostrar el que toque.');
+  }
+
+  private avisar(mensaje: string): void {
+    this.toastMessage.set(mensaje);
+    this.toastOpen.set(true);
   }
 
   verEnvios(): void {

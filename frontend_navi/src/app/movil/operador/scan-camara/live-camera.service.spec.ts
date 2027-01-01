@@ -79,6 +79,12 @@ describe('LiveCameraService', () => {
     expect(service.active()).toBe(false);
   });
 
+  it('si la cámara aún estaba ocupada, la abre al segundo intento sin otro toque', async () => {
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(new DOMException('no', 'NotReadableError'));
+    expect(await service.start(video)).toBe(true);
+    expect(service.error()).toBeNull();
+  });
+
   it('informa el permiso denegado', async () => {
     vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'));
     expect(await service.start(video)).toBe(false);

@@ -33,6 +33,18 @@
   button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 0 8px; border: 0; border-radius: 16px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 150ms var(--np-curva); &:active { transform: scale(0.98); } }
   ion-icon { flex: none; font-size: 21px; }
 }
+.horas, .avance {
+  padding: 14px 18px 16px;
+
+  p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  b { font-size: 15.5px; font-weight: 600; }
+  span { color: var(--np-suave); font-size: 13px; font-variant-numeric: tabular-nums; }
+  i { display: block; flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(var(--tono), var(--tono)) 0 / calc(var(--p) * 100%) 100% no-repeat, var(--np-linea); }
+}
+.horas { --tono: var(--np-azul); div { display: flex; gap: 4px; margin-top: 10px; } }
+.avance { --tono: var(--np-verde); i { margin-top: 10px; } }
+.llega { flex: none; max-width: 44%; color: var(--np-suave); font-size: 13px; text-align: right; }
+
 .np-tarea .np-enlace { margin: 0 -4px 0 0; }
 
 .viaje {
@@ -128,3 +140,19 @@
 }
 
 .submit-incident-btn { margin-top: 8px; }
+
+// Una sola elección entre pocas: todas a la vista, sin abrir otra hoja.
+.opciones {
+  display: grid;
+  grid-auto-columns: minmax(0, auto);
+  grid-auto-flow: column;
+  gap: 8px;
+
+  button { min-height: 48px; padding: 0 8px; border: 0; border-radius: 13px; background: var(--m-surface-2); color: var(--m-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  [aria-checked='true'] { background: var(--m-ink); color: var(--m-bg); }
+  .es-media[aria-checked='true'] { background: #ffb703; color: #0b1b2e; }
+  .es-alta[aria-checked='true'] { background: #c2242f; color: #fff; }
+}
+details { display: grid; gap: 12px; }
+summary { min-height: 44px; color: var(--m-accent); font-size: 14px; font-weight: 600; line-height: 44px; cursor: pointer; }
+details .modal-textarea { margin: 8px 0 12px; }

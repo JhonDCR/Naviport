@@ -55,6 +55,8 @@ export interface MobileNotificationItem {
   tone: 'info' | 'warning' | 'success';
 }
 
+export type TemaAlerta = 'retrasos' | 'envios' | 'cotizaciones' | 'consultas' | 'otros';
+
 /** Alerta del Cliente: guarda la fecha para agruparla por día. */
 export interface AlertaCliente {
   id: string;
@@ -62,4 +64,9 @@ export interface AlertaCliente {
   detail: string;
   date: Date | null;
   unread: boolean;
+  /** Tema con el que se filtra; `otros` si el servidor no lo dice. */
+  tema: TemaAlerta;
+  /** Contenedor o registro del que habla, para abrirlo. */
+  contenedor: string | null;
+  referencia: string | null;
 }

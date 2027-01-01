@@ -30,6 +30,12 @@
       <h1 class="c-codigo">{{ envio.code | sinDemo }}@if (envio.code | esDemo) { <span class="demo-tag">Demo</span> }</h1>
       <p class="situacion__cifra">{{ titular.titular }}</p>
       <p class="situacion__frase">{{ statusInfo[envio.status].label }}. {{ titular.detalle }}</p>
+      <div class="acciones">
+        <button type="button" (click)="compartir(envio)"><i><ion-icon name="share-social-outline" aria-hidden="true"></ion-icon></i>Compartir</button>
+        @if (enlaceLlegada(); as enlace) { <a [href]="enlace" target="_blank" rel="noopener"><i><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon></i>Calendario</a> }
+        <button type="button" (click)="preguntar(envio)"><i><ion-icon name="headset-outline" aria-hidden="true"></ion-icon></i>Preguntar</button>
+        @if (envio.status !== 'ENTREGADO') { <button type="button" [attr.aria-pressed]="fijado()" (click)="alternarFijado(envio)"><i><ion-icon [name]="fijado() ? 'pin' : 'pin-outline'" aria-hidden="true"></ion-icon></i>{{ fijado() ? 'Fijado' : 'Fijar' }}</button> }
+      </div>
     </section>
 
     <section class="c-grupo">
@@ -61,13 +67,21 @@
       </div>
     </section>
 
+    @if (envio.status !== 'ENTREGADO') { <app-preparativos [envio]="envio.id" [llegada]="envio.arrivalDate" /> }
+
+    @if (envio.weightTons > 0) {
+      <section class="c-grupo">
+        <h2 class="c-grupo__titulo"><span>Tu contenedor</span></h2>
+        <div class="c-tarjeta"><app-contenedor-lleno [peso]="envio.weightTons" [clase]="envio.cargoType" /></div>
+      </section>
+    }
+
     <section class="c-grupo">
       <h2 class="c-grupo__titulo"><span>Datos del envío</span></h2>
       <div class="c-tarjeta datos"><dl class="c-datos">
         <div><dt>Buque</dt><dd>{{ envio.vessel | sinDemo }}</dd></div>
         <div><dt>Salida</dt><dd>{{ envio.departureDate }}<br />{{ envio.originTerminal | sinDemo }}</dd></div>
         <div><dt>{{ envio.status === 'ENTREGADO' ? 'Llegada' : 'Llegada prevista' }}</dt><dd>{{ envio.arrivalDate }}<br />{{ envio.destinationTerminal | sinDemo }}</dd></div>
-        <div><dt>Peso</dt><dd>{{ envio.weightTons | number: '1.0-1' }} toneladas</dd></div>
       </dl></div>
       <button type="button" class="navi-btn navi-btn--primary navi-btn--block manifiesto" [disabled]="creatingManifest()" (click)="downloadManifest()">
         {{ creatingManifest() ? 'Generando PDF…' : 'Descargar manifiesto' }}

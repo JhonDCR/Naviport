@@ -8,6 +8,12 @@
       <button type="button" class="np-btn np-btn--azul" (click)="refrescar()">Reintentar</button>
     </div>
   } @else if (dias().length) {
+    @if (filtros().length) {
+      <div class="np-chips" role="group" aria-label="Filtrar alertas">
+        <button type="button" [attr.aria-pressed]="!tema()" (click)="tema.set(null)">Todas<b>{{ alertas().length }}</b></button>
+        @for (f of filtros(); track f.tema) { <button type="button" [attr.aria-pressed]="tema() === f.tema" (click)="tema.set(f.tema)">{{ f.nombre }}<b>{{ f.total }}</b></button> }
+      </div>
+    }
     @for (grupo of dias(); track grupo.dia) {
       <section>
         <div class="np-grupo">
@@ -19,8 +25,9 @@
             @let varias = fila.alertas.length > 1;
             @let desplegada = abierta() === fila.id;
             <div>
-              <button type="button" class="alerta" [class.es-nueva]="fila.sinLeer" [disabled]="!varias && !fila.sinLeer" [attr.aria-expanded]="varias ? desplegada : null"
-                (click)="varias ? abierta.set(desplegada ? null : fila.id) : leer(fila.alertas[0].alerta)">
+              <button type="button" class="alerta" [class.es-nueva]="fila.sinLeer" [disabled]="!varias && !fila.sinLeer && !destino(fila.alertas[0].alerta)" [attr.aria-expanded]="varias ? desplegada : null"
+                (click)="varias ? abierta.set(desplegada ? null : fila.id) : abrir(fila.alertas[0].alerta)">
+                <i [class.es-rojo]="fila.alertas[0].alerta.tema === 'retrasos'"><ion-icon [name]="temas[fila.alertas[0].alerta.tema].icono" aria-hidden="true"></ion-icon></i>
                 <span><b>{{ fila.titulo }}@if (fila.sinLeer) { <span class="np-lector">, sin leer</span> }</b><span>{{ fila.detalle }}</span></span>
                 @if (varias) { <ion-icon [name]="desplegada ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon> }
                 @else if (fila.hora) { <small>{{ fila.hora }}</small> }
@@ -28,7 +35,7 @@
               @if (varias && desplegada) {
                 <ul>
                   @for (item of fila.alertas; track item.alerta.id) {
-                    <li><button type="button" [class.es-nueva]="item.alerta.unread" [disabled]="!item.alerta.unread" (click)="leer(item.alerta)">{{ item.detalle }}@if (item.alerta.unread) { <span class="np-lector">, sin leer</span> }</button></li>
+                    <li><button type="button" [class.es-nueva]="item.alerta.unread" [disabled]="!item.alerta.unread && !destino(item.alerta)" (click)="abrir(item.alerta)">{{ item.detalle }}@if (item.alerta.unread) { <span class="np-lector">, sin leer</span> }</button></li>
                   }
                 </ul>
               }

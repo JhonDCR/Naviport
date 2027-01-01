@@ -78,3 +78,6 @@
 
   span { min-width: 0; overflow-wrap: anywhere; }
 }
+
+.viaje { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--m-surface-2); font-size: 14.5px; font-weight: 600; ion-icon { flex: none; font-size: 20px; } }
+.oferta__ruta span + span { display: block; }

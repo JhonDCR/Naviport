@@ -1,7 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
-import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista } from '../piezas/inspeccion.component';
-import { miles } from '../../llegada';
+import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista, nombreResultado } from '../piezas/inspeccion.component';
+import { IonSearchbar } from '@ionic/angular';
+import { compartirTexto } from '../../compartir';
+import { fechaCorta } from '../../../shared/fecha-corta.pipe';
+import { fechaBreve, miles } from '../../llegada';
+import { mismaClave, resumenDeTurno } from '../revision/revision';
 import { barrasPorDia, barrasPorHora, porcentaje } from '../panel-operador';
 import { Refrescable } from '../../refresco-de-pagina';
 
@@ -21,7 +25,7 @@ interface ScanStatistic {
   selector: 'app-estadisticas-operador',
   templateUrl: './estadisticas-operador.page.html',
   styleUrls: ['./estadisticas-operador.page.scss'],
-  imports: [FilaInspeccionComponent, HojaInspeccionComponent],
+  imports: [IonSearchbar, FilaInspeccionComponent, HojaInspeccionComponent],
 })
 export class EstadisticasOperadorPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -106,11 +110,16 @@ export class EstadisticasOperadorPage implements Refrescable {
   /** El servidor entrega 100 registros como máximo: si no alcanzan a cubrir el periodo, se avisa. */
   readonly recortado = computed(() => this.scans().length >= 100 && this.periodScans().length === this.scans().length);
 
+  readonly busqueda = signal('');
+  readonly copiado = signal(false);
+
   private readonly barScans = computed(() => {
     const barra = this.barraActiva();
-    return barra
+    const texto = this.busqueda().trim();
+    const scans = barra
       ? this.periodScans().filter(({ timestamp }) => Date.parse(timestamp) >= barra.desde && Date.parse(timestamp) < barra.hasta)
       : this.periodScans();
+    return texto ? scans.filter(({ code, vessel }) => mismaClave(code).includes(mismaClave(texto)) || vessel.toLowerCase().includes(texto.toLowerCase())) : scans;
   });
 
   readonly filtros = computed(() => {
@@ -216,6 +225,18 @@ export class EstadisticasOperadorPage implements Refrescable {
 
   vista(scan: ScanStatistic): InspeccionVista {
     return { id: scan.id, codigo: scan.code, resultado: scan.result, cuando: scan.time, detalle: scan.detail, confianza: scan.confidence, imagen: scan.image, buque: scan.vessel };
+  }
+
+  async compartir(): Promise<void> {
+    const resultado = await compartirTexto('Mis inspecciones', resumenDeTurno({
+      nombre: this.api.getMobileUser()?.nombre?.trim() || 'Operador',
+      fecha: this.period() === 'Hoy' ? fechaBreve(fechaCorta(new Date())) : 'últimos 7 días',
+      revisados: this.summary().total,
+      problemas: this.periodScans().filter(({ result }) => result !== 'OK').map(({ code, result }) => ({ codigo: code, resultado: nombreResultado(result) })),
+    }));
+    if (resultado !== 'copiado') return;
+    this.copiado.set(true);
+    setTimeout(() => this.copiado.set(false), 2000);
   }
 
   setFilter(filter: 'todos' | 'ok' | 'sello' | 'averia'): void {
