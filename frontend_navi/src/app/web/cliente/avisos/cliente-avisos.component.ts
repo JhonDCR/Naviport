@@ -1,52 +1,51 @@
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { alertCircleOutline, boatOutline, checkmark, documentTextOutline, locationOutline, notificationsOutline } from 'ionicons/icons';
+import { checkmark, chevronForward, notificationsOutline } from 'ionicons/icons';
+import { formatDateTime } from '../../shared/ui/format';
+import { PanelDetalleComponent } from '../../shared/ui/panel-detalle.component';
+import { AvisosPendientes } from '../avisos-pendientes.service';
 import { dayLabel } from '../envio';
 import { VacioComponent } from '../vacio.component';
-
-export interface Aviso {
-  id: string;
-  tipo?: string;
-  titulo: string;
-  mensaje: string;
-  codigoContenedor?: string | null;
-  fecha: string;
-  leida: boolean;
-}
+import { claseDeAviso, destinoDeAviso, haceCuanto, iconoDeAviso, tituloDeAviso, tonoDeAviso, type Aviso } from './aviso';
 
 const filters = [
   { value: 'todos', label: 'Todos' },
   { value: 'sin-leer', label: 'Sin leer' },
   { value: 'envios', label: 'Envíos' },
   { value: 'cotizaciones', label: 'Cotizaciones' },
+  { value: 'consultas', label: 'Consultas' },
 ] as const;
 type Filtro = (typeof filters)[number]['value'];
 const pageSize = 20;
-const typeIcons: Record<string, string> = { retraso: alertCircleOutline, arribo_proximo: boatOutline, evento_timeline: locationOutline };
+const kinds = { envios: 'Aviso de envío', cotizaciones: 'Aviso de cotización', consultas: 'Respuesta a tu consulta', otros: 'Aviso' };
 
-/** Avisos de la cuenta: cada uno lleva directo a su envío o cotización. */
+/** Avisos de la cuenta: se abren en un panel con el mensaje completo y quedan leídos al abrirlos. */
 @Component({
   selector: 'app-cliente-avisos',
-  imports: [IonIcon, RouterLink, VacioComponent],
+  imports: [IonIcon, PanelDetalleComponent, RouterLink, VacioComponent],
   templateUrl: './cliente-avisos.component.html',
   styleUrl: './cliente-avisos.component.scss',
 })
 export class ClienteAvisosComponent {
-  readonly notices = input.required<readonly Aviso[]>();
-  readonly error = input('');
-  readonly pending = input<string | null>(null);
-  readonly markingAll = input(false);
-  readonly read = output<Aviso>();
-  readonly readAll = output<void>();
-  readonly icons = { checkmark, notificationsOutline };
-  readonly day = dayLabel;
+  private readonly panel = viewChild.required(PanelDetalleComponent);
+  readonly store = inject(AvisosPendientes);
+  readonly icons = { checkmark, chevronForward, notificationsOutline };
+  readonly icon = iconoDeAviso;
+  readonly title = tituloDeAviso;
+  readonly tone = tonoDeAviso;
+  readonly when = haceCuanto;
+  readonly moment = formatDateTime;
   readonly filter = signal<Filtro>('todos');
   readonly limit = linkedSignal({ source: this.filter, computation: () => pageSize });
-  private readonly sorted = computed(() => [...this.notices()].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha)));
-  readonly unread = computed(() => this.sorted().filter(item => !item.leida));
-  readonly options = computed(() => filters.map(option => ({ ...option, count: this.sorted().filter(item => this.matches(item, option.value)).length })));
-  readonly visible = computed(() => this.sorted().filter(item => this.matches(item, this.filter())));
+  readonly opened = signal<Aviso | null>(null);
+  readonly target = computed(() => { const notice = this.opened(); return notice && destinoDeAviso(notice); });
+  readonly kind = computed(() => { const notice = this.opened(); return notice ? kinds[claseDeAviso(notice)] : 'Aviso'; });
+  readonly notices = computed(() => this.store.avisos() ?? []);
+  readonly options = computed(() => filters
+    .map(option => ({ ...option, count: this.notices().filter(item => this.matches(item, option.value)).length }))
+    .filter(option => option.count || option.value === 'todos' || option.value === 'sin-leer' || option.value === this.filter()));
+  readonly visible = computed(() => this.notices().filter(item => this.matches(item, this.filter())));
   /** Avisos a la vista, agrupados por día. */
   readonly groups = computed(() => {
     const groups: { day: string; items: Aviso[] }[] = [];
@@ -60,22 +59,14 @@ export class ClienteAvisosComponent {
   });
 
   private matches(notice: Aviso, filter: Filtro): boolean {
-    switch (filter) {
-      case 'todos': return true;
-      case 'sin-leer': return !notice.leida;
-      case 'cotizaciones': return this.quoteId(notice) !== null;
-      case 'envios': return !!notice.codigoContenedor;
-    }
+    if (filter === 'todos') return true;
+    return filter === 'sin-leer' ? !notice.leida : claseDeAviso(notice) === filter;
   }
 
-  icon(notice: Aviso): string {
-    return this.quoteId(notice) ? documentTextOutline : typeIcons[notice.tipo ?? ''] ?? notificationsOutline;
-  }
-
-  /** Los avisos de cotización comparten ID con la cotización que anuncian. */
-  quoteId(notice: Aviso): string | null {
-    return notice.tipo === 'sistema' && /^Cotización (aprobada|rechazada)$/u.test(notice.titulo)
-      && /^[a-f\d]{24}$/i.test(notice.id) ? notice.id : null;
+  open(notice: Aviso): void {
+    this.opened.set(notice);
+    this.panel().open();
+    void this.store.leer(notice);
   }
 
   showMore(): void {

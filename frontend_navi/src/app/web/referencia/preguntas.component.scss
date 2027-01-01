@@ -1,0 +1,33 @@
+:host { display: block; }
+// Guías públicas: preguntas y enlace a la siguiente guía (el cuerpo de cada guía tiene su propio componente).
+.guide-split {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: start;
+  padding-block: clamp(32px, 5vw, 64px);
+  border-top: 1px solid var(--ref-line);
+}
+
+.guide-faq details { border-bottom: 1px solid var(--ref-line); }
+.guide-faq details:first-child { border-top: 1px solid var(--ref-line); }
+.guide-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  color: inherit;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  transition: color 120ms ease-out;
+}
+.guide-faq summary::-webkit-details-marker { display: none; }
+.guide-faq summary:hover, .guide-faq summary ion-icon { color: var(--web-link); }
+.guide-faq summary ion-icon { flex: none; transition: rotate 160ms ease-out; }
+.guide-faq details[open] ion-icon { rotate: 180deg; }
+.guide-faq p { max-width: 65ch; padding-bottom: 16px; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+@media (max-width: 760px) { .guide-split { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .guide-faq summary, .guide-faq summary ion-icon { transition: none; } }

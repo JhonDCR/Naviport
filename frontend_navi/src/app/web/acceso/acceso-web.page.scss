@@ -6,7 +6,7 @@
   --access-muted: var(--navi-text-secundario);
   --access-night: var(--navi-navbar-dark);
   // Alto fijo, el de «Crear cuenta» (el modo con más campos): los dos modos y sus errores ocupan exactamente lo mismo.
-  --access-height: 552px;
+  --access-height: 604px;
   --access-danger: var(--web-status-danger, #b4232f);
   --access-button: var(--web-button, #1c2a3e);
   --access-button-hover: var(--web-button-hover, #2b3c55);
@@ -15,7 +15,7 @@
 }
 
 .access-dialog {
-  width: min(calc(100% - 32px), 720px);
+  width: min(calc(100% - 32px), 880px);
   max-width: none;
   block-size: min(var(--access-height), calc(100dvh - 32px));
   max-height: none;
@@ -39,7 +39,7 @@
 .access-layout {
   position: relative;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 380px minmax(0, 1fr);
   block-size: 100%;
 }
 
@@ -59,7 +59,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 26px 32px 16px;
+  padding: 28px 44px 18px;
   overflow: hidden auto;
 }
 
@@ -175,6 +175,19 @@ form { display: grid; gap: 8px; }
   &.is-error { color: var(--access-danger); font-weight: 500; }
 }
 
+.acepto {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: .82rem;
+  line-height: 1.5;
+
+  input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--access-button); cursor: pointer; }
+  input:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
+  label { cursor: pointer; }
+  a { color: var(--access-blue); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+}
+
 .submit-button,
 .secondary-button {
   display: inline-flex;
@@ -271,8 +284,10 @@ button:focus-visible {
 @keyframes access-spin { to { transform: rotate(360deg); } }
 
 // Pantallas estrechas: una columna con una franja de foto arriba; sin desplazamiento lateral.
+@media (min-width: 721px) and (max-width: 900px) { .access-layout { grid-template-columns: 38% minmax(0, 1fr); } }
+
 @media (max-width: 720px) {
-  .access-dialog { --access-height: 648px; width: min(calc(100% - 24px), 440px); block-size: min(var(--access-height), calc(100dvh - 24px)); }
+  .access-dialog { --access-height: 700px; width: min(calc(100% - 24px), 440px); block-size: min(var(--access-height), calc(100dvh - 24px)); }
   .access-layout { display: flex; flex-direction: column; }
   .form-body { margin-block: 0 auto; }
   .access-photo { flex: none; block-size: 84px; min-block-size: 0; object-position: 50% 42%; }

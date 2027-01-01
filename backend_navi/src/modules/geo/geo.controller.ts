@@ -9,9 +9,13 @@ import type { JwtPayload } from '../../common/interfaces/api-response.interface'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import {
-  CalorQueryDto, CreateGeoPuntoDto, EventoGeocercaDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto,
+  CreateGeoPuntoDto, FlotaQueryDto, HistorialQueryDto, ListarEventosQueryDto, PosicionBuqueDto,
+  UpdateGeoPuntoDto,
 } from './dto/geo.dto';
 import { GeoService } from './geo.service';
+import { ClimaService } from './panorama/clima.service';
+import { PanoramaService } from './panorama/panorama.service';
+import { VigilanciaService } from './panorama/vigilancia.service';
 
 /** Identificador de viaje para la posición en vivo: ObjectId o el identificador de un viaje simulado. */
 const viajeIdValido = /^[A-Za-z0-9_-]{1,40}$/;
@@ -21,7 +25,12 @@ const viajeIdValido = /^[A-Za-z0-9_-]{1,40}$/;
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('geo')
 export class GeoController {
-  constructor(private readonly geo: GeoService) {}
+  constructor(
+    private readonly geo: GeoService,
+    private readonly panorama: PanoramaService,
+    private readonly clima: ClimaService,
+    private readonly vigilancia: VigilanciaService,
+  ) {}
 
   @Get('puntos')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
@@ -74,11 +83,42 @@ export class GeoController {
     return { message: 'Punto geográfico eliminado correctamente', data: null };
   }
 
+  @Get('panorama')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Todo el mapa en una consulta: buques con su ruta, posición y llegada calculadas, y la actividad de cada puerto (caché 15 s)' })
+  @ApiResponse({ status: 200, description: 'Panorama calculado correctamente' })
+  async verPanorama() {
+    return { message: 'Panorama obtenido correctamente', data: await this.panorama.obtener() };
+  }
+
+  @Get('clima')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Olas y viento que encontrará cada buque en los próximos días (Open-Meteo, caché 30 min)' })
+  @ApiResponse({ status: 200, description: 'Pronóstico; `disponible: false` si el servicio externo no respondió' })
+  async verClima() {
+    return { message: 'Pronóstico obtenido correctamente', data: await this.clima.obtener() };
+  }
+
   @Get('flota')
   @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiOperation({ summary: 'Última posición en vivo de cada viaje (Hash Redis geo:flota:posiciones)' })
-  async flota() {
-    return { message: 'Posiciones en vivo obtenidas correctamente', data: await this.geo.flota() };
+  @ApiOperation({ summary: 'Última posición en vivo de cada viaje (Hash Redis geo:flota:posiciones); opcional: bbox y desde' })
+  @ApiResponse({ status: 200, description: 'Posiciones en vivo obtenidas correctamente' })
+  @ApiResponse({ status: 400, description: 'bbox o desde no válidos' })
+  async flota(@Query() filtro: FlotaQueryDto) {
+    return { message: 'Posiciones en vivo obtenidas correctamente', data: await this.geo.flota(filtro) };
+  }
+
+  @Get('flota/:viajeId/historial')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Historial de posiciones de un viaje (serie temporal `posiciones`) con su estela GeoJSON' })
+  @ApiResponse({ status: 200, description: 'Historial obtenido correctamente' })
+  @ApiResponse({ status: 400, description: 'Identificador o rango no válido' })
+  async historial(@Param('viajeId') viajeId: string, @Query() filtro: HistorialQueryDto) {
+    if (!viajeIdValido.test(viajeId)) throw new BadRequestException('Identificador de viaje no válido.');
+    if (filtro.desde && filtro.hasta && Date.parse(filtro.desde) > Date.parse(filtro.hasta)) {
+      throw new BadRequestException('desde debe ser anterior a hasta.');
+    }
+    return { message: 'Historial de posiciones obtenido correctamente', data: await this.geo.historialDeViaje(viajeId, filtro) };
   }
 
   @Put('flota/:viajeId/posicion')
@@ -86,15 +126,10 @@ export class GeoController {
   @ApiOperation({ summary: 'Registrar la posición en vivo de un viaje (telemetría o simulador)' })
   async guardarPosicion(@Param('viajeId') viajeId: string, @Body() dto: PosicionBuqueDto) {
     if (!viajeIdValido.test(viajeId)) throw new BadRequestException('Identificador de viaje no válido.');
-    return { message: 'Posición registrada correctamente', data: await this.geo.guardarPosicion(viajeId, dto) };
-  }
-
-  @Delete('flota')
-  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiOperation({ summary: 'Reiniciar las posiciones simuladas (vuelve a la última posición registrada de cada viaje)' })
-  async limpiarFlota() {
-    await this.geo.limpiarFlota();
-    return { message: 'Posiciones en vivo reiniciadas', data: null };
+    const data = await this.geo.guardarPosicion(viajeId, dto);
+    // La revisión de geocercas y desvíos no retrasa la respuesta a quien reporta.
+    if (!dto.simulado) void this.vigilancia.revisar();
+    return { message: 'Posición registrada correctamente', data };
   }
 
   @Get('eventos')
@@ -104,21 +139,5 @@ export class GeoController {
   @ApiResponse({ status: 400, description: 'Filtro no válido' })
   async listarEventos(@Query() filtros: ListarEventosQueryDto) {
     return { message: 'Eventos geográficos obtenidos correctamente', data: await this.geo.listarEventos(filtros) };
-  }
-
-  @Get('calor')
-  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiOperation({ summary: 'Mapa de calor: eventos de geocerca y desvíos agregados por celda (caché Redis) y posiciones de la flota' })
-  @ApiResponse({ status: 200, description: 'Datos del mapa de calor obtenidos correctamente' })
-  async calor(@Query() query: CalorQueryDto) {
-    return { message: 'Mapa de calor obtenido correctamente', data: await this.geo.calor(query.dias ?? 30) };
-  }
-
-  @Post('eventos')
-  @HttpCode(HttpStatus.CREATED)
-  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
-  @ApiOperation({ summary: 'Registrar la entrada o salida de una geocerca, o un desvío de ruta' })
-  async registrarEvento(@Body() dto: EventoGeocercaDto, @CurrentUser() user: JwtPayload) {
-    return { message: 'Evento geográfico registrado correctamente', data: await this.geo.registrarEvento(dto, user) };
   }
 }

@@ -1,13 +1,5 @@
 :host { display: block; min-width: 0; }
 
-.g-toolbar > .g-control, .date-range > .g-control { grid-auto-flow: column; align-items: center; font-weight: 500; }
-// El rango de fechas va entero en la segunda fila, debajo de las búsquedas y las acciones.
-.date-range { order: 1; flex-basis: 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
-@media (max-width: 520px) {
-  .date-range { flex-wrap: wrap; width: 100%; }
-  .date-range > .g-control { flex: 1 1 140px; }
-}
-
 [aria-invalid='true'] { border-color: var(--web-status-danger); }
 
 .form-group {

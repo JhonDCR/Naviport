@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { PuertosGeoService } from '../geo/puertos-geo.service';
 import { FleetService } from './fleet.service';
 import { Buque, Mantenimiento, Puerto, Viaje } from '../../database/schemas';
 import { RedisService } from '../../redis/redis.service';
@@ -55,6 +56,7 @@ describe('FleetService', () => {
         },
         { provide: getModelToken(Viaje.name), useValue: mockViajeModel },
         { provide: RedisService, useValue: mockRedisService },
+        { provide: PuertosGeoService, useValue: { alGuardarPuerto: jest.fn() } },
       ],
     }).compile();
 

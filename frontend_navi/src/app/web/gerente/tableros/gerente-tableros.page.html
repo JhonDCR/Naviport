@@ -13,17 +13,27 @@
     <button type="button" class="g-icon-button" aria-label="Volver a los tableros" title="Volver a los tableros" (click)="closeBoard()">
       <ion-icon [icon]="icons.arrowBackOutline" aria-hidden="true" />
     </button>
-    <h1>{{ board.name }}</h1>
+    <h1 [title]="board.name">{{ board.name }}</h1>
+    @if (assignedBoards()!.length > 1) {
+      <div class="siblings" role="group" aria-label="Cambiar de tablero">
+        <button type="button" class="g-icon-button" aria-label="Tablero anterior" [title]="'Anterior: ' + sibling(-1).name" (click)="go(sibling(-1))"><ion-icon [icon]="icons.chevronBack" aria-hidden="true" /></button>
+        <button type="button" class="g-icon-button" aria-label="Tablero siguiente" [title]="'Siguiente: ' + sibling(1).name" (click)="go(sibling(1))"><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /></button>
+      </div>
+    }
     <app-board-filters class="viewer-filters" [class.is-open]="filtersOpen()" [compact]="true" [filters]="filters" [trips]="trips() ?? []" />
     <button type="button" class="g-icon-button filters-toggle" aria-label="Filtros" title="Filtros" [class.has-filters]="filters.active()"
       [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
       <ion-icon [icon]="icons.funnelOutline" aria-hidden="true" />
+    </button>
+    <button type="button" class="g-icon-button" aria-label="Descargar PDF del tablero" title="Descargar PDF" [disabled]="exporting() || !trips()" [attr.aria-busy]="exporting()" (click)="downloadPdf(board.name)">
+      <ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />
     </button>
     <button type="button" class="g-icon-button" [attr.aria-label]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'"
       [title]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'" (click)="toggleFullscreen()">
       <ion-icon [icon]="presenting() ? icons.contractOutline : icons.expandOutline" aria-hidden="true" />
     </button>
   </header>
+  @if (exportError()) { <p class="g-alert" role="alert">{{ exportError() }}</p> }
   @if (presentationError()) { <p class="g-alert" role="alert">{{ presentationError() }}</p> }
   <app-board-grid [widgets]="board.widgets" [trips]="trips()" [error]="tripsError()" [filters]="filters" (retry)="reload()">
     <div boardEmpty class="g-panel g-empty"><strong>Este tablero aún no tiene contenido</strong><p>Administración puede agregar sus gráficas.</p></div>
@@ -49,17 +59,15 @@
       </div>
     }
     <ul class="cards" aria-label="Tableros">
-      @for (card of cards(); track card.board.id) {
-        @let board = card.board;
+      @for (board of cards(); track board.id) {
         <li class="g-panel card">
-          <div class="figure" aria-hidden="true">
-            @for (widget of card.preview; track widget.id) {
-              <svg viewBox="0 0 48 30" [class.is-wide]="widget.width > 4"><path [attr.d]="visuals[widget.kind].miniature" /></svg>
-            } @empty { <span>Sin contenido</span> }
-          </div>
+          <app-board-preview [board]="board" />
           <h2 [title]="board.name">{{ board.name }}</h2>
           <p class="g-muted">{{ plural(board.widgets.length, 'visualización', 'visualizaciones') }}</p>
-          <button type="button" class="g-button" [attr.aria-label]="'Ver el tablero ' + board.name" [disabled]="!board.widgets.length" (click)="askToView(board)">Ver tablero</button>
+          <div class="card-actions">
+            <button type="button" class="g-button open" [attr.aria-label]="'Ver el tablero ' + board.name" [disabled]="!board.widgets.length" (click)="view(board, false)">Ver tablero</button>
+            <button type="button" class="g-icon-button" [attr.aria-label]="'Ver ' + board.name + ' en pantalla completa'" title="Pantalla completa" [disabled]="!board.widgets.length" (click)="view(board, true)"><ion-icon [icon]="icons.expandOutline" aria-hidden="true" /></button>
+          </div>
         </li>
       } @empty {
         <li class="g-panel g-empty no-match"><strong>Ningún tablero coincide con los filtros</strong></li>
@@ -68,13 +76,3 @@
   }
 }
 </div>
-
-<dialog #notice class="web-dialog" aria-labelledby="view-title" aria-describedby="view-message">
-  <app-dialog-close />
-  <h2 id="view-title">{{ pending()?.name }}</h2>
-  <p id="view-message">Para que las gráficas se vean mejor, el menú lateral se minimizará. También puedes abrirlo en pantalla completa y salir con la tecla Esc.</p>
-  <footer>
-    <button type="button" class="g-button g-button-secondary" (click)="view(true)"><ion-icon [icon]="icons.expandOutline" aria-hidden="true" />Pantalla completa</button>
-    <button type="button" class="g-button" autofocus (click)="view(false)">Minimizar menú y ver</button>
-  </footer>
-</dialog>

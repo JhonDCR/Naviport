@@ -40,6 +40,8 @@ export class PaginasComponent {
   readonly icons = { chevronBack, chevronForward };
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   readonly label = computed(() => {
+    // «1 mantenimiento», no «1 mantenimientos».
+    if (this.total() === 1) return `1 ${singular(this.unit())}`;
     if (this.pages() === 1) return `${this.total()} ${this.unit()}`;
     const first = (this.page() - 1) * this.size() + 1;
     const last = Math.min(this.total(), this.page() * this.size());
@@ -58,4 +60,10 @@ export class PaginasComponent {
 export function paginate<T>(rows: Signal<readonly T[]>, size: number) {
   const page = linkedSignal({ source: () => rows().length, computation: () => 1 });
   return { page, size, total: computed(() => rows().length), rows: computed(() => rows().slice((page() - 1) * size, page() * size)) };
+}
+
+/** Singular de las unidades de las listas: «inspecciones» → «inspección», «cargas» → «carga». */
+export function singular(unit: string): string {
+  if (unit.endsWith('iones')) return unit.slice(0, -5) + 'ión';
+  return unit.endsWith('s') ? unit.slice(0, -1) : unit;
 }

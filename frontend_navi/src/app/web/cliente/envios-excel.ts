@@ -1,7 +1,7 @@
 import { agregarHoja, crearLibro, excelColor, guardarLibro, type Columna } from '../shared/documentos/hoja-excel';
 import { brand } from '../shared/ui/brand';
 import type { DownloadableFile } from '../shared/ui/download-file';
-import { dayLabel, type Tono } from './envio';
+import { capital, dayLabel, type Tono } from './envio';
 
 export interface FilaEnvio {
   codigoContenedor: string;
@@ -45,7 +45,7 @@ export async function enviosExcel(rows: readonly FilaEnvio[], { client, filter }
       ['Incluye', `${filter} (${rows.length} ${rows.length === 1 ? 'envío' : 'envíos'})`],
     ],
     columns,
-    rows: rows.map(item => [item.codigoContenedor, item.tipo, item.origin ?? 'Por confirmar', item.destination ?? 'Por confirmar',
+    rows: rows.map(item => [item.codigoContenedor, capital(item.tipo), item.origin ?? 'Por confirmar', item.destination ?? 'Por confirmar',
       item.vessel ?? 'Por confirmar', excelDay(item.departure), excelDay(item.arrival), item.state]),
     filter: true,
     decorate: (cell, row, column) => {

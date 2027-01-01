@@ -26,7 +26,11 @@ export interface MobileShipment {
   etaText: string;
   etaSummary: string;
   stageLabel: string;
+  /** Tramo actual en pocas palabras (p. ej. «En el mar» o «Desembarque en puerto»), sin repetir la etiqueta de estado. */
+  legLabel: string;
   containersCount: number;
+  /** Tipo de carga tal como llega («Seco»); vacío si falta. */
+  cargoType: string;
   weightTons: number;
   timeline: ShipmentTimelineEvent[];
 }
@@ -49,4 +53,13 @@ export interface MobileNotificationItem {
   time: string;
   unread: boolean;
   tone: 'info' | 'warning' | 'success';
+}
+
+/** Alerta del Cliente: guarda la fecha para agruparla por día. */
+export interface AlertaCliente {
+  id: string;
+  title: string;
+  detail: string;
+  date: Date | null;
+  unread: boolean;
 }

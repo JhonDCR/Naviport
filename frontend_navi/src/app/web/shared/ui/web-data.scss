@@ -41,7 +41,13 @@
 
   // Botón con aspecto de enlace, para abrir el detalle de una fila.
   .g-open { padding: 0; border: 0; background: none; color: var(--web-link); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
-  .g-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+  // Toda la fila abre lo mismo; las acciones quedan por encima y conservan su propio clic.
+  .g-records tr:has(.g-open) { position: relative; cursor: pointer; }
+  .g-records .g-open::after { content: ''; position: absolute; inset: 0; }
+  .g-records tr:has(.g-open) > .g-row-actions > *, .g-records tr:has(.g-open) td a { position: relative; z-index: 1; }
+  .g-records tr:hover .g-open { text-decoration: underline; text-underline-offset: 3px; }
+  .g-records .g-open:focus-visible { outline: none; }
+  .g-records .g-open:focus-visible::after { outline: var(--web-focus); outline-offset: -2px; }
 
   // Ficha de datos.
   .g-facts {

@@ -4,7 +4,8 @@ import { isRecord } from '../api/web-api';
 import { csvTabla } from '../documentos/csv';
 import { generadoEl, tablaExcel } from '../documentos/tabla-excel';
 import { downloadFile } from '../ui/download-file';
-import { formatNumber, formatTonnes } from '../ui/format';
+import { ConteoDirective } from '../ui/conteo.directive';
+import { fileDay, formatNumber, formatTonnes } from '../ui/format';
 
 interface FleetSummaryData {
   flotaTotal: number;
@@ -19,16 +20,17 @@ interface FleetSummaryData {
 /** Situación de la flota en una franja de indicadores. */
 @Component({
   selector: 'app-fleet-summary',
+  imports: [ConteoDirective],
   template: `
     @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
     @if (summary() || !error()) {
       @let fleet = summary();
       <dl class="g-panel g-figures" aria-label="Resumen de flota" [attr.aria-busy]="!fleet">
-        <div><dt>Buques</dt><dd><strong>{{ number(fleet?.flotaTotal) }}</strong><span>{{ fleet ? tonnes(fleet.capacidadNetaToneladas) + ' de capacidad' : 'Consultando…' }}</span></dd></div>
-        <div><dt>En ruta</dt><dd><strong>{{ number(fleet?.enTransito) }}</strong></dd></div>
-        <div><dt>En puerto</dt><dd><strong>{{ number(fleet?.enPuerto) }}</strong></dd></div>
-        <div><dt>Con retraso</dt><dd><strong>{{ number(fleet?.enRetraso) }}</strong></dd></div>
-        <div><dt>En mantenimiento</dt><dd><strong>{{ number(fleet?.enMantenimiento) }}</strong>@if (fleet?.inactivos) { <span>{{ number(fleet?.inactivos) }} fuera de servicio</span> }</dd></div>
+        <div><dt>Buques</dt><dd><strong [appConteo]="fleet?.flotaTotal" [formato]="number"></strong><span>{{ fleet ? tonnes(fleet.capacidadNetaToneladas) + ' de capacidad' : 'Consultando…' }}</span></dd></div>
+        <div><dt>En ruta</dt><dd><strong [appConteo]="fleet?.enTransito" [formato]="number"></strong></dd></div>
+        <div><dt>En puerto</dt><dd><strong [appConteo]="fleet?.enPuerto" [formato]="number"></strong></dd></div>
+        <div><dt>Con retraso</dt><dd><strong [appConteo]="fleet?.enRetraso" [formato]="number"></strong></dd></div>
+        <div><dt>En mantenimiento</dt><dd><strong [appConteo]="fleet?.enMantenimiento" [formato]="number"></strong>@if (fleet?.inactivos) { <span>{{ number(fleet?.inactivos) }} fuera de servicio</span> }</dd></div>
       </dl>
     }
   `,
@@ -72,10 +74,10 @@ export class FleetSummaryComponent {
         ],
         headers,
         rows,
-        filename: `naviport-flota-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        filename: `naviport-flota-${fileDay()}.xlsx`,
       }));
     } catch {
-      if (!this.lifetime.signal.aborted) this.error.set('No se pudo exportar la flota.');
+      if (!this.lifetime.signal.aborted) this.error.set('No pudimos exportar la flota.');
     } finally {
       this.exporting.set(false);
     }
@@ -89,7 +91,7 @@ export class FleetSummaryComponent {
       this.summary.set(data as unknown as FleetSummaryData);
       this.error.set('');
     } catch {
-      if (!signal.aborted) this.error.set('No se pudo consultar el resumen de flota.');
+      if (!signal.aborted) this.error.set('No pudimos consultar el resumen de flota.');
     }
   }
 }

@@ -63,8 +63,8 @@
                 <tr>
                   <th scope="row" class="text"><button type="button" class="g-open" (click)="detail().open(item)">{{ tipoIncidente(item) }}</button><small>{{ item.descripcion }}</small></th>
                   <td data-label="Viaje">{{ nombreDe(item.viajeId) }}<small>{{ nombreDe(item.buqueId) }}</small></td>
-                  <td data-label="Gravedad">{{ sentence(item.gravedad) }}</td>
-                  <td data-label="Fecha">{{ dateTime(item.fecha) }}</td>
+                  <td data-label="Gravedad"><span class="severity" [attr.data-level]="item.gravedad">{{ sentence(item.gravedad) }}</span></td>
+                  <td data-label="Fecha"><time [attr.datetime]="item.fecha" [title]="dateTime(item.fecha)">{{ when(item.fecha) }}</time></td>
                   <td data-label="Estado"><span class="g-status" [attr.data-tone]="status.tone">{{ status.label }}</span></td>
                   @if (isAdmin()) {
                     <td class="g-row-actions"><button type="button" appAction="delete" label="Eliminar incidente" [disabled]="busy()" (click)="remove(item)"></button></td>

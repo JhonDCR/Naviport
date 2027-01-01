@@ -106,8 +106,9 @@ export function agregarHoja(workbook: Workbook, { name, title, context, columns,
 
 /** Libro nuevo con autor; ExcelJS se descarga la primera vez que se usa. */
 export async function crearLibro(): Promise<Workbook> {
-  const { Workbook } = await import('exceljs');
-  const workbook = new Workbook();
+  // ExcelJS es CommonJS: según el empaquetado, sus clases llegan sueltas o dentro de `default`.
+  const modulo = await import('exceljs') as typeof import('exceljs') & { default?: typeof import('exceljs') };
+  const workbook = new (modulo.Workbook ?? modulo.default!.Workbook)();
   workbook.creator = brand.name;
   return workbook;
 }

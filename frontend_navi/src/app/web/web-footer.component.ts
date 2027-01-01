@@ -2,21 +2,23 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NaviportLogoComponent } from './shared/ui/naviport-logo.component';
 
-/** Pie de las páginas públicas: marca y enlaces a las guías. */
+/** Pie de las páginas públicas: marca y enlaces agrupados por lo que busca quien llega. */
 @Component({
   selector: 'app-web-footer',
   imports: [NaviportLogoComponent, RouterLink],
   template: `
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <a class="footer-brand" routerLink="/servicios" aria-label="NaviPort OceanTrack, inicio"><app-naviport-logo /></a>
-        <nav class="footer-links" aria-label="Enlaces del pie de página">
-          <a routerLink="/rutas-maritimas">Rutas</a>
-          <a routerLink="/seguimiento-maritimo">Seguimiento</a>
-          <a routerLink="/contenedores">Contenedores</a>
-          <a routerLink="/preparar-embarque">Preparar la carga</a>
-          <a routerLink="/privacidad">Privacidad</a>
-        </nav>
+        <div class="footer-about">
+          <a class="footer-brand" routerLink="/servicios" aria-label="NaviPort OceanTrack, inicio"><app-naviport-logo /></a>
+          <p>Importaciones marítimas desde Shanghái y Miami hasta Guayaquil. Proyecto académico de la Universidad Técnica de Machala.</p>
+        </div>
+        @for (grupo of grupos; track grupo.titulo) {
+          <nav [attr.aria-label]="grupo.titulo">
+            <strong>{{ grupo.titulo }}</strong>
+            @for (enlace of grupo.enlaces; track enlace.ruta) { <a [routerLink]="enlace.ruta">{{ enlace.texto }}</a> }
+          </nav>
+        }
       </div>
     </footer>
   `,
@@ -24,21 +26,30 @@ import { NaviportLogoComponent } from './shared/ui/naviport-logo.component';
     :host { display: block; }
     .site-footer { border-top: 1px solid var(--web-line); color: var(--navi-text-secundario); font-size: var(--web-small); }
     .site-footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+      gap: 28px clamp(20px, 4vw, 56px);
       width: var(--web-width);
       margin-inline: auto;
-      padding-block: 24px;
+      padding-block: clamp(32px, 4vw, 52px);
     }
+    p { max-width: 38ch; margin: 14px 0 0; line-height: 1.6; }
+    nav { display: grid; align-content: start; gap: 4px; }
+    nav strong { margin-bottom: 6px; color: var(--navi-text-principal); }
+    nav a { padding-block: 5px; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
     a { color: inherit; text-underline-offset: 3px; transition: color 120ms ease-out; }
     a:hover { color: var(--web-link); }
     a:focus-visible { outline: var(--web-focus); outline-offset: 3px; }
     .footer-brand { --logo-height: 36px; display: inline-flex; text-decoration: none; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+    @media (max-width: 860px) { .site-footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); } .footer-about { grid-column: 1 / -1; } }
     @media (prefers-reduced-motion: reduce) { a { transition: none; } }
   `,
 })
-export class WebFooterComponent {}
+export class WebFooterComponent {
+  readonly grupos = [
+    { titulo: 'Tu envío', enlaces: [{ texto: 'Rutas y llegada', ruta: '/rutas-maritimas' }, { texto: 'Seguimiento', ruta: '/seguimiento-maritimo' }, { texto: 'Operación de flota', ruta: '/operacion-de-flota' }] },
+    { titulo: 'Tu carga', enlaces: [{ texto: 'Contenedores', ruta: '/contenedores' }, { texto: 'Preparar la carga', ruta: '/preparar-embarque' }] },
+    { titulo: 'Tus derechos', enlaces: [{ texto: 'Privacidad', ruta: '/privacidad' }, { texto: 'Términos', ruta: '/terminos' }, { texto: 'Seguridad', ruta: '/seguridad' }] },
+  ];
+}

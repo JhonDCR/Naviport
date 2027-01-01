@@ -7,6 +7,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -120,6 +121,15 @@ export class CreateUsuarioDto {
   @ValidateNested()
   @Type(() => DetallesPerfilDto)
   detallesPerfil?: DetallesPerfilDto;
+
+  @ApiPropertyOptional({
+    example: '2026-12-31',
+    description:
+      'Versión (fecha de vigencia) de la Política de privacidad y los Términos que aceptó al registrarse',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  politicasAceptadas?: string;
 }
 
 export class UpdatePerfilDto {
@@ -232,6 +242,20 @@ export class UpdateUsuarioAdminDto {
   @ValidateNested()
   @Type(() => DetallesPerfilDto)
   detallesPerfil?: DetallesPerfilDto;
+}
+
+export class ConfirmarPasswordDto {
+  @ApiProperty({ description: 'Contraseña actual de la cuenta' })
+  @IsString()
+  @MinLength(1, { message: 'Escribe tu contraseña.' })
+  @MaxLength(200)
+  password: string;
+}
+
+export class ConfirmacionCambiosDto extends ConfirmarPasswordDto {
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  activa: boolean;
 }
 
 export class CambiarPasswordDto {

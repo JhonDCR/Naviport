@@ -61,7 +61,8 @@ export function csvTabla(content: string): { headers: string[]; rows: (string | 
     headers: header.map(name => headers[name] ?? name),
     rows: rows.map(row => header.map((name, index) => {
       const value = row[index] ?? '';
-      return /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : cell(name, value);
+      // El IMO es un código: como número perdería la alineación y el filtro de texto.
+      return name.toLowerCase() !== 'imo' && /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : cell(name, value);
     })),
   };
 }

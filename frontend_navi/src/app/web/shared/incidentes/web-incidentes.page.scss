@@ -1,1 +1,8 @@
+:host { display: block; }
+// La gravedad se lee de un vistazo: el nivel se marca con su color y el texto.
+.severity { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; }
+.severity::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--g-muted); }
+.severity[data-level='alta'] { color: var(--web-status-danger); }
+.severity[data-level='alta']::before { background: var(--web-status-danger); }
+.severity[data-level='media']::before { background: #e0a100; }
 .text { max-width: 52ch; }

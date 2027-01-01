@@ -11,7 +11,7 @@ El panel de Administración es el área web donde se configura la operación: vi
 | — | Inicio | `/admin/inicio` | Ver el estado de la operación y entrar a las tareas frecuentes. |
 | Análisis | Tableros | `/admin/tableros` | Crear, editar y publicar tableros para Gerencia. |
 | Análisis | Reportes | `/admin/reportes` | Consultar ingresos, costos y ganancia, y exportarlos. |
-| Operación | Mapa y geocercas | `/admin/mapa` | Ver la flota en vivo y administrar puertos, waypoints, puntos de control, zonas de alerta y sus geocercas. |
+| Operación | Mapa en vivo | `/admin/mapa` | Ver la flota en vivo y administrar puertos, puntos de paso, controles y zonas de alerta. |
 | Operación | Viajes | `/admin/viajes` | Programar viajes y actualizar su estado. |
 | Operación | Buques | `/admin/buques` | Gestionar la flota y exportarla. |
 | Operación | Puertos | `/admin/puertos` | Gestionar los puertos que usan los viajes. |
@@ -28,22 +28,31 @@ A Mi perfil se entra desde el pie del menú, donde también están el tema claro
 
 ## Cómo funciona cada pantalla
 
+### Confirmar antes de editar
+
+Un registro que ya está en marcha no se edita sin más: un viaje en ruta, con retraso o finalizado, un buque navegando, una carga que ya salió, un mantenimiento completado o cualquier cuenta de usuario. Al tocar Editar, Eliminar o Suspender, una ventana explica qué consecuencias tiene. En Mi perfil, «Pedir mi contraseña antes de editar» hace que esa ventana pida además la contraseña, y que cualquier cambio la pida pasados 15 minutos desde que se entró o se confirmó. La opción está apagada de entrada, es de cada administrador y se enciende o apaga escribiendo la contraseña; queda en la auditoría. El servidor exige ese plazo aunque la petición no venga de la página. Con la opción apagada, las cuentas de usuario se editan sin aviso.
+
 ### Inicio
 
-1. **Estado operativo:** viajes en ruta, programados y retrasados, y cotizaciones pendientes.
-2. **Viajes que requieren atención:** hasta cinco viajes retrasados, con su ruta, buque y llegada prevista.
-3. **Tableros:** cuántos hay y cuántos están publicados.
-4. **Accesos rápidos** a las tareas frecuentes.
+1. **Requiere atención:** una sola lista, de lo más urgente a lo menos: viajes con retraso (hasta tres y «N más»), mantenimientos vencidos, cotizaciones por responder, solicitudes de soporte abiertas y tableros con cambios sin publicar. Un viaje abre directamente su ficha (`?ver=<código>`); las demás filas, su lista ya filtrada (`?situacion=vencido`…).
+2. **Llegadas pendientes:** las cinco próximas (o más atrasadas), con buque y estado.
+3. **Actividad reciente:** los últimos cinco cambios con el nombre de quien los hizo, sin los inicios de sesión; «Ver todo» abre la auditoría.
+4. **Operación:** viajes en ruta, programados y con retraso (cada cifra filtra Viajes), buques en mantenimiento o fuera de servicio, mantenimientos programados esta semana y «Ver la flota en el mapa».
+5. **Usuarios y acceso:** cuentas por rol (cada una abre Usuarios filtrado con `?rol=`) y cuántas están suspendidas.
+6. **Tableros para Gerencia:** cuántos están publicados y cuántos en borrador.
+7. **Altas frecuentes:** Programar viaje, Registrar usuario y Nuevo tablero abren directamente el formulario.
 
-Los viajes y las cotizaciones se consultan por separado: si una consulta falla, la otra se muestra igual.
+Cada fuente se consulta por separado: si una falla, las demás se muestran igual, el bloque afectado ofrece «Reintentar» y un aviso arriba permite «Volver a cargar».
 
-### Mapa y geocercas
+### Mapa en vivo
 
-Es el mismo mapa que «Mapa en vivo» de Gerencia ([GERENTE-WEB.md](GERENTE-WEB.md#mapa-en-vivo)), orientado a la gestión: abre en la pestaña «Puntos», sus indicadores cuentan Puertos, Waypoints, Controles y Alertas (un clic filtra la lista por ese tipo), «Nuevo punto» y «Editar puntos» activan la edición, el simulador empieza plegado y el mapa de calor abre en modo Actividad. Administración crea y mueve los cuatro tipos de punto (puerto, waypoint, punto de control y zona de alerta) y es la única que puede eliminarlos. La pestaña «Eventos» sirve de auditoría geográfica: quién creó, movió o eliminó cada punto, y los cruces de geocerca y desvíos registrados por el simulador. Los puertos del catálogo general (pantalla Puertos) se dibujan como círculos blancos de solo lectura. Las herramientas Dibujar (figuras con área y perímetro, «Usar como geocerca» con zona poligonal), Medir con puntos intermedios, Enfoque, imagen del lugar y simulación de carga funcionan igual que en Gerencia; Administración puede usar una figura como geocerca de cualquier tipo de punto.
+Es el mismo mapa de Gerencia ([GERENTE-WEB.md](GERENTE-WEB.md#mapa-en-vivo)). Administración además crea cualquier tipo de zona, las mueve y elimina, edita la zona de un puerto desde la ventana del puerto y abre el viaje desde la ventana del buque.
 
 ### Viajes, Buques y Puertos
 
-Las tres pantallas usan la misma lista: se busca por texto, y «Agregar» y el botón de editar abren el formulario en una ventana. En Viajes y Buques también se filtra por estado.
+Un clic en la fila abre la ficha lateral: el viaje muestra su ruta en el globo, la navegación, el resultado estimado y sus cargas; el buque, su viaje y sus mantenimientos; el puerto, su ubicación y los viajes sin terminar que salen o llegan. Los viajes en curso van primero, y después los terminados, del más reciente al más antiguo.
+
+Las tres pantallas usan la misma lista: se busca por texto (el buscador dice qué busca: «Buscar viaje, buque o puerto», «Buscar buque, IMO o capitán»…), y «Agregar» y el botón de editar abren el formulario en una ventana. En Viajes y Buques también se filtra por estado.
 
 | Pantalla | Datos que se registran | Cuándo se puede eliminar |
 |---|---|---|
@@ -53,7 +62,7 @@ Las tres pantallas usan la misma lista: se busca por texto, y «Agregar» y el b
 
 - En Viajes, el botón de eliminar solo aparece cuando el viaje está vacío. En Buques y Puertos aparece siempre; si no se puede eliminar, la ventana muestra el motivo.
 - El código de un viaje no se cambia después de crearlo. La llegada real solo se registra al editar.
-- Las fechas del formulario de viajes se escriben en UTC. Ecuador está cinco horas antes: las 08:00 locales son las 13:00 UTC.
+- Las fechas del formulario de viajes se escriben en hora de Ecuador (UTC−5) y se guardan en UTC.
 - Buques incluye un resumen de la flota y la descarga en CSV.
 
 ### Cargas
@@ -66,9 +75,11 @@ La lista separa vencidos, pendientes y completados. Un trabajo se puede programa
 
 ### Incidentes
 
-Tiene tres vistas: incidentes, últimas inspecciones del escáner y turnos de los operadores. El detalle de un incidente permite cambiar su estado y, si hay consecuencias sobre el viaje, las explica antes de confirmar.
+Tiene tres vistas: incidentes, últimas inspecciones del escáner y turnos de los operadores. El detalle de un incidente permite cambiar su estado y, si hay consecuencias sobre el viaje, las explica antes de confirmar. También se descarga como informe en PDF.
 
 ### Tableros
+
+La tarjeta muestra una miniatura y abre el tablero con un clic; «Editar» va al editor y el menú «…» cambia el nombre, duplica o elimina. Abierto, el menú lateral se contrae y las flechas pasan al anterior o al siguiente.
 
 ```mermaid
 flowchart LR
@@ -81,6 +92,7 @@ flowchart LR
 2. **Editar:** «Agregar» ofrece indicadores, gráficas, tablas, mapa, imagen y texto. Cada elemento se mueve, cambia de tamaño y se configura con el lápiz. Deshacer y rehacer funcionan con Ctrl+Z y Ctrl+Y.
 3. **Guardar:** los cambios se guardan solos. Al salir solo se pregunta si el servidor rechazó el guardado.
 4. **Publicar:** se elige a todos los gerentes o a uno. Ven la versión de ese momento; los cambios posteriores no les llegan hasta volver a publicar.
+5. **Consultar y descargar:** la vista del tablero se filtra al pulsar una gráfica y se restablece con otro clic, doble clic, Esc o la × de la tarjeta. «Descargar PDF» crea el informe del tablero; en el editor, el doble clic sin selección abre las propiedades.
 
 Cada tablero admite 40 visualizaciones y necesita al menos una para publicarse. Eliminar un tablero publicado también lo quita a los gerentes. Siempre debe quedar al menos uno.
 
@@ -89,6 +101,8 @@ Cada tablero admite 40 visualizaciones y necesita al menos una para publicarse. 
 Muestra ingresos, costos, ganancia y viajes completados de los últimos 30 días, 90 días, un año o un rango de fechas. Se exporta en PDF, Excel o CSV, o se copia el enlace de ese periodo.
 
 ### Usuarios y roles
+
+Un clic en la fila abre la ficha: qué puede hacer ese rol, sus datos, su actividad reciente y las acciones de editar y suspender.
 
 | Acción | Detalle |
 |---|---|
@@ -100,6 +114,8 @@ Nadie puede suspender su propia cuenta ni cambiar su propio rol: lo hace otro ad
 
 ### Cotizaciones
 
+Cada solicitud se abre en un panel con su ruta en el globo y lo que pide el cliente. Ahí se aprueba o se rechaza. Al fijar el monto se ve cuánto sale por contenedor y los últimos precios aprobados en la misma ruta.
+
 ```mermaid
 flowchart LR
   A[Pendiente] -->|Aprobar con un monto| B[Aprobada]
@@ -109,7 +125,7 @@ flowchart LR
 
 La pantalla empieza por las pendientes y se filtra por estado. Aprobar pide el monto total en dólares y un mensaje; rechazar, solo el mensaje. El cliente recibe un aviso con la respuesta y la decisión no se puede repetir.
 
-«Registrar carga», en una cotización aprobada, abre Cargas con los datos de la solicitud. Aprobar no crea la carga por sí solo. La lista visible se descarga en CSV.
+«Registrar carga», en una cotización aprobada, abre Cargas con los datos de la solicitud. Aprobar no crea la carga por sí solo. La lista visible se descarga en Excel.
 
 ### Soporte
 
@@ -117,7 +133,7 @@ Reúne las solicitudes de clientes, operadores y otros usuarios. Se busca por c�
 
 ### Auditoría
 
-Muestra los 200 eventos más recientes: ingresos y salidas, cambios de la operación, decisiones de cotizaciones y publicaciones de tableros. Se filtra por usuario, acción y fechas. Es solo de consulta.
+Muestra quién hizo qué, agrupado por día y en hora de Ecuador, con los últimos 200 registros. Se separa en cambios y accesos, se filtra por persona y fechas, y se descarga en Excel. Los eventos iguales y seguidos se juntan («5 veces»). Es solo de consulta.
 
 ## Diferencias con Gerente
 
@@ -139,10 +155,11 @@ El detalle del otro rol está en [GERENTE-WEB.md](GERENTE-WEB.md).
 ## Elementos comunes
 
 - **Listas:** tabla en pantallas amplias y tarjetas en las pequeñas, con 12 registros por página.
-- **Formularios:** se abren en una ventana y señalan cada error junto a su campo. Se cierran con la ×, «Cancelar» o Esc.
+- **Formularios:** se abren en una ventana. Al guardar con datos incompletos, cada campo dice qué le falta («Elige el buque.», «Indica la fecha de salida.»), se marca en rojo y el foco va al primero. Viajes, Buques, Puertos, Usuarios, Mantenimientos y Cargas siguen esta regla. Se cierran con la ×, «Cancelar» o Esc.
 - **Eliminar y suspender:** siempre piden confirmación.
 - **Carga y errores:** cada pantalla indica cuándo está cargando, cuándo no hay datos y cuándo algo falla.
-- **Fechas:** se muestran en hora de Ecuador (UTC−5), salvo en el formulario de viajes.
+- **Fechas:** se muestran y se escriben en hora de Ecuador (UTC−5).
+- **Estados del viaje:** Programado, En ruta, Con retraso y Finalizado, con los mismos nombres que ven Gerencia, el Cliente y el Operador (`shared/estados-viaje.ts`).
 - **Tema claro y oscuro:** la elección se recuerda en el navegador, igual que el menú contraído.
 
 ## Estructura del código
@@ -217,7 +234,7 @@ npm run build
 
 ## Límites actuales
 
-- La auditoría identifica a cada usuario por su código interno y muestra el día, no la hora ni el valor que cambió.
+- La auditoría no guarda el valor anterior de lo que cambió.
 - Al editar un registro, vaciar un campo opcional no borra el dato guardado.
 - Las cifras de Inicio abren la lista completa, sin filtrar.
 - El precio de una cotización se fija a mano; no hay tarifa automática.

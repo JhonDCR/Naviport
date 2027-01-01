@@ -56,7 +56,7 @@ const lanes: readonly Lane[] = [
       box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
     }
     .lane-head { display: grid; gap: 6px; padding: 18px 20px 16px; border-bottom: 1px solid var(--web-line); background: var(--brand-hero); }
-    .region { color: var(--web-link); font-size: var(--web-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .region { color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
     .lane-head h3 { margin: 0; font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; }
     .lane-head h3 span[aria-hidden] { color: var(--navi-text-secundario); font-weight: 500; }
     .codes { display: flex; align-items: center; gap: 8px; }

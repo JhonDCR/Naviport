@@ -1,80 +1,54 @@
-import { Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { dayLabel, shipmentDate, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb } from '../envio';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
+import { boat, chevronBack, chevronForward, downloadOutline } from 'ionicons/icons';
+import { downloadFile } from '../../shared/ui/download-file';
+import { arrivalsCalendar } from '../arrival-calendar';
+import { arrivalNote, capital, dayLabel, shipmentDate, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb } from '../envio';
 
 const dayMs = 86_400_000;
+/** Ecuador continental: UTC−5 todo el año. */
+const ecuadorOffsetMs = 5 * 3_600_000;
 const tickCount = 4;
-const tickFormat = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: 'America/Guayaquil' });
+const maxRows = 7;
+const timeZone = 'America/Guayaquil';
+const tickFormat = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone });
+const monthFormat = new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-/** Calendario de viajes en curso: barra de la salida a la llegada prevista y, si ya pasó, una línea de puntos hasta hoy. */
+/** Día de Ecuador como número de días desde 1970: se compara y se coloca en el mes sin horas. */
+const dayNumber = (time: number): number => Math.floor((time - ecuadorOffsetMs) / dayMs);
+const monthOf = (day: number): number => { const date = new Date(day * dayMs); return date.getUTCFullYear() * 12 + date.getUTCMonth(); };
+const firstDay = (month: number): number => Date.UTC(Math.floor(month / 12), month % 12, 1) / dayMs;
+
+/**
+ * Calendario de los envíos en curso, en dos vistas: «Viajes», una barra por envío con el buque en el día de hoy, y
+ * «Mes», con cada llegada en su día. Al elegir un envío se abre su panel.
+ */
 @Component({
   selector: 'app-llegadas',
-  imports: [RouterLink],
-  template: `
-    <div class="plot" [style.--today.%]="today()">
-      <div class="scale" aria-hidden="true">
-        @for (tick of ticks(); track tick.at) { <span [style.left.%]="tick.at">{{ tick.label }}</span> }
-        <strong [class.edge]="today() > 88">Hoy</strong>
-      </div>
-      <ul>
-        @for (row of rows(); track row.id) {
-          <li>
-            <a [routerLink]="['/portal-cliente/envios', row.id]" [attr.aria-label]="row.code + ', ' + row.route + ', ' + row.state + ', llegada ' + row.eta + (row.days ? ', ' + row.days + ' días de espera' : '')">
-              <span class="name"><strong>{{ row.code }}</strong><small>{{ row.route }}</small></span>
-              <span class="track" [attr.data-tone]="row.tone">
-                @for (tick of ticks(); track tick.at) { <i class="grid" [style.left.%]="tick.at"></i> }
-                @if (row.days) { <i class="wait" [style.left.%]="row.left + row.width" [style.width.%]="row.late"></i> }
-                <i class="bar" [style.left.%]="row.left" [style.width.%]="row.width"></i>
-              </span>
-              <span class="date"><time>{{ row.eta }}</time>@if (row.days) { <small>+{{ row.days }} {{ row.days === 1 ? 'día' : 'días' }}</small> }</span>
-            </a>
-          </li>
-        }
-      </ul>
-    </div>
-  `,
-  styles: `
-    :host { --name: clamp(140px, 24%, 230px); --date: 92px; display: block; }
-    .scale { position: relative; height: 26px; margin: 10px calc(var(--date) + 16px) 4px calc(var(--name) + 16px); color: var(--g-muted); font-size: .74rem; }
-    .scale span { position: absolute; top: 3px; translate: -50%; white-space: nowrap; }
-    .scale strong { position: absolute; z-index: 1; top: 0; left: var(--today); padding: 3px 9px; border-radius: 99px; background: var(--g-ink); color: var(--navi-surface-card); font-size: .7rem; font-weight: 600; translate: -50%; }
-    .scale .edge { translate: calc(-100% + 8px); }
-    a { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--date); align-items: center; gap: 16px; border-radius: 8px; color: var(--g-ink); text-decoration: none; }
-    .name, .date { display: grid; gap: 1px; min-width: 0; padding-block: 9px; }
-    .name strong { font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
-    a:hover .name strong { color: var(--web-link); }
-    small, time { color: var(--g-muted); font-size: .78rem; }
-    .date { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .date time { color: var(--g-ink); font-weight: 500; }
-    .track { --tone: var(--web-link); position: relative; align-self: stretch; min-height: 34px; }
-    .track[data-tone='danger'] { --tone: var(--web-status-danger); }
-    .track[data-tone='pending'] { --tone: var(--web-status-pending); }
-    .track::after { content: ''; position: absolute; inset: 0 auto 0 var(--today); border-inline-start: 1.5px solid var(--g-ink); opacity: .55; }
-    .track i { position: absolute; }
-    .grid { inset-block: 0; border-inline-start: 1px solid var(--web-line); }
-    .bar { top: calc(50% - 6px); height: 12px; min-width: 12px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 38%, var(--navi-surface-card)), var(--tone)); transition: filter 140ms; }
-    a:hover .bar { filter: brightness(1.08); }
-    .wait { top: calc(50% - 1px); border-block-start: 2px dotted color-mix(in srgb, var(--tone) 65%, transparent); }
-    @media (max-width: 620px) {
-      .scale { margin-inline: 0; }
-      .scale span:first-child { translate: 0; }
-      a { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
-      .track { grid-row: 2; grid-column: 1 / -1; min-height: 24px; }
-    }
-    @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
-  `,
+  imports: [IonIcon],
+  templateUrl: './llegadas.component.html',
+  styleUrl: './llegadas.component.scss',
 })
 export class LlegadasComponent {
   readonly items = input.required<readonly EnvioWeb[]>();
+  readonly picked = output<EnvioWeb>();
+  readonly icons = { boat, chevronBack, chevronForward, downloadOutline };
+  readonly view = signal<'viajes' | 'mes'>('viajes');
+  readonly showAll = signal(false);
+  readonly weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
   private readonly now = Date.now();
+  private readonly todayDay = dayNumber(this.now);
 
   private readonly voyages = computed(() => this.items().flatMap(item => {
     const start = shipmentDate(item.viaje.salida);
     const end = shipmentDate(item.viaje.llegadaEstimada);
     return start !== null && end !== null && end > start ? [{ item, start, end }] : [];
   }));
+  private readonly shown = computed(() => this.showAll() ? this.voyages() : this.voyages().slice(0, maxRows));
+  readonly hidden = computed(() => this.voyages().length - this.shown().length);
   readonly range = computed(() => {
-    const times = this.voyages().flatMap(({ start, end }) => [start, end]);
+    const times = this.shown().flatMap(({ start, end }) => [start, end]);
     return { start: Math.min(this.now, ...times), end: Math.max(this.now, ...times) };
   });
   /** Marcas de fecha a intervalos regulares; se omiten las que quedarían bajo la etiqueta «Hoy». */
@@ -86,15 +60,55 @@ export class LlegadasComponent {
     }).filter(({ at }) => Math.abs(at - this.today()) > 12);
   });
   readonly today = computed(() => this.at(this.now));
-  readonly rows = computed(() => this.voyages().map(({ item, start, end }) => {
+  readonly rows = computed(() => this.shown().map(({ item, start, end }) => {
     const left = this.at(start);
     const right = this.at(end);
-    const days = Math.max(0, Math.floor((this.now - end) / dayMs));
+    const days = Math.max(0, this.todayDay - dayNumber(end));
+    const sailing = item.viaje.estado !== 'programado' && start <= this.now;
     return {
-      id: item.id, code: item.codigoContenedor, route: shipmentRoute(item.viaje), state: shipmentState(item.viaje),
-      tone: shipmentTone(item.viaje), eta: dayLabel(end), left, width: right - left, days, late: Math.max(0, this.today() - right),
+      item, code: item.codigoContenedor, route: shipmentRoute(item.viaje), state: shipmentState(item.viaje),
+      tone: shipmentTone(item.viaje), eta: dayLabel(end), left, width: right - left, days, sailing,
+      late: Math.max(0, this.today() - right),
+      note: days ? `${days} ${days === 1 ? 'día' : 'días'} tarde` : arrivalNote(end, item.viaje.estado).replace(/^Llega /, ''),
+      /** Parte de la barra ya navegada. */
+      done: sailing ? Math.min(100, Math.max(0, (this.now - start) / (end - start) * 100)) : 0,
     };
   }));
+
+  /** Mes a la vista; empieza en el de la próxima llegada. */
+  readonly month = linkedSignal(() => monthOf(Math.max(this.todayDay, dayNumber(this.voyages().find(({ end }) => end >= this.now)?.end ?? this.now))));
+  readonly monthName = computed(() => capital(monthFormat.format(firstDay(this.month()) * dayMs)));
+  readonly isCurrentMonth = computed(() => this.month() === monthOf(this.todayDay));
+  readonly monthCount = computed(() => this.voyages().filter(({ end }) => monthOf(dayNumber(end)) === this.month()).length);
+  /** Semanas completas, de lunes a domingo. */
+  readonly days = computed(() => {
+    const first = firstDay(this.month());
+    const length = firstDay(this.month() + 1) - first;
+    // 1970-01-01 fue jueves: el desplazamiento deja el lunes en 0.
+    const lead = (first + 3) % 7;
+    return Array.from({ length: Math.ceil((lead + length) / 7) * 7 }, (_, index) => {
+      const day = first - lead + index;
+      return {
+        day, number: new Date(day * dayMs).getUTCDate(), label: dayFormat.format(day * dayMs), today: day === this.todayDay,
+        outside: day < first || day >= first + length,
+        arrivals: this.voyages().filter(({ end }) => dayNumber(end) === day).map(({ item }) => ({ item, tone: shipmentTone(item.viaje), state: shipmentState(item.viaje) })),
+      };
+    });
+  });
+
+  readonly upcoming = computed(() => this.voyages().filter(({ end }) => end > this.now));
+
+  move(step: number): void {
+    this.month.update(month => month + step);
+  }
+
+  goToday(): void {
+    this.month.set(monthOf(this.todayDay));
+  }
+
+  download(): void {
+    downloadFile(arrivalsCalendar(this.upcoming().map(({ item, end }) => ({ id: item.id, code: item.codigoContenedor, destination: item.viaje.destino, eta: end }))));
+  }
 
   private at(time: number): number {
     const { start, end } = this.range();

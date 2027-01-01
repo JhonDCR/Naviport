@@ -2,3 +2,5 @@
 
 .g-toolbar > input { margin-inline-start: auto; }
 .g-toolbar > .g-actions { margin-inline-start: 0; }
+// La fecha y su «hace N días» se leen en una línea cada uno.
+@media (min-width: 900px) { .fecha { white-space: nowrap; } }

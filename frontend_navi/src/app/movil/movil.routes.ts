@@ -44,6 +44,11 @@ export const movilRoutes: Routes = [
           ),
       },
       {
+        path: 'alertas',
+        data: { rol: 'cliente' },
+        loadComponent: () => import('./alertas/alertas.page').then((m) => m.AlertasPage),
+      },
+      {
         path: 'detalle/:id',
         loadComponent: () =>
           import('./cliente/detalle-pedido/detalle-pedido.page').then(
@@ -75,6 +80,11 @@ export const movilRoutes: Routes = [
           import('./operador/inicio-empleado/inicio-empleado.page').then(
             (m) => m.InicioEmpleadoPage,
           ),
+      },
+      {
+        path: 'alertas',
+        data: { rol: 'operador' },
+        loadComponent: () => import('./alertas/alertas.page').then((m) => m.AlertasPage),
       },
       {
         path: 'escaner',

@@ -1,0 +1,41 @@
+// Franja fija de un tablero abierto: nombre, filtros y acciones. La usan Gerencia y Administración.
+.viewer-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 calc(var(--web-gutter) * -1) 16px;
+  padding: 12px var(--web-gutter);
+  border-bottom: 1px solid var(--g-line);
+  background: var(--g-white);
+}
+.viewer-bar h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--g-ink);
+  font-size: clamp(1.2rem, 1.05rem + .4vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer-bar .g-icon-button { flex: none; width: 36px; height: 36px; min-height: 0; }
+.viewer-bar .filters-toggle { display: none; }
+.viewer-filters { flex: 0 0 auto; }
+.siblings { display: flex; gap: 4px; margin-inline-end: auto; }
+.filters-toggle.has-filters { border-color: var(--web-link); color: var(--web-link); }
+
+// Si no caben junto al nombre, los filtros bajan a su propia fila.
+@media (max-width: 1060px) { .viewer-bar { flex-wrap: wrap; } .viewer-filters { flex: 1 0 100%; order: 1; } }
+// En el teléfono los filtros se despliegan a pedido, para que los datos queden primero.
+@media (max-width: 640px) {
+  .viewer-bar h1 { flex-basis: 0; }
+  .viewer-bar .g-icon-button { width: 40px; height: 40px; }
+  .viewer-bar .filters-toggle { display: grid; }
+  .viewer-filters:not(.is-open) { display: none; }
+}

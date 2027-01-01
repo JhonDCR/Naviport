@@ -89,6 +89,7 @@ export class AlertasStore {
       trips: new Map(tripRows.map(row => [text(row, 'codigo'), {
         vessel: text(row['buqueId'], 'nombre') || 'Buque por confirmar',
         route: `${text(row['origenId'], 'ciudad') || 'Origen por confirmar'} → ${text(row['destinoId'], 'ciudad') || 'Destino por confirmar'}`,
+        record: row,
       }])),
       vessels: new Map(vesselRows.map(row => [text(row, 'imo'), text(row, 'nombre')])),
     });

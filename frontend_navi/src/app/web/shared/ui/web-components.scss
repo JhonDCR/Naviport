@@ -73,7 +73,7 @@
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--web-motion) ease-out, border-color var(--web-motion) ease-out;
+    transition: background-color var(--web-motion) ease-out, border-color var(--web-motion) ease-out, scale 120ms ease-out;
 
     ion-icon { flex: none; font-size: 1.1rem; }
 
@@ -89,6 +89,9 @@
   .g-button-secondary:hover:not(:disabled) { border-color: var(--web-link); background: var(--g-bg); }
   .g-button-danger { border-color: #c22f3d; background: #c22f3d; }
   .g-button-danger:hover:not(:disabled) { border-color: #a32431; background: #a32431; }
+  // Oscuro: rojo con menos saturación; el blanco encima sigue ≥ 5,4:1.
+  &.nav-web-dark .g-button-danger { border-color: #b4444d; background: #b4444d; }
+  &.nav-web-dark .g-button-danger:hover:not(:disabled) { border-color: #a94049; background: #a94049; }
 
   // Botón de solo ícono, para acciones secundarias como actualizar.
   .g-icon-button {
@@ -102,12 +105,17 @@
     background: var(--g-white);
     color: var(--g-ink);
     cursor: pointer;
-    transition: border-color var(--web-motion) ease-out, color var(--web-motion) ease-out;
+    transition: border-color var(--web-motion) ease-out, color var(--web-motion) ease-out, scale 120ms ease-out;
 
     ion-icon { font-size: 1.2rem; }
     &:hover:not(:disabled) { border-color: var(--web-link); color: var(--web-link); }
     &:disabled { opacity: .55; cursor: default; }
     &[aria-busy='true'] ion-icon { animation: nav-web-spin 900ms linear infinite; }
+  }
+
+  // Respuesta inmediata al pulsar, igual en todos los botones.
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.g-button, .g-icon-button, .btn):active:not(:disabled) { scale: .97; }
   }
 
   // Selector de una opción entre pocas (filtros y pestañas).
@@ -164,6 +172,13 @@
 
   .g-alert { margin: 0 0 16px; padding: 11px 14px; border-radius: var(--web-control-radius); background: var(--web-status-danger-bg); color: var(--web-status-danger); font-size: .88rem; line-height: 1.5; }
   .g-alert[data-tone='info'] { background: var(--web-status-info-bg); color: var(--web-status-info); }
+  // Acción en línea dentro de un aviso o un texto («Reintentar», «Volver a cargar»): hereda el color del aviso.
+  .g-link-button {
+    padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+    &:not(.g-alert *) { color: var(--web-link); }
+    &:disabled { cursor: default; opacity: .6; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+  }
 
   .g-empty {
     display: grid; justify-items: center; gap: 6px; padding: clamp(24px, 4vw, 48px) 20px; color: var(--g-muted); font-size: .9rem; line-height: 1.5; text-align: center;

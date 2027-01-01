@@ -1,6 +1,7 @@
 <header class="page-head">
   <div>
     <h1>Envíos</h1>
+    @if (summary()) { <p>{{ summary() }}</p> }
   </div>
   @if (visible().length) {
     <button type="button" class="btn export" [disabled]="exporting()" (click)="exportExcel()"><ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />{{ exporting() ? 'Preparando…' : 'Descargar Excel' }}</button>
@@ -56,18 +57,20 @@
         </thead>
         <tbody role="rowgroup">
           @for (load of pageRows(); track load.id) {
-            <tr role="row">
+            <tr role="row" [class.open]="panel.abierto()?.id === load.id">
               <th scope="row" role="rowheader">
                 {{ load.codigoContenedor }}
-                <small>{{ load.tipo }}</small>
+                <small>{{ capital(load.tipo) }}</small>
               </th>
               <td role="cell" class="route">{{ load.route }} @if (load.vessel) { <small>{{ load.vessel }}</small> }</td>
               <td role="cell" class="advance" [attr.data-tone]="load.tone">
-                @if (load.progress !== null) { <i role="img" [attr.aria-label]="(load.progress * 100 | number:'1.0-0') + ' % del viaje'" [style.--done.%]="load.progress * 100"></i> }
+                @if (load.progress !== null) {
+                  <span class="bar"><i aria-hidden="true" [style.--done.%]="load.progress * 100"></i><span class="pct">{{ load.progress * 100 | number:'1.0-0' }} %<span class="sr-only"> del viaje</span></span></span>
+                }
               </td>
               <td role="cell" class="arrival">{{ day(load.arrival) }} @if (load.note) { <small>{{ load.note }}</small> }</td>
               <td role="cell" class="status"><span class="state" [attr.data-tone]="load.tone">{{ load.state }}</span></td>
-              <td role="cell" class="go"><a class="btn" [routerLink]="['/portal-cliente/envios', load.id]" [attr.aria-label]="'Ver detalles de ' + load.codigoContenedor">Ver detalles</a></td>
+              <td role="cell" class="go"><button type="button" class="btn" aria-haspopup="dialog" [attr.aria-label]="'Ver detalles de ' + load.codigoContenedor" (click)="open(load.id)">Ver detalles</button></td>
             </tr>
           }
         </tbody>
@@ -80,3 +83,5 @@
     </app-vacio>
   }
 }
+
+<app-panel-envio #panel />

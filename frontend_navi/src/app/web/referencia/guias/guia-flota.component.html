@@ -20,7 +20,28 @@
   </div>
 </section>
 
-<section class="block block-soft" aria-labelledby="flota-flujo">
+<section class="block block-soft" aria-labelledby="flota-muelle">
+  <div class="muelle">
+    <div>
+      <div class="block-head">
+        <span class="block-kicker">App del operador</span>
+        <h2 id="flota-muelle">Todo empieza en el muelle</h2>
+        <p>Quien está junto al contenedor registra lo que ve en ese momento. Nadie lo copia de un papel al final del día.</p>
+      </div>
+      <dl class="hechos">
+        @for (hecho of muelle; track hecho.titulo) { <div><dt>{{ hecho.titulo }}</dt><dd>{{ hecho.texto }}</dd></div> }
+      </dl>
+    </div>
+    <div class="telefonos">
+      <img class="en-claro" src="assets/web/app-operador-turno.webp" width="585" height="1266" loading="lazy" decoding="async" alt="App del operador: turno en curso, botón para escanear y viaje activo">
+      <img class="en-oscuro" src="assets/web/app-operador-turno-oscuro.webp" width="585" height="1266" loading="lazy" decoding="async" alt="">
+      <img class="en-claro" src="assets/web/app-operador-escaneos.webp" width="585" height="1266" loading="lazy" decoding="async" alt="App del operador: contenedores inspeccionados en el turno y su resultado">
+      <img class="en-oscuro" src="assets/web/app-operador-escaneos-oscuro.webp" width="585" height="1266" loading="lazy" decoding="async" alt="">
+    </div>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="flota-flujo">
   <div class="block-head">
     <span class="block-kicker">Ejemplo</span>
     <h2 id="flota-flujo">Un viaje retrasado, de la alerta al cliente</h2>
@@ -40,7 +61,7 @@
   </div>
 </section>
 
-<section class="block" aria-labelledby="flota-panel">
+<section class="block block-soft" aria-labelledby="flota-panel">
   <div class="screen-split">
     <div class="block-head">
       <span class="block-kicker">Panel de Gerencia</span>
@@ -48,8 +69,10 @@
       <p>Viajes en curso, puntualidad, buques activos y ocupación arriba; lo que requiere atención, los viajes con atraso, la posición de los buques y el estado de los viajes debajo.</p>
     </div>
     <figure class="screen">
-      <img src="assets/web/panel-gerencia.webp" width="1440" height="900" loading="lazy" decoding="async"
+      <img class="en-claro" src="assets/web/panel-gerencia.webp" width="1440" height="900" loading="lazy" decoding="async"
         alt="Inicio de Gerencia con viajes en curso, puntualidad, buques activos, ocupación y viajes con atraso">
+      <img class="en-oscuro" src="assets/web/panel-gerencia-oscuro.webp" width="1440" height="900" loading="lazy" decoding="async"
+        alt="">
       <figcaption>Captura del producto con datos de prueba.</figcaption>
     </figure>
   </div>

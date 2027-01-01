@@ -2,12 +2,14 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { portalClienteUrlFor } from './mobile-auth.guard';
 import { NaviportApiService } from './naviport-api.service';
-import { isPublicWebUrl, mobileStartUrlFor, prefersMobileUiAt } from './plataforma';
+import { isPublicWebUrl, mobileStartUrlFor, prefersMobileUiAt, soloAppAt } from './plataforma';
 
 /**
  * Reglas de la ruta al entrar o al cambiar entre la web y la vista móvil (pantalla, emulador o `?vista=`).
  *
- * Vista móvil:
+ * Teléfono (detectado, sin forzar): la web se queda y se ve en su versión móvil; también se puede abrir la app.
+ *
+ * Vista móvil forzada (`?vista=movil`):
  * - Las páginas públicas, `/portal-cliente/*`, `/gerente/*` y `/admin/*` van a `/introduccion`, con cualquier
  *   cuenta (también Gerencia y Administración). La introducción no navega sola; el acceso, al que lleva
  *   «comenzar», respeta la sesión móvil real (si la hay, entra a su inicio).
@@ -66,19 +68,21 @@ export function destinoParaLaVista(url: string, movil: boolean, ctx: ContextoDeV
 }
 
 /**
- * Inicio de `/`, `/home` y rutas desconocidas. En vista móvil, el inicio del rol con sesión móvil vigente (su
- * guard la verifica) o la introducción; en la web, el sitio.
+ * Inicio de `/`, `/home` y rutas desconocidas. Con la vista móvil forzada, la app. En un teléfono, el inicio del rol
+ * si dejó abierta su sesión en la app y, si no, el sitio. En escritorio, el sitio.
  */
 export function inicioSegunVista(): string {
-  return prefersMobileUiAt('/') ? mobileStartUrlFor(inject(NaviportApiService)) : '/servicios';
+  if (!prefersMobileUiAt('/')) return '/servicios';
+  const inicio = mobileStartUrlFor(inject(NaviportApiService));
+  return inicio === '/introduccion' && !soloAppAt('/') ? '/servicios' : inicio;
 }
 
 /**
- * Guard de las páginas públicas, `/portal-cliente`, `/gerente` y `/admin`: en vista móvil aplica las reglas de
- * arriba en lugar de abrir la web.
+ * Guard de las páginas públicas, `/portal-cliente`, `/gerente` y `/admin`: con la vista móvil forzada aplica las
+ * reglas de arriba en lugar de abrir la web.
  */
 export const seguirVistaMovil: CanActivateFn = (_route, state) => {
-  if (!prefersMobileUiAt(state.url)) return true;
+  if (!soloAppAt(state.url)) return true;
   const api = inject(NaviportApiService);
   const destino = destinoParaLaVista(state.url, true, contextoDeVista(api));
   if (!destino) return true;

@@ -61,7 +61,7 @@
   cursor: pointer;
 }
 .catalog-tabs button:hover { color: var(--g-ink); }
-.catalog-tabs button[aria-selected='true'] { border-color: transparent; background: var(--web-status-info-bg); color: var(--web-status-info); }
+.catalog-tabs button[aria-selected='true'] { border-color: var(--g-line); background: var(--g-white); color: var(--g-ink); }
 
 .catalog-note { margin: 0; color: var(--g-muted); font-size: .8rem; }
 .catalog-items {

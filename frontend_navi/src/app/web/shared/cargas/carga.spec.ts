@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ciudadesDe, clientesDe, filtrarCargas, viajeTexto, type Carga } from './carga';
+import { erroresCarga } from './carga-form.component';
 
 const carga = (codigo: string, extra: Partial<Carga> = {}): Carga => ({ _id: codigo, codigoContenedor: codigo, tipo: 'Seco', pesoToneladas: 10, ...extra });
 const viaje = { _id: 'v1', codigo: 'V-1', buqueId: { nombre: 'Pacific Star' }, origenId: { ciudad: 'Miami' }, destinoId: { ciudad: 'Guayaquil' } };
@@ -27,5 +28,17 @@ describe('cargas', () => {
     const cliente = { _id: 'c1', nombre: 'Gary', correo: 'gary@x.com' };
     expect(clientesDe([carga('A', { clienteId: cliente }), carga('B', { clienteId: cliente }), carga('C', { clienteId: 'c9' })]))
       .toEqual([{ id: 'c1', label: 'Gary (gary@x.com)' }]);
+  });
+});
+
+describe('erroresCarga', () => {
+  it('marca cada campo que falta, no solo el primero', () => {
+    expect(erroresCarga({ viajeId: '', clienteId: '', codigoContenedor: '', pesoToneladas: '', valorFleteUSD: '-1' })).toEqual({
+      viajeId: 'Elige el viaje.',
+      codigoContenedor: 'Escribe el código del contenedor (3 caracteres o más).',
+      clienteId: 'Elige el cliente.',
+      pesoToneladas: 'Escribe el peso en toneladas.',
+      valorFleteUSD: 'El flete debe ser cero o más.',
+    });
   });
 });

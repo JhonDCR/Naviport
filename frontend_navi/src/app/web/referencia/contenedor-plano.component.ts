@@ -10,7 +10,7 @@ const ground = 96;
 const left = 20;
 
 /**
- * Plano técnico de un contenedor: trazo negro sobre lámina clara y cotas amarillas en metros.
+ * Plano técnico de un contenedor: trazo y cotas amarillas en metros, con los colores de la lámina (`.plate`) que lo contiene.
  * La vista lateral dibuja todos los equipos a la misma escala; la frontal muestra la puerta abierta con su ancho y alto.
  */
 @Component({
@@ -96,7 +96,7 @@ const left = 20;
     }
   `,
   styles: `
-    :host { display: block; color: #111418; }
+    :host { display: block; color: var(--lamina-tinta); }
     svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
     .frame, .line, .thin, .ground { fill: none; stroke: currentColor; stroke-linejoin: round; }
     .frame { stroke-width: 1.6; }
@@ -104,10 +104,10 @@ const left = 20;
     .thin { stroke-width: .6; opacity: .55; }
     .ground { stroke-width: 1; opacity: .35; }
     .cast { fill: currentColor; }
-    .dim { fill: none; stroke: #f2bd1d; stroke-width: 1.6; }
-    .dim-label rect { fill: #fffdf5; stroke: #f2bd1d; stroke-width: 1; }
-    .dim-label text { fill: #111418; font-size: 11px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
-    .caption { fill: #5b6470; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-anchor: middle; }
+    .dim { fill: none; stroke: var(--lamina-cota); stroke-width: 1.6; }
+    .dim-label rect { fill: var(--lamina-etiqueta); stroke: var(--lamina-cota); stroke-width: 1; }
+    .dim-label text { fill: var(--lamina-tinta); font-size: 11px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
+    .caption { fill: var(--lamina-suave); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-anchor: middle; }
   `,
 })
 export class ContenedorPlanoComponent {

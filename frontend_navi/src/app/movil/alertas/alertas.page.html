@@ -1,0 +1,52 @@
+<app-portada [foto]="foto" linea="Alertas" [titulo]="titulo()" [frase]="frase()" volver (atras)="volver()" />
+
+<div class="np-cuerpo">
+  @if (fallo()) {
+    <div class="np-hoja np-mensaje" role="alert">
+      <strong>No pudimos cargar tus alertas</strong>
+      <p>Revisa la conexión y vuelve a intentarlo.</p>
+      <button type="button" class="np-btn np-btn--azul" (click)="refrescar()">Reintentar</button>
+    </div>
+  } @else if (dias().length) {
+    @for (grupo of dias(); track grupo.dia) {
+      <section>
+        <div class="np-grupo">
+          <h2>{{ grupo.dia }}</h2>
+          @if ($first && sinLeer()) { <button type="button" class="np-enlace" (click)="leerTodas()">Marcar leídas</button> }
+        </div>
+        <div class="np-lista">
+          @for (fila of grupo.filas; track fila.id) {
+            @let varias = fila.alertas.length > 1;
+            @let desplegada = abierta() === fila.id;
+            <div>
+              <button type="button" class="alerta" [class.es-nueva]="fila.sinLeer" [disabled]="!varias && !fila.sinLeer" [attr.aria-expanded]="varias ? desplegada : null"
+                (click)="varias ? abierta.set(desplegada ? null : fila.id) : leer(fila.alertas[0].alerta)">
+                <span><b>{{ fila.titulo }}@if (fila.sinLeer) { <span class="np-lector">, sin leer</span> }</b><span>{{ fila.detalle }}</span></span>
+                @if (varias) { <ion-icon [name]="desplegada ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon> }
+                @else if (fila.hora) { <small>{{ fila.hora }}</small> }
+              </button>
+              @if (varias && desplegada) {
+                <ul>
+                  @for (item of fila.alertas; track item.alerta.id) {
+                    <li><button type="button" [class.es-nueva]="item.alerta.unread" [disabled]="!item.alerta.unread" (click)="leer(item.alerta)">{{ item.detalle }}@if (item.alerta.unread) { <span class="np-lector">, sin leer</span> }</button></li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+  } @else if (loading()) {
+    <div class="np-huesos" role="status" aria-label="Cargando tus alertas">
+      @for (fila of [1, 2, 3, 4]; track fila) { <span class="navi-skeleton" style="height: 70px"></span> }
+    </div>
+  } @else {
+    <div class="np-hoja np-mensaje">
+      <strong>Aquí verás lo importante</strong>
+      <p>Te avisaremos si un envío se retrasa, llega a puerto o cambia de fecha.</p>
+    </div>
+  }
+</div>
+
+<ion-toast class="m-toast" [isOpen]="toast() !== null" [message]="toast() ?? ''" [duration]="3500" position="top" color="danger" (didDismiss)="toast.set(null)"></ion-toast>

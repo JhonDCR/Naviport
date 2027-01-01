@@ -43,7 +43,7 @@ describe('KpisService', () => {
   });
 
   const defaultFacetExec = () => {
-    const now = new Date();
+    const now = new Date(Date.now() - 5 * 3_600_000);
     return Promise.resolve([
       {
         resumen: [
@@ -60,7 +60,7 @@ describe('KpisService', () => {
         ],
         serieMensual: [
           {
-            _id: { anio: now.getFullYear(), mes: now.getMonth() + 1 },
+            _id: { anio: now.getUTCFullYear(), mes: now.getUTCMonth() + 1 },
             toneladas: 15000,
           },
         ],

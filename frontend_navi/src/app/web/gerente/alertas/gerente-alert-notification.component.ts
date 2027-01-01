@@ -24,7 +24,7 @@ const eventPage = 100;
         <div class="text">
           <strong>{{ item.title }}</strong>
           <p>{{ item.detail }}</p>
-          <a class="g-link" [routerLink]="page" (click)="dismiss()">Ver alertas</a>
+          <a class="g-link" [routerLink]="page" [queryParams]="{ alerta: item.reference }" (click)="dismiss()">Ver la alerta</a>
         </div>
         <button type="button" [attr.aria-pressed]="!sound()" [attr.aria-label]="sound() ? 'Silenciar avisos' : 'Activar sonido de avisos'"
           [title]="sound() ? 'Silenciar' : 'Activar sonido'" (click)="toggleSound()">

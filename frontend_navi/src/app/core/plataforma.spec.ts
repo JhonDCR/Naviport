@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import {
-  decideMobileUi, isMobileUserAgent, isPublicWebUrl, MOBILE_VIEWPORT_QUERY, mobileHomeFor, mobileStartUrl, parseForcedView, PlataformaService,
+  decideMobileUi, isMobileUserAgent, isPublicWebUrl, MOBILE_VIEWPORT_QUERY, mobileHomeFor, mobileStartUrl, parseForcedView, PlataformaService, soloAppAt,
 } from './plataforma';
 
 describe('vista móvil', () => {
@@ -33,6 +33,13 @@ describe('vista móvil', () => {
     expect(decideMobileUi({ ...phone, forced: 'movil', userAgent: 'Windows', compactTouch: false })).toBe(true);
     expect(parseForcedView('movil')).toBe('movil');
     expect(parseForcedView('otra')).toBeNull();
+  });
+
+  it('la web solo cede el sitio a la app con ?vista=movil, no por ser un teléfono', () => {
+    sessionStorage.clear();
+    expect(soloAppAt('/servicios')).toBe(false);
+    expect(soloAppAt('/servicios?vista=movil')).toBe(true);
+    expect(soloAppAt('/servicios?vista=auto')).toBe(false);
   });
 
   it('distingue agentes móviles de tablets y escritorio', () => {

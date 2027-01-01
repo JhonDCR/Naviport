@@ -150,7 +150,7 @@ export class TablerosStore {
     try {
       await publishDraft(this.token, board.id, recipient.email);
     } catch (error) {
-      throw this.handle(error, 'No se pudo publicar el tablero.');
+      throw this.handle(error, 'No pudimos publicar el tablero.');
     }
     this.publications.update(map => new Map(map).set(board.id, { board: structuredClone(current), recipient: recipient.id }));
   }

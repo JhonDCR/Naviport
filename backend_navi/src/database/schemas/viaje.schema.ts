@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { GeoPoint } from './puerto.schema';
+import { validadorLngLat } from '../../common/geo/wgs84';
 
 export type ViajeDocument = HydratedDocument<Viaje>;
 
@@ -36,6 +36,38 @@ export class FinanzasViaje {
   costoOperativoUSD: number;
 }
 
+export const fuentesPosicion = ['inicial', 'manual', 'telemetria', 'simulador'] as const;
+export type FuentePosicion = (typeof fuentesPosicion)[number];
+
+/**
+ * Última posición conocida del viaje: un GeoJSON Point WGS84 (`[lng, lat]`) más metadatos opcionales.
+ * Los metadatos son opcionales para que los viajes antiguos sigan siendo válidos y el frontend,
+ * que solo lee `type` y `coordinates`, no cambie.
+ */
+@Schema({ _id: false })
+export class PosicionViaje {
+  @Prop({ type: String, enum: ['Point'], default: 'Point' })
+  type: 'Point';
+
+  @Prop({ type: [Number], required: true, validate: validadorLngLat })
+  coordinates: [number, number];
+
+  /** Momento en que se tomó la posición (no cuándo se guardó). */
+  @Prop()
+  timestamp?: Date;
+
+  /** Rumbo en grados verdaderos, 0–360. */
+  @Prop({ min: 0, max: 360 })
+  rumbo?: number;
+
+  /** Velocidad sobre el fondo, en nudos. */
+  @Prop({ min: 0, max: 60 })
+  velocidad?: number;
+
+  @Prop({ type: String, enum: fuentesPosicion })
+  fuente?: FuentePosicion;
+}
+
 @Schema({ collection: 'viajes', timestamps: true })
 export class Viaje {
   @Prop({ required: true, unique: true, trim: true, index: true })
@@ -61,8 +93,8 @@ export class Viaje {
   })
   estado: EstadoViaje;
 
-  @Prop({ type: GeoPoint, required: true })
-  ultimaPosicion: GeoPoint;
+  @Prop({ type: PosicionViaje, required: true })
+  ultimaPosicion: PosicionViaje;
 
   @Prop({ default: 0, min: 0 })
   velocidadNudos: number;
@@ -85,3 +117,5 @@ export class Viaje {
 
 export const ViajeSchema = SchemaFactory.createForClass(Viaje);
 ViajeSchema.index({ estado: 1, 'fechas.salida': -1 });
+/** Consultas por cercanía o por zona sobre la última posición ($near, $geoWithin). */
+ViajeSchema.index({ ultimaPosicion: '2dsphere' });

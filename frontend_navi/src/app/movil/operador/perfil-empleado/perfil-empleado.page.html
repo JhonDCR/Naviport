@@ -18,13 +18,13 @@
 <div class="menu-group">
   <button type="button" class="menu-row" (click)="shiftHistoryOpen.set(true)">
     <span class="row-icon"><ion-icon name="time-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Mi turno actual</strong><span>Horario asignado</span></span>
+    <span class="row-copy"><strong>Mi turno actual</strong></span>
     <ion-badge class="shift-badge">{{ currentShift() }}</ion-badge>
   </button>
   <div class="row-divider"></div>
   <button type="button" class="menu-row" (click)="passwordModalOpen.set(true)">
     <span class="row-icon"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Cambiar contraseña</strong><span>Actualiza tu clave de acceso</span></span>
+    <span class="row-copy"><strong>Cambiar contraseña</strong></span>
     <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
   </button>
   <div class="row-divider"></div>
@@ -51,7 +51,7 @@
   <div class="row-divider"></div>
   <div class="menu-row">
     <span class="row-icon"><ion-icon name="moon-outline"></ion-icon></span>
-    <span class="row-copy"><strong>Modo oscuro</strong><span>Fondo oscuro para usar la app de noche</span></span>
+    <span class="row-copy"><strong>Modo oscuro</strong></span>
     <ion-toggle
       class="navi-toggle"
       aria-label="Modo oscuro"
@@ -59,6 +59,8 @@
       (ionChange)="toggleDarkMode($event)"
     ></ion-toggle>
   </div>
+  <div class="row-divider"></div>
+  <app-estilo-navegacion />
 </div>
 
 <h2 class="section-label">Soporte interno</h2>
@@ -82,6 +84,18 @@
   </button>
 </div>
 
+<h2 class="section-label">Ayuda y legal</h2>
+<div class="menu-group">
+  @for (entrada of documentos; track entrada.id; let ultima = $last) {
+    <button type="button" class="menu-row" (click)="documentoAbierto.set(entrada.documento)">
+      <span class="row-icon"><ion-icon [name]="entrada.icono"></ion-icon></span>
+      <span class="row-copy"><strong>{{ entrada.titulo }}</strong><span>{{ entrada.detalle }}</span></span>
+      <ion-icon name="chevron-forward" class="row-arrow"></ion-icon>
+    </button>
+    @if (!ultima) { <div class="row-divider"></div> }
+  }
+</div>
+
 <button type="button" class="logout-pill" (click)="logout()">Cerrar sesión</button>
 
 <footer class="app-version">
@@ -101,19 +115,30 @@
       <p class="support-destination">
         Este formulario crea un ticket que recibirá {{ supportType() === 'fallo_app' ? 'Administración' : 'Gerencia' }}.
       </p>
+      @let errors = supportErrors();
       <ion-input
-        [attr.aria-label]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
+        label="Asunto"
+        labelPlacement="floating"
         [(ngModel)]="bugSubject"
-        [placeholder]="supportType() === 'fallo_app' ? 'Asunto del fallo' : 'Asunto para el supervisor'"
+        (ngModelChange)="revalidateSupport()"
+        [placeholder]="supportType() === 'fallo_app' ? 'Ej. El escáner no abre la cámara' : 'Ej. Contenedor sin precinto en patio 3'"
+        maxlength="120"
         class="modal-input"
+        [class.m-invalid]="!!errors.asunto"
       ></ion-input>
+      @if (errors.asunto) { <p class="m-field-error" role="alert">{{ errors.asunto }}</p> }
       <ion-textarea
-        [attr.aria-label]="supportType() === 'fallo_app' ? 'Descripción del fallo' : 'Descripción de la solicitud'"
+        label="Mensaje"
+        labelPlacement="floating"
         [(ngModel)]="bugDescription"
-        [placeholder]="supportType() === 'fallo_app' ? 'Describe el problema de la aplicación...' : 'Describe tu solicitud al supervisor...'"
+        (ngModelChange)="revalidateSupport()"
+        [placeholder]="supportType() === 'fallo_app' ? 'Qué hacías y qué pasó' : 'Qué necesitas del supervisor'"
         [rows]="5"
+        maxlength="1000"
         class="modal-textarea"
+        [class.m-invalid]="!!errors.mensaje"
       ></ion-textarea>
+      @if (errors.mensaje) { <p class="m-field-error" role="alert">{{ errors.mensaje }}</p> }
       <button type="button" class="navi-btn navi-btn--primary navi-btn--block send-btn" [disabled]="sending()" (click)="sendReport()">
         {{ sending() ? 'Enviando…' : 'Crear ticket' }}
       </button>
@@ -227,6 +252,8 @@
     </div>
   </ng-template>
 </ion-modal>
+
+<app-documento-sheet [documento]="documentoAbierto()" (cerrar)="documentoAbierto.set(null)" />
 
 <app-change-password-modal
   [isOpen]="passwordModalOpen()"

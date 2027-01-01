@@ -1,6 +1,8 @@
 import { Component, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ActionButtonComponent } from '../../../shared/ui/action-button.component';
+import { IonIcon } from '@ionic/angular';
+import { ellipsisHorizontal } from 'ionicons/icons';
+import { BoardPreviewComponent } from '../../../shared/paneles/board-preview.component';
 import { WebSessionService } from '../../../acceso/web-session.service';
 import { normalized } from '../../../shared/paneles/board-data';
 import type { Board } from '../../../shared/paneles/board-layout';
@@ -13,7 +15,7 @@ import { DialogCloseComponent } from '../../../shared/ui/dialog-close.component'
 /** `/admin/tableros`: gestor de tableros en tarjetas con estado de publicación y acciones ver, editar y eliminar. */
 @Component({
   selector: 'app-tableros-lista-page',
-  imports: [ActionButtonComponent, DialogCloseComponent, RouterLink, TableroNombreDialogComponent, WebSkeletonComponent, WebToastComponent],
+  imports: [BoardPreviewComponent, IonIcon, DialogCloseComponent, RouterLink, TableroNombreDialogComponent, WebSkeletonComponent, WebToastComponent],
   templateUrl: './tableros-lista.page.html',
   styleUrl: './tableros-lista.page.scss',
 })
@@ -26,6 +28,7 @@ export class TablerosListaPage {
 
   readonly store = inject(TablerosStore);
   readonly statusLabels = boardStatusLabels;
+  readonly icons = { ellipsisHorizontal };
   readonly notice = new TimedNotice();
   readonly query = signal('');
   /** Filtro por estado de publicación; `all` muestra todos. */
@@ -138,7 +141,7 @@ export class TablerosListaPage {
       this.deleteDialog().nativeElement.close();
       this.notice.show(`Tablero «${board.name}» eliminado.`);
     } catch (error) {
-      this.deleteError.set(error instanceof Error ? error.message : 'No se pudo eliminar el tablero.');
+      this.deleteError.set(error instanceof Error ? error.message : 'No pudimos eliminar el tablero.');
     } finally {
       this.deleteBusy.set(false);
     }

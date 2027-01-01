@@ -22,6 +22,8 @@ import { AuthService } from './auth.service';
 import { GoogleAuthService } from './google-auth.service';
 import {
   CambiarPasswordDto,
+  ConfirmacionCambiosDto,
+  ConfirmarPasswordDto,
   ControlTurnoDto,
   CreateUsuarioDto,
   GoogleLoginDto,
@@ -203,21 +205,70 @@ export class AuthController {
     };
   }
 
+  @Post('confirmar-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Confirmar la contraseña para poder cambiar datos durante 15 minutos en esta sesión (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Contraseña confirmada' })
+  @ApiResponse({ status: 400, description: 'Contraseña incorrecta' })
+  @ApiResponse({ status: 429, description: 'Demasiados intentos' })
+  async confirmarPassword(
+    @CurrentUser() user: AuthenticatedJwtPayload,
+    @Body() dto: ConfirmarPasswordDto,
+  ) {
+    const data = await this.authService.confirmarPassword(
+      user.sub,
+      dto.password,
+      user.jti ?? '',
+    );
+    return { message: 'Contraseña confirmada', data };
+  }
+
+  @Patch('confirmacion-cambios')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Activar o desactivar que se pida la contraseña antes de cambiar datos; ambas cosas exigen la contraseña (Admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Opción guardada' })
+  @ApiResponse({ status: 400, description: 'Contraseña incorrecta' })
+  @ApiResponse({ status: 429, description: 'Demasiados intentos' })
+  async cambiarConfirmacion(
+    @CurrentUser() user: AuthenticatedJwtPayload,
+    @Body() dto: ConfirmacionCambiosDto,
+  ) {
+    const data = await this.authService.cambiarConfirmacion(
+      user.sub,
+      dto.activa,
+      dto.password,
+      user.jti ?? '',
+    );
+    return { message: 'Opción guardada', data };
+  }
+
   @Patch('cambiar-password')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Cambiar contraseña del usuario autenticado verificando la actual',
+    summary:
+      'Cambiar contraseña verificando la actual; cierra las demás sesiones abiertas y conserva la actual',
   })
   @ApiResponse({
     status: 200,
     description: 'Contraseña actualizada correctamente',
   })
   async cambiarPassword(
-    @CurrentUser() user: JwtPayload,
+    @CurrentUser() user: AuthenticatedJwtPayload,
     @Body() dto: CambiarPasswordDto,
   ) {
-    const data = await this.authService.cambiarPassword(user.sub, dto);
+    const data = await this.authService.cambiarPassword(user.sub, dto, user.jti);
     return {
       message: 'Contraseña actualizada correctamente',
       data,

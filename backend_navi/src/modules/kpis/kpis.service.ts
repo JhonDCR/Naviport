@@ -124,6 +124,20 @@ const MESES_CORTOS = [
   'Dic',
 ];
 
+/** Mes de calendario en Ecuador: con la hora del servidor, la noche del día 31 ya contaba como el mes siguiente. */
+function mesEcuador(desplazamiento = 0, { ahora } = { ahora: Date.now() }) {
+  const local = new Date(ahora - ecuadorOffsetMs);
+  const primero = new Date(
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + desplazamiento, 1),
+  );
+  return {
+    ahora,
+    anio: primero.getUTCFullYear(),
+    mes: primero.getUTCMonth(),
+    inicio: new Date(primero.getTime() + ecuadorOffsetMs),
+  };
+}
+
 @Injectable()
 export class KpisService {
   constructor(
@@ -252,7 +266,7 @@ export class KpisService {
     cantidadMeses = 6,
     filtrarRango = false,
   ) {
-    const ahora = new Date();
+    const hoy = mesEcuador();
     const mapa = new Map<
       string,
       {
@@ -267,11 +281,10 @@ export class KpisService {
     >();
 
     for (let i = filtrarRango ? -1 : cantidadMeses - 1; i >= 0; i -= 1) {
-      const d = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      mapa.set(key, {
-        mes: MESES_CORTOS[d.getMonth()],
-        anio: d.getFullYear(),
+      const { anio, mes } = mesEcuador(-i, hoy);
+      mapa.set(`${anio}-${mes}`, {
+        mes: MESES_CORTOS[mes],
+        anio,
         toneladas: 0,
         ingresosUSD: 0,
         costoOperativoUSD: 0,
@@ -283,9 +296,7 @@ export class KpisService {
     for (const v of viajes) {
       if (!v.fechas?.salida) continue;
       const d = new Date(v.fechas.salida);
-      const local = filtrarRango ? new Date(d.getTime() - ecuadorOffsetMs) : d;
-      const year = filtrarRango ? local.getUTCFullYear() : local.getFullYear();
-      const month = filtrarRango ? local.getUTCMonth() : local.getMonth();
+      const { anio: year, mes: month } = mesEcuador(0, { ahora: d.getTime() });
       const key = `${year}-${month}`;
       let bucket = mapa.get(key);
       if (filtrarRango && !bucket) {
@@ -319,18 +330,10 @@ export class KpisService {
       };
     }
 
-    const ahora = new Date();
-    const inicioMesActual = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-    const inicioMesSiguiente = new Date(
-      ahora.getFullYear(),
-      ahora.getMonth() + 1,
-      1,
-    );
-    const inicioSerie6Meses = new Date(
-      ahora.getFullYear(),
-      ahora.getMonth() - 5,
-      1,
-    );
+    const hoy = mesEcuador();
+    const inicioMesActual = hoy.inicio;
+    const inicioMesSiguiente = mesEcuador(1, hoy).inicio;
+    const inicioSerie6Meses = mesEcuador(-5, hoy).inicio;
 
     const [
       viajesFacet,
@@ -437,8 +440,8 @@ export class KpisService {
                 {
                   $group: {
                     _id: {
-                      anio: { $year: '$fechas.salida' },
-                      mes: { $month: '$fechas.salida' },
+                      anio: { $year: { date: '$fechas.salida', timezone: '-05:00' } },
+                      mes: { $month: { date: '$fechas.salida', timezone: '-05:00' } },
                     },
                     toneladas: {
                       $sum: { $ifNull: ['$resumenCarga.toneladas', 0] },
@@ -477,12 +480,11 @@ export class KpisService {
 
     const toneladasPorMes: ToneladasMesItem[] = [];
     for (let i = 5; i >= 0; i -= 1) {
-      const d = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const { anio, mes } = mesEcuador(-i, hoy);
       toneladasPorMes.push({
-        mes: MESES_CORTOS[d.getMonth()],
-        anio: d.getFullYear(),
-        toneladas: serieMap.get(key) ?? 0,
+        mes: MESES_CORTOS[mes],
+        anio,
+        toneladas: serieMap.get(`${anio}-${mes}`) ?? 0,
       });
     }
 
@@ -526,13 +528,8 @@ export class KpisService {
       };
     }
 
-    const ahora = new Date();
     const fechaCorte = range ? range.start : this.obtenerFechaCorte(periodo);
-    const inicioSerie6Meses = new Date(
-      ahora.getFullYear(),
-      ahora.getMonth() - 5,
-      1,
-    );
+    const inicioSerie6Meses = mesEcuador(-5).inicio;
     const salidas = range
       ? { $gte: range.start, $lt: range.endExclusive }
       : {

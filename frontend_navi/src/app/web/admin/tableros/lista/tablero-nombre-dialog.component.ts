@@ -41,7 +41,7 @@ const actions: Record<NameDialogMode, string> = { new: 'Crear tablero', duplicat
           }
           <p id="name-dialog-error" class="field-error" role="alert">{{ (touched() && error()) || submitError() }}</p>
           <footer>
-            <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Cancelar</button>
+            <button type="button" class="g-button g-button-secondary" [disabled]="busy()" (click)="dialog.close()">Descartar</button>
             <button type="submit" class="g-button" [disabled]="busy() || !!error()">{{ busy() ? 'Guardando…' : actions[current.mode] }}</button>
           </footer>
         </form>
@@ -88,7 +88,7 @@ export class TableroNombreDialogComponent {
       await config.submit({ name: this.name().trim(), template: this.template() });
       this.dialog().nativeElement.close();
     } catch (error) {
-      this.submitError.set(error instanceof Error ? error.message : 'No se pudo guardar.');
+      this.submitError.set(error instanceof Error ? error.message : 'No pudimos guardar el nombre. Vuelve a intentarlo.');
     } finally {
       this.busy.set(false);
     }

@@ -29,39 +29,73 @@ ion-content {
   color: var(--navi-text-principal);
 }
 
+/* Oscuro neutro estilo X: negro real de fondo, carbón para superficies y bordes finos; sin tinte azul.
+   Los valores viven aquí una vez (--navi-dark-*) y los bloques de abajo solo los reparten. */
 body.navi-dark,
 html.navi-dark,
 html.nav-web-dark {
-  --navi-bg-app: #111827;
-  --navi-surface-card: #1f2937;
-  --navi-text-principal: #f9fafb;
-  --navi-text-secundario: #cbd5e1;
-  --navi-progress-track: #4b5563;
-  --navi-navbar-dark: #111827;
-  --navi-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.24);
-  --ion-background-color: #111827;
-  --ion-card-background: #1f2937;
-  --ion-item-background: #1f2937;
-  --ion-text-color: #f9fafb;
+  --navi-dark-bg: #000000;
+  --navi-dark-surface: #111111;
+  --navi-dark-raised: #16181c;
+  --navi-dark-line: #2f3336;
+  --navi-dark-ink: #e7e9ea;
+  --navi-dark-muted: #8f9398;
+  --navi-color-accent: #c8a256;
+  --navi-bg-app: var(--navi-dark-bg);
+  --navi-surface-card: var(--navi-dark-surface);
+  --navi-text-principal: var(--navi-dark-ink);
+  --navi-text-secundario: var(--navi-dark-muted);
+  --navi-progress-track: var(--navi-dark-line);
+  --navi-navbar-dark: var(--navi-dark-raised);
+  --navi-shadow-card: none;
+  --navi-shadow-pill: 0 0 0 1px var(--navi-dark-line);
+  --ion-color-primary: #3b66c9;
+  --ion-color-primary-rgb: 59, 102, 201;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-shade: #3459b1;
+  --ion-color-primary-tint: #4f75ce;
+  --ion-color-secondary: #c8a256;
+  --ion-color-secondary-rgb: 200, 162, 86;
+  --ion-color-secondary-contrast: #000000;
+  --ion-color-secondary-shade: #b08f4c;
+  --ion-color-secondary-tint: #ceab67;
+  --ion-background-color: var(--navi-dark-bg);
+  --ion-background-color-rgb: 0, 0, 0;
+  --ion-card-background: var(--navi-dark-surface);
+  --ion-item-background: var(--navi-dark-surface);
+  --ion-text-color: var(--navi-dark-ink);
+  --ion-text-color-rgb: 231, 233, 234;
+  --navi-good-bg: #13241a;
+  --navi-good-text: #62b07f;
+  --navi-warning-bg: #2a2213;
+  --navi-warning-text: #c8a256;
+  --navi-danger-bg: #2a1517;
+  --navi-danger-text: #dc767d;
+  --navi-alert-bg: #2a1517;
+  --navi-alert-text: #dc767d;
+  --navi-purple-bg: #1f1b2e;
+  --navi-purple-text: #9d8fd6;
+  --navi-blue-soft-bg: #1a1d21;
+  --navi-sky-bar: #1a1d21;
   color-scheme: dark;
-  background: #111827;
-  color: #f9fafb;
+  background: var(--navi-dark-bg);
+  color: var(--navi-dark-ink);
 }
 
 :is(html.navi-dark, html.nav-web-dark) body,
 :is(html.navi-dark, html.nav-web-dark) ion-app,
 :is(html.navi-dark, html.nav-web-dark) ion-content {
-  background: #111827;
-  --ion-background-color: #111827;
-  --navi-bg-app: #111827;
-  --navi-surface-card: #1f2937;
-  --navi-text-principal: #f9fafb;
-  --navi-text-secundario: #cbd5e1;
-  --navi-progress-track: #4b5563;
-  --navi-navbar-dark: #111827;
-  --ion-text-color: #f9fafb;
-  --ion-card-background: #1f2937;
-  color: #f9fafb;
+  background: var(--navi-dark-bg);
+  --ion-background-color: var(--navi-dark-bg);
+  --navi-bg-app: var(--navi-dark-bg);
+  --navi-surface-card: var(--navi-dark-surface);
+  --navi-text-principal: var(--navi-dark-ink);
+  --navi-text-secundario: var(--navi-dark-muted);
+  --navi-progress-track: var(--navi-dark-line);
+  --navi-navbar-dark: var(--navi-dark-raised);
+  --ion-text-color: var(--navi-dark-ink);
+  --ion-card-background: var(--navi-dark-surface);
+  color: var(--navi-dark-ink);
 }
 
 ion-modal {
@@ -92,23 +126,36 @@ ion-toast[position="top"] {
 :is(html.navi-dark, html.nav-web-dark) body,
 :is(html.navi-dark, html.nav-web-dark) ion-app,
 :is(html.navi-dark, html.nav-web-dark) ion-content {
-  --ion-background-color: #111827 !important;
-  --navi-bg-app: #111827 !important;
-  --navi-surface-card: #1f2937 !important;
-  --navi-text-principal: #f9fafb !important;
-  --navi-text-secundario: #cbd5e1 !important;
-  --navi-navbar-dark: #111827 !important;
-  --ion-text-color: #f9fafb !important;
-  --ion-card-background: #1f2937 !important;
-  --ion-item-background: #1f2937 !important;
-  background: #111827 !important;
-  color: #f9fafb !important;
+  --ion-background-color: var(--navi-dark-bg) !important;
+  --navi-bg-app: var(--navi-dark-bg) !important;
+  --navi-surface-card: var(--navi-dark-surface) !important;
+  --navi-text-principal: var(--navi-dark-ink) !important;
+  --navi-text-secundario: var(--navi-dark-muted) !important;
+  --navi-navbar-dark: var(--navi-dark-raised) !important;
+  --ion-text-color: var(--navi-dark-ink) !important;
+  --ion-card-background: var(--navi-dark-surface) !important;
+  --ion-item-background: var(--navi-dark-surface) !important;
+  background: var(--navi-dark-bg) !important;
+  color: var(--navi-dark-ink) !important;
 }
 
 /* El oscuro de las pantallas móviles (hojas, campos, tarjetas) sale de los tokens --m-* de
    theme/movil.scss; aquí solo queda la base compartida con la web. */
 :is(html.navi-dark, html.nav-web-dark) ion-modal::part(backdrop) {
-  background: rgba(2, 6, 23, 0.58) !important;
+  background: rgb(0 0 0 / 72%) !important;
+}
+
+/* Velos de diálogos nativos de la web (<dialog>, menú lateral, calendarios): en claro cada uno lleva su
+   tinta azulada; en oscuro todos pasan a negro neutro. !important porque las reglas de cada componente
+   son más específicas y ::backdrop no hereda variables en todos los navegadores. */
+html.nav-web-dark ::backdrop {
+  background: rgb(0 0 0 / 66%) !important;
+}
+
+/* Sobre negro las hojas y diálogos se separan del fondo con un borde fino, no con sombra. */
+:is(html.navi-dark, html.nav-web-dark) ion-modal::part(content) {
+  border: 1px solid var(--navi-dark-line);
+  box-shadow: none;
 }
 
 /* Contenedor Móvil centrado en Desktop */
