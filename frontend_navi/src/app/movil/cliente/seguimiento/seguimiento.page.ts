@@ -1,3 +1,4 @@
+import { PortadaComponent } from '../../../shared/components/portada/portada.component';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -24,7 +25,7 @@ export const inTab: Record<TrackingTab, (item: MobileShipment) => boolean> = {
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.page.html',
   styleUrls: ['./seguimiento.page.scss'],
-  imports: [AyudaComponent, IonSearchbar, IonIcon, IonModal, IonSelect, IonSelectOption, FilaRutaComponent, SinDemoPipe],
+  imports: [AyudaComponent, PortadaComponent, IonSearchbar, IonIcon, IonModal, IonSelect, IonSelectOption, FilaRutaComponent, SinDemoPipe],
 })
 export class SeguimientoPage implements Refrescable {
   /** Deslizar hacia abajo en el shell recarga esta pantalla. */
@@ -79,6 +80,18 @@ export class SeguimientoPage implements Refrescable {
 
   /** Con cinco envíos o menos no hace falta buscar ni filtrar. */
   readonly listaLarga = computed(() => this.shipments().length > 5);
+  private readonly enCamino = computed(() => this.shipments().filter(inTab.en_curso));
+  readonly titulo = computed(() => {
+    const n = this.enCamino().length;
+    return n ? `${n} en camino` : 'Tus envíos';
+  });
+  readonly frase = computed(() => {
+    if (this.loading() && !this.shipments().length) return 'Buscando tus envíos…';
+    if (this.apiError()) return 'No pudimos actualizarlos';
+    const tarde = this.enCamino().filter(({ status }) => status === 'RETRASADO').length;
+    if (tarde) return tarde === 1 ? 'Uno llega con retraso' : `${tarde} llegan con retraso`;
+    return this.enCamino().length ? 'Todos según lo previsto' : 'Nada en camino por ahora';
+  });
   readonly agenda = computed(() => agendaDeLlegadas(this.filteredShipments()));
   readonly porEstado = computed(() => gruposPorEstado(this.filteredShipments()));
   /** Filtros rápidos: cuántos hay de cada estado con la búsqueda y los demás filtros puestos. El elegido no desaparece. */
@@ -211,6 +224,10 @@ export class SeguimientoPage implements Refrescable {
 
   applyFilters(): void {
     this.filterModalOpen.set(false);
+  }
+
+  pedirPrecio(): void {
+    void this.router.navigateByUrl('/cliente/cotizaciones');
   }
 
   openDetail(id: string): void {

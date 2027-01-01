@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
+  IonCheckbox,
   IonContent,
   IonIcon,
   IonInput,
@@ -19,7 +20,7 @@ import {
 import { prefersMobileUi } from '../core/plataforma';
 import { DeviceUiNativeService } from '../core/native/device-ui-native.service';
 import { sembrarTemaDeCuenta } from '../core/tema';
-import { POLITICAS, type Politica } from '../core/contenido/politicas';
+import { POLITICAS, type Politica, VERSION_POLITICAS } from '../core/contenido/politicas';
 import { DocumentoSheetComponent } from '../shared/components/documento-sheet/documento-sheet.component';
 import { esRolMovil, type UserRole, verificada } from '../core/sesion-movil';
 import {
@@ -38,7 +39,7 @@ const WEB_ROLE_LABELS: Record<string, string> = { gerente: 'Gerencia', admin: 'A
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
   imports: [
-    FormsModule, IonContent, IonInput, IonInputPasswordToggle, IonIcon, IonSpinner,
+    FormsModule, IonCheckbox, IonContent, IonInput, IonInputPasswordToggle, IonIcon, IonSpinner,
     AccesoRapidoComponent, DocumentoSheetComponent,
   ],
 })
@@ -51,6 +52,8 @@ export class LoginPage implements OnInit, ViewWillEnter {
 
   readonly politicas = POLITICAS;
   readonly documentoAbierto = signal<Politica | null>(null);
+  /** Sin marcarla no se crea la cuenta; empieza siempre vacía. */
+  readonly acepto = signal(false);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
@@ -107,6 +110,7 @@ export class LoginPage implements OnInit, ViewWillEnter {
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this.password = '';
+    this.acepto.set(false);
   }
 
   async submit(): Promise<void> {
@@ -127,7 +131,11 @@ export class LoginPage implements OnInit, ViewWillEnter {
           this.errorMessage.set('La contraseña es demasiado larga. Elige una más corta.');
           return;
         }
-        await this.api.post('/auth/registro', { nombre, correo, password: this.password });
+        if (!this.acepto()) {
+          this.errorMessage.set('Para crear tu cuenta, lee y acepta la Política de privacidad y los Términos de uso.');
+          return;
+        }
+        await this.api.post('/auth/registro', { nombre, correo, password: this.password, politicasAceptadas: VERSION_POLITICAS });
         this.email = correo;
         this.password = '';
         this.mode.set('login');

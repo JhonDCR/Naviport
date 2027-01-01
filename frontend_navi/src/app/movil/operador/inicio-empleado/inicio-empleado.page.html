@@ -1,28 +1,28 @@
-<header class="np-cab np-cab--titulo">
-  <h1>Hola, {{ primerNombre(operatorName()) }}</h1>
-  <div class="np-cab__iconos">
-    <app-ayuda tema="inicio-operador" />
-    <button type="button" class="np-icono" [attr.aria-label]="unreadCount() ? 'Notificaciones, ' + unreadCount() + ' sin leer' : 'Notificaciones'" (click)="openNotifications()">
-      <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
-      @if (unreadCount(); as total) { <span class="np-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
-    </button>
-  </div>
-</header>
+@let t = turno();
+<app-portada foto="grua" [linea]="operatorName()"
+  [titulo]="t ? (t.estado === 'vencido' ? 'Turno vencido' : 'En turno') : loading() && !conDatos() ? 'Tu jornada' : conDatos() ? 'Aún no empiezas' : 'Sin conexión'"
+  [frase]="fraseTurno()">
+  <app-ayuda tema="inicio-operador" />
+  <button type="button" class="np-icono" [attr.aria-label]="unreadCount() ? 'Alertas, ' + unreadCount() + ' sin leer' : 'Alertas'" (click)="abrir('/operador/alertas')">
+    <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+    @if (unreadCount(); as total) { <span class="np-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
+  </button>
+</app-portada>
 
-@if (pendingCount(); as total) {
-  <div class="np-aviso" role="status">
-    <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-    <span><b>{{ total }}</b> {{ total === 1 ? 'inspección' : 'inspecciones' }} sin enviar</span>
-    <button type="button" class="np-enlace" [disabled]="pendientes.sending()" (click)="pendientes.flush()">{{ pendientes.sending() ? 'Enviando…' : 'Enviar' }}</button>
-  </div>
-}
-
+<div class="np-cuerpo">
 @if (!conDatos() && !loading()) {
   <!-- Falló la primera carga: no se afirma nada del turno ni del viaje. -->
-  <div class="np-hoja np-mensaje primero" role="alert">
+  <div class="np-hoja np-mensaje" role="alert">
     <strong>No pudimos cargar tu jornada</strong>
     <p>Revisa la conexión y vuelve a intentarlo.</p>
-    <button type="button" class="np-btn" (click)="loadOperatorData()">Reintentar</button>
+    <button type="button" class="np-btn np-btn--azul" (click)="loadOperatorData()">Reintentar</button>
+  </div>
+} @else if (!conDatos()) {
+  <div class="np-huesos" role="status" aria-label="Cargando tu jornada">
+    <span class="navi-skeleton" style="height: 92px"></span>
+    <span class="navi-skeleton" style="height: 56px"></span>
+    <span class="navi-skeleton" style="width: 46%; height: 20px; margin-top: 12px"></span>
+    <span class="navi-skeleton" style="height: 204px"></span>
   </div>
 } @else {
   @if (!apiConnected() && !loading()) {
@@ -33,54 +33,51 @@
     </div>
   }
 
-  <section class="turno" [class.es-estreno]="estreno" aria-label="Tu turno">
-    @if (!conDatos()) {
-      <div class="huesos" role="status" aria-label="Cargando tu turno">
-        <span class="navi-skeleton" style="width: 40%; height: 18px"></span>
-        <span class="navi-skeleton" style="width: 72%; height: 34px"></span>
-        <span class="navi-skeleton" style="height: 10px"></span>
-        <span class="navi-skeleton" style="width: 60%; height: 20px"></span>
-      </div>
-    } @else if (turno(); as t) {
-      <p class="turno__linea">
-        <em class="np-st" [class.es-vencido]="t.estado === 'vencido'">{{ t.estado === 'vencido' ? 'Turno vencido' : 'En turno' }}</em>
-        <b>{{ horarioVisible(shiftStartedAt()) }}</b>
-      </p>
-      <h2>{{ t.titular }}</h2>
-      @if (t.horas.length) {
-        <div class="horas" [style.--n]="t.horas.length" aria-hidden="true">
-          @for (hora of t.horas; track $index) { <i [style.--h]="hora"></i> }
-        </div>
-      }
-      <p class="turno__pie">
-        @if (cuentas(); as c) {
-          <span><b>{{ miles(c.escaneos) }}</b> {{ c.escaneos === 1 ? 'escaneo' : 'escaneos' }}</span>
-          <span><b>{{ miles(c.incidentes) }}</b> {{ c.incidentes === 1 ? 'incidente' : 'incidentes' }}</span>
-        }
-        <button type="button" [disabled]="shiftBusy()" (click)="toggleShift()">Terminar turno</button>
-      </p>
-    } @else {
-      <p class="turno__linea">
-        <em class="np-st es-vencido">Sin turno</em>
-        @if (profileSchedule()) { <b>{{ horarioVisible(profileSchedule()) }}</b> }
-      </p>
-      <h2>Aún no empiezas</h2>
-      <button type="button" class="np-btn np-btn--azul iniciar" [disabled]="shiftBusy()" (click)="toggleShift()">Iniciar turno</button>
-    }
-  </section>
+  <!-- Lo que se viene a hacer: empezar el turno o escanear. -->
+  @if (shiftActive()) {
+    <button type="button" class="escanear" (click)="abrir('/operador/escaner')">
+      <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
+      <span><b>Escanear contenedor</b><span>QR, código de barras o etiqueta</span></span>
+    </button>
+  } @else {
+    <button type="button" class="np-btn np-btn--azul iniciar" [disabled]="shiftBusy()" (click)="toggleShift()">Iniciar turno</button>
+  }
 
   <nav class="acciones" aria-label="Acciones rápidas">
     <button type="button" (click)="quickAction('timeline')"><ion-icon name="flag-outline" aria-hidden="true"></ion-icon>Registrar hito</button>
     <button type="button" (click)="quickAction('incident')"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>Incidente</button>
   </nav>
 
+  @if (cuentas() || pendingCount()) {
+    <div class="np-grupo"><h2>Tu turno hasta ahora</h2></div>
+    <div class="np-lista">
+      @if (cuentas(); as c) {
+        <button type="button" class="np-tarea" (click)="openStatistics()">
+          <i><ion-icon name="cube-outline" aria-hidden="true"></ion-icon></i>
+          <span><b>{{ miles(c.escaneos) }} {{ c.escaneos === 1 ? 'contenedor revisado' : 'contenedores revisados' }}</b>
+            @if (scans()[0]; as ultimo) { <span>Último: {{ codigoVisible(ultimo.code) }}, {{ ultimo.timeAgo }}</span> }</span>
+          <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+        </button>
+        @if (c.incidentes) {
+          <div class="np-tarea">
+            <i class="es-rojo"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon></i>
+            <span><b>{{ miles(c.incidentes) }} {{ c.incidentes === 1 ? 'incidente reportado' : 'incidentes reportados' }}</b><span>Gerencia ya lo recibió</span></span>
+          </div>
+        }
+      }
+      @if (pendingCount(); as total) {
+        <div class="np-tarea" role="status">
+          <i><ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon></i>
+          <span><b>{{ total }} {{ total === 1 ? 'inspección' : 'inspecciones' }} sin enviar</b><span>Se envían solas al volver la señal</span></span>
+          <button type="button" class="np-enlace" [disabled]="pendientes.sending()" (click)="pendientes.flush()">{{ pendientes.sending() ? 'Enviando…' : 'Enviar' }}</button>
+        </div>
+      }
+    </div>
+  }
+
   <section aria-label="Viaje activo">
     @let viaje = activeVoyage();
-    @let estado = estadoDeViaje(viaje?.estado);
-    <div class="np-grupo">
-      <h2>Viaje activo</h2>
-      @if (viaje) { <em class="np-st {{ estado ? estadoClase[estado] : '' }}">{{ activeVoyageStatus() }}</em> }
-    </div>
+    <div class="np-grupo"><h2>Viaje activo</h2></div>
     @if (viaje) {
       @let buque = buqueDeViaje(viaje);
       @let ruta = rutaDeViaje(viaje);
@@ -89,25 +86,10 @@
           <strong>{{ buque || codigoVisible(viaje.codigo) }}</strong>
           @if (buque) { <span>{{ codigoVisible(viaje.codigo) }}</span> }
         </p>
-        <p class="viaje__ruta">{{ ruta ? ruta + '. ' : '' }}<b>{{ llegadaDeViaje(viaje) }}</b></p>
-        @if (estado) { <app-etapas [estado]="estado" [estreno]="estreno" /> }
-        @if (datosDeViaje(viaje); as datos) {
-          @if (datos.length) {
-            <dl class="np-datos">
-              @for (dato of datos; track dato.nombre) { <div><dt>{{ dato.nombre }}</dt><dd>{{ dato.valor }}</dd></div> }
-            </dl>
-          }
-        }
-      </div>
-    } @else if (!conDatos()) {
-      <div class="np-tarjeta viaje huesos" role="status" aria-label="Cargando el viaje">
-        <span class="navi-skeleton" style="width: 56%; height: 24px"></span>
-        <span class="navi-skeleton" style="width: 76%; height: 18px"></span>
-        <span class="navi-skeleton" style="height: 58px"></span>
-        <span class="navi-skeleton" style="height: 36px"></span>
+        <p>{{ ruta ? ruta + '. ' : '' }}{{ activeVoyageStatus() }}. <b>{{ llegadaDeViaje(viaje) }}</b></p>
       </div>
     } @else {
-      <p class="np-tarjeta viaje vacio">No tienes un viaje asignado.</p>
+      <p class="np-tarjeta viaje">No tienes un viaje asignado.</p>
     }
   </section>
 
@@ -115,8 +97,6 @@
     <h2>Últimas inspecciones</h2>
     @if (scans().length > 3) {
       <button type="button" class="np-enlace" (click)="toggleViewAll()">{{ showAllScans() ? 'Ver menos' : 'Ver todas' }}</button>
-    } @else if (conDatos()) {
-      <button type="button" class="np-enlace" (click)="openStatistics()">Ver métricas</button>
     }
   </div>
   @if (visibleScans().length) {
@@ -125,62 +105,17 @@
         <app-fila-inspeccion [inspeccion]="vista(scan)" (abrir)="selectedScan.set($event)" />
       }
     </div>
-  } @else if (!conDatos()) {
-    <div class="np-lista" role="status" aria-label="Cargando inspecciones">
-      @for (fila of [1, 2, 3]; track fila) {
-        <div class="np-fila"><span class="navi-skeleton" style="width: 40%; height: 34px"></span><span class="navi-skeleton" style="width: 22%; height: 16px"></span></div>
-      }
-    </div>
   } @else {
-    <p class="np-tarjeta viaje vacio">Aún no registras inspecciones. Empieza desde «Escanear».</p>
+    <p class="np-tarjeta viaje">Aún no registras inspecciones. Empieza con «Escanear contenedor».</p>
+  }
+
+  @if (shiftActive()) {
+    <button type="button" class="terminar" [disabled]="shiftBusy()" (click)="toggleShift()">Terminar turno</button>
   }
 }
+</div>
 
 <app-hoja-inspeccion [inspeccion]="selectedScan()" (cerrar)="selectedScan.set(null)" (fotoRota)="onScanPhotoError($event)" />
-
-<ion-modal [isOpen]="notificationsOpen()" (didDismiss)="notificationsOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-  <ng-template>
-    <div class="operator-notifications-modal">
-      <div class="modal-head">
-        <h2>Notificaciones</h2>
-        <button type="button" class="m-icon-btn close-btn" aria-label="Cerrar notificaciones" (click)="notificationsOpen.set(false)">
-          <ion-icon name="close"></ion-icon>
-        </button>
-      </div>
-
-      @if (notificationsLoading()) {
-        <p class="notification-state">Cargando notificaciones…</p>
-      } @else if (notificationsError()) {
-        <p class="notification-state is-error" role="alert">{{ notificationsError() }}</p>
-      } @else {
-        <div class="operator-notification-list">
-          @for (item of notifications(); track item.id) {
-            <article class="operator-notification-row" [class.is-unread]="item.unread">
-              <div class="notif-dot" [class]="'tone-' + item.tone"></div>
-              <div class="notif-body">
-                <strong>{{ item.title }}</strong>
-                <p>{{ item.detail }}</p>
-                <span>{{ item.time }}</span>
-              </div>
-              @if (item.unread) {
-                <button type="button" class="notification-read-button" (click)="markNotificationRead(item)">
-                  Leída
-                </button>
-              }
-            </article>
-          } @empty {
-            <p class="notification-state">No tienes notificaciones pendientes.</p>
-          }
-        </div>
-        @if (hasUnreadNotifications()) {
-          <button type="button" class="navi-btn navi-btn--primary navi-btn--block submit-incident-btn" (click)="markAllNotificationsRead()">
-            Marcar todas como leídas
-          </button>
-        }
-      }
-    </div>
-  </ng-template>
-</ion-modal>
 
 <ion-modal [isOpen]="incidentModalOpen()" [canDismiss]="canDismissIncident" (didDismiss)="incidentModalOpen.set(false)" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
   <ng-template>

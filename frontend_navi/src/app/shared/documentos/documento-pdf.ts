@@ -123,7 +123,7 @@ const margenPagina = 40;
 /** Ancho útil de A4 (595 pt) sin márgenes. */
 export const anchoUtil = 595 - margenPagina * 2;
 
-const tonoColor: Record<Tono, string> = { ok: colores.ok, aviso: colores.aviso, peligro: colores.peligro, neutro: colores.tinta };
+export const tonoColor: Record<Tono, string> = { ok: colores.ok, aviso: colores.aviso, peligro: colores.peligro, neutro: colores.tinta };
 
 const tarjeta: CustomTableLayout = {
   hLineWidth: () => 0.75, vLineWidth: () => 0.75, hLineColor: () => colores.borde, vLineColor: () => colores.borde,
@@ -162,6 +162,40 @@ export function datos(lista: Dato[], columnas = 2): ContentTable {
     filas.push(Array.from({ length: columnas }, (_, j) => celdaDato(lista[i + j])));
   }
   return { table: { widths: Array(columnas).fill('*'), body: filas }, layout: tarjeta };
+}
+
+/** Sin un dato no se deja un «Por confirmar» suelto: la línea no se imprime. */
+export const conDato = (lista: Dato[]): Dato[] => lista.filter(({ valor }) => valor !== POR_CONFIRMAR);
+
+const sinBordes = {
+  hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 16, paddingTop: () => 0, paddingBottom: () => 8,
+};
+
+/** Datos en rejilla, sin recuadros. */
+export function rejilla(lista: Dato[], columnas: number): Content {
+  const filas: TableCell[][] = [];
+  for (let i = 0; i < lista.length; i += columnas) {
+    filas.push(Array.from({ length: columnas }, (_, j): TableCell => {
+      const dato = lista[i + j];
+      return dato ? { stack: [{ text: dato.etiqueta, fontSize: 8, color: colores.tenue }, { text: dato.valor, fontSize: 10.5, bold: true, color: tonoColor[dato.tono ?? 'neutro'], margin: [0, 2, 0, 0] }] } : '';
+    }));
+  }
+  return { table: { widths: Array(columnas).fill('*'), body: filas }, layout: sinBordes };
+}
+
+/** Las cifras que se leen primero, en grande. */
+export function cifras(lista: Dato[]): Content {
+  return {
+    margin: [0, 20, 0, 6],
+    columns: lista.map(({ etiqueta, valor, tono }) => ({
+      width: '*',
+      stack: [
+        { text: etiqueta, fontSize: 8.5, color: colores.tenue },
+        { text: valor, fontSize: lista.length > 3 ? 14 : 17, bold: true, color: tonoColor[tono ?? 'neutro'], margin: [0, 2, 0, 0] },
+      ],
+    })),
+    columnGap: 12,
+  };
 }
 
 export interface Parte {
@@ -219,15 +253,15 @@ export function tabla(
 
 /**
  * Título de sección numerado con una línea fina debajo. La sección no se parte entre páginas salvo que sea
- * `divisible` (una tabla que puede ser más larga que una hoja, como el historial).
+ * `divisible`; con `null` va sin número (una tabla que puede ser más larga que una hoja, como el historial).
  */
-export function seccion(numeroSeccion: number, titulo: string, contenido: Content | Content[], divisible = false): Content {
+export function seccion(numeroSeccion: number | null, titulo: string, contenido: Content | Content[], divisible = false): Content {
   return {
     unbreakable: !divisible,
     stack: [
       {
         columns: [
-          { text: String(numeroSeccion).padStart(2, '0'), width: 18, style: 'seccionNum' },
+          ...(numeroSeccion === null ? [] : [{ text: String(numeroSeccion).padStart(2, '0'), width: 18, style: 'seccionNum' }]),
           { text: titulo.toUpperCase(), style: 'seccion' },
         ],
       },
@@ -265,6 +299,8 @@ export interface DocumentoFormal {
   qr: string;
   /** Firmas o validaciones al pie del cuerpo. */
   firmas: { rol: string; nombre: string }[];
+  /** Documento de lectura rápida: sin franja de claves y con una validación corta (QR, huella y las firmas). */
+  breve?: boolean;
   /** Marca de agua (p. ej. «PAGO DE PRUEBA»). */
   marcaAgua?: string;
   /** Aviso del pie; por defecto, el de los documentos de un envío. */
@@ -300,23 +336,50 @@ function encabezado(doc: DocumentoFormal): Content[] {
           alignment: 'right',
           stack: [
             { text: doc.titulo.toUpperCase(), bold: true, fontSize: 13, color: colores.tinta, characterSpacing: 0.4 },
-            { text: doc.subtitulo, fontSize: 7.5, color: colores.tenue, margin: [0, 1, 0, 4] },
+            { text: doc.subtitulo || ' ', fontSize: doc.subtitulo ? 7.5 : 3, color: colores.tenue, margin: [0, 1, 0, 4] },
             { text: [{ text: 'Folio  ', color: colores.tenue }, { text: doc.folio, bold: true, color: colores.primario }], fontSize: 9 },
-            { text: [{ text: 'Emisión  ', color: colores.tenue }, fechaHoraGuayaquil(doc.emitido)], fontSize: 8 },
+            { text: [{ text: 'Emisión  ', color: colores.tenue }, doc.breve ? fecha(doc.emitido) : fechaHoraGuayaquil(doc.emitido)], fontSize: 8 },
           ],
         },
       ],
     },
     { canvas: [{ type: 'line', x1: 0, y1: 8, x2: anchoUtil, y2: 8, lineWidth: 1.5, lineColor: colores.marino }] },
-    {
-      margin: [0, 10, 0, 0],
+    ...(doc.breve ? [] : [{
+      margin: [0, 10, 0, 0] as [number, number, number, number],
       table: { widths: doc.claves.map(() => '*'), body: [doc.claves.map((c) => celdaDato(c))] },
       layout: { ...tarjeta, fillColor: () => colores.superficie },
-    },
+    }]),
   ];
 }
 
 function validacion(doc: DocumentoFormal, numeroSeccion: number): Content {
+  if (doc.breve) {
+    return {
+      unbreakable: true,
+      margin: [0, 24, 0, 0],
+      columns: [
+        { qr: doc.qr, fit: 84, foreground: colores.marino, width: 100 },
+        {
+          width: '*',
+          margin: [0, 14, 0, 0],
+          stack: [
+            { text: 'HUELLA DEL DOCUMENTO', style: 'etiqueta' },
+            { text: doc.huella, bold: true, fontSize: 12, color: colores.marino, margin: [0, 2, 0, 4] },
+            { text: 'Escanea el QR para cotejar el folio.', fontSize: 8, color: colores.tenue },
+          ],
+        },
+        ...doc.firmas.map((f) => ({
+          width: 180,
+          margin: [0, 44, 0, 0] as [number, number, number, number],
+          stack: [
+            { canvas: [{ type: 'line' as const, x1: 0, y1: 0, x2: 180, y2: 0, lineWidth: 0.6, lineColor: colores.tinta }] },
+            { text: f.nombre, fontSize: 9, bold: true, margin: [0, 4, 0, 0] as [number, number, number, number] },
+            { text: f.rol, fontSize: 8, color: colores.tenue },
+          ],
+        })),
+      ],
+    };
+  }
   return seccion(numeroSeccion, 'Firma y validación', {
     columns: [
       { qr: doc.qr, fit: 66, foreground: colores.marino, width: 72 },

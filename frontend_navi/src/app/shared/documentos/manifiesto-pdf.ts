@@ -1,22 +1,22 @@
-import type { TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { Column, Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import {
   type Dato,
   type Tono,
   POR_CONFIRMAR,
-  datos,
+  colores,
+  conDato,
   dinero,
   documentoFormal,
   fecha,
-  fechaHoraCorta,
   frase,
   huellaDocumento,
-  lista,
   numero,
-  partes,
   puerto,
+  rejilla,
   seccion,
   tabla,
   texto,
+  tonoColor,
 } from './documento-pdf';
 
 /** Manifiesto aduanero de un contenedor, tal como lo devuelve `GET /cargas/:id/manifiesto`. */
@@ -47,8 +47,8 @@ const estadoAduana: Record<string, { texto: string; tono: Tono }> = {
 };
 
 const tipoContenedor: Record<string, string> = {
-  seco: 'Seco (dry)',
-  refrigerado: 'Refrigerado (reefer)',
+  seco: 'Seco',
+  refrigerado: 'Refrigerado',
   especial: 'Carga especial',
 };
 
@@ -56,19 +56,29 @@ function aduana(valor: string): { texto: string; tono: Tono } {
   return estadoAduana[valor?.toLowerCase?.() ?? ''] ?? { texto: frase(valor), tono: 'neutro' };
 }
 
-/** Observaciones que se deducen de los datos: nada inventado, solo lo que falta o lo que condiciona el retiro. */
-export function observacionesManifiesto(m: ManifiestoCarga): string[] {
-  const notas: string[] = [];
-  const estado = m.estadoAduana?.toLowerCase();
-  if (estado === 'liberado') notas.push('Carga liberada por aduana: puede coordinarse el retiro en el puerto de destino.');
-  else notas.push(`Aduana: ${aduana(m.estadoAduana).texto.toLowerCase()}. El retiro requiere la liberación aduanera.`);
-  if (texto(m.contenedor.numeroPrecinto) === POR_CONFIRMAR) notas.push('Sin precinto registrado: se verificará en la inspección de llegada.');
-  else notas.push(`Precinto ${m.contenedor.numeroPrecinto} registrado en origen; debe coincidir al abrir el contenedor.`);
-  if (texto(m.partidaArancelaria) === POR_CONFIRMAR) notas.push('Partida arancelaria por asignar en la declaración.');
-  const pendientes = m.eventos.filter((e) => e.completado === false).length;
-  if (pendientes) notas.push(`${pendientes} ${pendientes === 1 ? 'hito pendiente' : 'hitos pendientes'} del itinerario a la fecha de emisión.`);
-  if (texto(m.consignatario.ruc) === POR_CONFIRMAR) notas.push('RUC del consignatario por completar en su perfil.');
-  return notas;
+/** Lo único que condiciona el retiro, en una frase. */
+export function avisoDeRetiro(valor: string): string {
+  return valor?.toLowerCase() === 'liberado' ? 'Ya puedes coordinar el retiro en el puerto de destino.' : 'El retiro requiere la liberación de aduana.';
+}
+
+/** Origen y destino en grande, unidos por la línea del viaje. */
+function recorrido(desde: { ciudad: string; detalle: string; dia: string }, hasta: { ciudad: string; detalle: string; dia: string; etiqueta: string }): Content {
+  const extremo = (ciudad: string, detalle: string, pie: string, alignment: 'left' | 'right'): Column => ({
+    width: 165, alignment,
+    stack: [{ text: ciudad, bold: true, fontSize: 19, color: colores.marino }, ...(detalle ? [{ text: detalle, fontSize: 9, color: colores.tenue }] : []), { text: pie, fontSize: 9, bold: true, margin: [0, 3, 0, 0] }],
+  });
+  return {
+    margin: [0, 22, 0, 4],
+    columns: [
+      extremo(desde.ciudad, desde.detalle, `Salida · ${desde.dia}`, 'left'),
+      { width: '*', canvas: [
+        { type: 'line', x1: 8, y1: 13, x2: 177, y2: 13, lineWidth: 1.5, lineColor: colores.primario },
+        { type: 'ellipse', x: 8, y: 13, r1: 3.5, r2: 3.5, color: colores.primario },
+        { type: 'ellipse', x: 177, y: 13, r1: 3.5, r2: 3.5, color: colores.primario },
+      ] },
+      extremo(hasta.ciudad, hasta.detalle, `${hasta.etiqueta} · ${hasta.dia}`, 'right'),
+    ],
+  };
 }
 
 export interface OpcionesDocumento {
@@ -85,99 +95,65 @@ export async function manifiestoPdf(m: ManifiestoCarga, opciones: OpcionesDocume
   const huella = await huellaDocumento({ ...m, eventos: m.eventos.map((e) => [e.estado, e.ubicacion, String(e.fecha), e.completado]) });
   const llegada = embarque.fechas?.llegadaReal ?? embarque.fechas?.llegadaEstimada;
 
-  const claves: Dato[] = [
-    { etiqueta: 'Contenedor', valor: texto(m.contenedor.codigo) },
-    { etiqueta: 'Viaje', valor: texto(embarque.codigo) },
-    { etiqueta: embarque.fechas?.llegadaReal ? 'Llegada' : 'Llegada estimada', valor: fecha(llegada) },
-    { etiqueta: 'Estado aduanero', valor: estado.texto, tono: estado.tono },
-  ];
-
-  // El remitente no viaja en la API del manifiesto: se indica «Por declarar» en vez de inventarlo.
-  const lasPartes = partes([
-    {
-      rol: 'Remitente (embarcador)',
-      lineas: [
-        { texto: 'Por declarar', destacado: true },
-        { texto: `Embarque en ${origen.ciudad}; se registra con la declaración de exportación.`, tenue: true },
-      ],
-    },
-    {
-      rol: 'Consignatario',
-      lineas: [
-        { texto: texto(m.consignatario.empresa), destacado: true },
-        { texto: `Contacto: ${texto(m.consignatario.nombre)}` },
-        { texto: `RUC: ${texto(m.consignatario.ruc)}` },
-        { texto: texto(m.consignatario.direccionLegal), tenue: true },
-      ],
-    },
-  ]);
-
-  const viaje = datos([
+  const viaje = rejilla(conDato([
     { etiqueta: 'Buque', valor: texto(embarque.buque) },
-    { etiqueta: 'IMO', valor: texto(embarque.imo ?? '') },
     { etiqueta: 'Viaje', valor: texto(embarque.codigo) },
-    { etiqueta: 'Capitán', valor: texto(embarque.capitan ?? '') },
-    { etiqueta: 'Puerto de carga (origen)', valor: origen.detalle ? `${origen.ciudad} · ${origen.detalle}` : origen.ciudad },
-    { etiqueta: 'Puerto de descarga (destino)', valor: destino.detalle ? `${destino.ciudad} · ${destino.detalle}` : destino.ciudad },
-    { etiqueta: 'Zarpe', valor: fecha(embarque.fechas?.salida) },
-    { etiqueta: embarque.fechas?.llegadaReal ? 'Llegada' : 'Llegada estimada', valor: fecha(llegada) },
-    { etiqueta: 'Estado del viaje', valor: frase(embarque.estado) },
-  ], 3);
+    { etiqueta: 'IMO', valor: texto(embarque.imo ?? '') },
+  ]), 3);
 
-  const peso = Number(m.contenedor.pesoToneladas);
-  const contenedores = tabla(
-    ['#', 'Contenedor', 'Tipo', 'Partida arancelaria', 'Peso bruto (t)', 'Precinto', 'Flete'],
-    [[
-      '1',
-      { text: texto(m.contenedor.codigo), bold: true },
-      tipoContenedor[m.contenedor.tipo?.toLowerCase?.() ?? ''] ?? frase(m.contenedor.tipo),
-      texto(m.partidaArancelaria),
-      numero(peso),
-      texto(m.contenedor.numeroPrecinto),
-      dinero(m.contenedor.valorFleteUSD),
-    ]],
-    {
-      anchos: [14, '*', 'auto', 'auto', 'auto', 'auto', 'auto'],
-      derecha: [4, 6],
-      pie: [{ text: '' }, { text: 'Total · 1 contenedor', bold: true, colSpan: 3 }, '', '', numero(peso), '', dinero(m.contenedor.valorFleteUSD)],
-    },
-  );
+  const carga = rejilla(conDato([
+    { etiqueta: 'Contenedor', valor: texto(m.contenedor.codigo) },
+    { etiqueta: 'Tipo', valor: tipoContenedor[m.contenedor.tipo?.toLowerCase?.() ?? ''] ?? frase(m.contenedor.tipo) },
+    { etiqueta: 'Peso bruto', valor: `${numero(m.contenedor.pesoToneladas)} t` },
+    { etiqueta: 'Precinto', valor: texto(m.contenedor.numeroPrecinto) },
+    { etiqueta: 'Partida arancelaria', valor: texto(m.partidaArancelaria) },
+    // Un flete en cero es un flete sin registrar.
+    { etiqueta: 'Flete', valor: Number(m.contenedor.valorFleteUSD) > 0 ? dinero(m.contenedor.valorFleteUSD) : POR_CONFIRMAR },
+  ]), 3);
+
+  const consignatario = rejilla(conDato([
+    { etiqueta: 'Empresa', valor: texto(m.consignatario.empresa) },
+    { etiqueta: 'RUC', valor: texto(m.consignatario.ruc) },
+    { etiqueta: 'Contacto', valor: texto(m.consignatario.nombre) },
+    { etiqueta: 'Dirección', valor: texto(m.consignatario.direccionLegal) },
+  ]), 4);
 
   const eventos = [...m.eventos].sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
-  const historial = eventos.length
+  const historial: Content = eventos.length
     ? tabla(
-        ['Fecha', 'Hito', 'Ubicación', 'Estado'],
+        ['Fecha', 'Movimiento', 'Lugar'],
         eventos.map((e) => [
-          fechaHoraCorta(e.fecha),
-          frase(e.estado),
+          fecha(e.fecha),
+          e.completado === false ? { text: `${frase(e.estado)} (pendiente)`, color: colores.tenue } : { text: frase(e.estado), bold: true },
           texto(e.ubicacion),
-          { text: e.completado === false ? 'Pendiente' : 'Cumplido', color: e.completado === false ? '#9a5208' : '#13804a', bold: true },
         ]),
-        { anchos: ['auto', '*', '*', 'auto'] },
+        { anchos: [80, '*', '*'] },
       )
-    : { text: 'Sin hitos registrados a la fecha de emisión.', fontSize: 9, color: '#64748b' };
+    : { text: 'Todavía no hay movimientos registrados.', fontSize: 9.5, color: colores.tenue };
 
   return documentoFormal({
     titulo: 'Manifiesto de carga',
-    subtitulo: 'Conocimiento de embarque (B/L) · copia del consignatario',
+    subtitulo: '',
     folio: texto(m.numeroDocumento),
     emitido: m.fechaEmision,
     generado,
-    claves,
+    claves: [],
+    breve: true,
     secciones: [
-      seccion(1, 'Partes', lasPartes),
-      seccion(2, 'Buque y viaje', viaje),
-      // El estado aduanero va en la franja de datos clave; la partida, con la mercancía en la tabla.
-      seccion(3, 'Detalle de contenedores, pesos y precintos', contenedores),
-      seccion(4, 'Historial del envío', historial, true),
-      seccion(5, 'Observaciones', lista(observacionesManifiesto(m))),
+      recorrido(
+        { ...origen, dia: fecha(embarque.fechas?.salida) },
+        { ...destino, dia: fecha(llegada), etiqueta: embarque.fechas?.llegadaReal ? 'Llegada' : 'Llegada estimada' },
+      ),
+      { margin: [0, 12, 0, 8], fontSize: 10.5, text: [{ text: `Aduana: ${estado.texto}. `, bold: true, color: tonoColor[estado.tono] }, { text: avisoDeRetiro(m.estadoAduana), color: colores.tenue }] },
+      seccion(null, 'Carga', carga),
+      seccion(null, 'Consignatario', consignatario),
+      seccion(null, 'Viaje', viaje),
+      seccion(null, 'Movimientos', historial, true),
     ],
     huella,
     qr: `NAVIPORT|MANIFIESTO|${m.numeroDocumento}|${m.contenedor.codigo}|${huella}`,
-    firmas: [
-      { rol: 'Emisor · sistema de rastreo', nombre: 'NaviPort Tracking' },
-      { rol: 'Recibido conforme · consignatario', nombre: texto(m.consignatario.empresa) },
-    ],
+    firmas: [{ rol: 'Recibido conforme', nombre: texto(m.consignatario.empresa) }],
+    avisoPie: 'Documento informativo.',
     logoSvg: opciones.logoSvg,
   });
 }

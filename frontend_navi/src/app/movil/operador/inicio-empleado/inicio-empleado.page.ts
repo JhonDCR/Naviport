@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { PortadaComponent } from '../../../shared/components/portada/portada.component';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -14,21 +15,15 @@ import {
   IonToggle,
 } from '@ionic/angular';
 import { codigoVisible } from '../../demo.pipe';
-import {
-  MobileNotificationItem,
-  MobileScanRecord,
-} from '../../mobile.models';
+import { MobileScanRecord } from '../../mobile.models';
 import { ConfirmacionService } from '../../../core/confirmacion.service';
-import { primerNombre } from '../../../core/saludo';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { HapticsNativeService } from '../../../core/native/haptics-native.service';
 import { InspeccionesPendientesService } from '../inspecciones-pendientes.service';
 import { Refrescable } from '../../refresco-de-pagina';
-import { cuentaCorta } from '../../cliente/alertas';
-import { ESTADO_CLASE } from '../../cliente/envio-textos';
+import { cuentaCorta, leerAlertas } from '../../cliente/alertas';
 import { miles } from '../../llegada';
-import { EtapasComponent } from '../../piezas/etapas.component';
-import { buqueDeViaje, datosDeViaje, estadoDeViaje, horarioVisible, llegadaDeViaje, rutaDeViaje, type TurnoActivo, vistaTurno } from '../panel-operador';
+import { buqueDeViaje, horarioVisible, llegadaDeViaje, rutaDeViaje, type TurnoActivo, vistaTurno } from '../panel-operador';
 import { erroresHito, erroresIncidente, type CampoHito, type CampoIncidente } from '../formularios-operador';
 
 interface ApiVoyage {
@@ -68,8 +63,7 @@ import { FilaInspeccionComponent, HojaInspeccionComponent, type InspeccionVista 
   selector: 'app-inicio-empleado',
   templateUrl: './inicio-empleado.page.html',
   styleUrls: ['./inicio-empleado.page.scss'],
-  imports: [AyudaComponent,
-    EtapasComponent,
+  imports: [AyudaComponent, PortadaComponent,
     FilaInspeccionComponent,
     HojaInspeccionComponent,
     FormsModule,
@@ -99,17 +93,13 @@ export class InicioEmpleadoPage implements Refrescable {
   readonly pendingCount = computed(() => this.pendientes.mine().length);
 
   readonly shiftActive = signal(false);
-  readonly primerNombre = primerNombre;
   readonly operatorName = signal(this.api.getMobileUser()?.nombre?.trim() || 'Operador');
   readonly activeVoyage = signal<ApiVoyage | null>(null);
   readonly showAllScans = signal(false);
   readonly scans = signal<MobileScanRecord[]>([]);
   /** Inspección abierta en su hoja. */
   readonly selectedScan = signal<InspeccionVista | null>(null);
-  readonly notifications = signal<MobileNotificationItem[]>([]);
-  readonly notificationsOpen = signal(false);
-  readonly notificationsLoading = signal(false);
-  readonly notificationsError = signal<string | null>(null);
+  readonly unreadCount = signal(0);
   readonly incidentModalOpen = signal(false);
   readonly timelineModalOpen = signal(false);
   readonly loadingContainers = signal(false);
@@ -140,27 +130,25 @@ export class InicioEmpleadoPage implements Refrescable {
     const { escaneosRealizados: escaneos, incidentesReportados: incidentes } = this.turnoActivo() ?? {};
     return escaneos === undefined || incidentes === undefined ? null : { escaneos, incidentes };
   });
-  /** Las barras y etapas entran con movimiento solo la primera vez que se abre el panel. */
-  private static visto = false;
-  readonly estreno = !InicioEmpleadoPage.visto;
-  readonly estadoClase = ESTADO_CLASE;
-  readonly estadoDeViaje = estadoDeViaje;
+  /** Bajo el título: el horario y lo que queda, o qué falta para empezar. */
+  readonly fraseTurno = computed(() => {
+    const turno = this.turno();
+    if (turno) {
+      const horario = horarioVisible(this.shiftStartedAt());
+      return horario ? `${horario}. ${turno.titular}` : turno.titular;
+    }
+    if (!this.conDatos()) return this.loading() ? 'Un momento…' : 'No pudimos cargar tu jornada';
+    const habitual = horarioVisible(this.profileSchedule());
+    return habitual ? `Tu horario es ${habitual}` : 'Inicia tu turno para escanear';
+  });
   readonly buqueDeViaje = buqueDeViaje;
   readonly rutaDeViaje = rutaDeViaje;
   readonly llegadaDeViaje = llegadaDeViaje;
-  readonly datosDeViaje = datosDeViaje;
-  readonly horarioVisible = horarioVisible;
   readonly codigoVisible = codigoVisible;
   readonly cuentaCorta = cuentaCorta;
   readonly miles = miles;
   readonly voyages = signal<ApiVoyage[]>([]);
   readonly loadingVoyages = signal(false);
-  readonly hasUnreadNotifications = computed(() =>
-    this.notifications().some((notification) => notification.unread),
-  );
-
-  readonly unreadCount = computed(() => this.notifications().filter(({ unread }) => unread).length);
-
   readonly timelinePresets = [
     'Inspección en terminal',
     'En tránsito marítimo',
@@ -170,7 +158,6 @@ export class InicioEmpleadoPage implements Refrescable {
   ] as const;
 
   constructor() {
-    InicioEmpleadoPage.visto = true;
     const reloj = setInterval(() => this.ahora.set(new Date()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
     void this.loadOperatorData();
@@ -183,80 +170,12 @@ export class InicioEmpleadoPage implements Refrescable {
     });
   }
 
-  async loadNotifications(): Promise<void> {
-    this.notificationsLoading.set(true);
-    this.notificationsError.set(null);
+  /** Solo para el número del botón; si falla, no se muestra. Las alertas se leen en su pantalla. */
+  private async loadNotifications(): Promise<void> {
     try {
-      const notifications = await this.api.get<unknown[]>('/cargas/notificaciones');
-      this.notifications.set(
-        notifications.map((value, index): MobileNotificationItem => {
-          const item = value as Record<string, unknown>;
-          const type = String(item['tipo'] ?? '');
-          const date = item['fecha'] ? new Date(String(item['fecha'])) : null;
-          return {
-            id: String(item['id'] ?? `notification-${index}`),
-            title: String(item['titulo'] ?? 'Actualización operativa'),
-            detail: String(item['mensaje'] ?? 'Hay información nueva disponible.'),
-            time:
-              date && !Number.isNaN(date.getTime())
-                ? new Intl.DateTimeFormat('es-EC', {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  }).format(date)
-                : 'Reciente',
-            unread: item['leida'] === false,
-            tone: type.includes('retraso') || type.includes('alerta')
-              ? 'warning'
-              : type.includes('entregado')
-                ? 'success'
-                : 'info',
-          };
-        }),
-      );
-    } catch (error) {
-      this.notificationsError.set(
-        error instanceof Error ? error.message : 'No se pudieron cargar las notificaciones.',
-      );
-    } finally {
-      this.notificationsLoading.set(false);
-    }
-  }
-
-  openNotifications(): void {
-    this.notificationsOpen.set(true);
-    void this.loadNotifications();
-  }
-
-  async markNotificationRead(notification: MobileNotificationItem): Promise<void> {
-    if (!notification.unread) return;
-    this.notifications.update((items) =>
-      items.map((item) => item.id === notification.id ? { ...item, unread: false } : item),
-    );
-    try {
-      await this.api.patch(
-        `/cargas/notificaciones/${encodeURIComponent(notification.id)}/leer`,
-        {},
-      );
-    } catch (error) {
-      this.notifications.update((items) =>
-        items.map((item) => item.id === notification.id ? { ...item, unread: true } : item),
-      );
-      this.toastMessage.set(
-        error instanceof Error ? `No se pudo actualizar: ${error.message}` : 'No se pudo actualizar la notificación.',
-      );
-    }
-  }
-
-  async markAllNotificationsRead(): Promise<void> {
-    const previous = this.notifications();
-    this.notifications.update((items) => items.map((item) => ({ ...item, unread: false })));
-    try {
-      await this.api.patch('/cargas/notificaciones/leer-todas', {});
-    } catch (error) {
-      this.notifications.set(previous);
-      this.toastMessage.set(
-        error instanceof Error ? `No se pudieron actualizar: ${error.message}` : 'No se pudieron actualizar las notificaciones.',
-      );
+      this.unreadCount.set(leerAlertas(await this.api.get<unknown[]>('/cargas/notificaciones')).filter(({ unread }) => unread).length);
+    } catch {
+      this.unreadCount.set(0);
     }
   }
 
@@ -428,7 +347,11 @@ export class InicioEmpleadoPage implements Refrescable {
   }
 
   openStatistics(): void {
-    void this.router.navigateByUrl('/operador/estadisticas');
+    this.abrir('/operador/estadisticas');
+  }
+
+  abrir(ruta: string): void {
+    void this.router.navigateByUrl(ruta);
   }
 
   /** Hay algo escrito en el reporte de incidente que se perdería al cerrarlo. */

@@ -1,6 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { FechaCortaPipe, fechaCorta } from '../../../shared/fecha-corta.pipe';
 import { AyudaComponent } from '../../../shared/components/ayuda/ayuda.component';
+import { PortadaComponent } from '../../../shared/components/portada/portada.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -70,7 +71,7 @@ type SimulatedReceipt = ComprobantePago & { simulado: true };
   selector: 'app-cotizaciones-cliente',
   templateUrl: './cotizaciones-cliente.page.html',
   styleUrls: ['./cotizaciones-cliente.page.scss'],
-  imports: [AyudaComponent, 
+  imports: [AyudaComponent, PortadaComponent,
     FormsModule,
     CurrencyPipe,
     FechaCortaPipe,
@@ -134,15 +135,9 @@ export class CotizacionesClientePage implements Refrescable {
   });
   /** Una línea bajo el título: qué hay por atender. */
   readonly resumen = computed(() => {
-    if (!this.quotes().length) return '';
     const { accion, revision } = this.groups();
-    if (accion.length) return `${accion.length} por atender`;
-    return revision.length ? `${revision.length} en revisión` : 'Nada pendiente';
-  });
-  /** Solo lo ya aceptado que espera el pago; `null` si no hay nada por pagar. */
-  readonly porPagar = computed(() => {
-    const quotes = this.groups().accion.filter((quote) => quote.aceptadaEn);
-    return quotes.length ? { cuantas: quotes.length, total: quotes.reduce((suma, quote) => suma + (quote.montoUSD ?? 0), 0) } : null;
+    if (accion.length) return accion.length === 1 ? 'Una cotización espera tu respuesta' : `${accion.length} cotizaciones esperan tu respuesta`;
+    return revision.length ? 'Estamos calculando tu flete' : 'Te respondemos con el valor del flete';
   });
   /** Las cerradas muestran tres hasta que se piden todas. */
   readonly todasCerradas = signal(false);

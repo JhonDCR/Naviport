@@ -9,7 +9,7 @@ import {
 import { MobileShipment } from '../../mobile.models';
 import { NaviportApiError, NaviportApiService } from '../../../core/naviport-api.service';
 import { PdfExportService } from '../../../core/native/pdf-export.service';
-import { ESTADO_CLASE, routeText, titularLlegada } from '../envio-textos';
+import { rutaDeEnvio, titularEnvio } from '../panel-envio';
 import { ApiShipment, SHIPMENT_STATUS_INFO, mapApiShipment } from '../client-shipment.mapper';
 import { cargarLogo, renderPdf } from '../../../shared/documentos/documento-pdf';
 import { type ManifiestoCarga, manifiestoPdf } from '../../../shared/documentos/manifiesto-pdf';
@@ -30,9 +30,8 @@ export class DetallePedidoPage {
 
   readonly id = input<string>('');
   readonly statusInfo = SHIPMENT_STATUS_INFO;
-  readonly estadoClase = ESTADO_CLASE;
-  readonly titularLlegada = titularLlegada;
-  readonly routeText = routeText;
+  readonly titularEnvio = titularEnvio;
+  readonly rutaDeEnvio = rutaDeEnvio;
   readonly toastOpen = signal(false);
   readonly toastMessage = signal('');
   readonly shipment = signal<MobileShipment | null>(null);

@@ -1,21 +1,14 @@
-<div class="detalle">
+@let conMapa = !!shipment() && !!route() && !mapUnavailable();
+<div class="detalle" [class.con-mapa]="conMapa">
   <header class="barra">
     <button type="button" class="c-icono" aria-label="Volver" (click)="goBack()"><ion-icon name="arrow-back" aria-hidden="true"></ion-icon></button>
-    @if (shipment(); as envio) {
-      <h1 class="c-codigo">{{ envio.code | sinDemo }}@if (envio.code | esDemo) { <span class="demo-tag">Demo</span> }</h1>
-      <app-ayuda tema="detalle-envio" />
-    }
+    @if (!conMapa) { <span></span> }
+    @if (shipment()) { <app-ayuda tema="detalle-envio" /> }
   </header>
 
   @if (shipment(); as envio) {
-    @let titular = titularLlegada(envio);
-    <section class="situacion">
-      <span class="c-estado {{ estadoClase[envio.status] }}">{{ statusInfo[envio.status].label }}</span>
-      <p class="situacion__cifra" [class.es-texto]="titular.cifra.length > 8">{{ titular.cifra }}</p>
-      @if (titular.frase) { <p class="situacion__frase">{{ titular.frase }}</p> }
-    </section>
-
-    <!-- Sin ruta conocida o sin mapa no se dibuja uno de adorno: la bitácora ya cuenta el viaje. -->
+    @let titular = titularEnvio(envio);
+    <!-- Sin ruta conocida o sin mapa no se dibuja uno de adorno: el recorrido ya cuenta el viaje. -->
     @if (route(); as puntos) {
       @if (!mapUnavailable()) {
         <figure class="mapa">
@@ -32,9 +25,16 @@
       }
     }
 
+    <div class="hoja">
+    <section class="situacion">
+      <h1 class="c-codigo">{{ envio.code | sinDemo }}@if (envio.code | esDemo) { <span class="demo-tag">Demo</span> }</h1>
+      <p class="situacion__cifra">{{ titular.titular }}</p>
+      <p class="situacion__frase">{{ statusInfo[envio.status].label }}. {{ titular.detalle }}</p>
+    </section>
+
     <section class="c-grupo">
       <h2 class="c-grupo__titulo">
-        <span>{{ routeText(envio) }}</span>
+        <span>{{ rutaDeEnvio(envio) }}</span>
       </h2>
       <div class="c-tarjeta">
       @if (envio.status !== 'PROGRAMADO' && envio.status !== 'ENTREGADO') {
@@ -69,10 +69,11 @@
         <div><dt>{{ envio.status === 'ENTREGADO' ? 'Llegada' : 'Llegada prevista' }}</dt><dd>{{ envio.arrivalDate }}<br />{{ envio.destinationTerminal | sinDemo }}</dd></div>
         <div><dt>Peso</dt><dd>{{ envio.weightTons | number: '1.0-1' }} toneladas</dd></div>
       </dl></div>
-      <button type="button" class="navi-btn navi-btn--secondary navi-btn--block manifiesto" [disabled]="creatingManifest()" (click)="downloadManifest()">
+      <button type="button" class="navi-btn navi-btn--primary navi-btn--block manifiesto" [disabled]="creatingManifest()" (click)="downloadManifest()">
         {{ creatingManifest() ? 'Generando PDF…' : 'Descargar manifiesto' }}
       </button>
     </section>
+    </div>
   } @else if (loading()) {
     <div class="c-carga" role="status" aria-label="Cargando el envío">
       <span class="navi-skeleton" style="width: 30%; height: 18px"></span>

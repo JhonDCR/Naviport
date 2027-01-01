@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, DynamicContent } from 'pdfmake/interfaces';
 import { fechaHoraGuayaquil, huellaDocumento, piePagina, renderPdf, texto } from './documento-pdf';
-import { type ManifiestoCarga, manifiestoPdf, observacionesManifiesto } from './manifiesto-pdf';
+import { type ManifiestoCarga, avisoDeRetiro, manifiestoPdf } from './manifiesto-pdf';
 import { type ComprobantePago, comprobantePdf } from './comprobante-pdf';
 
 const generado = new Date('2026-12-22T01:53:00.000Z');
@@ -52,11 +52,10 @@ describe('documentos PDF móviles', () => {
 
     expect(cuerpo).toContain('MANIFIESTO DE CARGA');
     expect(cuerpo).toContain('BL-CN9823-2026');
-    expect(cuerpo).toContain('hora de Guayaquil');
-    for (const bloque of ['PARTES', 'BUQUE Y VIAJE', 'DETALLE DE CONTENEDORES, PESOS Y PRECINTOS', 'PARTIDA ARANCELARIA', 'HISTORIAL DEL ENVÍO', 'OBSERVACIONES', 'FIRMA Y VALIDACIÓN']) {
+    for (const bloque of ['CARGA', 'CONSIGNATARIO', 'VIAJE', 'MOVIMIENTOS', 'HUELLA DEL DOCUMENTO', '"qr"']) {
       expect(cuerpo).toContain(bloque);
     }
-    for (const dato of ['REMITENTE (EMBARCADOR)', 'CONSIGNATARIO', 'Gary Industries', 'Maersk Horizon', '#CN-9823', 'PAC-889201', 'Pendiente de declaración']) {
+    for (const dato of ['Partida arancelaria', '8471.30.00', 'Gary Industries', 'Maersk Horizon', '#CN-9823', 'PAC-889201', 'Pendiente de declaración']) {
       expect(cuerpo).toContain(dato);
     }
     expect(def.pageSize).toBe('A4');
@@ -77,11 +76,13 @@ describe('documentos PDF móviles', () => {
     expect(pagina2).toContain('consulte el estado vigente');
   });
 
-  it('las observaciones salen de los datos y no inventan nada', () => {
-    const notas = observacionesManifiesto({ ...manifiesto, partidaArancelaria: 'N/A', contenedor: { ...manifiesto.contenedor, numeroPrecinto: 'N/A' } });
-    expect(notas.some((n) => n.startsWith('Sin precinto registrado'))).toBe(true);
-    expect(notas.some((n) => n.startsWith('Partida arancelaria por asignar'))).toBe(true);
-    expect(notas.some((n) => n.includes('1 hito pendiente'))).toBe(true);
+  it('manifiesto: un dato que falta no se imprime y el aviso de retiro sale de la aduana', async () => {
+    const cuerpo = textoDe((await manifiestoPdf({
+      ...manifiesto, partidaArancelaria: 'N/A', contenedor: { ...manifiesto.contenedor, numeroPrecinto: 'N/A', valorFleteUSD: 0 },
+    }, { generado })).content);
+    for (const ausente of ['Precinto', 'Partida arancelaria', 'Flete', 'Por confirmar']) expect(cuerpo).not.toContain(ausente);
+    expect(avisoDeRetiro('pendiente')).toContain('requiere');
+    expect(avisoDeRetiro('liberado')).toContain('Ya puedes');
     expect(texto('N/A')).toBe('Por confirmar');
   });
 

@@ -36,6 +36,7 @@ import { fechaVigencia } from '../../../core/contenido/politicas';
                     @for (punto of seccion.puntos; track $index) { <li>{{ punto }}</li> }
                   </ul>
                 }
+                @if (ejemploDe(seccion); as ejemplo) { <p class="documento-ejemplo"><strong>Por ejemplo:</strong> {{ ejemplo }}</p> }
                 @if (seccion.enlace; as enlace) {
                   <a class="documento-enlace" [href]="enlace.url" target="_blank" rel="noopener noreferrer">{{ enlace.texto }}</a>
                 }
@@ -51,6 +52,11 @@ import { fechaVigencia } from '../../../core/contenido/politicas';
 export class DocumentoSheetComponent {
   readonly documento = input<DocumentoLegible | null>(null);
   readonly cerrar = output<void>();
+
+  /** Solo las políticas traen ejemplo; el manual comparte esta hoja sin él. */
+  protected ejemploDe(seccion: object): string | undefined {
+    return 'ejemplo' in seccion ? (seccion.ejemplo as string) : undefined;
+  }
 
   protected readonly vigencia = computed(() => {
     const doc = this.documento();

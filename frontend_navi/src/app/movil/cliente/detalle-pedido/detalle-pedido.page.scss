@@ -1,29 +1,25 @@
-// Detalle del envío: la situación en grande, el mapa como una franja más y una sola bitácora con lo que pasó,
-// dónde va y lo que falta. Sin hoja montada sobre el mapa ni datos repetidos.
+// Detalle del envío: el mapa arriba, a sangre, y una hoja con cuándo llega, el recorrido y los datos.
 
 .detalle { min-height: 100%; padding: calc(8px + env(safe-area-inset-top, 0px)) var(--m-page-x) calc(32px + env(safe-area-inset-bottom, 0px)); background: var(--m-bg); }
 
-.barra {
-  display: grid;
-  grid-template-columns: var(--m-touch) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px;
-  margin: 0 -10px;
+.barra { display: flex; align-items: center; justify-content: space-between; margin: 0 -10px; }
 
-  h1 { margin: 0; color: var(--m-ink); font-size: 17px; line-height: 1.35; }
+// Con mapa, los botones flotan sobre él en blanco y la hoja lo pisa.
+.con-mapa {
+  padding-top: 0;
+
+  .barra { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top, 0px)); right: 16px; left: 16px; margin: 0; pointer-events: none; }
+  .barra > * { pointer-events: auto; }
+  .barra .c-icono, .barra ::ng-deep button.ayuda-boton { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--m-surface); color: var(--m-ink); font-size: 21px; font-weight: 500; box-shadow: 0 2px 8px rgb(6 34 68 / 18%); }
+  .hoja { position: relative; z-index: 1; margin: -24px calc(-1 * var(--m-page-x)) 0; padding: 22px var(--m-page-x) 0; border-radius: 24px 24px 0 0; background: var(--m-bg); }
 }
+.mapa { position: relative; height: calc(320px + env(safe-area-inset-top, 0px)); margin: 0 calc(var(--m-page-x) * -1); overflow: hidden; background: var(--m-surface-2); }
+// La hoja pisa 24 px del mapa: el mapa termina donde se deja de ver.
+.mapa app-ruta-mapa { bottom: 24px; }
 
-.situacion { padding-top: 20px; }
-.situacion__cifra {
-  margin: 8px 0 0 -2px; color: var(--m-ink); font-size: clamp(38px, 13vw, 54px); font-weight: 600; line-height: 1.05; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; text-wrap: balance;
-
-  // Igual que en Inicio: un titular con palabras necesita menos cuerpo que una cifra.
-  &.es-texto { margin-left: -1px; font-size: clamp(32px, 9.4vw, 40px); line-height: 1.1; letter-spacing: -0.04em; }
-}
-.situacion__frase { margin: 8px 0 0; color: var(--m-ink-2); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
-
-// De borde a borde: es una franja de la página, no una tarjeta.
-.mapa { position: relative; height: 230px; margin: 24px calc(var(--m-page-x) * -1) 0; overflow: hidden; background: var(--m-surface-2); }
+.situacion h1 { margin: 0; color: var(--m-ink-2); font-size: 15px; font-weight: 500; line-height: 1.4; }
+.situacion__cifra { margin: 2px 0 0 -1px; color: var(--m-ink); font-size: clamp(32px, 9.6vw, 40px); font-weight: 700; line-height: 1.12; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.situacion__frase { margin: 6px 0 0; color: var(--m-ink-2); font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
 
 .c-avance + .c-ruta { margin-top: 20px; }
 .c-avance + .anteriores { margin-top: 8px; }

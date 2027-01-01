@@ -27,7 +27,7 @@
               </a>
             }
             @if ($last && mode() === 'cliente') {
-              <a routerLink="/cliente/inicio" [queryParams]="{ alertas: 1 }" class="cajon__destino" (click)="tocar(); cerrarMenu()">
+              <a routerLink="/cliente/alertas" class="cajon__destino" (click)="tocar(); cerrarMenu()">
                 <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
                 <span>Alertas</span>
                 @if (sinLeer()) { <strong class="cajon__cuenta" role="img" [attr.aria-label]="sinLeer() + ' sin leer'">{{ sinLeer() > 9 ? '9+' : sinLeer() }}</strong> }

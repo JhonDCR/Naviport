@@ -1,74 +1,52 @@
-// Inicio de Operador (panel 4 de docs/naviport-referencia-v2.html). Tokens y piezas comunes: theme/_np.scss.
+// Inicio de Operador: el turno, escanear y lo hecho hasta ahora. Piezas comunes: theme/_np.scss.
 
-.primero { margin-top: 6px; }
-.huesos { display: grid; gap: 12px; }
-
-// ── Turno: la tarjeta oscura que manda ──
-.turno {
-  margin: 6px var(--np-lado) 0;
-  padding: 18px 20px 12px;
-  border-radius: 22px;
-  background: var(--np-cubierta);
-  color: #fff;
-
-  h2 { margin: 8px 0 14px; font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -1px; text-wrap: balance; }
-  .np-st { color: #6fd49c; &.es-vencido { color: #f0b659; } }
-  .huesos { padding-bottom: 8px; }
-}
-:host-context(html.navi-dark) .turno { border: 1px solid var(--np-cubierta-linea); }
-.turno__linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; font-variant-numeric: tabular-nums; b { font-size: 13px; font-weight: 600; } }
-
-// Una barra por hora; la que va a medias se llena hasta donde va.
-.horas {
-  display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
-  gap: 4px;
-
-  i { height: 10px; border-radius: 3px; background: linear-gradient(#fff, #fff) 0 / calc(var(--h) * 100%) 100% no-repeat, var(--np-cubierta-linea); }
-}
-.es-estreno .horas i { animation: np-aparece 220ms var(--np-curva) both; }
-
-.turno__pie {
+.escanear {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 18px;
-  margin-top: 8px;
-  color: var(--np-cubierta-suave);
-  font-size: 13px;
+  gap: 16px;
+  width: calc(100% - 2 * var(--m-page-x));
+  min-height: 92px;
+  margin: 0 var(--m-page-x);
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--np-azul);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms var(--np-curva);
 
-  b { color: #fff; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  button { min-height: 48px; margin-left: auto; padding: 0 6px; border: 0; background: none; color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; &:disabled { opacity: 0.6; } }
+  &:active { transform: scale(0.98); }
+  ion-icon { flex: none; font-size: 42px; }
+  b { display: block; font-size: 19px; font-weight: 600; letter-spacing: -0.2px; }
+  span > span { font-size: 14px; }
 }
-// En 360 px las dos cuentas y el botón siguen en una línea.
-@media (max-width: 379px) { .turno__pie { gap: 0 11px; font-size: 12.5px; b { font-size: 16px; } button { padding: 0; font-size: 13.5px; } } }
-.turno button:focus-visible { outline-color: #fff; }
-.iniciar { width: 100%; margin: 4px 0 8px; }
+.iniciar { display: flex; width: calc(100% - 2 * var(--m-page-x)); min-height: 56px; margin: 0 var(--m-page-x); font-size: 16px; }
 
-// ── Acciones ──
 .acciones {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 8px var(--np-lado) 0;
+  gap: 10px;
+  padding: 10px var(--m-page-x) 0;
 
-  button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 58px; padding: 0 8px; border: 0; border-radius: 16px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 150ms var(--np-curva); &:active { transform: scale(0.98); } }
-  ion-icon { flex: none; font-size: 22px; }
+  button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 0 8px; border: 0; border-radius: 16px; background: var(--np-superficie); color: var(--np-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 150ms var(--np-curva); &:active { transform: scale(0.98); } }
+  ion-icon { flex: none; font-size: 21px; }
 }
+.np-tarea .np-enlace { margin: 0 -4px 0 0; }
 
-// ── Viaje ──
 .viaje {
   margin-top: 0;
+  color: var(--np-suave);
+  overflow-wrap: anywhere;
 
-  .np-extremos strong { min-width: 0; font-size: 19px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-  .np-extremos span { font-size: 13px; }
+  strong { min-width: 0; color: var(--np-texto); font-size: 16px; font-weight: 600; }
+  b { color: var(--np-texto); font-weight: 600; }
 }
-.viaje__ruta { color: var(--np-suave); overflow-wrap: anywhere; b { color: var(--np-texto); font-weight: 600; } }
-.vacio { color: var(--np-suave); }
+.terminar { display: block; width: calc(100% - 2 * var(--m-page-x)); min-height: 54px; margin: 24px var(--m-page-x) 8px; border: 0; border-radius: 16px; background: var(--np-superficie); color: var(--np-rojo); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; &:active { background: var(--np-bg); } &:disabled { opacity: 0.6; } }
 
 // ── Hojas: fuera del panel, con los tokens --m-* de siempre ──
-.incident-modal,
-.operator-notifications-modal {
+.incident-modal {
   display: grid;
   align-content: start;
   gap: 12px;
@@ -150,61 +128,3 @@
 }
 
 .submit-incident-btn { margin-top: 8px; }
-
-// Avisos: filas con divisor; el punto da el tono.
-.operator-notification-list { display: grid; }
-
-.operator-notification-row {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 12px;
-  padding: 14px 0;
-
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-}
-
-.notif-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--m-ink-3);
-
-  &.tone-warning { background: var(--m-warn); }
-  &.tone-danger { background: var(--m-danger); }
-  &.tone-success, &.tone-ok { background: var(--m-ok); }
-  &.tone-info, &.tone-primary { background: var(--m-accent); }
-}
-.operator-notification-row:not(.is-unread) .notif-dot { opacity: 0.35; }
-
-.notif-body {
-  display: grid;
-  gap: 2px;
-
-  strong { color: var(--m-ink); font-size: 14.5px; font-weight: 650; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 13.5px; line-height: 1.45; }
-  span { color: var(--m-ink-3); font-size: 12px; }
-}
-.operator-notification-row:not(.is-unread) .notif-body strong { font-weight: 550; }
-
-.notification-read-button {
-  min-height: 32px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--m-accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.notification-state {
-  margin: 24px 0;
-  color: var(--m-ink-3);
-  font-size: 14px;
-  text-align: center;
-
-  &.is-error { color: var(--m-danger); }
-}

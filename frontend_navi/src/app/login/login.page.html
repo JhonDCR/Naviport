@@ -1,12 +1,11 @@
 <ion-content class="navi-mobile-backdrop" [fullscreen]="true">
   <div class="login-shell">
-    <header class="login-bar">
-      <button type="button" class="login-back" (click)="backToIntro()" aria-label="Volver a introducción">
+    <!-- Foto real: llegada de contenedores en camión, el último tramo de la carga. -->
+    <header class="login-foto" [class.es-baja]="mode() === 'register'">
+      <img src="assets/movil/camiones.webp" alt="" aria-hidden="true" fetchpriority="high" />
+      <button type="button" class="login-back" (click)="mode() === 'register' ? selectMode('login') : backToIntro()" [attr.aria-label]="mode() === 'register' ? 'Volver a entrar' : 'Volver a introducción'">
         <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
       </button>
-      <!-- Logo azul en claro y blanco en oscuro: el azul no se lee sobre el fondo oscuro. -->
-      <img class="login-logo is-light" src="assets/brand/naviport-horizontal-azul.svg" alt="NaviPort" />
-      <img class="login-logo is-dark" src="assets/brand/naviport-horizontal-blanco.svg" alt="" aria-hidden="true" />
     </header>
 
     @if (webRole(); as rol) {
@@ -15,12 +14,12 @@
         <p class="login-lead">La app es para clientes y operadores.</p>
         <button type="button" class="navi-btn navi-btn--primary navi-btn--block login-cta" (click)="useAnotherAccount()">Usar otra cuenta</button>
         @if (!native) {
-          <button type="button" class="login-switch" (click)="openWebPanel()">Abrir el panel web</button>
+          <p class="login-switch"><button type="button" (click)="openWebPanel()">Abrir el panel web</button></p>
         }
       </main>
     } @else {
       <main class="login-main">
-        <h1 class="login-title">{{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}</h1>
+        <h1 class="login-title">{{ mode() === 'login' ? 'Mira dónde va tu carga' : 'Crea tu cuenta' }}</h1>
 
         <form class="access-form" (ngSubmit)="submit()">
         <div class="field-group">
@@ -72,7 +71,7 @@
             minlength="6"
             maxlength="72"
             required
-            placeholder="••••••"
+            [placeholder]="mode() === 'login' ? 'Tu contraseña' : 'Mínimo 6 caracteres'"
             class="navi-input"
             [class.has-error]="!!errorMessage()"
           >
@@ -81,6 +80,18 @@
         </div>
 
         </div>
+
+        @if (mode() === 'register') {
+          <div class="acepto">
+            <ion-checkbox name="acepto" aria-label="He leído y acepto la Política de privacidad y los Términos de uso" [checked]="acepto()" (ionChange)="acepto.set($event.detail.checked)"></ion-checkbox>
+            <p>
+              He leído y acepto la
+              <button type="button" (click)="documentoAbierto.set(politicas.privacidad)">Política de privacidad</button>
+              y los
+              <button type="button" (click)="documentoAbierto.set(politicas.terminos)">Términos de uso</button>.
+            </p>
+          </div>
+        }
 
         @if (errorMessage()) {
           <p class="login-message is-error" role="alert">
@@ -103,15 +114,9 @@
         </button>
         </form>
 
-        <button type="button" class="login-switch" (click)="selectMode(mode() === 'login' ? 'register' : 'login')">
-          {{ mode() === 'login' ? '¿Sin cuenta? Crear una' : '¿Ya tienes cuenta? Iniciar sesión' }}
-        </button>
-
-        <p class="login-legal">
-          Al continuar aceptas los
-          <button type="button" (click)="documentoAbierto.set(politicas.terminos)">Términos de uso</button>
-          y la
-          <button type="button" (click)="documentoAbierto.set(politicas.privacidad)">Privacidad</button>.
+        <p class="login-switch">
+          {{ mode() === 'login' ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?' }}
+          <button type="button" (click)="selectMode(mode() === 'login' ? 'register' : 'login')">{{ mode() === 'login' ? 'Crear cuenta' : 'Entrar' }}</button>
         </p>
       </main>
 

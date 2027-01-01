@@ -2,7 +2,7 @@ import { fechaCorta, fechaYHora } from '../../shared/fecha-corta.pipe';
 import { sinDemo } from '../demo.pipe';
 import { AlertaCliente } from '../mobile.models';
 
-/** Una fila de la hoja de Alertas: una alerta suelta o varias iguales del mismo día. */
+/** Una fila de Alertas: una alerta suelta o varias iguales del mismo día. */
 export interface FilaDeAlertas {
   id: string;
   titulo: string;
@@ -16,10 +16,26 @@ export interface DiaDeAlertas {
   filas: FilaDeAlertas[];
 }
 
+/** Alertas tal como llegan de la API; lo que falta se sustituye, nunca se inventa una fecha. */
+export function leerAlertas(datos: readonly unknown[]): AlertaCliente[] {
+  if (!Array.isArray(datos)) return [];
+  return datos.map((valor, i) => {
+    const item = valor as Record<string, unknown>;
+    const fecha = new Date(String(item['fecha'] ?? item['tiempo'] ?? item['time'] ?? ''));
+    return {
+      id: String(item['id'] ?? `notif-${i}`),
+      title: String(item['titulo'] ?? item['title'] ?? 'Actualización'),
+      detail: String(item['mensaje'] ?? item['detail'] ?? 'Hay información nueva.'),
+      date: Number.isNaN(fecha.getTime()) ? null : fecha,
+      unread: item['leida'] === false || item['unread'] === true,
+    };
+  });
+}
+
 /** A partir de cuántas alertas iguales en un día se juntan en una fila. */
 const MINIMO_PARA_JUNTAR = 3;
 
-/** «9+» a partir de diez: el número exacto se lee dentro de la hoja. */
+/** «9+» a partir de diez: el número exacto se lee en Alertas. */
 export function cuentaCorta(total: number): string {
   return total > 9 ? '9+' : String(total);
 }

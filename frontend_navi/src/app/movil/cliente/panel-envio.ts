@@ -1,49 +1,34 @@
-import { sinDemo } from '../demo.pipe';
+import { codigoVisible, sinDemo } from '../demo.pipe';
 import { dia, diasHasta, enDias, fechaBreve, miles } from '../llegada';
 import { MobileShipment } from '../mobile.models';
 import { puerto } from '../puertos';
 
 /** Cálculos de presentación de los paneles de Cliente: no piden ni cambian datos. */
 
-/** Ruta con códigos si los dos puertos lo tienen, y siempre con los nombres completos. */
-export function rutaDeEnvio(envio: MobileShipment): { codigos: [string, string] | null; nombres: string } {
-  const origen = puerto(envio.originCity, envio.originCode);
-  const destino = puerto(envio.destinationCity, envio.destinationCode);
-  const sinRuta = envio.originCity === 'Por confirmar' && envio.destinationCity === 'Por confirmar';
-  return {
-    codigos: origen.codigo && destino.codigo ? [origen.codigo, destino.codigo] : null,
-    nombres: sinRuta ? 'Ruta por confirmar' : `${origen.nombre} – ${destino.nombre}`,
-  };
+/** «Shanghái a Guayaquil», con el nombre que usa la app para cada puerto. */
+export function rutaDeEnvio(envio: MobileShipment): string {
+  if (envio.originCity === 'Por confirmar' && envio.destinationCity === 'Por confirmar') return 'Ruta por confirmar';
+  return `${puerto(envio.originCity, envio.originCode).nombre} a ${puerto(envio.destinationCity, envio.destinationCode).nombre}`;
 }
 
-/** Titular del envío principal y la frase que lo explica. */
+/** Lo que falta para la llegada, en grande, y la frase que lo explica. */
 export function titularEnvio(envio: MobileShipment, ahora = new Date()): { titular: string; detalle: string } {
   const fecha = fechaBreve(envio.arrivalDate, ahora);
   const faltan = diasHasta(envio, ahora);
   if (envio.status === 'ENTREGADO') return { titular: 'Entregado', detalle: faltan === null ? '' : `Llegó el ${fecha}` };
-  if (faltan === null) return { titular: 'Llegada por confirmar', detalle: '' };
+  if (faltan === null) return { titular: 'Llegada por confirmar', detalle: 'La naviera aún no fija la fecha' };
   if (faltan < 0) return { titular: `${enDias(-faltan)} de retraso`, detalle: `Se esperaba el ${fecha}` };
-  return { titular: `Llega el ${fecha}`, detalle: faltan === 0 ? 'Es hoy' : `${faltan === 1 ? 'Falta' : 'Faltan'} ${enDias(faltan)}` };
+  return { titular: faltan === 0 ? 'Llega hoy' : `Llega en ${enDias(faltan)}`, detalle: `Fecha prevista: ${fecha}` };
 }
 
-/** Lo que va a la derecha de una fila: días tarde o fecha de llegada. */
+/** Lo que va a la derecha de una fila: los días que faltan o que lleva tarde y, debajo, la fecha. */
 export function llegadaEnFila(envio: MobileShipment, ahora = new Date()): { cifra: string; nota: string; tarde: boolean } {
   const faltan = diasHasta(envio, ahora);
-  if (faltan === null) return { cifra: '', nota: 'Llegada por confirmar', tarde: false };
-  if (faltan < 0 && envio.status !== 'ENTREGADO') return { cifra: String(-faltan), nota: faltan === -1 ? 'día tarde' : 'días tarde', tarde: true };
-  const [d, mes, anio] = fechaBreve(envio.arrivalDate, ahora).split(' ');
-  return { cifra: `${d} ${mes}`, nota: anio ?? (envio.status === 'ENTREGADO' ? 'llegó' : 'llega'), tarde: false };
-}
-
-/** Datos del envío principal; el que falta no aparece. */
-export function datosDeEnvio(envio: MobileShipment): Array<{ nombre: string; valor: string }> {
-  const buque = sinDemo(envio.vessel);
-  const carga = [envio.cargoType, envio.weightTons > 0 ? `${miles(envio.weightTons)} t` : ''].filter(Boolean).join(', ');
-  return [
-    { nombre: 'Buque', valor: buque === 'N/A' || buque.startsWith('Buque pendiente') ? '' : buque },
-    { nombre: 'Carga', valor: carga },
-    { nombre: 'Avance', valor: `${Math.round(envio.progress * 100)} %` },
-  ].filter(({ valor }) => valor);
+  if (faltan === null) return { cifra: '', nota: 'Sin fecha aún', tarde: false };
+  const fecha = fechaBreve(envio.arrivalDate, ahora);
+  if (envio.status === 'ENTREGADO') return { cifra: fecha.split(' ').slice(0, 2).join(' '), nota: fecha.split(' ')[2] ?? 'llegó', tarde: false };
+  if (faltan < 0) return { cifra: enDias(-faltan), nota: 'de retraso', tarde: true };
+  return { cifra: faltan === 0 ? 'Hoy' : enDias(faltan), nota: fecha, tarde: false };
 }
 
 /** Grupos de Envíos, de lo más urgente a lo que aún no zarpa, y dentro de cada uno primero lo más atrasado. */
@@ -69,17 +54,45 @@ export function gruposPorEstado(envios: readonly MobileShipment[]): GrupoPorEsta
   })).filter((grupo) => grupo.envios.length > 0);
 }
 
-const EN_CURSO: Array<[MobileShipment['status'], string, (n: number) => string]> = [
-  ['EN RUTA', 'es-mar', () => 'en ruta'],
-  ['PROGRAMADO', 'es-previsto', (n) => (n === 1 ? 'programado' : 'programados')],
-  ['EN ADUANA', 'es-aduana', () => 'en aduana'],
-  ['RETRASADO', 'es-retraso', () => 'con retraso'],
-];
+/** Lo que Inicio necesita saber de una cotización. */
+export interface CotizacionPendiente {
+  _id: string;
+  origen: string;
+  destino: string;
+  estado: string;
+  montoUSD?: number;
+  aceptadaEn?: string;
+  pagoSimulado?: { estado: string };
+}
 
-/** Envíos en curso por estado: «3 en ruta», «2 programados»… */
-export function flotaPorEstado(envios: readonly MobileShipment[]): Array<{ clase: string; total: number; texto: string; cajas: number[] }> {
-  return EN_CURSO.map(([estado, clase, texto]) => {
-    const total = envios.filter(({ status }) => status === estado).length;
-    return { clase, total, texto: `${total} ${texto(total)}`, cajas: Array.from({ length: total }, (_, i) => i) };
-  }).filter(({ total }) => total > 0);
+export interface Tarea {
+  id: string;
+  icono: string;
+  titulo: string;
+  detalle: string;
+  urgente: boolean;
+  /** Envío que abre; sin él, la tarea lleva a Cotizaciones. */
+  envioId?: string;
+}
+
+const MAX_TAREAS = 3;
+
+/** Retrasos primero y después las cotizaciones que esperan al cliente. El envío destacado ya se ve arriba. */
+export function tareasDelCliente(cotizaciones: readonly CotizacionPendiente[], envios: readonly MobileShipment[], destacado?: string, ahora = new Date()): Tarea[] {
+  const retrasos = envios
+    .filter(({ id, status }) => status === 'RETRASADO' && id !== destacado)
+    .map((envio): Tarea => {
+      const { titular, detalle } = titularEnvio(envio, ahora);
+      return { id: `e-${envio.id}`, icono: 'time-outline', titulo: `${codigoVisible(envio.code)}: ${titular}`, detalle: detalle || rutaDeEnvio(envio), urgente: true, envioId: envio.id };
+    });
+  const precios = cotizaciones
+    .filter(({ estado, pagoSimulado }) => estado === 'aprobada' && pagoSimulado?.estado !== 'aprobado')
+    .map((cotizacion): Tarea => ({
+      id: `c-${cotizacion._id}`,
+      icono: 'pricetag-outline',
+      titulo: cotizacion.aceptadaEn ? 'Pagar cotización' : 'Aceptar cotización',
+      detalle: `${sinDemo(cotizacion.origen)} a ${sinDemo(cotizacion.destino)}${cotizacion.montoUSD === undefined ? '' : `, USD ${miles(cotizacion.montoUSD)}`}`,
+      urgente: false,
+    }));
+  return [...retrasos, ...precios].slice(0, MAX_TAREAS);
 }

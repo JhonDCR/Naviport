@@ -1,177 +1,72 @@
-<header class="np-cab">
-  <h1>{{ clientName() }}</h1>
-  <div class="np-cab__iconos">
-    <app-ayuda tema="inicio-cliente" />
-    <button type="button" class="np-icono" [attr.aria-label]="unreadCount() ? 'Alertas, ' + unreadCount() + ' sin leer' : 'Alertas'" (click)="openNotifications()">
-      <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
-      @if (unreadCount(); as total) { <span class="np-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
-    </button>
-  </div>
-</header>
+@let envio = primaryShipment();
+@let titular = envio ? titularEnvio(envio) : null;
+<app-portada alta foto="buque" [linea]="clientName()"
+  [titulo]="titular ? titular.titular : loading() ? 'Buscando tu carga' : apiConnected() ? 'Tu primer envío' : 'Sin conexión'"
+  [frase]="titular ? titular.detalle : loading() ? 'Un momento…' : apiConnected() ? 'Empieza por pedir un precio' : 'No pudimos cargar tus envíos'">
+  <app-ayuda tema="inicio-cliente" />
+  <button type="button" class="np-icono" [attr.aria-label]="unreadCount() ? 'Alertas, ' + unreadCount() + ' sin leer' : 'Alertas'" (click)="navigate('/cliente/alertas')">
+    <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+    @if (unreadCount(); as total) { <span class="np-cuenta" aria-hidden="true">{{ cuentaCorta(total) }}</span> }
+  </button>
+</app-portada>
 
-@if (primaryShipment(); as envio) {
-  @let titular = titularEnvio(envio);
-  <!-- Sin posición reportada, sin ruta conocida o si el mapa falla, la hoja sube y ocupa su lugar. -->
-  @if (ruta(); as puntos) {
-    <div class="mapa">
-      <!-- La clave cambia si al recargar llega otra posición: el mapa se vuelve a dibujar. -->
-      @for (clave of [envio.id + envio.position]; track clave) {
-        @defer (on immediate) {
-          <app-ruta-mapa
-            fijo
-            [route]="puntos"
-            [progress]="envio.progress"
-            [position]="envio.position"
-            [vessel]="envio.vessel | sinDemo"
-            [origin]="envio.originCity"
-            [destination]="envio.destinationCity"
-            (unavailable)="mapaCaido.set(true)"
-          />
-        } @error {
-          <span class="sin-mapa"></span>
-        }
-      }
-    </div>
-  }
-
-  <section class="np-hoja">
-    <p class="np-extremos">
-      <em class="np-st {{ estadoClase[envio.status] }}">{{ statusLabel(envio.status) }}</em>
-      <span>{{ codigoVisible(envio.code) }}</span>
-    </p>
-    <h2 class="titular">{{ titular.titular }}</h2>
-    <p class="frase">{{ rutaDeEnvio(envio).nombres }}{{ titular.detalle ? '. ' + titular.detalle : '' }}</p>
-
-    <app-etapas [estado]="envio.status" [estreno]="estreno" />
-
-    <dl class="np-datos">
-      @for (dato of datosDeEnvio(envio); track dato.nombre) {
-        <div><dt>{{ dato.nombre }}</dt><dd>{{ dato.valor }}</dd></div>
-      }
-    </dl>
-    <button type="button" class="np-btn ver" [attr.aria-label]="shipmentSummary(envio)" (click)="openDetail(envio.id)">Ver envío</button>
-  </section>
-
-  @if (activeShipments().length; as total) {
-    <section class="np-tarjeta" [class.es-estreno]="estreno">
-      <div class="np-extremos">
-        <h2>{{ total }} {{ total === 1 ? 'envío' : 'envíos' }} en curso</h2>
-        @if (entregados(); as n) { <span>{{ miles(n) }} {{ n === 1 ? 'entregado' : 'entregados' }}</span> }
-      </div>
-      <!-- Hasta 12, un contenedor por envío; con más, cada tramo ocupa su proporción. -->
-      <div class="flota" aria-hidden="true">
-        @for (parte of flota(); track parte.clase) {
-          @if (total <= 12) {
-            @for (caja of parte.cajas; track caja) { <i class="{{ parte.clase }}"></i> }
-          } @else {
-            <i class="{{ parte.clase }}" [style.flex-grow]="parte.total"></i>
-          }
-        }
-      </div>
-      <p class="leyenda">
-        @for (parte of flota(); track parte.clase) { <em class="np-st {{ parte.clase }}">{{ parte.texto }}</em> }
+<div class="np-cuerpo">
+  @if (envio) {
+    <section class="principal" aria-label="Envío principal">
+      <p class="np-extremos"><strong>{{ rutaDeEnvio(envio) }}</strong><span>{{ codigoVisible(envio.code) }}</span></p>
+      <div class="np-viaje" [class.es-tarde]="envio.status === 'RETRASADO'" [style.--p]="envio.progress" aria-hidden="true"><i></i></div>
+      <p class="tramo">
+        <span>{{ envio.status === 'PROGRAMADO' ? 'Sale' : 'Salió' }} {{ fechaBreve(envio.departureDate) }}</span>
+        <b>{{ statusLabel(envio.status) }}</b>
+        <span>{{ fechaBreve(envio.arrivalDate) }}</span>
       </p>
+      <button type="button" class="np-btn np-btn--azul" [attr.aria-label]="shipmentSummary(envio)" (click)="openDetail(envio.id)">Ver envío</button>
     </section>
-  }
 
-  @if (otherShipments().length) {
-    <div class="np-grupo">
-      <h2>Otros envíos</h2>
-      <button type="button" class="np-enlace" aria-label="Ver todos los envíos" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
-    </div>
-    <div class="np-lista">
-      @for (item of otherShipments(); track item.id) {
-        <app-fila-ruta [envio]="item" (abrir)="openDetail($event)" />
-      }
-    </div>
-  }
-} @else if (loading()) {
-  <div role="status" aria-label="Cargando tus envíos">
-    <div class="mapa"></div>
-    <div class="np-hoja huesos">
-      <span class="navi-skeleton" style="width: 34%; height: 18px"></span>
-      <span class="navi-skeleton" style="width: 78%; height: 36px"></span>
-      <span class="navi-skeleton" style="width: 90%; height: 18px"></span>
-      <span class="navi-skeleton" style="height: 58px; margin-top: 12px"></span>
-      <span class="navi-skeleton" style="height: 36px; margin-top: 8px"></span>
-      <span class="navi-skeleton" style="height: 50px; margin-top: 8px"></span>
-    </div>
-    <div class="np-tarjeta huesos">
-      <span class="navi-skeleton" style="width: 52%; height: 20px"></span>
-      <span class="navi-skeleton" style="height: 30px"></span>
-      <span class="navi-skeleton" style="height: 16px"></span>
-    </div>
-  </div>
-} @else if (!apiConnected()) {
-  <!-- Falló la carga: no se afirma que no haya envíos, solo se ofrece reintentar. -->
-  <div class="np-hoja np-mensaje" role="status">
-    <strong>No pudimos cargar tus envíos</strong>
-    <p>{{ apiStatusMessage() }}</p>
-    <button type="button" class="np-btn" (click)="loadDashboard()">Reintentar</button>
-  </div>
-} @else {
-  <div class="np-hoja np-mensaje">
-    <strong>Aún no tienes envíos</strong>
-    <p>Pide un precio para tu ruta. Cuando te asignen una carga, la seguirás desde aquí.</p>
-    <button type="button" class="np-btn" (click)="navigate('/cliente/cotizaciones')">Pedir un precio</button>
-  </div>
-}
-
-<ion-modal [isOpen]="notificationsOpen()" (didDismiss)="closeNotifications()" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
-  <ng-template>
-    <div class="c-hoja">
-      <div class="c-hoja__titulo">
-        <h2>Alertas</h2>
-        <button type="button" class="c-icono" aria-label="Cerrar alertas" (click)="closeNotifications()"><ion-icon name="close"></ion-icon></button>
+    @if (pendientes().length) {
+      <div class="np-grupo"><h2>Te toca a ti</h2></div>
+      <div class="np-lista">
+        @for (tarea of pendientes(); track tarea.id) {
+          <button type="button" class="np-tarea" (click)="abrirTarea(tarea)">
+            <i [class.es-rojo]="tarea.urgente"><ion-icon [name]="tarea.icono" aria-hidden="true"></ion-icon></i>
+            <span><b>{{ tarea.titulo }}</b><span>{{ tarea.detalle }}</span></span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </button>
+        }
       </div>
-      @if (notifications().length) {
-        @if (unreadCount()) {
-          <p class="alertas__resumen">
-            <span>{{ unreadCount() }} sin leer</span>
-            <button type="button" class="navi-btn navi-btn--text" (click)="markAllRead()">Marcar como leídas</button>
-          </p>
-        }
-        @for (grupo of alertas(); track grupo.dia) {
-          <section>
-            <h3 class="alertas__dia">{{ grupo.dia }}</h3>
-            @for (fila of grupo.filas; track fila.id) {
-              @let varias = fila.alertas.length > 1;
-              @let abierta = filaAbierta() === fila.id;
-              <button type="button" class="alerta" [class.sin-abrir]="fila.sinLeer" [disabled]="!varias && !fila.sinLeer" [attr.aria-expanded]="varias ? abierta : null" (click)="varias ? alternarFila(fila.id) : markNotificationRead(fila.alertas[0].alerta)">
-                <strong>{{ fila.titulo }}@if (fila.sinLeer) { <span class="solo-lector">, sin leer</span> }</strong>
-                @if (varias) {
-                  <ion-icon [name]="abierta ? 'chevron-up' : 'chevron-down'" aria-hidden="true"></ion-icon>
-                } @else if (fila.hora) {
-                  <small>{{ fila.hora }}</small>
-                }
-                <span>{{ fila.detalle }}</span>
-              </button>
-              @if (varias && abierta) {
-                <div class="alerta__lista">
-                  @for (item of fila.alertas; track item.alerta.id) {
-                    <button type="button" [class.sin-abrir]="item.alerta.unread" [disabled]="!item.alerta.unread" (click)="markNotificationRead(item.alerta)">{{ item.detalle }}@if (item.alerta.unread) { <span class="solo-lector">, sin leer</span> }</button>
-                  }
-                </div>
-              }
-            }
-          </section>
-        }
-      } @else if (loading()) {
-        <p class="c-hoja__texto" role="status">Cargando tus alertas…</p>
-      } @else {
-        <p class="c-hoja__texto">{{ apiConnected() ? 'No tienes alertas por ahora.' : 'No pudimos cargar tus alertas. Desliza hacia abajo para reintentar.' }}</p>
-      }
-    </div>
-  </ng-template>
-</ion-modal>
+    }
 
-<ion-toast
-  class="m-toast"
-  [buttons]="[{ icon: 'close', role: 'cancel', side: 'end', htmlAttributes: { 'aria-label': 'Cerrar aviso' } }]"
-  [isOpen]="toastMessage() !== null"
-  [message]="toastMessage() ?? ''"
-  [duration]="3500"
-  position="top"
-  color="danger"
-  (didDismiss)="toastMessage.set(null)"
-></ion-toast>
+    @if (otherShipments().length) {
+      <div class="np-grupo">
+        <h2>También en camino</h2>
+        <button type="button" class="np-enlace" aria-label="Ver todos los envíos" (click)="navigate('/cliente/seguimiento')">Ver todos</button>
+      </div>
+      <div class="np-lista">
+        @for (item of otherShipments(); track item.id) { <app-fila-ruta [envio]="item" (abrir)="openDetail($event)" /> }
+      </div>
+    }
+  } @else if (loading()) {
+    <div class="np-huesos" role="status" aria-label="Cargando tus envíos">
+      <span class="navi-skeleton" style="width: 62%; height: 22px"></span>
+      <span class="navi-skeleton" style="height: 8px"></span>
+      <span class="navi-skeleton" style="height: 52px; margin-top: 8px"></span>
+      <span class="navi-skeleton" style="width: 34%; height: 18px; margin-top: 16px"></span>
+      <span class="navi-skeleton" style="height: 144px"></span>
+    </div>
+  } @else if (!apiConnected()) {
+    <!-- Falló la carga: no se afirma que no haya envíos, solo se ofrece reintentar. -->
+    <div class="np-hoja np-mensaje" role="status">
+      <strong>No pudimos cargar tus envíos</strong>
+      <p>{{ apiStatusMessage() }}</p>
+      <button type="button" class="np-btn np-btn--azul" (click)="loadDashboard()">Reintentar</button>
+    </div>
+  } @else {
+    <button type="button" class="np-btn np-btn--azul primero" (click)="navigate('/cliente/cotizaciones')">Pedir un precio</button>
+    <div class="np-grupo"><h2>Cómo funciona</h2></div>
+    <ol class="np-lista pasos">
+      <li><i>1</i><span><b>Pides un precio</b><span>Dinos la ruta y qué vas a traer.</span></span></li>
+      <li><i>2</i><span><b>Aceptas la oferta</b><span>Administración te responde con el valor.</span></span></li>
+      <li><i>3</i><span><b>Sigues tu carga aquí</b><span>Verás dónde va y cuándo llega.</span></span></li>
+    </ol>
+  }
+</div>

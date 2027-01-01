@@ -1,44 +1,24 @@
-<header class="np-cab np-cab--titulo">
-  <h1>Cotizaciones</h1>
-  <div class="np-cab__iconos"><app-ayuda tema="cotizaciones" /></div>
-</header>
+<app-portada foto="terminal" linea="Cotizaciones" titulo="Pide un precio" [frase]="resumen()"><app-ayuda tema="cotizaciones" /></app-portada>
 
-@if (loading() || quotes().length) {
-  <div class="resumen">
-    @if (porPagar(); as pago) {
-      <div>
-        <strong>{{ pago.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
-        <span>{{ pago.cuantas }} {{ pago.cuantas === 1 ? 'cotización' : 'cotizaciones' }} por pagar</span>
-      </div>
-    } @else { <p>{{ resumen() }}</p> }
-    <button type="button" class="np-btn np-btn--sm" (click)="openRequest()"><ion-icon name="add" aria-hidden="true"></ion-icon>Pedir precio</button>
-  </div>
-}
+<div class="np-cuerpo">
+<button type="button" class="np-btn np-btn--azul pedir" (click)="openRequest()"><ion-icon name="add" aria-hidden="true"></ion-icon>Pedir precio</button>
 
 @if (errorMessage() && quotes().length && !formOpen() && !paymentQuote() && !detailQuote()) {
   <p class="np-error" role="alert">{{ errorMessage() }}</p>
 }
 
 @if (quotes().length) {
-  <!-- Lo que espera al cliente: un boleto con su precio y un solo botón. El resto del boleto abre la cotización. -->
+  <!-- Lo que espera al cliente: la ruta, el precio y un solo botón. El resto de la tarjeta abre la cotización. -->
   @if (groups().accion.length) {
     <section>
       <div class="np-grupo"><h2>Te toca a ti</h2></div>
       @for (quote of groups().accion; track quote._id) {
         @let ruta = rutaDe(quote);
-        <article class="boleto">
-          <button type="button" class="boleto__abrir navi-sin-presion" [attr.aria-label]="'Ver cotización de ' + ruta.origen.nombre + ' a ' + ruta.destino.nombre + ', ' + quoteStep(quote).label" (click)="openQuote(quote)"></button>
-          <div class="boleto__ruta" [class.sin-codigos]="!ruta.codigos">
-            <p><strong>{{ ruta.codigos ? ruta.origen.codigo : ruta.origen.nombre }}</strong>@if (ruta.codigos) { <span>{{ ruta.origen.nombre }}</span> }</p>
-            <i class="np-flecha"></i>
-            <p><strong>{{ ruta.codigos ? ruta.destino.codigo : ruta.destino.nombre }}</strong>@if (ruta.codigos) { <span>{{ ruta.destino.nombre }}</span> }</p>
-          </div>
-          <div class="boleto__corte"></div>
-          <div class="boleto__pie">
-            <p>
-              @if (quote.montoUSD !== undefined) { <strong>{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</strong> }
-              <span>{{ cargoText(quote) }}</span>
-            </p>
+        <article class="np-tarjeta oferta">
+          <button type="button" class="oferta__abrir navi-sin-presion" [attr.aria-label]="'Ver cotización de ' + ruta.origen.nombre + ' a ' + ruta.destino.nombre + ', ' + quoteStep(quote).label" (click)="openQuote(quote)"></button>
+          <p class="oferta__ruta"><b>{{ ruta.origen.nombre }} a {{ ruta.destino.nombre }}</b><span>{{ cargoText(quote) }}</span></p>
+          <div class="oferta__pie">
+            @if (quote.montoUSD !== undefined) { <strong>{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</strong> }
             @if (quote.aceptadaEn) {
               <button type="button" class="np-btn np-btn--azul np-btn--mini" [disabled]="busyQuoteId() !== null" (click)="reviewPayment(quote)">Pagar</button>
             } @else {
@@ -53,22 +33,14 @@
   @if (groups().revision; as revision) {
     @if (revision.length) {
       <section>
-        <div class="np-grupo"><h2>Esperan precio</h2><span>{{ revision.length }} en revisión</span></div>
-        <div class="espera">
+        <div class="np-grupo"><h2>Esperan precio</h2></div>
+        <div class="np-lista">
           @for (quote of revision; track quote._id) {
             @let ruta = rutaDe(quote);
-            <button type="button" [attr.aria-label]="'Ver cotización de ' + ruta.origen.nombre + ' a ' + ruta.destino.nombre + ', ' + cargoText(quote)" (click)="openQuote(quote)">
-              <span class="espera__carga">
-                <i><ion-icon [name]="quote.tipo === 'refrigerado' ? 'snow-outline' : 'cube-outline'" aria-hidden="true"></ion-icon></i>
-                <b>{{ quote.cantidad }}</b>
-              </span>
-              @if (ruta.codigos) {
-                <strong>{{ ruta.origen.codigo }}<i class="np-flecha"></i>{{ ruta.destino.codigo }}</strong>
-              } @else {
-                <strong class="sin-codigos">{{ ruta.origen.nombre }} – {{ ruta.destino.nombre }}</strong>
-              }
-              <span>{{ containerTypeLabel(quote.tipo) }}</span>
-              <span>Pedido el {{ fechaPedido(quote) }}</span>
+            <button type="button" class="np-tarea" [attr.aria-label]="'Ver cotización de ' + ruta.origen.nombre + ' a ' + ruta.destino.nombre + ', ' + cargoText(quote)" (click)="openQuote(quote)">
+              <i><ion-icon [name]="quote.tipo === 'refrigerado' ? 'snow-outline' : 'cube-outline'" aria-hidden="true"></ion-icon></i>
+              <span><b>{{ ruta.origen.nombre }} a {{ ruta.destino.nombre }}</b><span>{{ cargoText(quote) }}, pedido el {{ fechaPedido(quote) }}</span></span>
+              <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
             </button>
           }
         </div>
@@ -91,7 +63,7 @@
             @let ruta = rutaDe(quote);
             <button type="button" class="np-fila" (click)="openQuote(quote)">
               <span>
-                <b>{{ ruta.origen.nombre }} – {{ ruta.destino.nombre }}</b>
+                <b>{{ ruta.origen.nombre }} a {{ ruta.destino.nombre }}</b>
                 <span><em class="np-st {{ stateClass[step.tone] }}">{{ step.label }}</em></span>
               </span>
               @if (quote.montoUSD !== undefined && quote.estado === 'aprobada') { <span class="np-fila__monto">{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</span> }
@@ -102,25 +74,25 @@
     }
   }
 } @else if (loading()) {
-  <div class="huesos" role="status" aria-label="Cargando tus cotizaciones">
+  <div class="np-huesos huesos" role="status" aria-label="Cargando tus cotizaciones">
     <span class="navi-skeleton" style="width: 36%; height: 20px"></span>
-    <span class="navi-skeleton" style="height: 157px"></span>
-    <span class="navi-skeleton" style="width: 44%; height: 20px; margin-top: 14px"></span>
-    <div><span class="navi-skeleton" style="height: 147px"></span><span class="navi-skeleton" style="height: 147px"></span></div>
+    <span class="navi-skeleton" style="height: 128px"></span>
+    <span class="navi-skeleton" style="width: 44%; height: 20px; margin-top: 12px"></span>
+    <span class="navi-skeleton" style="height: 68px"></span>
   </div>
 } @else if (errorMessage()) {
   <div class="np-hoja np-mensaje aviso" role="alert">
     <strong>No pudimos cargar tus cotizaciones</strong>
     <p>Revisa la conexión e inténtalo de nuevo.</p>
-    <button type="button" class="np-btn" (click)="loadQuotes()">Reintentar</button>
+    <button type="button" class="np-btn np-btn--azul" (click)="loadQuotes()">Reintentar</button>
   </div>
 } @else {
   <div class="np-hoja np-mensaje aviso">
     <strong>Aún no has pedido precios</strong>
-    <p>Dinos la ruta y la carga. Administración te responderá aquí con un precio.</p>
-    <button type="button" class="np-btn" (click)="openRequest()">Pedir precio</button>
+    <p>Dinos la ruta y qué vas a traer. Administración te responderá aquí con el valor.</p>
   </div>
 }
+</div>
 
 <!-- Una cotización completa: lo pedido, la respuesta y su comprobante. -->
 <ion-modal [isOpen]="detailQuote() !== null" (didDismiss)="closeQuote()" class="m-sheet-modal" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
