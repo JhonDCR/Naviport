@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import {
-  decideMobileUi, isMobileUserAgent, isPublicWebUrl, MOBILE_VIEWPORT_QUERY, mobileHomeFor, mobileStartUrl, parseForcedView, PlataformaService, soloAppAt,
+  cedeALaApp, decideMobileUi, isMobileUserAgent, isPublicWebUrl, MOBILE_VIEWPORT_QUERY, mobileHomeFor, mobileStartUrl, parseForcedView, PlataformaService, soloAppAt,
 } from './plataforma';
 
 describe('vista móvil', () => {
@@ -42,6 +42,21 @@ describe('vista móvil', () => {
     expect(soloAppAt('/servicios?vista=auto')).toBe(false);
   });
 
+  it('en un teléfono o tablet las páginas públicas pasan a la app, salvo los textos legales o con una cuenta web abierta', () => {
+    sessionStorage.clear();
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({ matches: true })) as unknown as typeof window.matchMedia;
+    expect(cedeALaApp('/', false)).toBe(true);
+    expect(cedeALaApp('/servicios?acceso=login', false)).toBe(true);
+    expect(cedeALaApp('/servicios', true)).toBe(false);
+    expect(cedeALaApp('/privacidad', false)).toBe(false);
+    expect(cedeALaApp('/gerente/inicio', false)).toBe(false);
+    expect(cedeALaApp('/servicios?vista=web', false)).toBe(false);
+    sessionStorage.clear();
+    window.matchMedia = original;
+    expect(cedeALaApp('/servicios', false)).toBe(false);
+  });
+
   it('distingue agentes móviles de tablets y escritorio', () => {
     expect(isMobileUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')).toBe(true);
     expect(isMobileUserAgent('Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36')).toBe(false);
@@ -74,8 +89,10 @@ describe('PlataformaService', () => {
     window.matchMedia = original;
   });
 
-  it('no toma por móvil una laptop táctil con ratón o panel táctil', () => {
-    expect(MOBILE_VIEWPORT_QUERY.split(',').every(part => part.includes('(hover: none)'))).toBe(true);
+  it('por encima del ancho de una tablet no toma por móvil una laptop táctil con ratón', () => {
+    const [ancho, ...tactiles] = MOBILE_VIEWPORT_QUERY.split(',');
+    expect(ancho).toBe('(max-width: 820px)');
+    expect(tactiles.every(part => part.includes('(hover: none)'))).toBe(true);
   });
 
   it('cambia la señal solo cuando cambia la pantalla', () => {

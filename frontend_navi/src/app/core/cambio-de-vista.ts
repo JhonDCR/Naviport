@@ -2,12 +2,13 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { portalClienteUrlFor } from './mobile-auth.guard';
 import { NaviportApiService } from './naviport-api.service';
-import { isPublicWebUrl, mobileStartUrlFor, prefersMobileUiAt, soloAppAt } from './plataforma';
+import { cedeALaApp, isPublicWebUrl, mobileStartUrlFor, soloAppAt } from './plataforma';
 
 /**
  * Reglas de la ruta al entrar o al cambiar entre la web y la vista móvil (pantalla, emulador o `?vista=`).
  *
- * Teléfono (detectado, sin forzar): la web se queda y se ve en su versión móvil; también se puede abrir la app.
+ * Teléfono, tablet o ventana de ese ancho (sin forzar): las páginas públicas llevan directo a la app, sin pedir cuenta.
+ * Con una cuenta web abierta se queda en la web, y los textos legales se leen en cualquier pantalla.
  *
  * Vista móvil forzada (`?vista=movil`):
  * - Las páginas públicas, `/portal-cliente/*`, `/gerente/*` y `/admin/*` van a `/introduccion`, con cualquier
@@ -68,13 +69,12 @@ export function destinoParaLaVista(url: string, movil: boolean, ctx: ContextoDeV
 }
 
 /**
- * Inicio de `/`, `/home` y rutas desconocidas. Con la vista móvil forzada, la app. En un teléfono, el inicio del rol
- * si dejó abierta su sesión en la app y, si no, el sitio. En escritorio, el sitio.
+ * Inicio de `/`, `/home` y rutas desconocidas. En un teléfono o tablet, el inicio del rol si dejó abierta su sesión en
+ * la app y, si no, la introducción. En escritorio, o con una cuenta web abierta, el sitio.
  */
 export function inicioSegunVista(): string {
-  if (!prefersMobileUiAt('/')) return '/servicios';
-  const inicio = mobileStartUrlFor(inject(NaviportApiService));
-  return inicio === '/introduccion' && !soloAppAt('/') ? '/servicios' : inicio;
+  const api = inject(NaviportApiService);
+  return soloAppAt('/') || cedeALaApp('/', !!api.getWebAccount()) ? mobileStartUrlFor(api) : '/servicios';
 }
 
 /**
@@ -82,8 +82,8 @@ export function inicioSegunVista(): string {
  * reglas de arriba en lugar de abrir la web.
  */
 export const seguirVistaMovil: CanActivateFn = (_route, state) => {
-  if (!soloAppAt(state.url)) return true;
   const api = inject(NaviportApiService);
+  if (!soloAppAt(state.url)) return !cedeALaApp(state.url, !!api.getWebAccount()) || inject(Router).parseUrl(mobileStartUrlFor(api));
   const destino = destinoParaLaVista(state.url, true, contextoDeVista(api));
   if (!destino) return true;
   // Salir de una página web hacia la app cierra la sesión (ver `cerrarSesionesAlPasarAMovil`).

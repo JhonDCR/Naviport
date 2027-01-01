@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { NaviportApiService } from './core/naviport-api.service';
 import { cerrarSesionesAlPasarAMovil, contextoDeVista, destinoParaLaVista } from './core/cambio-de-vista';
-import { PlataformaService, soloAppAt } from './core/plataforma';
+import { cedeALaApp, mobileStartUrlFor, PlataformaService, soloAppAt } from './core/plataforma';
 import { aplicarTema, temaInicial } from './core/tema';
 import { DeviceUiNativeService } from './core/native/device-ui-native.service';
 import { registerNaviIcons } from './shared/icons';
@@ -29,7 +29,7 @@ export class AppComponent {
   }
 
   /**
-   * Al cambiar entre web y vista móvil (`?vista=`, o al volver a una pantalla de escritorio), la ruta activa se vuelve a evaluar con
+   * Al cambiar entre web y vista móvil (`?vista=` o el ancho de la ventana), la ruta activa se vuelve a evaluar con
    * las reglas de `core/cambio-de-vista.ts`; forzar la móvil además cierra toda sesión. Al arrancar no hace falta: las rutas ya deciden.
    */
   private followMobileViewport(): void {
@@ -40,10 +40,11 @@ export class AppComponent {
       previous = mobile;
       untracked(() => {
         const url = this.router.url;
-        // Encoger la pantalla no saca de la web: se adapta. Solo `?vista=movil` lleva a la app.
-        if (mobile && !soloAppAt(url)) return;
+        // Al llegar al ancho de una tablet, las páginas públicas pasan a la app; con una cuenta web abierta, no.
         const destino = mobile
-          ? cerrarSesionesAlPasarAMovil(this.api, url)
+          ? soloAppAt(url)
+            ? cerrarSesionesAlPasarAMovil(this.api, url)
+            : cedeALaApp(url, !!this.api.getWebAccount()) ? mobileStartUrlFor(this.api) : null
           : destinoParaLaVista(url, false, contextoDeVista(this.api));
         if (destino && destino !== url) void this.router.navigateByUrl(destino, { replaceUrl: true });
       });

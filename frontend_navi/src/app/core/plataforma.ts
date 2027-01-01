@@ -4,14 +4,17 @@ import { Capacitor } from '@capacitor/core';
 import type { NaviportApiService } from './naviport-api.service';
 import { esRolMovil, FORCED_VIEW_KEY, type RolMovil, vigente } from './sesion-movil';
 
+/** Ancho de una tablet en vertical: desde aquí hacia abajo se ve la app, también al encoger la ventana. */
+export const ANCHO_DE_TABLET = 820;
+
 /**
- * Pantalla táctil compacta en cualquier orientación: teléfono en vertical u horizontal,
+ * Cualquier ventana de hasta el ancho de una tablet, o una pantalla táctil compacta en cualquier orientación: teléfono en vertical u horizontal,
  * tablet pequeña o la vista de dispositivo de las herramientas de desarrollo.
  * `hover: none` deja fuera las laptops táctiles y las tablets con trackpad: tienen un puntero
- * que se posa sobre la pantalla, así que siguen viendo la web aunque la ventana sea estrecha.
+ * que se posa sobre la pantalla, así que siguen viendo la web mientras la ventana pase del ancho de una tablet.
  */
 export const MOBILE_VIEWPORT_QUERY =
-  '(pointer: coarse) and (hover: none) and (max-width: 1024px), (pointer: coarse) and (hover: none) and (max-height: 500px)';
+  `(max-width: ${ANCHO_DE_TABLET}px), (pointer: coarse) and (hover: none) and (max-width: 1024px), (pointer: coarse) and (hover: none) and (max-height: 500px)`;
 
 /**
  * Forzado manual: `?vista=movil` o `?vista=web`. Se guarda en la pestaña (sessionStorage); `?vista=auto`,
@@ -152,8 +155,8 @@ export function prefersMobileUiAt(targetUrl: string): boolean {
 }
 
 /**
- * `true` si la web debe ceder el sitio a la app: en la app nativa o con `?vista=movil`. Un teléfono, por sí solo,
- * no basta: su navegador muestra la web en versión móvil y a la app se entra desde el menú («Abrir la app»).
+ * `true` si la vista móvil está forzada: en la app nativa o con `?vista=movil`. Entonces también ceden los paneles web
+ * y se cierra la sesión. En una pantalla pequeña sin forzar decide `cedeALaApp`.
  */
 export function soloAppAt(targetUrl: string): boolean {
   if (Capacitor.isNativePlatform()) return true;
@@ -174,6 +177,18 @@ export const PUBLIC_WEB_PATHS = [
   '/seguridad',
   '/portal-cliente',
 ];
+
+/** Textos legales: se abren desde enlaces compartidos, así que se leen en cualquier pantalla. */
+const LEGALES = ['/privacidad', '/terminos', '/seguridad'];
+
+/**
+ * `true` si una página pública debe dejar su sitio a la app por el tamaño de la pantalla. Quien tiene abierta una
+ * cuenta web sigue en la web: encoger la ventana no debe sacar a nadie de su trabajo. `?vista=web` también la conserva.
+ */
+export function cedeALaApp(targetUrl: string, hayCuentaWeb: boolean): boolean {
+  const path = targetUrl.split(/[?#]/)[0];
+  return !hayCuentaWeb && isPublicWebUrl(path) && !LEGALES.includes(path) && prefersMobileUiAt(targetUrl);
+}
 
 export function isPublicWebUrl(url: string): boolean {
   const path = url.split(/[?#]/)[0];
