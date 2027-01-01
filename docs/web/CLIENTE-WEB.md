@@ -24,7 +24,7 @@ La barra superior lleva a Inicio, Envíos, Cotizaciones y Ayuda. A la derecha ha
 
 1. **Cifras:** envíos en curso, con retraso y entregados, y cotizaciones por aceptar. Cada cifra abre la lista ya filtrada.
 2. **Envíos en curso:** hasta seis, con su ruta y avance. Empieza por el próximo en llegar.
-3. **Calendario de llegadas:** hasta siete envíos en una línea de tiempo. La línea punteada marca los días que pasaron desde la fecha prevista.
+3. **Calendario de llegadas:** dos vistas. «Viajes» dibuja una barra por envío, llena hasta donde va el buque; la línea punteada marca los días de retraso. «Mes» pone cada llegada en su día. Al elegir un envío se abre su panel. «Pasar las llegadas a mi calendario» descarga un `.ics` con todas las próximas.
 4. **Requiere tu atención:** retrasos y cotizaciones por aceptar.
 5. **Novedades:** los últimos avisos.
 
@@ -34,14 +34,14 @@ Las secciones sin datos no aparecen. Si falla una consulta secundaria, Inicio mu
 
 - Se filtra por estado, destino o texto (contenedor, buque o puerto), y se ordena por llegada o por código.
 - La columna de avance muestra la barra y su porcentaje.
-- Se muestran 10 envíos por página. «Ver detalles» o un clic en la fila abre el envío.
-- El buscador de la barra superior lleva aquí con el texto ya aplicado.
+- Se muestran 10 envíos por página. «Ver detalles» o un clic en la fila abre un panel lateral con la ruta, los datos y los últimos movimientos; desde ahí se pasa al seguimiento completo.
+- El buscador de la barra superior muestra hasta cinco envíos mientras se escribe (se eligen con las flechas) y «Ver todos» lleva aquí con el texto aplicado.
 
 **Descargar Excel** crea `naviport-envios-AAAA-MM-DD.xlsx` con todos los envíos que cumplen los filtros, no solo los de la página visible. El archivo incluye título, cliente, fecha, filtro aplicado y una tabla con fechas reales y filtros de Excel.
 
 ### Detalle del envío
 
-Muestra la ruta, los datos del contenedor y el historial de movimientos, del más reciente al más antiguo. Cada movimiento se marca según lo que se sabe de él:
+Muestra la ruta, un globo con la ruta por mar entre los dos puertos (línea azul en ruta, roja con retraso, verde entregado y punteada si aún no zarpa; `shared/geo/red-maritima.ts`), los datos del contenedor y el historial de movimientos, del más reciente al más antiguo. Cada movimiento se marca según lo que se sabe de él:
 
 | Situación | Qué se muestra |
 |---|---|
@@ -51,11 +51,11 @@ Muestra la ruta, los datos del contenedor y el historial de movimientos, del má
 
 Si todo lo registrado ya ocurrió y el envío no ha llegado, el historial empieza con el **siguiente paso**: el zarpe desde el puerto de origen si el viaje está programado, o el arribo al destino con su fecha prevista. Si el viaje va con retraso, el paso se marca en rojo y avisa que la naviera confirmará la nueva fecha. La app móvil cierra su línea de tiempo con el mismo paso (`shared/siguiente-paso.ts`).
 
-Si hay más de cinco movimientos, un botón muestra el resto. Acciones disponibles:
+Aquí se ven todos los movimientos; el panel lateral muestra los tres últimos. Si el viaje ya zarpó o llegó y nadie lo registró, ese paso se completa con las fechas del viaje. Acciones disponibles:
 
-- **Manifiesto:** abre un panel lateral con el resumen y el botón para descargarlo en PDF. La hoja A4 incluye consignatario, contenedor, ruta, historial y estado en aduana.
-- **Calendario:** descarga la llegada como archivo `.ics`. Solo aparece si la fecha prevista aún no pasó.
-- **Consultar:** abre Ayuda con el contenedor ya escrito.
+- **Ver el manifiesto:** abre un panel lateral con el resumen y el botón para descargarlo en PDF. La hoja A4 incluye la ruta, el estado en aduana, la carga, el consignatario, los movimientos y el QR; un dato sin registrar no se imprime.
+- **Guardar la llegada:** descarga la llegada como archivo `.ics`. Solo aparece si la fecha prevista aún no pasó.
+- **Preguntar por este envío:** abre el formulario de Ayuda con el contenedor ya elegido.
 
 ### Cotizaciones
 
@@ -74,11 +74,11 @@ Aceptar una cotización **no** crea un envío ni reserva espacio en un buque; es
 
 ### Ayuda
 
-Reúne accesos directos, el formulario de consulta, las consultas enviadas con su respuesta, preguntas frecuentes y el significado de cada estado. Los cuatro temas (Mi envío, Aduana, La página, Otra consulta) se ven en columnas iguales, sin partirse en dos líneas. El asunto necesita al menos 4 caracteres y el mensaje, 10; cada error aparece bajo su campo. «Escribir a un agente» en la app móvil ofrece los mismos temas («La app» en lugar de «La página»), prioridad y contenedor opcional.
+Dos pestañas. **Preguntas frecuentes** agrupa las respuestas en cuatro temas y las busca por texto (`soporte/respuestas.ts`). **Mis consultas** lista lo enviado; cada una abre un panel con la pregunta y la respuesta. «Escribir una consulta» abre el formulario en un panel: tema, contenedor, asunto (mínimo 4 caracteres), mensaje (mínimo 10) y si es urgente, que se envía con prioridad alta.
 
 ### Avisos
 
-Se agrupan por día y se filtran por sin leer, envíos o cotizaciones. Cada uno enlaza a su envío o cotización, y se marca como leído al abrirlo o con «Marcar todo como leído». El punto rojo de la campana indica que hay avisos sin leer.
+La campana muestra cuántos hay sin leer y los seis últimos; elegir uno lo marca como leído y abre su envío, cotización o respuesta. La lista se actualiza cada 45 segundos con la pestaña a la vista y al volver a ella. La página de Avisos los agrupa por día, los filtra y abre cada uno en un panel con el mensaje completo. Si el servidor no confirma una marca de leído, se deshace y se avisa.
 
 ### Mi perfil
 
@@ -86,7 +86,7 @@ Permite editar nombre, teléfono y datos de la empresa, e indica qué falta por 
 
 ### Cerrar sesión
 
-El ícono de la puerta pregunta «¿Desea cerrar sesión?». Con «Sí», se borra la sesión del navegador, se anula en el servidor y se vuelve a la página pública.
+El ícono de la puerta pregunta «¿Cerrar sesión?», con «Cancelar» y «Cerrar sesión». Al confirmar, se borra la sesión del navegador, se anula en el servidor y se vuelve a la página pública.
 
 ## Elementos comunes
 
@@ -110,11 +110,12 @@ cliente/
   inicio/                       pantalla de Inicio y calendario de llegadas
   mis-envios.component.*        lista de envíos
   envios-excel.ts               archivo de Excel
+  panel-envio · historial-envio · globo-envio    vista rápida, movimientos y globo de un envío
   detalle-envio.component.*     detalle y ventana del manifiesto
   arrival-calendar.ts           archivo .ics de la llegada
   cotizaciones/ soporte/ avisos/
   envio.ts                      textos, colores, fechas y avance de un envío
-  avisos-pendientes.service.ts  avisos sin leer de la campana
+  avisos-pendientes.service.ts  lista de avisos que comparten la campana y su página
   buscar-envio · ruta-envio · paginas · vacio    piezas reutilizables
 
 shared/ (lo que usa el Cliente)

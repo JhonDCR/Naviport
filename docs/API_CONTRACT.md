@@ -193,11 +193,20 @@ Todos los cuerpos de petición pasan por `ValidationPipe({ whitelist: true, forb
 
 ---
 
+### Confirmación de contraseña (Administración)
+
+- **`POST /auth/confirmar-password`** (`admin`): `{ password }`. Vale 15 minutos para esa sesión. Incorrecta: `400`; más de cinco intentos por minuto: `429`.
+- **`PATCH /auth/confirmacion-cambios`** (`admin`): `{ activa, password }`. Enciende o apaga la opción (`preferencias.confirmarCambios`, apagada de entrada). Sin la contraseña correcta: `400`. `PATCH /auth/preferencias` no la admite.
+- Con la opción activa, pasados 15 minutos desde que entró o confirmó, todo cambio de Administración en viajes, buques, puertos, mantenimientos, cargas, usuarios, incidentes, puntos del mapa, decisiones de cotizaciones y publicación de tableros responde **`428`** hasta confirmar. Gerencia, Cliente y Operador no cambian.
+
 ### 2.7 Módulo de Soporte Técnico y Asistencia (`/soporte`)
 
 - **`POST /soporte`** (`cliente`, `operador`, `gerente`, `admin`): Crea un ticket en `tickets_soporte` (`agente_aduanas`, `supervisor`, `fallo_app`, `consulta_general`).
 - **`GET /soporte/mis-tickets`** (todos los roles): Devuelve los tickets enviados por el usuario autenticado.
 - **`GET /soporte`** (`gerente`, `admin`): Lista tickets con filtros `?estado=` y `?tipo=`.
+- **`GET /soporte/:id`** (todos los roles): Conversación de un ticket. Cliente y operador solo ven los suyos (`404`).
+- **`POST /soporte/:id/mensajes`** (todos los roles): `{ texto }` (1 a 1000 caracteres). Agrega un mensaje al chat y avisa a la otra parte. Si escribe el equipo, un ticket abierto pasa a `en_proceso`; si el solicitante escribe en uno resuelto, vuelve a `abierto`. Cerrado: `409`.
+- **`PATCH /soporte/:id/estado`** (`gerente`, `admin`): `{ estado }` (`en_proceso`, `resuelto`, `cerrado`) sin enviar mensaje.
 - **`PATCH /soporte/:id/responder`** (`gerente`, `admin`, `ParseObjectIdPipe`): Responde y actualiza estado del ticket notificando al solicitante (`400`, `404`).
 
 ---
@@ -231,8 +240,11 @@ Todos los cuerpos de petición pasan por `ValidationPipe({ whitelist: true, forb
 
 ### 2.11 Módulo Geoespacial: flota e historial (`/geo`)
 
-Lo demás de `/geo` (puntos, geocercas, eventos y calor) se describe en [GEODATABASE.md](GEODATABASE.md).
+Lo demás de `/geo` (puntos, geocercas y eventos) se describe en [GEODATABASE.md](GEODATABASE.md).
 
+- **`GET /geo/panorama`** (`gerente`, `admin`): Todo el mapa en una consulta (caché de 15 s): `{ generado, resumen, viajes, puertos }`. Cada viaje trae ruta, posición (`origen`: `reportada`, `calculada`, `horario` o `puerto`), llegada calculada, diferencia con lo previsto, carga e incidentes abiertos.
+- **`GET /geo/clima`** (`gerente`, `admin`): Olas y viento en la ruta de cada buque (caché de 30 min). Si el servicio externo falla responde 200 con `disponible: false`.
+- Retirados: `GET /geo/calor`, `POST /geo/eventos` y `DELETE /geo/flota`. Los eventos de buques ahora los registra el servidor.
 - **`GET /geo/flota`** (`gerente`, `admin`): Devuelve la última posición en vivo de cada viaje. Sin parámetros responde igual que antes. Tiene dos filtros opcionales:
   - `?bbox=w,s,e,n` deja solo los buques dentro del encuadre. Con oeste mayor que este, el encuadre cruza el antimeridiano. Si está fuera de rango, responde `400`.
   - `?desde=<ISO>` deja solo las posiciones actualizadas después de esa fecha, para consultas incrementales.

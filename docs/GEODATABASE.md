@@ -19,12 +19,12 @@ Implementación: `src/app/shared/geo/coordenadas.ts` (lectura validada, rangos, 
 
 | Pieza | Dónde | Notas |
 |---|---|---|
-| Geovisor web (MapLibre + Turf) | `web/shared/geo/geo-mapa.page.ts`, que coordina una pieza por responsabilidad (ver [ARQUITECTURA-WEB.md](web/ARQUITECTURA-WEB.md#mapa-geoespacial)) | Flota, puntos, geocercas circulares y poligonales, corredor ±50 km, historial de posiciones, dibujo, medición, mapa de calor, simulación hasta 1.500 buques virtuales. |
-| Cliente de la API geo | `web/shared/geo/geo.service.ts` | Respaldo local sin conexión (`localStorage`: `naviport.geo.local-points`) y flota demo. |
-| Matemática geo | `web/shared/geo/geo-math.ts`, `geo-dibujo.ts`, `geo-calor.ts`, `geo-carga.ts` | Funciones puras. |
+| Geovisor web (MapLibre + Turf) | `web/shared/geo/` (ver [ARQUITECTURA-WEB.md](web/ARQUITECTURA-WEB.md#mapa-geoespacial)) | Flota, puertos, zonas, línea de tiempo, olas y viento, planificador y medición. |
+| Cliente de la API geo | `web/shared/geo/geo.service.ts` | Sin conexión se conservan los últimos datos y se avisa. |
+| Matemática geo | `web/shared/geo/geo-math.ts`, `geo-situacion.ts`, `geo-dibujo.ts` y, en el servidor, `modules/geo/panorama/` | Funciones puras. |
 | Mapa del detalle (móvil) | `movil/cliente/detalle-pedido/ruta-mapa.component.ts` | Solo se dibuja si el par de puertos tiene ruta de referencia. Flechas de sentido en el tramo pendiente, base gris oscura en modo oscuro y etiqueta «Última posición reportada» / «Posición estimada por el avance». |
 | Rutas de referencia | `shared/geo/rutas-maritimas.ts` | **Dos rutas fijas en el código** (Shanghái↔Guayaquil, Miami↔Guayaquil), reconocidas por el nombre del puerto. |
-| API | `geo/puntos`, `geo/puntos/cercanos`, `geo/flota` (con `bbox` y `desde`), `geo/flota/:viajeId/historial`, `geo/eventos`, `geo/calor`, `puertos`, `viajes`, `cargas` | `$nearSphere` ya existe en `puntos/cercanos`. |
+| API | `geo/puntos`, `geo/puntos/cercanos`, `geo/flota` (con `bbox` y `desde`), `geo/flota/:viajeId/historial`, `geo/eventos`, `geo/panorama`, `geo/clima`, `puertos`, `viajes`, `cargas` | `$nearSphere` ya existe en `puntos/cercanos`. |
 | Esquemas | `puertos.ubicacion` (2dsphere), `geo_puntos.ubicacion` (2dsphere), `viajes.ultimaPosicion`, `geo_eventos.ubicacion` | Ver hallazgos. |
 | Posiciones en vivo | Redis, hash `geo:flota:posiciones` | Solo la última posición, vigente 15 min (ver 4.0). |
 | Historial de posiciones | MongoDB, serie temporal `posiciones` | Un punto por minuto y viaje, retención de 1 año (ver 4.0). |
@@ -94,7 +94,7 @@ db.viajes.find({ $or: [
 
 **Queda pendiente de P1** (pequeño): autointersección y orientación RFC 7946 de los anillos; cotizaciones con `origenPuertoId`/`destinoPuertoId` en lugar de texto libre; índice `{ estado: 1, 'ultimaPosicion.timestamp': -1 }` cuando haya consultas por antigüedad.
 
-**Pendiente P2/P3**: `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), geocercas evaluadas en servidor (4.7), `ETag` en `GET /geo/flota` (4.8), y el envío real de push: proveedor FCM en el backend y `@capacitor/push-notifications` con `google-services.json` en la app (requiere proyecto de Firebase y un Android físico para probar). La colección `posiciones` se suma a las 15 de AGENTS.md (como ya lo hacían `geo_puntos` y `geo_eventos`).
+**Pendiente P2/P3**: `GET /viajes/:id/ruta` para cualquier par de puertos (4.5), índices y paginación de `geo_eventos` (4.6), `ETag` en `GET /geo/flota` (4.8), y el envío real de push: proveedor FCM en el backend y `@capacitor/push-notifications` con `google-services.json` en la app (requiere proyecto de Firebase y un Android físico para probar). La colección `posiciones` se suma a las 15 de AGENTS.md (como ya lo hacían `geo_puntos` y `geo_eventos`).
 
 ### 4.1 [P1 · hecho, ver 4.0] Posición con tiempo y calidad: `viajes.ultimaPosicion`
 Plan original (antes era `GeoPoint` sin timestamp, rumbo ni velocidad). Propuesta:
@@ -140,7 +140,7 @@ Escritura por lotes desde `PUT /geo/flota/:viajeId/posicion` (ya existe); Redis 
 Endpoint: `GET /viajes/:id/ruta?tolerancia=0.05` → GeoJSON `Feature` simplificado (Douglas-Peucker con la tolerancia pedida; el móvil usa más, la web menos) más `posicion` con `registradaEn`. Así el móvil dibuja cualquier viaje, y la ruta deja de estar en el bundle.
 
 ### 4.6 [P2] Eventos geográficos (`geo_eventos`)
-Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`, `{ viajeId: 1, createdAt: -1 }`, `{ puntoId: 1, createdAt: -1 }`, `{ tipo: 1, createdAt: -1 }`, y TTL o archivado (p. ej. 18 meses). Paginación por cursor (`?antes=<createdAt>&limite=`) en lugar de solo `limite`. El mapa de calor agrega hoy en la aplicación con `$limit: 5000`; moverlo a `$group` por celda (`$geoNear`/geohash o H3) sobre el índice.
+Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`, `{ viajeId: 1, createdAt: -1 }`, `{ puntoId: 1, createdAt: -1 }`, `{ tipo: 1, createdAt: -1 }`, y TTL o archivado (p. ej. 18 meses). Paginación por cursor (`?antes=<createdAt>&limite=`) en lugar de solo `limite`.
 
 ### 4.7 [P2] Consultas espaciales sobre geocercas
 `zona` (polígono) no tiene índice. Añadir `{ zona: '2dsphere' }` en `geo_puntos` para `$geoIntersects` («¿en qué geocercas está esta posición?») evaluado en servidor al recibir cada posición, y emitir `geocerca_entrada/salida` desde el backend, no desde el navegador (hoy los genera el cliente al simular, y un cliente cerrado no los genera).
@@ -154,10 +154,8 @@ Hoy solo tiene índice `{ createdAt: -1 }`. Añadir `{ ubicacion: '2dsphere' }`,
 - `shared/geo/coordenadas.spec.ts`: lectura de Point/lista, descarte de fuera de rango/no finito, redondeo.
 - `shared/geo/rutas-maritimas.spec.ts`: equivalencia con Turf (largo, posición < 1 m, tramos), casos límite y banco de rendimiento (50 buques × 200 pasos).
 - `shared/geo/rutas-maritimas.spec.ts` (`tramoEntre`): el tramo simulado empieza y acaba donde debe y mide lo mismo; vacío si es nulo o invertido.
-- `web/shared/geo/geo-math.spec.ts`: el descarte por latitud equivale a la distancia completa.
-- `web/shared/geo/geo-buque.spec.ts`, `geo-simulador.spec.ts`: avance, estado y desvío de un buque; cruces de geocerca registrados una sola vez, llegada y reinicio.
-- `web/shared/geo/geo-edicion.spec.ts`, `geo-trazo.spec.ts`, `geo-panel.spec.ts`: validación y permisos de los puntos, dibujo y figuras guardadas, orden y filtros del panel por rol.
-- `web/shared/geo/geo-fichas.spec.ts`: contenido de las fichas, cierre con la X, actualización en el sitio y que los datos no se interpretan como HTML.
+- `web/shared/geo/geo-mapa.spec.ts`: posición en el tiempo, motivos, panel, planificador, zonas y lectura de la API.
+- Backend `modules/geo/panorama/panorama.spec.ts`: rutas, seguimiento, panorama, pronóstico y vigilancia.
 - Backend `common/geo/wgs84.spec.ts`: pares `[lng, lat]`, anillos (cerrado, 4–201, vértices distintos) y `@IsLngLat`.
 - Backend `redis/redis.service.spec.ts`: posiciones caducadas descartadas y borradas (memoria y Redis: `MULTI HSET+EXPIRE`, `HDEL`).
 - Backend `modules/geo/flota-historial.spec.ts`: encuadre (incluido el antimeridiano), consulta incremental, un punto por minuto, persistencia de telemetría real y estela.

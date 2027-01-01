@@ -10,7 +10,7 @@ El panel del Gerente es el área web donde Gerencia vigila la operación, atiend
 |---|---|---|
 | Inicio | `/gerente/inicio` | Ver cómo va la operación y qué necesita atención. |
 | Alertas | `/gerente/alertas` | Atender y cerrar retrasos, averías, incidentes y mantenimientos vencidos. |
-| Mapa en vivo | `/gerente/mapa` | Seguir la flota en el mapa, ver telemetría y ETA, simular la navegación y marcar alertas o puntos de control. |
+| Mapa en vivo | `/gerente/mapa` | Ver dónde está cada buque, cuándo llega, qué mar le espera y qué espera cada puerto; planificar rutas y marcar zonas. |
 | Cargas | `/gerente/cargas` | Buscar, crear y editar contenedores, y registrar sus eventos. |
 | Flota | `/gerente/flota` | Consultar los buques y cambiar su estado. |
 | Mantenimientos | `/gerente/flota/mantenimientos` | Dar seguimiento a los trabajos de cada buque. |
@@ -44,7 +44,7 @@ flowchart LR
   B -->|Cerrar caso| C
 ```
 
-La lista se filtra por pendientes, resueltas o todas. En pantallas amplias, el estado y los botones ocupan siempre la misma columna. «Ver historial» muestra quién cambió la alerta y cuándo.
+La lista agrupa las alertas por estado (nuevas, en atención, resueltas) e indica cuántos días de atraso lleva cada viaje. Al elegir una se abre un panel con el globo de su ruta (o el buque en el taller y el trabajo atrasado, si es un mantenimiento), quién la cambió y cuándo, qué pasa si se cierra el caso y las acciones. `?alerta=<referencia>` abre una directamente; así llegan Inicio y el aviso emergente.
 
 | Acción | Qué cambia |
 |---|---|
@@ -56,29 +56,28 @@ Fuera de esta pantalla, un aviso emergente anuncia las alertas nuevas, con sonid
 
 ### Mapa en vivo
 
-Ocupa toda la pantalla: a la izquierda un panel con la flota, los puntos y los eventos; a la derecha el mapa (MapLibre). Está pensado para supervisar: abre en la pestaña «Flota». Se explica en detalle en [ARQUITECTURA-WEB.md](ARQUITECTURA-WEB.md#mapa-geoespacial).
+Ocupa toda la pantalla y se actualiza cada minuto. `?buque=CÓDIGO` abre ese buque: la dirección se puede guardar o compartir.
 
-- **Indicadores.** Arriba del panel: En tránsito, Con retraso, Desviados y Desvíos 24 h. Los tres primeros filtran la flota (otro clic quita el filtro); «Desvíos 24 h» abre «Eventos» filtrado por desvíos.
-- **Flota.** Buques de los viajes activos (programados, en ruta y con retraso) con buscador y filtros por estado. Los desviados y con retraso aparecen primero, con un aviso de cuántos requieren atención. Al elegir uno, el mapa vuela hasta él y se abre su telemetría: IMO, MMSI, origen → destino, avance, velocidad en nudos, rumbo, posición, de dónde sale (telemetría, reporte manual, simulada, estimada por horario…) y cuándo se actualizó, distancia restante, ETA, posiciones reportadas y contenedores (plegables si son muchos). El pie trae «Centrar ruta» (encuadra la ruta completa dejando libres el simulador, la barra y la ficha) y «Simular desvío». El buscador acepta Enter para abrir el primer resultado; «Limpiar filtros» aparece cuando hay un filtro o una búsqueda activos, y las listas vacías ofrecen esa misma acción. Una tarjeta marca «Simulada» o «Estimada por horario» cuando su posición no es un reporte real, y la cabecera del panel muestra «Simulación activa» mientras el simulador corre.
-- **Fichas del mapa.** Un clic sobre un buque, un puerto o un punto abre una ficha flotante con su estado, origen → destino, avance, posición, última actualización y de dónde sale la posición; la de un puerto lista los buques que lo tienen en su ruta. Se cierra con la X o con Esc y trae una acción rápida («Ver detalle» abre la telemetría completa; «Centrar ruta», «Acercar» o «Editar punto» según el caso). En el buque se actualiza en el sitio mientras corre la simulación.
-- **Mapa.** Base Neutro (gris claro con nombres; en modo oscuro, gris oscuro sin tinte azul), Calles (callejero con nombres de vías y zonas portuarias) o Satélite (con nombres de lugares). «Carta náutica» superpone OpenSeaMap; 2D/3D inclina la vista; «Medir» suma tramos con cada clic (puntos intermedios), muestra el acumulado en cada vértice y el total en km y millas náuticas, y trae «Deshacer punto» y «Limpiar»; «Flota» vuelve a encuadrar el corredor Shanghái – Miami – Guayaquil; «Enfoque» pone el mapa a pantalla completa con el panel plegado (se reabre con «Flota» y se sale con Esc). La barra ocupa solo el hueco libre entre el panel, los controles del mapa y la ficha abierta: si falta sitio, los botones quedan en icono y saltan de línea en vez de cortarse. Los nombres de los puntos (`CNSHA`, `USMIA`…) aparecen según el zoom y, si se tapan, se queda el de mayor prioridad.
-- **Rutas.** Cuatro trazos, explicados en la simbología: **recorrido** (continuo, del color del estado), **simulado** (discontinuo del mismo color: lo que avanzó el simulador desde la última posición reportada), **pendiente** (discontinuo, con flechas de sentido en todas las rutas) y **estimada** (punteado, cuando no hay ruta de referencia para ese par de puertos y se usa la ortodrómica). El buque seleccionado resalta su ruta en azul y las demás pasan a segundo plano. El grosor crece con el zoom y todas las líneas llevan un borde del color del fondo para leerse sobre cualquier base.
-- **Capas.** El recuadro «Capas» (abajo a la izquierda) muestra u oculta con un clic Ruta pendiente, Recorrido, **Corredor ±50 km** (la banda de tolerancia de cada ruta, del ancho real: fuera de ella el buque cuenta como desviado), **Posiciones reportadas** (los puntos guardados por la API para el buque seleccionado, en verde si son telemetría; se refrescan cada 30 s con la simulación en marcha), Geocercas, Puntos y puertos, y Mapa de calor. Cada capa explica qué muestra al pasar el ratón, y la simbología compacta separa trazado de buques y puntos. Cuando el recuadro está abierto, el simulador se corre para no taparlo. En portátiles empieza plegado.
-- **Mapa de calor.** Dos modos: **Incidencias** (cruces de geocerca y desvíos de los últimos 30 días, más los buques con retraso o desviados; si hay menos de 8 eventos reales se suman las zonas de alerta y control, y el recuadro lo indica) y **Actividad** (posición de la flota, sus corredores y los puertos). Gerencia abre en Incidencias.
-- **Eventos.** Filtros Todos, Desvíos, Geocercas y Cambios. Al pulsar un evento con ubicación, el mapa se centra en él y lo señala con un pulso y su descripción.
-- **Dibujar.** Círculo, triángulo y pentágono con un solo punto: se pulsa en el centro y se arrastra para darle tamaño (al soltar queda fijada); si se suelta sin arrastrar, la figura sigue al puntero hasta el siguiente clic, y el campo «Radio (km)» con «Fijar figura» permite dar un tamaño exacto. El polígono libre se dibuja con un clic por vértice y se cierra con doble clic, Enter o sobre el primer vértice; Retroceso deshace el último vértice y Esc cancela. Cada figura muestra su área y perímetro calculados con Turf; su etiqueta cuelga bajo la figura y se oculta si choca con otra. La lista separa nombre, área, perímetro y radio y permite centrarla, eliminarla, «Deshacer figura» y «Limpiar todo». «Usar como geocerca» abre el formulario de una zona de alerta: el círculo usa su radio (máximo 500 km) y las demás figuras se guardan como zona poligonal. Las figuras se recuerdan en este navegador.
-- **Simulador.** Reproducir/pausar a 1x, 5x o 20x (1x = 1 hora simulada por segundo); se puede plegar. Cada cruce de geocerca muestra un aviso y queda en «Eventos». «Simular desvío» aparta el buque 85 km de su ruta para mostrar la alerta de desvío. El selector de carga (Normal, Alta · 300, Estrés · 1.500) añade buques virtuales generados en memoria y dibujados en una sola capa del mapa; una banda avisa que es una simulación, muestra los fps del navegador y trae «Volver a normal». No se guardan ni se envían a la API.
-- **Puntos.** «Marcar alerta» (barra del mapa o pestaña Puntos) activa la edición: un clic en el mapa abre el formulario (nombre, UN/LOCODE, tipo, coordenadas, radio de geocerca o zona poligonal, imagen del lugar y notas). La imagen se elige entre ilustraciones locales (puerto, terminal, canal, faro, boya, tormenta) o «Según el tipo», y aparece en el formulario y en la ficha del punto junto con el código, las coordenadas y el área de la zona. Gerencia crea, mueve y edita **puntos de control** y **zonas de alerta**; los puertos y waypoints se ven, pero los administra Administración. Lo que se guarda aparece también en el mapa de Administración.
+- **Flota.** Buques en viaje o por zarpar. Primero los que hay que revisar, con el motivo escrito: incidente abierto, atraso, sin reportar, fuera de ruta, dentro de una zona de alerta o mal tiempo en camino. El mapa muestra los mismos buques que la lista.
+- **Ventana del buque.** Cuándo llegaría y cuánto antes o después de lo previsto, dónde está (y si la posición fue reportada o calculada), mar en su ruta por día, carga, clientes e incidentes.
+- **Puertos.** Qué buques llegan y salen de cada uno y cuándo.
+- **Línea de tiempo.** Mueve la flota hasta 15 días atrás o hasta la última llegada calculada. Es un cálculo con la ruta y la velocidad, no una grabación. Los puntos de colores son las llegadas: al pulsar uno, el mapa salta a ese momento. La barra espaciadora reproduce o pausa.
+- **Buques encimados.** De lejos se ven como uno con su cantidad; al pulsarlo, el mapa se acerca y se separan.
+- **Excel.** El botón junto al buscador descarga los buques de la lista con sus fechas y lo que hay que revisar.
+- **Planificar ruta.** Distancia por mar entre dos puertos, días de navegación y llegada según la velocidad.
+- **Zonas.** Gerencia crea puntos de control y zonas de alerta como punto, círculo o contorno. El servidor anota en «Registro» cada entrada, salida y desvío, aunque nadie tenga el mapa abierto.
+- **Capas.** Mapa o satélite, plano o globo, rutas, olas y viento, zonas y carta náutica.
+- **Medir** y **pantalla completa.**
 
 ### Cargas
 
 - Se busca por contenedor, precinto, cliente, buque o ruta, y se filtra por ciudad de origen y de destino. El destino solo ofrece ciudades con cargas desde el origen elegido.
 - «Nueva carga» y el botón de editar abren el mismo formulario; si falta algo, cada campo dice qué y el foco va al primero.
-- El código del contenedor abre su detalle con tres apartados: datos, eventos y manifiesto. El manifiesto se descarga en PDF o en texto. Las acciones quedan siempre al pie del panel.
+- Un clic en la fila abre su detalle con tres apartados: datos (con la ruta del viaje en el globo), eventos y manifiesto. El manifiesto se descarga en PDF o en texto. Las acciones quedan siempre al pie del panel.
 
 ### Flota
 
-**Buques** muestra la situación de la flota y la lista, que se exporta en CSV. El Gerente cambia el estado del registro y el estado operativo de un buque, no sus demás datos.
+**Buques** muestra la situación de la flota y la lista, que se exporta en Excel. Un clic en la fila abre la ficha del buque: su viaje en el globo, sus datos, cuántos viajes terminó y sus mantenimientos. Desde ahí, «Cambiar estado» modifica el estado del registro y el operativo, no los demás datos.
 
 **Mantenimientos** separa vencidos, pendientes y completados. Se puede editar, completar o reabrir un trabajo. Completarlo puede devolver el buque al servicio; en ese caso se avisa antes.
 
@@ -95,26 +94,26 @@ Cambiar el estado de un incidente grave o de retraso pide confirmación y explic
 ### Tableros
 
 1. **Elegir:** cada tablero es una tarjeta con una miniatura de sus gráficas. Si hay varios, se buscan por nombre o se filtran por tipo.
-2. **Abrir:** «Ver tablero» avisa que el menú lateral se minimizará y ofrece también pantalla completa.
+2. **Abrir:** un clic en la tarjeta lo abre con el menú contraído; el botón de al lado lo abre en pantalla completa. Las flechas junto al nombre pasan al tablero anterior o siguiente, también en pantalla completa.
 3. **Consultar:** el nombre y los filtros de fecha, ruta y estado van en una fila compacta. Al pulsar un segmento, barra o punto, el resto del tablero se filtra por él; lo elegido crece un poco y lo demás se atenúa, sin que el tablero se mueva. Para quitar el filtro: otro clic en lo mismo, doble clic, Esc o la etiqueta con × de esa tarjeta. «Ver viajes» muestra la lista filtrada.
-4. **Descargar:** el botón de la barra crea un informe PDF del tablero con los filtros aplicados, sus gráficas y sus valores. Cada gráfica también tiene su «Descargar PDF».
+4. **Descargar:** el botón de la barra crea un informe PDF del tablero con los filtros aplicados, sus gráficas y sus valores (las listas largas traen las primeras 24 filas y el total). Cada gráfica también tiene su «Descargar PDF».
 
 El tablero abierto queda en la dirección (`?tablero=<id>`), así que se puede recargar o volver atrás. Un tablero sin gráficas aparece como «Sin contenido» y no se puede abrir. En pantallas pequeñas los indicadores van de dos en dos, las gráficas ocupan todo el ancho y los filtros se despliegan con un botón.
 
 ### Reportes
 
-Muestra ingresos, costos, ganancia y viajes completados de los últimos 30 días, 90 días, un año o un rango de fechas. La gráfica mensual y la carga por ruta completan el resumen; la gráfica mensual no cambia con el periodo. Al pulsar un mes se ve su detalle; otro clic, doble clic o Esc lo cierran.
+Muestra ingresos, costos, ganancia y viajes completados de los últimos 30 días, 90 días, un año o un rango de fechas. La gráfica mensual (ingresos, costos o ganancia) y la carga por ruta completan el resumen, junto con el balance de los mismos meses; la gráfica mensual no cambia con el periodo. Al pulsar un mes se ve su detalle; otro clic, doble clic o Esc lo cierran.
 
 | Salida | Contenido |
 |---|---|
-| PDF | Resumen, evolución mensual y carga por ruta; se eligen las secciones y hay vista previa. |
+| PDF | Cifras principales, últimos meses, carga por ruta y QR; con vista previa para imprimir. |
 | Excel | Las mismas tres secciones, una por hoja, con totales y filtros. |
 | CSV | Un viaje por fila, listo para abrirse en Excel en español. |
 | Copiar enlace | La dirección de ese mismo periodo. Quien la abra necesita una cuenta de Gerente. |
 
 ### Soporte
 
-Reúne las solicitudes de clientes, operadores y otros usuarios. Se busca por código, asunto o remitente y se filtra por estado. La respuesta necesita al menos 5 caracteres y se envía junto con el nuevo estado de la solicitud; quien la pidió recibe un aviso.
+Reúne las solicitudes de clientes, operadores y otros usuarios. Se busca por código, asunto o remitente y se filtra por estado. Cada una se abre en una ventana de chat, abajo a la derecha, que se puede minimizar y sigue abierta al cambiar de página. Los mensajes nuevos llegan solos en unos segundos. Desde ahí también se marca resuelta, se cierra o se reabre.
 
 ### Mi perfil y cerrar sesión
 
@@ -200,7 +199,7 @@ La web consulta la API de NestJS y no guarda información de negocio. Cada llama
 | Incidentes | `GET /incidentes`, `/incidentes/:id`, `/escaner/historial` y `/auth/turnos` | `PATCH /incidentes/:id/estado` |
 | Tableros | `GET /paneles/asignados`, `/viajes` y la fuente de cada indicador | — |
 | Reportes | `GET /kpis/reportes` y `/kpis/reportes/rango`; con `/exportar-csv` al descargar | — |
-| Soporte | `GET /soporte` | `PATCH /soporte/:id/responder` |
+| Soporte | `GET /soporte` | `POST /soporte/:id/mensajes`, `PATCH /soporte/:id/estado` |
 | Mi perfil | `GET /auth/perfil` | `PATCH /auth/perfil`, `PATCH /auth/cambiar-password` |
 | Cerrar sesión | — | `POST /auth/logout` |
 

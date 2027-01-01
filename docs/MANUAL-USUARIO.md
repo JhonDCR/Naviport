@@ -47,7 +47,7 @@ Dice cuánto falta para tu próxima llegada y qué viene después.
 2. La campana abre tus alertas por día; el número dice cuántas faltan por leer. Las repetidas se juntan: toca la fila para verlas.
 3. Desliza hacia abajo para actualizar los datos.
 
-#### Seguimiento
+#### Envíos
 
 Todos tus envíos, agrupados por estado.
 
@@ -145,13 +145,13 @@ Supervisa la operación y gestiona la plataforma desde la web. *Panel web (roles
 
 ### Pantallas
 
-#### Geovisor
+#### Mapa en vivo
 
-Mapa de la operación: puertos, geocercas, rutas y flota en vivo.
+Dónde está cada buque, cuándo llega y qué espera cada puerto.
 
-1. Activa o apaga capas desde «Capas».
-2. Toca un punto para ver su geocerca; usa «Dibujar» para crear una zona nueva.
-3. El simulador mueve buques de prueba para ensayar alertas de geocerca.
+1. Elige un buque para ver su llegada, el mar que le espera y su carga. Los que tienen algo por revisar aparecen primero.
+2. Mueve la barra de abajo para ver dónde estaba la flota o dónde estará; «Volver a ahora» regresa al presente.
+3. Con «Nueva zona» marcas un lugar del mapa y el sistema anota cuándo entra o sale un buque.
 
 #### Reportes
 

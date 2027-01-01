@@ -10,7 +10,7 @@ Textos vigentes que ve el usuario. En la app móvil: **Perfil › Ayuda y legal*
 
 ## Privacidad y datos
 
-*Vigente desde el 21 de diciembre de 2026.* Qué datos usa NaviPort, para qué, dónde se guardan y cómo retirar cada permiso.
+*Vigente desde el 31 de diciembre de 2026.* Qué datos usa NaviPort, para qué, dónde se guardan y cómo retirar cada permiso.
 
 **En resumen**
 
@@ -18,10 +18,29 @@ Textos vigentes que ve el usuario. En la app móvil: **Perfil › Ayuda y legal*
 - **Sin GPS del teléfono.** La posición que ves es la del buque, no la tuya.
 - **Tú decides los permisos.** Cámara y avisos se piden con explicación y se retiran desde Ajustes.
 
+### Tus datos de un vistazo
+
+| Dato | Para qué lo usamos | Quién lo ve | Hasta cuándo |
+| --- | --- | --- | --- |
+| Nombre, correo y teléfono | Entrar, avisarte y responderte | Tú y Administración | Mientras exista tu cuenta |
+| Empresa, RUC y dirección | Cotizaciones y manifiestos | Tú y Administración | Mientras exista tu cuenta |
+| Tus envíos y cotizaciones | Seguir la carga y darte un precio | Tú y el equipo de la naviera | Mientras exista tu cuenta |
+| Fotos de una inspección | Probar el estado del contenedor | Operación y Gerencia | Como constancia de la operación |
+| Sesión abierta | No pedirte la contraseña cada vez | Solo el sistema | 24 horas |
+| Recorrido de los buques | Dibujar el mapa | Clientes de ese viaje y el equipo | Un año |
+
+### Quién responde por tus datos
+
+NaviPort (OceanTrack) es un proyecto académico de la Universidad Técnica de Machala. El equipo del proyecto decide para qué se usan los datos y atiende tus pedidos.
+
+Este documento aplica a la app móvil y a la web, para clientes, operadores, gerentes y administradores.
+
 ### Datos de tu cuenta
 
 - Nombre, correo, rol y, en clientes, los datos de la empresa (razón social, RUC y dirección).
 - La contraseña se guarda solo como un resumen cifrado (bcrypt); nadie puede leerla, tampoco el equipo de NaviPort.
+
+> Por ejemplo: Si olvidas tu contraseña, nadie puede decirte cuál era. Solo se puede crear una nueva.
 
 ### Datos de operación
 
@@ -29,11 +48,49 @@ Textos vigentes que ve el usuario. En la app móvil: **Perfil › Ayuda y legal*
 - En operadores: turnos, inspecciones y reportes de incidentes, con la hora y quién los registró.
 - Un registro de auditoría (inicios y cierres de sesión, cambios de datos) para investigar usos indebidos.
 
+### Para qué los usamos
+
+- Darte acceso y mostrarte solo lo que corresponde a tu cuenta y a tu rol.
+- Seguir tus embarques, responder tus cotizaciones y emitir manifiestos y comprobantes.
+- Avisarte de retrasos, llegadas y respuestas.
+- Atender tus consultas y detectar accesos indebidos.
+- No vendemos tus datos, no los usamos para publicidad ni tomamos decisiones automáticas sobre ti.
+
+> Por ejemplo: Usamos tu correo para decirte que tu contenedor se retrasó. Nunca para enviarte promociones de otra empresa.
+
+### Tu aceptación
+
+Al crear una cuenta marcas que leíste y aceptas esta política y los términos. Guardamos la versión que aceptaste y la fecha. La casilla nunca viene marcada.
+
+Puedes retirar tu aceptación cuando quieras si pides cerrar tu cuenta. Lo que se hizo antes con tu permiso sigue siendo válido.
+
+> Por ejemplo: Si aceptas hoy y la política cambia el próximo mes, sabremos que aceptaste la versión de hoy, no la nueva.
+
+### Quién puede verlos
+
+- Tú ves tu cuenta, tus envíos, tus cotizaciones y tus tickets. Otro cliente no puede verlos.
+- El operador ve los contenedores y viajes con los que trabaja.
+- Gerencia y administración ven la operación completa para poder dirigirla y dar soporte.
+- Los mapas se descargan de OpenStreetMap y Esri, que reciben tu dirección de red y la zona del mapa que miras, pero no tu cuenta ni tus envíos.
+- Si activas los avisos, Google (Firebase) recibe el identificador de tu dispositivo para entregarlos.
+- También se entregan si una autoridad competente los exige por ley.
+
+> Por ejemplo: Si otra empresa trae carga en el mismo buque que tú, las dos verán el buque en el mapa, pero ninguna verá los contenedores de la otra.
+
+### Cuánto tiempo se guardan
+
+- Tu cuenta y tus envíos: mientras la cuenta exista.
+- Tu sesión: vence a las 24 horas.
+- Recorrido histórico de los buques: un año y luego se borra solo.
+- Auditoría y registros de operación: se conservan como constancia de lo que se hizo.
+
 ### Ubicación
 
 La app no solicita ni usa el GPS de tu teléfono. Las posiciones del mapa son de los buques y vienen de la telemetría del viaje o del simulador de la plataforma.
 
 La posición en vivo de cada buque se descarta a los 15 minutos sin reportes; la última posición queda en el viaje con su fecha y su origen.
+
+> Por ejemplo: Puedes abrir la app en tu casa o en el puerto: NaviPort no sabe dónde estás.
 
 ### Cámara y fotos
 
@@ -41,6 +98,8 @@ La posición en vivo de cada buque se descarta a los 15 minutos sin reportes; la
 - La lectura del código del contenedor (OCR y QR) ocurre en el propio teléfono; el video no se envía.
 - Una foto se sube únicamente si la adjuntas como evidencia de una inspección o incidente (máx. 5 MB).
 - Sin cámara puedes escribir el código o elegir una imagen de la galería.
+
+> Por ejemplo: El operador apunta a la puerta del contenedor, el teléfono lee «CSQU3054383» y solo viaja ese texto.
 
 ### Notificaciones
 
@@ -64,11 +123,17 @@ Conforme a la Ley Orgánica de Protección de Datos Personales del Ecuador puede
 
 Escríbenos desde Perfil › Escribir a un agente (en la web, desde Soporte); respondemos en «Mis tickets de soporte». Los registros de auditoría y de operación pueden conservarse aunque elimines la cuenta, para responder por lo que se hizo con ella.
 
+> Por ejemplo: Cambiaste de dirección y quieres borrar la antigua: pídelo en Soporte y dinos qué dato corregir.
+
 [Normativa ecuatoriana de protección de datos](https://www.spdp.gob.ec/docs/proteccion-de-datos-personales/general/normativa/)
+
+### Si esta política cambia
+
+La fecha del inicio indica la versión vigente. Si cambia algo importante sobre tus datos, lo explicaremos en la app antes de aplicarlo.
 
 ## Términos de uso
 
-*Vigente desde el 21 de diciembre de 2026.* Las reglas para usar NaviPort según tu rol y lo que puedes esperar del servicio.
+*Vigente desde el 31 de diciembre de 2026.* Las reglas para usar NaviPort según tu rol y lo que puedes esperar del servicio.
 
 **En resumen**
 
@@ -87,19 +152,42 @@ NaviPort (OceanTrack) permite seguir importaciones marítimas desde Shanghái y 
 - Gerente: consulta indicadores y reportes, atiende alertas operativas y marca alertas o puntos de control en el mapa.
 - Administrador: gestiona flota, puertos, viajes, mantenimientos y usuarios, incluida la suspensión de cuentas.
 
+### Cotizaciones y pagos
+
+- Pedir un precio no te compromete a nada. El compromiso empieza cuando aceptas la oferta.
+- El valor corresponde a la ruta, el tipo y la cantidad de contenedores que indicaste. Si cambian, hay que pedir otra cotización.
+- El pago dentro de NaviPort es una demostración: no pide datos de tarjeta ni cobra dinero.
+
+> Por ejemplo: Pides precio para dos contenedores y al final traes tres: el valor anterior ya no aplica y hay que pedir otro.
+
 ### Uso responsable
 
 - Registra solo información real y verificable: una inspección o un incidente falso afecta a otras personas.
 - No intentes acceder a datos de otros clientes ni a funciones de otro rol.
 - No automatices peticiones masivas; el servidor limita los intentos para proteger a todos.
 
+> Por ejemplo: Marcar como «correcto» un precinto roto puede hacer que el cliente pierda su reclamo al seguro.
+
 ### Tu cuenta
 
 Eres responsable de lo que se haga con tu acceso. Un administrador puede suspender una cuenta ante un uso indebido; la suspensión cierra sus sesiones al momento.
 
+> Por ejemplo: Si prestas tu cuenta y alguien acepta una cotización, esa aceptación queda a tu nombre.
+
 ### Límites del servicio
 
 Las fechas de llegada y posiciones son estimaciones. NaviPort no sustituye los documentos oficiales del transportista ni de la aduana (SENAE).
+
+> Por ejemplo: Si la app dice que llegas el 9 y la naviera confirma el 11, vale lo que diga la naviera.
+
+### Disponibilidad y contenido
+
+- El servicio puede detenerse por mantenimiento o por falta de red. El operador puede seguir guardando inspecciones sin conexión.
+- La marca, el diseño y el código de NaviPort pertenecen a sus autores. Los datos de tus envíos siguen siendo tuyos.
+
+### Cerrar tu cuenta y reclamos
+
+Puedes pedir el cierre de tu cuenta o presentar un reclamo desde Soporte. Se aplica la ley del Ecuador.
 
 ### Cambios en estos términos
 
@@ -107,7 +195,7 @@ Si cambian, se actualiza la fecha de vigencia que aparece al inicio de este docu
 
 ## Seguridad y sesiones
 
-*Vigente desde el 21 de diciembre de 2026.* Cómo protegemos tu acceso y qué puedes hacer tú para mantenerlo seguro.
+*Vigente desde el 31 de diciembre de 2026.* Cómo protegemos tu acceso y qué puedes hacer tú para mantenerlo seguro.
 
 **En resumen**
 
@@ -120,6 +208,8 @@ Si cambian, se actualiza la fecha de vigencia que aparece al inicio de este docu
 - Al entrar recibes un token firmado que caduca a las 24 horas.
 - Cada petición se comprueba contra la lista de sesiones activas del servidor: una sesión revocada deja de funcionar al instante, aunque el token no haya caducado.
 - Puedes tener hasta 10 sesiones abiertas (por ejemplo, teléfono y navegador).
+
+> Por ejemplo: Pierdes el teléfono: cambias la contraseña desde otro equipo y la sesión del teléfono deja de funcionar.
 
 ### Cerrar sesión
 
@@ -134,12 +224,16 @@ Si cambian, se actualiza la fecha de vigencia que aparece al inicio de este docu
 - Registro, cambio de contraseña, soporte y cotizaciones tienen límites propios.
 - Toda la entrada se valida en el servidor (formatos, rangos y coordenadas) y se rechazan campos no esperados.
 
+> Por ejemplo: Alguien prueba contraseñas al azar con tu correo: al quinto intento tiene que esperar.
+
 ### Tu parte
 
 - Usa una contraseña que no uses en otros sitios y no la compartas.
 - Cierra sesión en equipos compartidos.
 - Si crees que alguien conoce tu contraseña, cámbiala desde Perfil: así cierras sus sesiones.
 - Avisa a soporte si ves actividad que no reconoces.
+
+> Por ejemplo: Usaste la computadora de un cíber y olvidaste cerrar sesión: cambia tu contraseña y listo.
 
 ## Para el equipo
 
