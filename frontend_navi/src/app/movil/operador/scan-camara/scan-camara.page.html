@@ -1,5 +1,5 @@
 @let listo = conCodigo();
-<section class="visor" [class.es-reducido]="listo && !cameraErrorText()">
+<section class="visor" [class.es-reducido]="listo && !cameraErrorText()" [class.es-entera]="!!photoFile()">
   <!-- Siempre en el DOM: la cámara en vivo necesita el elemento antes de pedir el permiso. -->
   <video #liveVideo class="imagen en-vivo" [class.is-visible]="camera.active()" playsinline muted autoplay aria-label="Vista de la cámara en vivo"></video>
 
@@ -17,11 +17,13 @@
     @if (!camera.active() && !camera.starting()) {
       @if (photoPreview(); as foto) { <img [src]="foto" [alt]="photoFile() ? 'Foto del contenedor' : 'Imagen leída por la cámara'" class="imagen" /> }
     }
-    <div class="marco">
-      @if (ocrInProgress()) { <span class="barrido" aria-hidden="true"></span> }
+    <div class="marco" [class.es-leyendo]="escaneando()" [class.es-logrado]="confirmando()">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M3 22V13A10 10 0 0 1 13 3H22M78 3H87A10 10 0 0 1 97 13V22M97 78V87A10 10 0 0 1 87 97H78M22 97H13A10 10 0 0 1 3 87V78" /></svg>
+      @if (escaneando()) { <span class="pista" aria-hidden="true"><i></i></span> }
+      @if (confirmando()) { <span class="logrado" aria-hidden="true"><ion-icon name="checkmark"></ion-icon></span> }
       @if (camera.starting()) {
         <span class="espera" aria-hidden="true"></span>
-      } @else if (!camera.active() && !photoPreview()) {
+      } @else if (!camera.active() && !photoPreview() && !confirmando()) {
         <ion-icon [name]="listo ? 'image-outline' : 'camera-outline'" aria-hidden="true"></ion-icon>
         @if (listo) { <span>Sin foto</span> }
       }
@@ -29,7 +31,9 @@
     @if (!listo) {
       <p class="guia" aria-live="polite">
         {{
-          ocrInProgress()
+          confirmando()
+            ? 'Código leído'
+            : ocrInProgress()
             ? 'Analizando la imagen…'
             : camera.starting()
               ? 'Abriendo la cámara…'
@@ -72,10 +76,10 @@
 <section class="np-hoja panel">
   @if (!listo) {
     <header class="titulo">
-      <h1>{{ ocrInProgress() ? 'Leyendo código…' : camera.active() ? 'Encuadra el código' : 'Escanea el contenedor' }}</h1>
+      <h1>{{ confirmando() ? codigoVisible(displayedCode()) : ocrInProgress() ? 'Leyendo código…' : camera.active() ? 'Encuadra el código' : 'Escanea el contenedor' }}</h1>
       <app-ayuda tema="escaner" />
     </header>
-    <p class="sub">{{ camera.active() && !barcode.supported() ? 'Este teléfono no lee QR: usa «Leer» o «Código».' : 'Usa la cámara, elige una foto o escribe el código.' }}</p>
+    <p class="sub">{{ confirmando() ? 'Abriendo su ficha…' : ocrInProgress() ? 'No muevas nada, tarda un momento.' : camera.active() && !barcode.supported() ? 'Este teléfono no lee QR: usa «Leer» o «Código».' : 'Usa la cámara, elige una foto o escribe el código.' }}</p>
   }
 
   <!-- Las tres formas de leer el código, siempre a la vista. Con la cámara abierta, la primera lee la etiqueta. -->
@@ -89,7 +93,7 @@
     <button type="button" [disabled]="scanCaptured() || ocrInProgress()" (click)="openManualEntry()"><ion-icon name="keypad-outline" aria-hidden="true"></ion-icon>Código</button>
   </div>
 
-  @if (ocrInProgress()) {
+  @if (ocrInProgress() && ocrProgress() > 0) {
     <div class="lectura" role="status" aria-live="polite">
       <p><span>{{ ocrStatus() }}</span><span>{{ ocrProgress() }} %</span></p>
       <ion-progress-bar [value]="ocrProgress() / 100" aria-label="Progreso de lectura óptica"></ion-progress-bar>

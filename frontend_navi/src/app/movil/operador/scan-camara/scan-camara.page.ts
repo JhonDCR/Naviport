@@ -36,6 +36,11 @@ import { registrarError } from '../../../core/registro-errores';
 import { RevisionService } from '../revision/revision.service';
 import { fraseDeZonas, type Zona, ZonasDanioComponent } from './zonas-danio.component';
 
+/** Con una foto la lectura es instantánea: se deja ver una pasada completa del láser. */
+const PASADA_MS = 1_500;
+const CONFIRMACION_MS = 800;
+const ENCUADRE_MS = 900;
+
 type InspectionState = 'ok' | 'sello_roto' | 'averia';
 
 @Component({
@@ -82,8 +87,12 @@ export class ScanCamaraPage implements OnDestroy {
   readonly detectedCode = signal('');
   readonly displayedCode = computed(() => this.detectedCode().replace(/^#/, ''));
   readonly codigoVisible = codigoVisible;
+  /** Un momento con el visto verde sobre la imagen antes de pasar a la ficha. */
+  readonly confirmando = signal(false);
+  readonly escaneando = computed(() => !this.confirmando() && (this.camera.active() || this.ocrInProgress()));
+  private confirmTimer?: ReturnType<typeof setTimeout>;
   /** Hay un código por inspeccionar. Mientras la cámara vuelve a estar abierta, el visor grande la muestra. */
-  readonly conCodigo = computed(() => !!this.detectedCode() && !this.camera.active() && !this.camera.starting());
+  readonly conCodigo = computed(() => !!this.detectedCode() && !this.confirmando() && !this.camera.active() && !this.camera.starting());
   readonly scanCaptured = signal(false);
   readonly manualModalOpen = signal(false);
   readonly toastMessage = signal<string | null>(null);
@@ -189,6 +198,13 @@ export class ScanCamaraPage implements OnDestroy {
     });
   }
 
+  private celebrarLectura(): void {
+    clearTimeout(this.confirmTimer);
+    this.confirmando.set(true);
+    this.confirmTimer = setTimeout(() => this.confirmando.set(false), CONFIRMACION_MS);
+    void this.haptics.notifySuccess();
+  }
+
   private async lookupContainer(code: string, sequence: number): Promise<void> {
     try {
       const results = await this.api.get<ApiCargaBusqueda[]>(`/cargas?q=${encodeURIComponent(code)}`);
@@ -211,6 +227,7 @@ export class ScanCamaraPage implements OnDestroy {
     this.barcode.stop();
     this.camera.stop();
     clearTimeout(this.lookupTimer);
+    clearTimeout(this.confirmTimer);
     this.releasePhotoPreview();
     void this.ocr.terminate();
   }
@@ -244,6 +261,9 @@ export class ScanCamaraPage implements OnDestroy {
     this.cameraSkipped.set(false);
     if (await this.camera.start(video)) {
       void this.haptics.impactLight();
+      // Un instante para encuadrar y ver el láser antes de la primera lectura.
+      await new Promise((listo) => setTimeout(listo, ENCUADRE_MS));
+      if (this.destroyed || !this.camera.active()) return;
       // Con la cámara abierta, los QR y códigos de barras se leen solos; la etiqueta pintada sigue por OCR.
       void this.barcode.start(video, (code) => this.onBarcodeRead(code));
     }
@@ -253,7 +273,6 @@ export class ScanCamaraPage implements OnDestroy {
     if (this.destroyed || this.scanCaptured()) return;
     // El fotograma se copia antes de apagar la cámara: es la imagen que queda en el visor, no una foto de evidencia.
     const fotograma = this.camera.captureFrame();
-    this.camera.stop();
     this.releasePhotoPreview();
     this.photoFile.set(null);
     this.ocrCandidates.set([]);
@@ -261,10 +280,11 @@ export class ScanCamaraPage implements OnDestroy {
     this.submitError.set(null);
     this.detectedCode.set(`#${code}`);
     this.codeSource.set('qr');
+    this.celebrarLectura();
     void fotograma.then((imagen) => {
+      if (this.codeSource() === 'qr') this.camera.stop();
       if (imagen && !this.destroyed && !this.photoPreview() && this.codeSource() === 'qr') this.photoPreview.set(URL.createObjectURL(imagen));
     });
-    void this.haptics.notifySuccess();
   }
 
   async switchCamera(): Promise<void> {
@@ -472,12 +492,12 @@ export class ScanCamaraPage implements OnDestroy {
     this.ocrProgress.set(0);
     this.ocrStatus.set('Buscando un QR');
     try {
-      const qr = await codigoEnFoto(file);
+      const [qr] = await Promise.all([codigoEnFoto(file), new Promise((listo) => setTimeout(listo, PASADA_MS))]);
       if (this.destroyed) return;
       if (qr) {
         this.detectedCode.set(`#${qr}`);
         this.codeSource.set('qr');
-        void this.haptics.notifySuccess();
+        this.celebrarLectura();
         return;
       }
       this.ocrStatus.set('Preparando el lector');
