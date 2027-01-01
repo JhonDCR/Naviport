@@ -70,12 +70,12 @@ export const AYUDA = {
     ],
   },
   geovisor: {
-    titulo: 'Geovisor',
-    resumen: 'Mapa de la operación: puertos, geocercas, rutas y flota en vivo.',
+    titulo: 'Mapa en vivo',
+    resumen: 'Dónde está cada buque, cuándo llega y qué espera cada puerto.',
     pasos: [
-      'Activa o apaga capas desde «Capas».',
-      'Toca un punto para ver su geocerca; usa «Dibujar» para crear una zona nueva.',
-      'El simulador mueve buques de prueba para ensayar alertas de geocerca.',
+      'Elige un buque para ver su llegada, el mar que le espera y su carga. Los que tienen algo por revisar aparecen primero.',
+      'Mueve la barra de abajo para ver dónde estaba la flota o dónde estará; «Volver a ahora» regresa al presente.',
+      'Con «Nueva zona» marcas un lugar del mapa y el sistema anota cuándo entra o sale un buque.',
     ],
   },
   reportes: {

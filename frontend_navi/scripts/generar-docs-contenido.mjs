@@ -19,6 +19,7 @@ function seccion(s, nivel = '###') {
   for (const p of s.parrafos ?? []) partes.push(p, '');
   for (const p of s.puntos ?? []) partes.push(`- ${p}`);
   if (s.puntos?.length) partes.push('');
+  if (s.ejemplo) partes.push(`> Por ejemplo: ${s.ejemplo}`, '');
   if (s.enlace) partes.push(`[${s.enlace.texto}](${s.enlace.url})`, '');
   return partes.join('\n');
 }
@@ -40,6 +41,10 @@ function seccion(s, nivel = '###') {
     lineas.push(`## ${p.titulo}`, '', `*Vigente desde el ${fechaVigencia(p.vigente)}.* ${p.entrada}`, '', '**En resumen**', '');
     for (const r of p.resumen) lineas.push(`- **${r.titulo}** ${r.texto}`);
     lineas.push('');
+    if (p.tabla) {
+      const fila = (celdas) => `| ${celdas.join(' | ')} |`;
+      lineas.push(`### ${p.tabla.titulo}`, '', fila(p.tabla.columnas), fila(p.tabla.columnas.map(() => '---')), ...p.tabla.filas.map(fila), '');
+    }
     for (const s of p.secciones) lineas.push(seccion(s));
   }
   lineas.push(

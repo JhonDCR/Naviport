@@ -2,7 +2,7 @@
 // según docs/naviport-referencia-v2.html. Los tokens `--np-*` y las piezas `np-` solo existen dentro de esos seis
 // paneles: Perfil, Detalle y la barra de navegación siguen con los `--m-*` de movil.scss.
 
-$paneles: ':is(app-inicio-cliente, app-seguimiento, app-cotizaciones-cliente, app-inicio-empleado, app-scan-camara, app-estadisticas-operador)';
+$paneles: ':is(app-inicio-cliente, app-seguimiento, app-cotizaciones-cliente, app-inicio-empleado, app-scan-camara, app-estadisticas-operador, app-alertas)';
 
 #{$paneles} {
   --np-bg: #eceff3;
@@ -29,7 +29,7 @@ $paneles: ':is(app-inicio-cliente, app-seguimiento, app-cotizaciones-cliente, ap
   // Contenedores: mismo tono en claro y oscuro.
   --np-caja-gris: #8390a1;
   --np-caja-rojo: #c8323f;
-  --np-lado: calc(var(--m-page-x) - 8px); // 12 px, o más si la pantalla reserva borde
+  --np-lado: var(--m-page-x);
   --np-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -105,6 +105,63 @@ html.navi-dark #{$paneles} {
 .ayuda-visor button.ayuda-boton { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: #0f1316; color: #fff; font-size: 20px; font-weight: 500; cursor: pointer; }
 .np-cuenta { position: absolute; top: 3px; right: 0; padding: 1px 6px; border-radius: 10px; background: #b8232f; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
 
+// ── Cuerpo bajo la portada: la pisa con las esquinas redondas ──
+.np-cuerpo {
+  position: relative;
+  z-index: 1;
+  min-height: 40vh;
+  margin-top: -24px;
+  padding-top: 22px;
+  border-radius: 24px 24px 0 0;
+  background: var(--np-bg);
+
+  > .np-grupo:first-child, > section:first-child > .np-grupo { padding-top: 0; }
+  .np-grupo { padding-inline: var(--m-page-x); }
+  > .np-hoja { margin-inline: var(--m-page-x); }
+}
+.np-cuerpo .np-lista, .np-cuerpo .np-tarjeta { margin-inline: var(--m-page-x); }
+.np-huesos { display: grid; gap: 12px; padding: 0 var(--m-page-x); }
+// Sobre la foto, los iconos van en blanco.
+app-portada .np-icono, app-portada app-ayuda button.ayuda-boton:nth-child(n) { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-size: 23px; font-weight: 500; cursor: pointer; }
+app-portada .np-cuenta { background: #ffb703; color: #0b1b2e; }
+
+// ── Recorrido: lo navegado en azul y el buque donde va ──
+.np-viaje {
+  --tono: var(--np-azul);
+  position: relative;
+  height: 6px;
+  margin: 18px 0 12px;
+  border-radius: 3px;
+  background: linear-gradient(var(--tono), var(--tono)) 0 / calc(var(--p) * 100%) 100% no-repeat, var(--np-linea);
+
+  i { position: absolute; top: -6px; left: clamp(0px, calc(var(--p) * 100% - 9px), calc(100% - 18px)); box-sizing: border-box; width: 18px; height: 18px; border: 5px solid var(--tono); border-radius: 50%; background: #fff; }
+  &.es-tarde { --tono: var(--np-rojo); }
+}
+
+// ── Fila con icono, igual que las de Perfil ──
+.np-tarea {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--np-texto);
+  font: inherit;
+  text-align: left;
+
+  &:is(button) { cursor: pointer; &:active { background: var(--np-bg); } &:focus-visible { outline-offset: -3px; } }
+  > i { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--np-bg); font-size: 19px; }
+  > .es-rojo { color: var(--np-rojo); }
+  > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  b { display: block; font-size: 15px; font-weight: 600; }
+  > span > span { display: block; color: var(--np-suave); font-size: 13px; }
+  > ion-icon { flex: none; color: var(--np-suave); font-size: 16px; }
+}
+.np-lista > .np-tarea + .np-tarea::before { left: 64px; }
+
 // ── Estado: cuadro de color y nombre del mismo color ──
 .np-st {
   display: inline-flex;
@@ -155,7 +212,7 @@ html.navi-dark #{$paneles} {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 24px calc(var(--np-lado) + 12px) 10px;
+  padding: 24px var(--np-lado) 10px;
 
   h2 { min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
   h2 .np-st { font-size: 16px; &::before { width: 10px; height: 10px; } }
@@ -199,15 +256,20 @@ html.navi-dark #{$paneles} {
 .np-btn--mini { position: relative; min-height: 44px; padding: 0 20px; border-radius: 12px; font-size: 14px; &::after { content: ''; position: absolute; inset: -2px 0; } }
 .np-btn:disabled { opacity: 0.55; }
 
-// ── Pestañas: el título de la lista, subrayado en la abierta ──
-.np-pestanas {
-  display: flex;
-  gap: 24px;
-  padding: 0 var(--m-page-x);
-  border-bottom: 1px solid var(--np-linea);
+// ── Dos vistas de lo mismo: un control partido, con la abierta en blanco ──
+.np-segmentos {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 0 var(--m-page-x);
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--np-linea) 62%, transparent);
 
-  button { min-height: 48px; padding: 0; border: 0; background: none; color: var(--np-suave); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-  [aria-selected='true'] { color: var(--np-texto); box-shadow: inset 0 -3px var(--np-azul-texto); }
+  + .np-grupo, + section > .np-grupo { padding-top: 22px; }
+  button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 11px; background: none; color: var(--np-suave); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  [aria-selected='true'] { background: var(--np-superficie); color: var(--np-texto); }
 }
 
 // ── Filtros rápidos con su cantidad: una fila que se desliza si no cabe ──

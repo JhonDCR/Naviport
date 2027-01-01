@@ -151,7 +151,17 @@ export function prefersMobileUiAt(targetUrl: string): boolean {
   return prefersMobileUi(query ? `?${query}` : undefined);
 }
 
-/** Rutas públicas de la web que, en vista móvil, se sustituyen por la app. */
+/**
+ * `true` si la web debe ceder el sitio a la app: en la app nativa o con `?vista=movil`. Un teléfono, por sí solo,
+ * no basta: su navegador muestra la web en versión móvil y a la app se entra desde el menú («Abrir la app»).
+ */
+export function soloAppAt(targetUrl: string): boolean {
+  if (Capacitor.isNativePlatform()) return true;
+  const query = targetUrl.split('#')[0].split('?')[1] ?? '';
+  return forcedView(query ? `?${query}` : undefined) === 'movil';
+}
+
+/** Rutas públicas de la web que, con la vista móvil forzada, se sustituyen por la app. */
 export const PUBLIC_WEB_PATHS = [
   '/servicios',
   '/rutas-maritimas',
