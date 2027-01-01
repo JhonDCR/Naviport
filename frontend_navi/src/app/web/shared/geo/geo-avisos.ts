@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface Aviso { id: number; titulo: string; detalle: string; nivel: 'info' | 'alerta' }
 
-/** Avisos breves sobre el mapa: se ven los tres últimos y se retiran solos. */
+/** Avisos breves sobre el mapa: se ven los dos últimos y se retiran solos. */
 @Injectable()
 export class GeoAvisos {
   private siguiente = 0;
@@ -10,7 +10,7 @@ export class GeoAvisos {
 
   avisar(titulo: string, detalle: string, nivel: Aviso['nivel']): void {
     const id = ++this.siguiente;
-    this.lista.update(lista => [...lista.slice(-2), { id, titulo, detalle, nivel }]);
+    this.lista.update(lista => [...lista.slice(-1), { id, titulo, detalle, nivel }]);
     setTimeout(() => this.cerrar(id), nivel === 'alerta' ? 8000 : 5000);
   }
 

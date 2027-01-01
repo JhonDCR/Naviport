@@ -1,42 +1,37 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { Marker, Popup } from 'maplibre-gl';
-import { GeoCapaCalor } from './geo-capa-calor';
+import { Marker } from 'maplibre-gl';
 import { GeoEstado } from './geo-estado';
 import { GeoLienzo } from './geo-lienzo';
-import { escapar, fechaTexto } from './geo-textos';
-import { etiquetasEvento, type Coordenada, type EventoGeo, type FiltroEvento } from './geo.models';
+import type { EventoGeo, FiltroEvento } from './geo.models';
 import { GeoService } from './geo.service';
 
-/** Pestaña «Eventos»: auditoría geográfica, desvíos recientes y localización de un evento en el mapa. */
+/** Pestaña «Registro»: lo que pasó en el mapa (zonas, entradas, salidas y desvíos) y dónde. */
 @Injectable()
 export class GeoRegistro {
   private readonly geo = inject(GeoService);
   private readonly estado = inject(GeoEstado);
   private readonly lienzo = inject(GeoLienzo);
-  private readonly calor = inject(GeoCapaCalor);
-  private pulso?: Marker;
-  private popup?: Popup;
+  private marca?: Marker;
   private temporizador?: ReturnType<typeof setTimeout>;
-  readonly eventos = this.estado.eventos;
+  readonly eventos = signal<readonly EventoGeo[] | null>(null);
   readonly filtro = signal<FiltroEvento>('todos');
-  /** Desvíos registrados en las últimas 24 h (indicador de Gerencia). */
-  readonly desviosRecientes = signal(0);
+  readonly error = signal(false);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
   }
 
   async refrescar(): Promise<void> {
-    const eventos = await this.geo.eventos(this.estado.vida, this.filtro());
-    if (eventos.length || this.estado.enLinea()) this.eventos.set(eventos);
-    if (this.estado.capas().calor) void this.calor.cargar(true);
-    void this.contarDesvios();
-  }
-
-  async contarDesvios(): Promise<void> {
-    const desvios = await this.geo.eventos(this.estado.vida, 'alertas');
-    const limite = Date.now() - 86_400_000;
-    this.desviosRecientes.set(desvios.filter(evento => Date.parse(evento.fecha) >= limite).length);
+    const filtro = this.filtro();
+    try {
+      const eventos = await this.geo.eventos(filtro, this.estado.vida);
+      // Si mientras tanto se cambió el filtro, esta respuesta ya no sirve.
+      if (filtro !== this.filtro()) return;
+      this.eventos.set(eventos);
+      this.error.set(false);
+    } catch {
+      if (!this.estado.vida.aborted) this.error.set(true);
+    }
   }
 
   filtrar(filtro: FiltroEvento): void {
@@ -44,31 +39,16 @@ export class GeoRegistro {
     void this.refrescar();
   }
 
-  /** Guarda un evento en la API y vuelve a leer la lista. */
-  async registrar(evento: Parameters<GeoService['registrarEvento']>[0]): Promise<void> {
-    await this.geo.registrarEvento(evento);
-    await this.refrescar();
-  }
-
-  /** Centra el mapa en el evento y lo señala unos segundos con un pulso y su descripción. */
+  /** Centra el mapa en el evento y marca el lugar unos segundos. */
   localizar(evento: EventoGeo): void {
     const mapa = this.lienzo.mapa;
     if (!mapa || evento.lat === null || evento.lng === null) return;
-    const coord: Coordenada = [evento.lng, evento.lat];
-    this.lienzo.volar(coord, 5.5);
-    this.pulso?.remove();
-    this.popup?.remove();
+    this.lienzo.volar([evento.lng, evento.lat], 5);
+    this.marca?.remove();
     clearTimeout(this.temporizador);
     const elemento = document.createElement('div');
-    elemento.className = `geo-pulso geo-pulso-${evento.tipo}`;
-    this.pulso = new Marker({ element: elemento }).setLngLat(coord).addTo(mapa);
-    this.popup = new Popup({ closeButton: false, offset: 14, className: 'geo-popup' }).setLngLat(coord)
-      .setHTML(`<strong>${escapar(etiquetasEvento[evento.tipo] ?? evento.tipo)}</strong><span>${escapar(evento.detalle)}</span>`
-        + `<span>${escapar(fechaTexto(evento.fecha))}</span>`)
-      .addTo(mapa);
-    this.temporizador = setTimeout(() => {
-      this.pulso?.remove();
-      this.pulso = undefined;
-    }, 6000);
+    elemento.className = 'geo-marca-evento';
+    this.marca = new Marker({ element: elemento }).setLngLat([evento.lng, evento.lat]).addTo(mapa);
+    this.temporizador = setTimeout(() => this.marca?.remove(), 7000);
   }
 }

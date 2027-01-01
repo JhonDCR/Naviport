@@ -2,13 +2,13 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { ApiError } from '../api/session-api';
 import { GeoAvisos } from './geo-avisos';
 import { GeoCapaPuntos } from './geo-capa-puntos';
-import { etiquetasFigura, formatoArea, formatoKm, medirAnillo, normalizarAnillo, type Figura } from './geo-dibujo';
+import { centroDe, medidasZona, normalizarAnillo } from './geo-dibujo';
 import { GeoEstado } from './geo-estado';
 import { imagenDe, type ImagenLugar } from './geo-lugares';
 import { envolver } from './geo-math';
 import { GeoRegistro } from './geo-registro';
-import { coordTexto } from './geo-textos';
-import type { BorradorPunto, Coordenada, GeoPunto, TipoPunto } from './geo.models';
+import type { ZonaTrazada } from './geo-trazo';
+import type { BorradorPunto, GeoPunto, TipoPunto } from './geo.models';
 import { GeoService } from './geo.service';
 
 const maxRadioKm = 500;
@@ -20,11 +20,11 @@ export function validarPunto(borrador: BorradorPunto): string {
   if (borrador.codigo.trim() && !/^[A-Z]{2}[A-Z0-9]{3}$/u.test(borrador.codigo.trim().toUpperCase())) return 'El código UN/LOCODE tiene 5 caracteres: país (2 letras) y lugar (3), p. ej. ECGYE.';
   if (!Number.isFinite(borrador.lat) || borrador.lat < -90 || borrador.lat > 90) return 'La latitud debe estar entre -90 y 90.';
   if (!Number.isFinite(borrador.lng) || borrador.lng < -180 || borrador.lng > 180) return 'La longitud debe estar entre -180 y 180.';
-  if (!Number.isFinite(borrador.radioKm) || borrador.radioKm < 0 || borrador.radioKm > maxRadioKm) return 'El radio de la geocerca va de 0 a 500 km.';
+  if (!Number.isFinite(borrador.radioKm) || borrador.radioKm < 0 || borrador.radioKm > maxRadioKm) return 'El radio va de 0 a 500 km.';
   return '';
 }
 
-/** Alta, edición y baja de puntos y geocercas. */
+/** Alta, edición y baja de zonas. */
 @Injectable()
 export class GeoEdicion {
   private readonly geo = inject(GeoService);
@@ -42,30 +42,24 @@ export class GeoEdicion {
   });
   readonly zona = computed(() => {
     const zona = this.borrador()?.zona;
-    if (!zona) return '';
-    const { areaKm2, perimetroKm } = medirAnillo(zona);
-    return `${zona.length - 1} vértices · ${formatoArea(areaKm2)} · perímetro ${formatoKm(perimetroKm)}`;
+    return zona ? medidasZona(zona) : '';
   });
 
-  nuevo(coord: Coordenada): void {
-    const tipo = this.estado.tiposPermitidos()[0];
-    this.empezar({
-      nombre: '', codigo: '', tipo, lat: redondear(coord[1]), lng: redondear(envolver(coord[0])),
-      radioKm: tipo === 'alerta' ? 80 : 25, notas: '', imagen: null, zona: null,
-    });
-  }
-
-  /** Convierte una figura en un punto con geocerca: el círculo usa su radio; las demás, la zona poligonal. */
-  nuevoDesdeFigura(figura: Figura, zona: Coordenada[] | null): void {
+  /** Empieza una zona con la figura trazada en el mapa; devuelve el problema si no sirve. */
+  nueva(trazada: ZonaTrazada): string {
     const permitidos = this.estado.tiposPermitidos();
     const tipo: TipoPunto = permitidos.includes('alerta') ? 'alerta' : permitidos[0];
-    const radioKm = figura.radioKm ?? 0;
-    this.empezar({
-      nombre: figura.nombre, codigo: '', tipo, imagen: null, zona,
-      lat: redondear(figura.centro[1]), lng: redondear(envolver(figura.centro[0])), radioKm: zona ? 0 : Math.min(maxRadioKm, Math.round(radioKm)),
-      notas: `${etiquetasFigura[figura.tipo]} dibujado: ${formatoArea(figura.areaKm2)}, perímetro ${formatoKm(figura.perimetroKm)}.`,
-    });
-    if (!zona && radioKm > maxRadioKm) this.error.set('El radio máximo de una geocerca es 500 km: se ajustó a 500.');
+    const comunes = { nombre: '', codigo: '', tipo, notas: '', imagen: null };
+    if ('anillo' in trazada) {
+      const zona = normalizarAnillo(trazada.anillo);
+      if (!zona) return 'El contorno cruza el borde del mapa (180°). Dibújalo a un solo lado.';
+      const [lng, lat] = centroDe(zona);
+      this.empezar({ ...comunes, lat: redondear(lat), lng: redondear(lng), radioKm: 0, zona });
+      return '';
+    }
+    const { centro: [lng, lat], radioKm } = trazada;
+    this.empezar({ ...comunes, lat: redondear(lat), lng: redondear(envolver(lng)), radioKm: Math.min(maxRadioKm, radioKm || 50), zona: null });
+    return '';
   }
 
   private empezar(datos: BorradorPunto): void {
@@ -116,13 +110,13 @@ export class GeoEdicion {
       const existente = id ? this.estado.punto(id) : undefined;
       const punto = existente ? await this.geo.actualizarPunto(existente, datos) : await this.geo.crearPunto(datos);
       this.estado.puntos.update(lista => existente ? lista.map(item => item.id === existente.id ? punto : item) : [...lista, punto]);
-      this.avisos.avisar(existente ? 'Punto actualizado' : 'Punto creado', punto.local ? `${punto.nombre} se guardó en este navegador (sin conexión).` : `${punto.nombre} quedó sincronizado para Gerencia y Administración.`, 'info');
+      this.avisos.avisar(existente ? 'Zona actualizada' : 'Zona creada', punto.nombre, 'info');
       this.capa.quitarBorrador();
       this.borrador.set(null);
       alGuardar(punto.id);
       void this.registro.refrescar();
     } catch (error) {
-      this.error.set(error instanceof ApiError ? error.message : 'No pudimos guardar el punto. Revisa la conexión y vuelve a intentarlo.');
+      this.error.set(error instanceof ApiError ? error.message : 'No pudimos guardar la zona. Revisa la conexión y vuelve a intentarlo.');
     } finally {
       this.guardando.set(false);
     }
@@ -135,10 +129,10 @@ export class GeoEdicion {
       this.borrador.set(null);
       this.estado.seleccion.set(null);
       this.capa.dibujar();
-      this.avisos.avisar('Punto eliminado', punto.nombre, 'info');
+      this.avisos.avisar('Zona eliminada', punto.nombre, 'info');
       void this.registro.refrescar();
     } catch (error) {
-      this.error.set(error instanceof ApiError ? error.message : 'No pudimos eliminar el punto. Vuelve a intentarlo en unos segundos.');
+      this.error.set(error instanceof ApiError ? error.message : 'No pudimos eliminar la zona. Vuelve a intentarlo en unos segundos.');
     }
   }
 
@@ -152,16 +146,11 @@ export class GeoEdicion {
       this.estado.puntos.update(lista => lista.map(item => item.id === id ? actualizado : item));
       this.borrador.update(actual => actual?.id === id ? { ...actual, ...coords } : actual);
       this.capa.dibujar();
-      this.avisos.avisar('Posición actualizada', `${punto.nombre}: ${coordTexto([coords.lng, coords.lat])}`, 'info');
+      this.avisos.avisar('Zona movida', punto.nombre, 'info');
       void this.registro.refrescar();
     } catch (error) {
       this.capa.colocar(id, punto);
-      this.avisos.avisar('El punto volvió a su posición', error instanceof ApiError ? error.message : 'No pudimos guardar el cambio. Arrástralo de nuevo.', 'alerta');
+      this.avisos.avisar('La zona volvió a su lugar', error instanceof ApiError ? error.message : 'No pudimos guardar el cambio. Arrástralo de nuevo.', 'alerta');
     }
-  }
-
-  /** Zona poligonal de la figura; `null` si es un círculo o si cruza el antimeridiano y no sirve como geocerca. */
-  zonaDe(figura: Figura): Coordenada[] | null {
-    return figura.tipo === 'circulo' ? null : normalizarAnillo(figura.anillo);
   }
 }
