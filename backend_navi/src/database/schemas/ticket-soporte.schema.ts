@@ -12,6 +12,24 @@ export type TipoTicketSoporte =
 export type PrioridadTicket = 'baja' | 'media' | 'alta';
 export type EstadoTicket = 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado';
 
+/** Mensaje del chat posterior a la consulta inicial, que sigue en `mensaje`. */
+@Schema({ _id: false })
+export class MensajeSoporte {
+  @Prop({ required: true, type: String, enum: ['usuario', 'equipo'] })
+  autor: 'usuario' | 'equipo';
+
+  @Prop({ required: true, trim: true })
+  nombre: string;
+
+  @Prop({ required: true, trim: true })
+  texto: string;
+
+  @Prop({ required: true })
+  fecha: Date;
+}
+
+const MensajeSoporteSchema = SchemaFactory.createForClass(MensajeSoporte);
+
 @Schema({ collection: 'tickets_soporte', timestamps: true })
 export class TicketSoporte {
   @Prop({ required: true, unique: true, trim: true, index: true })
@@ -53,8 +71,12 @@ export class TicketSoporte {
   })
   estado: EstadoTicket;
 
+  /** Última respuesta del equipo; es la que muestra la app móvil. */
   @Prop({ trim: true })
   respuesta?: string;
+
+  @Prop({ type: [MensajeSoporteSchema], default: [] })
+  mensajes: MensajeSoporte[];
 
   @Prop({ type: Types.ObjectId, ref: 'Usuario' })
   atendidoPor?: Types.ObjectId;

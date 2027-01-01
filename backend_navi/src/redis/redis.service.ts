@@ -120,6 +120,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  private readonly memoryConfirmaciones = new Map<string, number>();
+
   async onModuleInit(): Promise<void> {
     try {
       await this.client.connect();
@@ -208,6 +210,25 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.handleRedisFailure('guardarDesafioGoogle', err);
       throw new ServiceUnavailableException('Verificación con Google no disponible');
     }
+  }
+
+  /** Contraseña confirmada hace poco: confirmacion:{idUsuario}:{sesion} (String con TTL). */
+  async guardarConfirmacion(idUsuario: string, sesion: string, ttlMs: number): Promise<void> {
+    const key = `confirmacion:${idUsuario}:${sesion}`;
+    await this.executeWrite(
+      'guardarConfirmacion',
+      () => this.memoryConfirmaciones.set(key, Date.now() + ttlMs),
+      () => this.client.set(key, '1', 'PX', ttlMs),
+    );
+  }
+
+  async hayConfirmacion(idUsuario: string, sesion: string): Promise<boolean> {
+    const key = `confirmacion:${idUsuario}:${sesion}`;
+    return this.executeRead(
+      'hayConfirmacion',
+      async () => (await this.client.exists(key)) === 1,
+      () => (this.memoryConfirmaciones.get(key) ?? 0) > Date.now(),
+    );
   }
 
   async consumirDesafioGoogle(nonce: string): Promise<boolean> {

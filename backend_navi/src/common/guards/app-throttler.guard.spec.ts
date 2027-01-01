@@ -89,6 +89,11 @@ describe('AppThrottlerGuard', () => {
     expect(soporte.strict).toBe(true);
     expect(soporte.limit).toBe(15);
 
+    const ticket = '/api/v1/soporte/6b36f2467a9ef4a62ef4cbc8';
+    expect(resolveRouteThrottlePolicy(ticket, undefined, undefined, 'GET').limit).toBe(DEFAULT_THROTTLE_LIMIT);
+    expect(resolveRouteThrottlePolicy(`${ticket}/mensajes`, undefined, undefined, 'POST').limit).toBe(40);
+    expect(resolveRouteThrottlePolicy(`${ticket}/responder`, undefined, undefined, 'PATCH').limit).toBe(15);
+
     const cotizaciones = resolveRouteThrottlePolicy('/api/v1/cotizaciones');
     expect(cotizaciones.strict).toBe(true);
     expect(cotizaciones.limit).toBe(15);

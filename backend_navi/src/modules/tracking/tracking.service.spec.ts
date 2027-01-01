@@ -131,6 +131,37 @@ describe('TrackingService', () => {
     expect(mockRedisService.marcarNotificacionLeida).toHaveBeenCalledWith(sub, id);
   });
 
+  it('no repite avisos ya guardados ni anuncia la llegada de un viaje terminado', async () => {
+    const lista = (valor: unknown) => {
+      const consulta: Record<string, jest.Mock> = {};
+      for (const paso of ['sort', 'limit', 'populate', 'lean']) consulta[paso] = jest.fn(() => consulta);
+      consulta.exec = jest.fn().mockResolvedValue(valor);
+      return consulta;
+    };
+    const ayer = new Date(Date.now() - 86_400_000);
+    const carga = (codigo: string, estado: string, llegadaEstimada: Date) => ({
+      _id: new Types.ObjectId(), codigoContenedor: codigo, historialEventos: [],
+      viajeId: { codigo: 'V-1', estado, fechas: { llegadaEstimada } },
+    });
+    mockNotificacionModel.find.mockReturnValue(lista([
+      { _id: new Types.ObjectId(), tipo: 'retraso', titulo: 'Viaje retrasado', mensaje: '', codigoContenedor: '#CN-1', referenciaId: 'r1', leida: false, createdAt: ayer },
+    ]));
+    mockCargaModel.find.mockReturnValue(lista([
+      carga('#CN-1', 'retrasado', ayer),
+      carga('#CN-2', 'finalizado', ayer),
+      carga('#CN-3', 'retrasado', ayer),
+    ]));
+
+    const avisos = await service.obtenerNotificacionesCliente({
+      sub: String(new Types.ObjectId()), correo: 'c@c.ec', rol: RolUsuario.CLIENTE, nombre: 'C',
+    });
+
+    expect(avisos.map(({ codigoContenedor }) => codigoContenedor).sort()).toEqual(['#CN-1', '#CN-3']);
+    expect(avisos.find(({ codigoContenedor }) => codigoContenedor === '#CN-1')?.referenciaId).toBe('r1');
+    // La fecha es la del retraso, no la de la consulta.
+    expect(avisos.find(({ codigoContenedor }) => codigoContenedor === '#CN-3')?.fecha).toEqual(ayer);
+  });
+
   it('rejects notices outside the current recipient', async () => {
     mockNotificacionModel.findOne.mockReturnValue({
       lean: () => ({ exec: jest.fn().mockResolvedValue(null) }),

@@ -21,6 +21,7 @@ import { RedisService } from '../../redis/redis.service';
 import { AuthModule } from '../auth/auth.module';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { ConfirmacionAdminInterceptor } from './confirmacion-admin.interceptor';
 import { WebAuditInterceptor } from './web-audit.interceptor';
 
 type State = 'nueva' | 'en_atencion' | 'resuelta';
@@ -199,7 +200,7 @@ export class WebAlertsController {
     { name: alertModel, schema }, { name: AuditoriaLog.name, schema: AuditoriaLogSchema },
   ])],
   controllers: [WebAlertsController],
-  providers: [WebAlertsService, { provide: APP_INTERCEPTOR, useClass: WebAuditInterceptor }],
+  providers: [WebAlertsService, { provide: APP_INTERCEPTOR, useClass: ConfirmacionAdminInterceptor }, { provide: APP_INTERCEPTOR, useClass: WebAuditInterceptor }],
   exports: [WebAlertsService],
 })
 export class WebOperationsModule {}

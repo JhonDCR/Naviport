@@ -41,6 +41,20 @@ export class PreferenciasUsuario {
 
   @Prop({ type: String, default: 'es', enum: ['es', 'en'] })
   idioma: 'es' | 'en';
+
+  /** Administración: pedir la contraseña antes de cambiar datos. Apagado salvo que la persona lo active. */
+  @Prop({ default: false })
+  confirmarCambios?: boolean;
+}
+
+/** Constancia de qué versión de la privacidad y los términos aceptó y cuándo. */
+@Schema({ _id: false })
+export class AceptacionPoliticas {
+  @Prop({ required: true })
+  version: string;
+
+  @Prop({ required: true })
+  fecha: Date;
 }
 
 /** Teléfono o navegador que recibe push (FCM). El token no se devuelve en el perfil (`select: false`). */
@@ -89,6 +103,10 @@ export class Usuario {
     default: () => ({ notificacionesPush: true, modoOscuro: false, idioma: 'es' }),
   })
   preferencias: PreferenciasUsuario;
+
+  /** Las cuentas anteriores a esta constancia y las creadas por un administrador no la tienen. */
+  @Prop({ type: AceptacionPoliticas })
+  politicasAceptadas?: AceptacionPoliticas;
 
   @Prop({ default: true })
   activo: boolean;

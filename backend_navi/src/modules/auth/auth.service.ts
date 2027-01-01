@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -20,6 +21,7 @@ import {
   Usuario,
   UsuarioDocument,
 } from '../../database/schemas';
+import { CONFIRMACION_MS } from '../web-operations/confirmacion-admin.interceptor';
 import { RedisService } from '../../redis/redis.service';
 import {
   CambiarPasswordDto,
@@ -269,6 +271,15 @@ export class AuthService {
         modoOscuro: false,
         idioma: 'es',
       },
+      // La fecha la pone el servidor; un administrador no acepta en nombre de otra persona.
+      ...(!permitirRolPersonalizado && dto.politicasAceptadas
+        ? {
+            politicasAceptadas: {
+              version: dto.politicasAceptadas,
+              fecha: new Date(),
+            },
+          }
+        : {}),
       activo: true,
     });
 
@@ -381,6 +392,7 @@ export class AuthService {
         dto.notificacionesPush ?? usuario.preferencias?.notificacionesPush ?? true,
       modoOscuro: dto.modoOscuro ?? usuario.preferencias?.modoOscuro ?? false,
       idioma: dto.idioma ?? usuario.preferencias?.idioma ?? 'es',
+      confirmarCambios: usuario.preferencias?.confirmarCambios ?? false,
     };
 
     await usuario.save();
@@ -599,6 +611,61 @@ export class AuthService {
     });
 
     return this.obtenerPerfil(idUsuario);
+  }
+
+  /** Vuelve a comprobar quién está en la sesión. No responde `401`: la sesión sigue siendo válida. */
+  async confirmarPassword(idUsuario: string, password: string, sesion: string) {
+    await this.comprobarPassword(idUsuario, password, sesion);
+    return { confirmada: true, duraMs: CONFIRMACION_MS };
+  }
+
+  /** La opción protege los datos de una sesión abierta: ni activarla ni quitarla vale sin la contraseña. */
+  async cambiarConfirmacion(
+    idUsuario: string,
+    activa: boolean,
+    password: string,
+    sesion: string,
+  ) {
+    await this.comprobarPassword(idUsuario, password, sesion);
+    await this.usuarioModel
+      .updateOne(
+        { _id: idUsuario },
+        { $set: { 'preferencias.confirmarCambios': activa } },
+      )
+      .exec();
+    await this.persistirAuditoria({
+      usuarioId: idUsuario,
+      accion: activa ? 'ACTIVAR_CONFIRMACION' : 'DESACTIVAR_CONFIRMACION',
+      entidad: 'usuarios',
+      entidadId: idUsuario,
+    });
+    return { activa };
+  }
+
+  private async comprobarPassword(
+    idUsuario: string,
+    password: string,
+    sesion: string,
+  ): Promise<void> {
+    const clave = `confirmar:${idUsuario}`;
+    const { permitido } =
+      await this.redisService.verificarYRegistrarIntentoLogin(clave);
+    if (!permitido) {
+      throw new HttpException(
+        'Demasiados intentos. Espera un minuto.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const usuario = await this.usuarioModel.findById(idUsuario).exec();
+    if (!usuario || !(await bcrypt.compare(password, usuario.password_hash))) {
+      throw new BadRequestException('La contraseña no es correcta.');
+    }
+    await this.redisService.limpiarIntentosLogin(clave);
+    await this.redisService.guardarConfirmacion(
+      idUsuario,
+      sesion,
+      CONFIRMACION_MS,
+    );
   }
 
   async cambiarPassword(

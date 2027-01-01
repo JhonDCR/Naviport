@@ -238,6 +238,7 @@ export class TrackingService {
       titulo: string;
       mensaje: string;
       codigoContenedor?: string;
+      referenciaId?: string;
       leida: boolean;
       createdAt?: Date;
     }>;
@@ -248,6 +249,8 @@ export class TrackingService {
       titulo: string;
       mensaje: string;
       codigoContenedor: string | null;
+      /** Registro del que trata el aviso (cotización, consulta…), para abrirlo desde la lista. */
+      referenciaId: string | null;
       fecha: Date;
       leida: boolean;
     }> = persistidas.map((n) => ({
@@ -256,9 +259,20 @@ export class TrackingService {
       titulo: n.titulo,
       mensaje: n.mensaje,
       codigoContenedor: n.codigoContenedor ?? null,
+      referenciaId: n.referenciaId ?? null,
       fecha: n.createdAt ?? new Date(),
       leida: Boolean(n.leida) || leidasIds.has(String(n._id)),
     }));
+    // Los avisos calculados completan a los guardados: si ya hay uno de lo mismo, no se repite.
+    const yaAvisado = (tipo: string, codigo: string, titulo?: string) =>
+      persistidas.some(
+        (n) =>
+          n.tipo === tipo &&
+          n.codigoContenedor === codigo &&
+          (titulo === undefined || n.titulo === titulo),
+      );
+    const ahora = Date.now();
+    const dia = 24 * 60 * 60 * 1000;
 
     if (user.rol === RolUsuario.CLIENTE || user.rol === RolUsuario.ADMIN) {
       const query: Record<string, unknown> = {};
@@ -281,35 +295,45 @@ export class TrackingService {
 
       for (const c of cargas) {
         const viajePop = c.viajeId as unknown as PopulatedViaje | null;
+        const llegada = viajePop?.fechas?.llegadaEstimada
+          ? new Date(viajePop.fechas.llegadaEstimada).getTime()
+          : null;
         if (viajePop?.estado === 'retrasado') {
           const id = `notif-retraso-${String(c._id)}`;
-          notificaciones.push({
-            id,
-            tipo: 'retraso',
-            titulo: `Viaje retrasado (${viajePop.codigo})`,
-            mensaje: `El contenedor ${c.codigoContenedor} en el buque ${viajePop.buqueId?.nombre ?? 'asignado'} registra retraso en ruta.`,
-            codigoContenedor: c.codigoContenedor,
-            fecha: new Date(),
-            leida: leidasIds.has(id),
-          });
-        } else if (viajePop?.fechas?.llegadaEstimada) {
-          const diffDias = Math.max(
-            0,
-            Math.ceil(
-              (new Date(viajePop.fechas.llegadaEstimada).getTime() -
-                Date.now()) /
-                (1000 * 60 * 60 * 24),
-            ),
-          );
-          if (diffDias <= 7) {
+          if (!yaAvisado('retraso', c.codigoContenedor)) {
+            notificaciones.push({
+              id,
+              tipo: 'retraso',
+              titulo: `Viaje retrasado (${viajePop.codigo})`,
+              mensaje: `El contenedor ${c.codigoContenedor} en el buque ${viajePop.buqueId?.nombre ?? 'asignado'} registra retraso en ruta.`,
+              codigoContenedor: c.codigoContenedor,
+              referenciaId: null,
+              // El día en que debía llegar; si aún no pasa, hoy.
+              fecha: new Date(Math.min(ahora, llegada ?? ahora)),
+              leida: leidasIds.has(id),
+            });
+          }
+        } else if (
+          viajePop &&
+          viajePop.estado !== 'finalizado' &&
+          llegada !== null &&
+          llegada > ahora
+        ) {
+          const diffDias = Math.ceil((llegada - ahora) / dia);
+          if (
+            diffDias <= 7 &&
+            !yaAvisado('arribo_proximo', c.codigoContenedor)
+          ) {
             const id = `notif-arribo-${String(c._id)}`;
             notificaciones.push({
               id,
               tipo: 'arribo_proximo',
-              titulo: `Arribo estimado en ${diffDias} días`,
+              titulo: `Arribo estimado en ${diffDias} ${diffDias === 1 ? 'día' : 'días'}`,
               mensaje: `Tu contenedor ${c.codigoContenedor} llegará pronto a ${viajePop.destinoId?.ciudad ?? 'puerto de destino'}.`,
               codigoContenedor: c.codigoContenedor,
-              fecha: new Date(),
+              referenciaId: null,
+              // Se avisa siete días antes de la llegada.
+              fecha: new Date(Math.min(ahora, llegada - 7 * dia)),
               leida: leidasIds.has(id),
             });
           }
@@ -322,14 +346,19 @@ export class TrackingService {
           eventosCompletados[eventosCompletados.length - 1] ??
           c.historialEventos[0];
 
-        if (ultimoEvento) {
+        const tituloEvento = `${c.codigoContenedor}: ${ultimoEvento?.estado}`;
+        if (
+          ultimoEvento &&
+          !yaAvisado('evento_timeline', c.codigoContenedor, tituloEvento)
+        ) {
           const id = `notif-ev-${String(c._id)}`;
           notificaciones.push({
             id,
             tipo: 'evento_timeline',
-            titulo: `${c.codigoContenedor}: ${ultimoEvento.estado}`,
+            titulo: tituloEvento,
             mensaje: `Ubicación registrada: ${ultimoEvento.ubicacion}`,
             codigoContenedor: c.codigoContenedor,
+            referenciaId: null,
             fecha: ultimoEvento.fecha,
             leida: leidasIds.has(id),
           });
@@ -337,7 +366,9 @@ export class TrackingService {
       }
     }
 
-    return notificaciones;
+    return notificaciones.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+    );
   }
 
   async marcarNotificacionLeida(user: JwtPayload, notificacionId: string) {
@@ -480,6 +511,9 @@ export class TrackingService {
             destino: viajePop.destinoId
               ? `${viajePop.destinoId.ciudad} (${viajePop.destinoId.nombre} - ${viajePop.destinoId.pais})`
               : 'N/A',
+            // [longitud, latitud], para dibujar la ruta en el mapa.
+            origenPunto: viajePop.origenId?.ubicacion?.coordinates ?? null,
+            destinoPunto: viajePop.destinoId?.ubicacion?.coordinates ?? null,
             fechas: viajePop.fechas,
             estado: viajePop.estado,
             diasRestantes,

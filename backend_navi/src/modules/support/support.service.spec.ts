@@ -20,10 +20,12 @@ describe('SupportService', () => {
     create: jest.fn(),
     find: jest.fn(),
     findById: jest.fn(),
+    findOne: jest.fn(),
   };
 
   const mockNotificacionModel = {
     create: jest.fn().mockResolvedValue({}),
+    findOneAndUpdate: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
   };
 
   const mockAuditoriaLogModel = {
@@ -193,5 +195,50 @@ describe('SupportService', () => {
         tipo: 'soporte',
       }),
     );
+  });
+
+  describe('chat', () => {
+    const cliente = {
+      sub: String(new Types.ObjectId()),
+      correo: 'contacto@garyindustries.com',
+      rol: RolUsuario.CLIENTE,
+      nombre: 'Gary Industries',
+    };
+    const gerente = { ...cliente, sub: String(new Types.ObjectId()), rol: RolUsuario.GERENTE, nombre: 'Elena' };
+    const abrir = (datos: Record<string, unknown>) => {
+      const ticket: Record<string, unknown> = { _id: new Types.ObjectId(), codigo: 'TKT-1', tipo: 'supervisor', mensajes: [], usuarioId: new Types.ObjectId(cliente.sub), save: jest.fn(), ...datos };
+      const lectura = { populate: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue(ticket) };
+      mockTicketModel.findOne
+        .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(ticket) })
+        .mockReturnValueOnce(lectura);
+      return ticket;
+    };
+
+    it('conserva la respuesta anterior, toma el caso y avisa al cliente', async () => {
+      const ticket = abrir({ estado: 'abierto', respuesta: 'Lo revisamos.' });
+      await service.escribirMensaje(String(ticket._id), 'Ya está listo', gerente);
+      expect(ticket.mensajes).toEqual([
+        expect.objectContaining({ autor: 'equipo', texto: 'Lo revisamos.' }),
+        expect.objectContaining({ autor: 'equipo', texto: 'Ya está listo', nombre: 'Elena' }),
+      ]);
+      expect(ticket).toMatchObject({ estado: 'en_proceso', respuesta: 'Ya está listo' });
+      expect(mockNotificacionModel.findOneAndUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ usuarioId: ticket.usuarioId, leida: false }), expect.anything(), { upsert: true },
+      );
+    });
+
+    it('reabre una consulta resuelta cuando el cliente vuelve a escribir y solo busca entre las suyas', async () => {
+      const ticket = abrir({ estado: 'resuelto' });
+      await service.escribirMensaje(String(ticket._id), 'Me queda una duda', cliente);
+      expect(ticket.estado).toBe('abierto');
+      expect(mockTicketModel.findOne).toHaveBeenCalledWith({ _id: ticket._id, usuarioId: new Types.ObjectId(cliente.sub) });
+    });
+
+    it('no admite mensajes en una consulta cerrada ni ajena', async () => {
+      const ticket = abrir({ estado: 'cerrado' });
+      await expect(service.escribirMensaje(String(ticket._id), 'Hola', cliente)).rejects.toThrow('cerrada');
+      mockTicketModel.findOne.mockReset().mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(null) });
+      await expect(service.escribirMensaje(String(ticket._id), 'Hola', cliente)).rejects.toThrow('no encontrado');
+    });
   });
 });

@@ -339,6 +339,32 @@ describe('AuthService', () => {
     expect(created.rol).toBe(RolUsuario.CLIENTE);
   });
 
+  it('guarda la versión de las políticas aceptada con la fecha del servidor', async () => {
+    mockUsuarioModel.findOne.mockReturnValue({
+      lean: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(null),
+      }),
+    });
+    const dto = {
+      nombre: 'Ana',
+      correo: 'ana@empresa.com',
+      password: 'password123',
+      politicasAceptadas: '2026-12-31',
+    };
+
+    await service.registrarUsuario(dto, false);
+    expect(mockUsuarioModel.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        politicasAceptadas: { version: '2026-12-31', fecha: expect.any(Date) },
+      }),
+    );
+
+    await service.registrarUsuario(dto, true, 'admin');
+    expect(mockUsuarioModel.create).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ politicasAceptadas: expect.anything() }),
+    );
+  });
+
   it('should reject login when user is suspended', async () => {
     mockUsuarioModel.findOne.mockReturnValue({
       exec: jest.fn().mockResolvedValue({
