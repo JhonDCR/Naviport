@@ -8,7 +8,7 @@
   </button>
 </header>
 
-@if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+@if (error() && !current()) { <p class="g-alert" role="alert">{{ error() }}</p> }
 @if (store.partial()) { <p class="g-alert" data-tone="info" role="status">No pudimos consultar una parte de las alertas. La lista puede estar incompleta.</p> }
 
 @switch (store.status()) {
@@ -26,52 +26,75 @@
       }
     </div>
 
-    <ul class="alerts" [class.without-actions]="filter() === 'resueltas'">
-      @for (alert of visible(); track alert.reference) {
-        <li class="g-panel alert" [attr.data-state]="alert.state">
-          <div class="alert-main">
-            <h2>{{ alert.title }}</h2>
-            <p>{{ alert.detail }}</p>
-            <p class="alert-meta">
-              @if (alert.link; as link) { <a class="g-link" [routerLink]="link.path" [queryParams]="link.query">{{ link.label }}</a> }
-              @if (alert.history.length) {
-                <button type="button" class="alert-more" [attr.aria-expanded]="expanded() === alert.reference" (click)="toggle(alert)">
-                  {{ expanded() === alert.reference ? 'Ocultar historial' : 'Ver historial' }}
-                </button>
-              }
-              @if (alert.updated) { <time [attr.datetime]="alert.updated">{{ dateTime(alert.updated) }}</time> }
-            </p>
-          </div>
-          <span class="g-status" [attr.data-tone]="states[alert.state].tone">{{ states[alert.state].label }}</span>
-          @if (alert.state !== 'resuelta') {
-            <div class="alert-actions">
-              @if (alert.state === 'nueva' && alert.trackingId) {
-                <button type="button" class="g-button is-main" [disabled]="!!pending()" (click)="attend(alert)">{{ pending() === alert.reference ? 'Guardando…' : 'Atender' }}</button>
-              }
-              @if (alert.state === 'en_atencion' && alert.trackingId) {
-                <button type="button" class="g-button is-main" [disabled]="!!pending()" (click)="resolve(alert)">Marcar resuelta</button>
-              }
-              @if (alert.active && (alert.effects.length || !alert.trackingId)) {
-                <button type="button" class="g-button g-button-secondary is-close" [disabled]="!!pending()" (click)="close(alert)">{{ alert.effects.length ? 'Cerrar caso' : 'Marcar resuelta' }}</button>
-              }
-            </div>
-          }
-          @if (expanded() === alert.reference) {
-            <ol class="history" aria-label="Historial de la alerta">
-              @for (entry of alert.history; track $index) {
-                <li [attr.data-tone]="states[entry.state].tone"><strong>{{ states[entry.state].label }}</strong><span>{{ entry.by }} · {{ dateTime(entry.at) }}</span></li>
-              }
-            </ol>
-          }
-        </li>
-      } @empty {
-        <li class="g-panel g-empty">
-          <ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true" />
-          <strong>{{ filter() === 'resueltas' ? 'Todavía no hay alertas resueltas' : 'Sin alertas pendientes' }}</strong>
-        </li>
-      }
-    </ul>
+    @for (group of groups(); track group.state) {
+      <h2 class="group">{{ states[group.state].plural }}</h2>
+      <ul class="g-panel alerts">
+        @for (alert of group.alerts; track alert.reference) {
+          <li [class.open]="opened() === alert.reference" [attr.data-state]="alert.state">
+            <button type="button" class="alert" aria-haspopup="dialog" (click)="open(alert)">
+              <ion-icon class="kind" [icon]="kindIcons[alert.kind]" [attr.data-tone]="states[alert.state].tone" aria-hidden="true" />
+              <span class="body"><strong>{{ alert.title }}</strong><span>{{ alert.detail }}</span></span>
+              <span class="when">
+                @if (late(alert); as note) { <strong>{{ note }}</strong> }
+                @if (alert.updated) { <time [attr.datetime]="alert.updated">{{ when(alert.updated) }}</time> }
+              </span>
+              <ion-icon class="go" [icon]="icons.chevronForward" aria-hidden="true" />
+            </button>
+          </li>
+        }
+      </ul>
+    } @empty {
+      <section class="g-panel g-empty all-clear">
+        <ion-icon [icon]="icons.checkmarkCircleOutline" aria-hidden="true" />
+        <strong>{{ filter() === 'resueltas' ? 'Todavía no hay alertas resueltas' : 'Todo en orden' }}</strong>
+        @if (filter() !== 'resueltas') { <p>Si un viaje se retrasa o aparece una avería, la verás aquí al momento.</p> }
+      </section>
+    }
   }
 }
+
+@let alert = current();
+<app-panel-detalle tipo="Alerta" [titulo]="alert?.title ?? ''" [estado]="alert ? states[alert.state] : null" [contexto]="alert?.detail ?? ''"
+  [busy]="!!pending()" (closed)="opened.set('')">
+  @if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+  @if (alert) {
+    @if (trip(); as voyage) {
+      <section class="panel-seccion"><app-viaje-mapa [viaje]="voyage" /></section>
+    }
+    @if (alert.kind === 'mantenimiento') { <app-trabajo-vencido [imo]="imo(alert)" /> }
+    @if (alert.history.length) {
+      <section class="panel-seccion">
+        <h3>Seguimiento</h3>
+        <ol class="history">
+          @for (entry of alert.history; track $index) {
+            <li [attr.data-tone]="states[entry.state].tone"><strong>{{ states[entry.state].label }}</strong><span>{{ entry.by }} · {{ dateTime(entry.at) }}</span></li>
+          }
+        </ol>
+      </section>
+    }
+    @if (alert.state !== 'resuelta' && alert.active && alert.effects.length) {
+      <section class="panel-seccion">
+        <h3>Si cierras el caso</h3>
+        <ul class="effects">@for (effect of alert.effects; track effect) { <li>{{ effect }}</li> }</ul>
+      </section>
+    }
+    @if (alert.link; as link) {
+      <section class="panel-seccion"><a class="g-link" [routerLink]="link.path" [queryParams]="link.query">{{ link.label }}</a></section>
+    }
+  }
+  <ng-container panelAcciones>
+    @if (alert && alert.state !== 'resuelta') {
+      @if (alert.active && (alert.effects.length || !alert.trackingId)) {
+        <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="close(alert)">{{ alert.effects.length ? 'Cerrar caso' : 'Marcar resuelta' }}</button>
+      }
+      @if (alert.state === 'nueva' && alert.trackingId) {
+        <button type="button" class="g-button" [disabled]="!!pending()" (click)="attend(alert)">{{ pending() ? 'Guardando…' : 'Atender' }}</button>
+      }
+      @if (alert.state === 'en_atencion' && alert.trackingId) {
+        <button type="button" class="g-button" [disabled]="!!pending()" (click)="resolve(alert)">Marcar resuelta</button>
+      }
+    }
+  </ng-container>
+</app-panel-detalle>
 <app-confirm-dialog #confirm />
 <app-web-toast [notice]="notice" />

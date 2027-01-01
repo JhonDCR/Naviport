@@ -3,11 +3,12 @@ import { Router } from '@angular/router';
 import { errorRuc } from '../../../shared/formularios-cliente';
 import { IonIcon } from '@ionic/angular';
 import {
-  businessOutline, callOutline, eyeOffOutline, eyeOutline, keyOutline, locationOutline, lockClosedOutline, mailOutline, personOutline,
+  businessOutline, callOutline, eyeOffOutline, eyeOutline, keyOutline, locationOutline, lockClosedOutline, mailOutline, personOutline, shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { mensajeCambioPassword } from '../../../core/mensajes-sesion';
+import { OpcionConfirmarComponent } from '../seguridad/opcion-confirmar.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 
 interface ProfileDetails {
@@ -68,7 +69,7 @@ function toDraft(profile: Profile | null): Draft {
 
 @Component({
   selector: 'app-profile-page',
-  imports: [IonIcon, WebSkeletonComponent],
+  imports: [IonIcon, OpcionConfirmarComponent, WebSkeletonComponent],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.scss',
 })
@@ -89,7 +90,7 @@ export class ProfilePage {
   readonly passwordType = computed(() => this.passwordVisible() ? 'text' : 'password');
   readonly newPassword = signal('');
 
-  readonly icons = { hide: eyeOffOutline, key: keyOutline, lock: lockClosedOutline, show: eyeOutline };
+  readonly icons = { hide: eyeOffOutline, key: keyOutline, lock: lockClosedOutline, shield: shieldCheckmarkOutline, show: eyeOutline };
   readonly sections = sections;
   readonly fieldCount = fields.length;
   /** Valores en edición; vuelven a los guardados al cargar o guardar el perfil. */

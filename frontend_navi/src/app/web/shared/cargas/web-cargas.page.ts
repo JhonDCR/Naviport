@@ -5,6 +5,8 @@ import { IonIcon } from '@ionic/angular';
 import { refreshOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { Records } from '../api/records';
+import { ConfirmarIdentidad } from '../seguridad/confirmar-identidad.service';
+import { avisoCarga } from '../seguridad/en-curso';
 import { ApiError, SessionApi } from '../api/session-api';
 import { ActionButtonComponent } from '../ui/action-button.component';
 import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
@@ -24,6 +26,7 @@ import { ciudadesDe, clienteNombre, clientesDe, estadoAduana, filtrarCargas, opc
 })
 export class WebCargasPage {
   private readonly api = inject(SessionApi);
+  private readonly identity = inject(ConfirmarIdentidad);
   private readonly session = inject(WebSessionService).session;
   private readonly injector = inject(Injector);
   private readonly lifetime = new AbortController();
@@ -107,7 +110,12 @@ export class WebCargasPage {
     void this.load();
   }
 
+  async edit(carga: Carga): Promise<void> {
+    if (await this.identity.antesDe(`Editar ${carga.codigoContenedor}`, avisoCarga(carga))) this.form().edit(carga);
+  }
+
   async remove(carga: Carga): Promise<void> {
+    if (!await this.identity.antesDe(`Eliminar ${carga.codigoContenedor}`, avisoCarga(carga))) return;
     const accepted = await this.confirm().ask({
       title: '¿Eliminar la carga?',
       message: `Se eliminará el contenedor ${carga.codigoContenedor}. No se puede deshacer.`,

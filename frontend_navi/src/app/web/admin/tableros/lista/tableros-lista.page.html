@@ -1,7 +1,7 @@
 <header class="list-head">
   <div>
-    <h1>Gestor de tableros</h1>
-    <p class="g-muted">Crea, revisa y organiza los tableros que se publican para Gerencia.</p>
+    <h1>Tableros</h1>
+    <p class="g-muted">Ármalos aquí y publícalos para que Gerencia los vea.</p>
   </div>
   <button type="button" class="g-button" [disabled]="!store.layout()" (click)="create()">Nuevo tablero</button>
 </header>
@@ -43,31 +43,30 @@
   <ul class="board-cards" aria-label="Tableros">
     @for (board of rows(); track board.id; let index = $index) {
       @let status = store.status(board);
-      <li class="board-card" [style.--enter-delay]="(index < 12 ? index * 24 : 0) + 'ms'">
+      <li class="board-card card" [style.--enter-delay]="(index < 12 ? index * 24 : 0) + 'ms'">
+        <app-board-preview [board]="board" />
         <div class="card-head">
-          <h2 class="card-title">{{ board.name }}</h2>
+          <h2 class="card-title"><a [routerLink]="['/admin/tableros', board.id]" [attr.aria-label]="'Ver ' + board.name">{{ board.name }}</a></h2>
           <div class="row-menu">
             <button type="button" class="menu-trigger" [attr.data-menu]="board.id" aria-haspopup="menu"
               [attr.aria-expanded]="openMenu() === board.id" [attr.aria-label]="'Más acciones de ' + board.name"
-              (click)="toggleMenu(board.id)">⋯</button>
+              (click)="toggleMenu(board.id)"><ion-icon [icon]="icons.ellipsisHorizontal" aria-hidden="true" /></button>
             @if (openMenu() === board.id) {
               <div class="menu" role="menu">
+                <button type="button" role="menuitem" (click)="rename(board)">Cambiar nombre</button>
                 <button type="button" role="menuitem" (click)="duplicate(board)">Duplicar</button>
-                <button type="button" role="menuitem" (click)="rename(board)">Renombrar</button>
+                <button type="button" role="menuitem" class="is-danger" [disabled]="!store.canRemove()" [title]="store.canRemove() ? '' : 'Debe quedar al menos un tablero'" (click)="askDelete(board)">Eliminar</button>
               </div>
             }
           </div>
         </div>
 
-        <p class="card-meta">
-          <span class="g-status" [attr.data-tone]="status === 'published' ? 'success' : status === 'changed' ? 'pending' : null">{{ statusLabels[status] }}</span>
-          <span class="g-muted">{{ board.widgets.length }} {{ board.widgets.length === 1 ? 'visualización' : 'visualizaciones' }}</span>
-        </p>
-
-        <div class="card-actions">
-          <a class="card-action" data-tone="view" [routerLink]="['/admin/tableros', board.id]" [attr.aria-label]="'Ver ' + board.name">Ver</a>
-          <a appAction="edit" [label]="'Editar ' + board.name" [routerLink]="['/admin/tableros', board.id, 'editar']"></a>
-          <button type="button" appAction="delete" [label]="store.canRemove() ? 'Eliminar ' + board.name : 'Debe quedar al menos un tablero'" [disabled]="!store.canRemove()" (click)="askDelete(board)"></button>
+        <div class="card-foot">
+          <p class="card-meta">
+            <span class="g-status" [attr.data-tone]="status === 'published' ? 'success' : status === 'changed' ? 'pending' : null">{{ statusLabels[status] }}</span>
+            <span class="g-muted">{{ board.widgets.length }} {{ board.widgets.length === 1 ? 'gráfico' : 'gráficos' }}</span>
+          </p>
+          <a class="g-button g-button-secondary edit" [attr.aria-label]="'Editar ' + board.name" [routerLink]="['/admin/tableros', board.id, 'editar']">Editar</a>
         </div>
       </li>
     } @empty {

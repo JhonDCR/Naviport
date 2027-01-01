@@ -3,7 +3,7 @@ import { IonIcon } from '@ionic/angular';
 import { doorOutline } from './web-icons';
 import { DialogCloseComponent } from './dialog-close.component';
 
-/** Confirmación de salida. Esc, la `X`, «Mantener sesión» y un clic fuera la cierran; solo «Cerrar sesión» emite `confirmed`. */
+/** Confirmación de salida. Esc, la `X`, «Cancelar» y un clic fuera la cierran; solo «Cerrar sesión» emite `confirmed`. */
 @Component({
   selector: 'app-sign-out-dialog',
   imports: [DialogCloseComponent, IonIcon],
@@ -15,7 +15,7 @@ import { DialogCloseComponent } from './dialog-close.component';
         <h2 id="sign-out-title">¿Cerrar sesión?</h2>
         <p id="sign-out-detail">Tendrás que volver a ingresar en este equipo.</p>
         <footer>
-          <button type="button" class="stay" autofocus (click)="dialog.close()">Mantener sesión</button>
+          <button type="button" class="stay" autofocus (click)="dialog.close()">Cancelar</button>
           <button type="button" class="leave" (click)="dialog.close(); confirmed.emit()">Cerrar sesión</button>
         </footer>
       </div>

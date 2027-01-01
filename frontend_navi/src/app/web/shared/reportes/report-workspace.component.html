@@ -52,13 +52,13 @@
   </section>
 } @else if (report(); as data) {
   <dl class="g-panel g-figures" [attr.aria-label]="'Indicadores · ' + periodLabel()">
-    <div><dt>Ingresos</dt><dd><strong>{{ formatCurrency(data.ingresosUSD) }}</strong><span>{{ periodLabel() }}</span></dd></div>
-    <div><dt>Costos operativos</dt><dd><strong>{{ formatCurrency(data.costoOperativoUSD) }}</strong><span>{{ periodLabel() }}</span></dd></div>
-    <div><dt>Ganancia</dt><dd><strong>{{ formatCurrency(data.margenOperativoUSD) }}</strong><span>{{ formatPercent(data.margenPorcentaje) }} de ingresos</span></dd></div>
-    <div><dt>Viajes completados</dt><dd><strong>{{ formatNumber(data.viajesCompletados) }}</strong><span>{{ punctualitySummary() }}</span></dd></div>
+    <div><dt>Ingresos</dt><dd><strong [appConteo]="data.ingresosUSD" [formato]="formatCurrency"></strong><span>{{ periodLabel() }}</span></dd></div>
+    <div><dt>Costos operativos</dt><dd><strong [appConteo]="data.costoOperativoUSD" [formato]="formatCurrency"></strong><span>{{ periodLabel() }}</span></dd></div>
+    <div><dt>Ganancia</dt><dd><strong [appConteo]="data.margenOperativoUSD" [formato]="formatCurrency"></strong><span>{{ formatPercent(data.margenPorcentaje) }} de ingresos</span></dd></div>
+    <div><dt>Viajes completados</dt><dd><strong [appConteo]="data.viajesCompletados" [formato]="formatNumber"></strong><span>{{ punctualitySummary() }}</span></dd></div>
   </dl>
 
-  <div class="report-layout">
+  <div class="report-layout" [class.is-wide]="wideBalance()">
     <section class="g-panel" aria-labelledby="report-trend-title">
       <header class="g-panel-head">
         <div>
@@ -109,20 +109,40 @@
 
     <section class="g-panel" aria-labelledby="report-routes-title">
       <header class="g-panel-head"><div><h2 id="report-routes-title">Carga por ruta</h2><p class="g-muted">{{ periodLabel() }}</p></div></header>
-      <div class="g-scroll" tabindex="0" role="region" aria-label="Carga por ruta del periodo seleccionado">
-        <table class="g-table">
-          <thead><tr><th scope="col">Ruta</th><th scope="col" class="g-number">Carga</th><th scope="col" class="g-number">Viajes</th></tr></thead>
-          <tbody>
-            @for (route of data.cargaPorRuta; track route.ruta) {
-              <tr>
-                <th scope="row">{{ route.ruta }}</th>
-                <td class="g-number">{{ formatNumber(route.toneladas) }} t</td>
-                <td class="g-number">{{ formatNumber(route.viajes) }}</td>
-              </tr>
-            } @empty { <tr><td colspan="3" class="g-muted">No hay carga por ruta en este periodo.</td></tr> }
-          </tbody>
-        </table>
-      </div>
+      <ol class="routes">
+        @for (route of routes(); track route.ruta) {
+          <li>
+            <strong>{{ route.ruta }}</strong><span>{{ formatNumber(route.toneladas) }} t</span>
+            <i aria-hidden="true" [style.--bar.%]="route.bar"></i>
+            <small>{{ trips(route.viajes) }} · {{ formatPercent(route.share) }} de la carga</small>
+          </li>
+        } @empty { <li class="none">Ningún viaje salió en este periodo.</li> }
+      </ol>
+      @if (!routes().length && (period() === 'mes' || period() === 'trimestre')) {
+        <button type="button" class="g-button g-button-secondary" [disabled]="exporting() !== null" (click)="setPeriod('anio')">Ver el último año</button>
+      }
     </section>
+
+    @if (balance(); as total) {
+      <section class="g-panel balance" aria-labelledby="report-balance-title">
+        <div>
+          <header class="g-panel-head"><div><h2 id="report-balance-title">Balance de estos meses</h2><p class="g-muted">{{ trendRange() }}</p></div></header>
+          <p class="total"><strong [class.is-loss]="total.ganancia < 0" [appConteo]="total.ganancia" [formato]="formatCurrency"></strong>
+            {{ total.quedan ? 'de ganancia. De cada $100 que ingresan quedan $' + total.quedan + '.' : 'Los costos superan o igualan a los ingresos.' }}</p>
+        </div>
+        <div class="split">
+          <span class="all"><small>Ingresos</small>{{ formatCurrency(total.ingresos) }}</span>
+          <i aria-hidden="true" [style.--costos.%]="total.parte"></i>
+          <span><small>Costos</small>{{ formatCurrency(total.costos) }}</span>
+          @if (total.quedan) { <span><small>Ganancia</small>{{ total.quedan }} %</span> }
+        </div>
+        @if (total.peor; as month) {
+        <ul class="months">
+          <li><button type="button" [attr.aria-pressed]="selectedMonthLabel() === total.mejor.label" (click)="toggleMonth(total.mejor.label)"><small>Mejor mes</small><strong>{{ total.mejor.label }}</strong><span>{{ formatCurrency(total.mejor.ganancia) }}</span></button></li>
+            <li><button type="button" [attr.aria-pressed]="selectedMonthLabel() === month.label" (click)="toggleMonth(month.label)"><small>Mes más bajo</small><strong>{{ month.label }}</strong><span>{{ formatCurrency(month.ganancia) }}</span></button></li>
+        </ul>
+        }
+      </section>
+    }
   </div>
 }

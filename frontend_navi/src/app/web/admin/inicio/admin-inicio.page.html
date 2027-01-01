@@ -57,7 +57,7 @@
       <ol class="arrivals">
         @for (item of next; track item.code; let index = $index) {
           <li [style.--enter-delay]="index * 30 + 'ms'">
-            <a routerLink="/admin/viajes" [queryParams]="{ q: item.code }">
+            <a routerLink="/admin/viajes" [queryParams]="{ ver: item.code }">
               <span class="arrival-date">{{ item.date }}</span>
               <span class="arrival-text"><strong>{{ item.code }} · {{ item.route }}</strong><small>{{ item.vessel }}</small></span>
               <span class="arrival-state" [attr.data-status]="item.status">{{ item.label }}</span>
@@ -65,31 +65,6 @@
           </li>
         } @empty {
           <li class="empty-line">No hay viajes pendientes de llegar. <a class="g-link" routerLink="/admin/viajes" [queryParams]="{ accion: 'nuevo' }">Programar viaje</a></li>
-        }
-      </ol>
-    }
-  </section>
-
-  <section class="g-panel" aria-labelledby="activity-title">
-    <div class="section-head">
-      <h2 id="activity-title">Actividad reciente</h2>
-      <a class="g-link" routerLink="/admin/auditoria">Ver auditoría</a>
-    </div>
-    @let events = activity();
-    @if (events.kind === 'loading') {
-      <app-web-skeleton label="Cargando actividad…" />
-    } @else if (events.kind === 'error') {
-      <p class="g-muted">No pudimos leer la auditoría. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
-    } @else {
-      <ol class="activity">
-        @for (event of events.value; track event.key; let index = $index) {
-          <li [style.--enter-delay]="index * 30 + 'ms'">
-            <span class="activity-dot" aria-hidden="true"></span>
-            <span class="activity-text"><strong>{{ event.action }}</strong><small>{{ event.who }}</small></span>
-            <time class="activity-time">{{ event.when }}</time>
-          </li>
-        } @empty {
-          <li class="empty-line">Aún no hay eventos registrados.</li>
         }
       </ol>
     }
@@ -129,6 +104,10 @@
           <strong>{{ works.value.thisWeek }}</strong> {{ works.value.thisWeek === 1 ? 'mantenimiento programado' : 'mantenimientos programados' }} esta semana
         </a>
       }
+      @let panels = boardSummary();
+      @if (panels.total) {
+        <a class="fleet-line" routerLink="/admin/tableros"><strong>{{ panels.published }}</strong> de {{ panels.total }} tableros publicados para Gerencia</a>
+      }
       <a class="map-link" routerLink="/admin/mapa"><ion-icon [icon]="icons.map" aria-hidden="true" />Ver la flota en el mapa</a>
     </section>
 
@@ -157,24 +136,28 @@
       }
     </section>
 
-    <section class="g-panel" aria-labelledby="boards-title">
+    <section class="g-panel" aria-labelledby="activity-title">
       <div class="section-head">
-        <h2 id="boards-title">Tableros para Gerencia</h2>
-        <a class="g-link" routerLink="/admin/tableros">Gestionar</a>
+        <h2 id="activity-title">Actividad reciente</h2>
+        <a class="g-link" routerLink="/admin/auditoria">Ver todo</a>
       </div>
-      @if (boards.loadError()) {
-        <p class="g-muted">No pudimos cargar los tableros. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
-      } @else if (!boards.layout()) {
-        <app-web-skeleton label="Cargando tableros…" />
-      } @else if (!boardSummary().total) {
-        <p class="g-muted">Aún no hay tableros. <a class="g-link" routerLink="/admin/tableros" [queryParams]="{ accion: 'nuevo' }">Crear el primero</a></p>
+      @let events = activity();
+      @if (events.kind === 'loading') {
+        <app-web-skeleton label="Cargando actividad…" />
+      } @else if (events.kind === 'error') {
+        <p class="g-muted">No pudimos leer la auditoría. <button type="button" class="g-link-button" (click)="reload()">Reintentar</button></p>
       } @else {
-        @let summary = boardSummary();
-        <div class="board-meter" role="img" [attr.aria-label]="summary.published + ' de ' + summary.total + ' tableros publicados'">
-          <span [style.width.%]="summary.published / summary.total * 100"></span>
-        </div>
-        <p class="board-line"><strong>{{ summary.published }}</strong> de {{ summary.total }} publicados
-          @if (summary.drafts) { · {{ summary.drafts }} en borrador }</p>
+        <ol class="activity">
+          @for (event of events.value; track event.key; let index = $index) {
+            <li [style.--enter-delay]="index * 30 + 'ms'">
+              <span class="activity-dot" aria-hidden="true"></span>
+              <span class="activity-text"><strong>{{ event.action }}</strong><small>{{ event.who }}</small></span>
+              <time class="activity-time">{{ event.when }}</time>
+            </li>
+          } @empty {
+            <li class="empty-line">Todavía no hay cambios.</li>
+          }
+        </ol>
       }
     </section>
   </aside>

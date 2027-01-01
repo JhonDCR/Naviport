@@ -9,7 +9,8 @@ import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { readWebData, webRequest } from '../api/web-api';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { WebChartComponent } from '../charts/web-chart.component';
-import { formatMoney, formatNumber, formatPercent, plural } from '../ui/format';
+import { fileDay, formatMoney, formatNumber, formatPercent, plural } from '../ui/format';
+import { ConteoDirective } from '../ui/conteo.directive';
 import { MenuComponent } from '../ui/menu.component';
 import { csvFile } from '../documentos/csv';
 import { copyText } from '../ui/copy-text';
@@ -29,14 +30,15 @@ const periods = [
 ] as const;
 const metrics = [
   { key: 'ingresosUSD', label: 'Ingresos', unit: 'USD' },
-  { key: 'costoOperativoUSD', label: 'Costos operativos', unit: 'USD' },
+  { key: 'costoOperativoUSD', label: 'Costos', unit: 'USD' },
+  { key: 'ganancia', label: 'Ganancia', unit: 'USD' },
 ] as const;
 
 @Component({
   selector: 'app-report-workspace',
   templateUrl: './report-workspace.component.html',
   styleUrl: './report-workspace.component.scss',
-  imports: [WebAyudaComponent, WebSkeletonComponent, DatePipe, IonIcon, MenuComponent, WebChartComponent, ReportPreviewComponent, BoardDateFilterComponent, WebToastComponent],
+  imports: [ConteoDirective, WebAyudaComponent, WebSkeletonComponent, DatePipe, IonIcon, MenuComponent, WebChartComponent, ReportPreviewComponent, BoardDateFilterComponent, WebToastComponent],
 })
 export class ReportWorkspaceComponent {
   private readonly session = inject(WebSessionService);
@@ -78,7 +80,7 @@ export class ReportWorkspaceComponent {
     const key = this.metric().key;
     return (report?.evolucionIngresos ?? []).map((row) => ({
       label: `${row.mes} ${row.anio}`,
-      value: row[key],
+      value: key === 'ganancia' ? row.ingresosUSD - row.costoOperativoUSD : row[key],
     }));
   });
   readonly selectedMonthLabel = linkedSignal({ source: this.report, computation: (): string => '' });
@@ -94,6 +96,29 @@ export class ReportWorkspaceComponent {
       ? `Puntualidad del periodo: ${formatPercent(report.puntualidad)} de ${plural(total, 'viaje', 'viajes')}`
       : 'Sin viajes para calcular puntualidad';
   });
+  /** Rutas de mayor a menor carga; la barra es relativa a la primera. */
+  readonly routes = computed(() => {
+    const routes = [...this.report()?.cargaPorRuta ?? []].sort((a, b) => b.toneladas - a.toneladas);
+    const [total, max] = [routes.reduce((sum, route) => sum + route.toneladas, 0), Math.max(1, routes[0]?.toneladas ?? 0)];
+    return routes.map(route => ({ ...route, bar: 100 * route.toneladas / max, share: total ? 100 * route.toneladas / total : 0 }));
+  });
+  /** Suma de los meses de la gráfica; `null` si en ninguno hubo movimiento. */
+  readonly balance = computed(() => {
+    const meses = (this.report()?.evolucionIngresos ?? []).map(mes => ({ label: `${mes.mes} ${mes.anio}`, ...mes, ganancia: mes.ingresosUSD - mes.costoOperativoUSD }))
+      .filter(mes => mes.ingresosUSD || mes.costoOperativoUSD);
+    if (!meses.length) return null;
+    const suma = (campo: 'ingresosUSD' | 'costoOperativoUSD' | 'ganancia') => meses.reduce((total, mes) => total + mes[campo], 0);
+    const [ingresos, costos, ganancia] = [suma('ingresosUSD'), suma('costoOperativoUSD'), suma('ganancia')];
+    const orden = [...meses].sort((a, b) => b.ganancia - a.ganancia);
+    return {
+      ingresos, costos, ganancia, mejor: orden[0], peor: orden.length > 1 ? orden.at(-1)! : null,
+      parte: ingresos > 0 ? Math.min(100, 100 * costos / ingresos) : 100,
+      quedan: ingresos > 0 && ganancia > 0 ? Math.round(100 * ganancia / ingresos) : 0,
+    };
+  });
+  /** Con pocas rutas el balance completa su columna; con muchas va debajo, a todo el ancho. */
+  readonly wideBalance = computed(() => this.routes().length > 4);
+  readonly trips = (count: number): string => plural(count, 'viaje', 'viajes');
   readonly periodLabel = computed(() => {
     if (this.period() === 'rango') {
       const { from, to } = this.appliedRange();
@@ -105,6 +130,7 @@ export class ReportWorkspaceComponent {
     const data = this.report()?.evolucionIngresos ?? [];
     const first = data[0];
     const last = data.at(-1);
+    if (first && first === last) return `${first.mes} ${first.anio}`;
     return first && last
       ? `${first.mes} ${first.anio} – ${last.mes} ${last.anio}`
       : 'Sin evolución mensual disponible';
@@ -209,8 +235,7 @@ export class ReportWorkspaceComponent {
         throw new Error('Invalid CSV response');
       }
       if (!this.canDownload(account.accessToken)) return;
-      const filename = csv.filename.split(/[\\/]/u).at(-1) || `naviport-reporte-${this.period()}.csv`;
-      downloadFile(csvFile(csv.csvContent, filename));
+      downloadFile(csvFile(csv.csvContent, `naviport-reporte-${this.period()}-${fileDay()}.csv`));
       this.notice.show('CSV descargado.');
     } catch {
       if (!this.lifetime.signal.aborted) this.exportError.set('No pudimos generar el CSV. Inténtalo de nuevo.');

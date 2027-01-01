@@ -63,7 +63,7 @@ describe('GerenteAlertNotificationComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Viaje V-2 con retraso');
-    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/gerente/alertas');
+    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toContain('/gerente/alertas?alerta=');
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('eventos?desde=1-0'))).toBe(true);
     expect(sessionStorage.getItem(cursorKey)).toBe('2-0');
 

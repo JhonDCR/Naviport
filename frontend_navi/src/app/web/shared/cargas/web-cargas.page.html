@@ -48,7 +48,7 @@
               <td data-label="Flete" class="g-number">{{ money(carga.valorFleteUSD) }}</td>
               <td data-label="Aduana"><span class="g-status" [attr.data-tone]="customs.tone">{{ customs.label }}</span></td>
               <td class="g-row-actions">
-                <button type="button" appAction="edit" [label]="'Editar ' + carga.codigoContenedor" (click)="form().edit(carga)"></button>
+                <button type="button" appAction="edit" [label]="'Editar ' + carga.codigoContenedor" (click)="edit(carga)"></button>
                 @if (isAdmin()) {
                   <button type="button" appAction="delete" [label]="'Eliminar ' + carga.codigoContenedor" [disabled]="busy()" (click)="remove(carga)"></button>
                 }

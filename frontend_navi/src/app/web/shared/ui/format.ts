@@ -94,3 +94,18 @@ export function sentence(value: string): string {
   const text = value.replaceAll('_', ' ');
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
+
+/** «Hace 5 min», «Hace 3 h», «Ayer» o la fecha. */
+export function timeAgo(value: Moment, now = Date.now()): string {
+  const time = milliseconds(value);
+  if (time === null) return '';
+  const minutes = Math.floor((now - time) / 60_000);
+  if (minutes < 1) return 'Ahora';
+  if (minutes < 60) return `Hace ${minutes} min`;
+  const day = formatDate(time);
+  if (day === formatDate(now)) return `Hace ${Math.floor(minutes / 60)} h`;
+  return day === formatDate(now - dayMs) ? 'Ayer' : day;
+}
+
+/** «2026-12-31» en hora de Ecuador, para nombrar archivos: por la noche, en UTC ya es mañana. */
+export const fileDay = (now = Date.now()): string => new Date(now - ecuadorOffsetMs).toISOString().slice(0, 10);

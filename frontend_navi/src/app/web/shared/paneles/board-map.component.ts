@@ -85,8 +85,10 @@ export class BoardMapComponent {
         untracked(this.map)?.remove();
         this.map.set(null);
       });
-      void import('leaflet').then(L => {
+      void import('leaflet').then(modulo => {
         if (!active) return;
+        // Leaflet es CommonJS: según el empaquetado, sus funciones llegan sueltas o dentro de `default`.
+        const L = 'map' in modulo ? modulo : (modulo as { default: Leaflet }).default;
         this.leaflet = L;
         resize = new ResizeObserver(() => this.zone.runOutsideAngular(() => {
           if (!element.clientWidth || !element.clientHeight) return;

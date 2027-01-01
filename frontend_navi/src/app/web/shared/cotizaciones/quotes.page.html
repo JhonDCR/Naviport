@@ -20,60 +20,96 @@
   } @else if (!quotes().length && error()) {
     <button type="button" class="g-button g-button-secondary" (click)="reload()">Reintentar</button>
   } @else {
-    <ul class="quote-list" aria-label="Cotizaciones">
-      @for (quote of visible(); track quote._id) {
-        <li class="quote-panel" [attr.data-status]="quote.estado">
-          <header class="quote-heading">
-            <div>
-              <h2>{{ quote.origen }} → {{ quote.destino }}</h2>
-              <p class="g-muted">{{ quote.clienteNombre ?? 'Cliente' }} · {{ containers(quote.cantidad) }} · {{ quote.tipo }} · {{ quote.createdAt | fechaCorta }}</p>
-            </div>
-            <span class="g-status" [attr.data-tone]="quote.estado === 'aprobada' ? 'success' : quote.estado === 'rechazada' ? 'danger' : 'pending'">{{ labels[quote.estado] }}</span>
-          </header>
-          @if (quote.detalle) { <p class="detail">{{ quote.detalle }}</p> }
-          @if (quote.mensaje) {
-            <p class="answer"><strong>Respuesta:</strong> {{ quote.mensaje }}
-              @if (quote.montoUSD !== undefined) { · <strong>{{ money(quote.montoUSD) }}</strong> }</p>
-          }
-          @if (quote.estado === 'aprobada') {
-            <div class="actions">
-              <span class="process">{{ quotePaymentStatus(quote) }}</span>
-              <a class="g-button g-button-secondary" routerLink="/admin/cargas"
-                [queryParams]="{ cotizacionId: quote._id, clienteId: quote.clienteId, tipo: quote.tipo, monto: quote.montoUSD }">Registrar carga</a>
-            </div>
-          }
-          @if (quote.estado === 'pendiente') {
-            @if (decision()?.id === quote._id) {
-              @let choice = decision()!;
-              <form class="decision" #decisionForm (submit)="$event.preventDefault(); submitDecision(decisionForm)">
-                <fieldset [disabled]="saving()">
-                  <legend>{{ choice.status === 'aprobada' ? 'Aprobar y fijar el precio' : 'Rechazar la solicitud' }}</legend>
-                  @if (choice.status === 'aprobada') {
-                    <label class="g-control">Monto total (USD)
-                      <input name="monto" type="number" min="0.01" max="10000000" step="0.01" required>
-                      <span>Lo fija Administración; no se calcula automáticamente.</span>
-                    </label>
-                  }
-                  <label class="g-control full">Mensaje para el cliente<textarea name="mensaje" maxlength="400" rows="3" required></textarea></label>
-                </fieldset>
-                @if (formError()) { <p class="field-error" role="alert">{{ formError() }}</p> }
-                <div class="actions">
-                  <button type="button" class="g-button g-button-secondary" (click)="cancelDecision()" [disabled]="saving()">Descartar respuesta</button>
-                  <button type="submit" class="g-button" [class.g-button-danger]="choice.status === 'rechazada'" [disabled]="saving()">
-                    {{ saving() ? 'Enviando…' : choice.status === 'aprobada' ? 'Aprobar y avisar' : 'Rechazar y avisar' }}</button>
-                </div>
-              </form>
-            } @else {
-              <div class="actions">
-                <button type="button" class="g-button" (click)="startDecision(quote._id, 'aprobada')" [disabled]="saving()">Aprobar</button>
-                <button type="button" class="g-button g-button-secondary" (click)="startDecision(quote._id, 'rechazada')" [disabled]="saving()">Rechazar</button>
-              </div>
+    @if (visible().length) {
+      <section class="g-panel g-list" aria-label="Cotizaciones">
+        <table class="g-records">
+          <thead><tr><th scope="col">Ruta</th><th scope="col">Cliente</th><th scope="col">Carga</th><th scope="col">Solicitada</th><th scope="col" class="g-number">Total</th><th scope="col">Estado</th></tr></thead>
+          <tbody>
+            @for (quote of pages.rows(); track quote._id) {
+              <tr>
+                <th scope="row"><button type="button" class="g-open" aria-haspopup="dialog" (click)="show(quote)">{{ quote.origen }} → {{ quote.destino }}</button></th>
+                <td data-label="Cliente">{{ quote.clienteNombre ?? 'Cliente' }}</td>
+                <td data-label="Carga">{{ containers(quote.cantidad) }}<small>{{ sentence(quote.tipo) }}</small></td>
+                <td data-label="Solicitada">{{ quote.createdAt | fechaCorta }}<small>{{ ago(quote.createdAt) }}</small></td>
+                <td data-label="Total" class="g-number">{{ quote.montoUSD === undefined ? 'Sin precio' : money(quote.montoUSD) }}</td>
+                <td data-label="Estado"><span class="g-status" [attr.data-tone]="tones[quote.estado]">{{ labels[quote.estado] }}</span></td>
+              </tr>
             }
-          }
-        </li>
-      } @empty {
-        <li class="quote-panel empty">No hay cotizaciones {{ plural(filter()) }}.</li>
-      }
-    </ul>
+          </tbody>
+        </table>
+        <app-paginas [page]="pages.page()" [total]="pages.total()" [size]="pages.size" unit="cotizaciones" (pageChange)="pages.page.set($event)" />
+      </section>
+    } @else {
+      <section class="g-panel g-empty" role="status"><strong>{{ filter() === 'pendiente' ? 'No hay cotizaciones por responder' : 'No hay cotizaciones ' + plural(filter()) }}</strong></section>
+    }
   }
 </section>
+
+@let quote = currentQuote();
+@let choice = decision();
+<app-panel-detalle #detail tipo="Cotización" [titulo]="quote ? quote.origen + ' → ' + quote.destino : ''" [estado]="quote ? { label: labels[quote.estado], tone: tones[quote.estado] } : null"
+  [contexto]="quote ? (quote.clienteNombre ?? 'Cliente') + ' · ' + (quote.createdAt | fechaCorta) : ''" [busy]="saving()" (closed)="hidden()">
+  @if (quote) {
+    @if (globe(); as route) {
+      <section class="panel-seccion"><app-globo-envio class="globe" [avance]="0.5" [origen]="route.origen" [destino]="route.destino" [tono]="quote.estado === 'rechazada' ? 'gris' : 'azul'" /></section>
+    }
+    <section class="panel-seccion">
+      <h3>Lo que pide</h3>
+      <dl class="g-facts">
+        <div><dt>Cantidad</dt><dd>{{ containers(quote.cantidad) }}</dd></div>
+        <div><dt>Tipo</dt><dd>{{ sentence(quote.tipo) }}</dd></div>
+      </dl>
+      @if (quote.detalle) { <p>{{ quote.detalle }}</p> }
+    </section>
+    @if (quote.mensaje || quote.montoUSD !== undefined) {
+      <section class="panel-seccion">
+        <h3>Nuestra respuesta</h3>
+        @if (quote.montoUSD !== undefined) { <p><strong class="price">{{ money(quote.montoUSD) }}</strong></p> }
+        @if (quote.mensaje) { <p>{{ quote.mensaje }}</p> }
+        @if (quote.estado === 'aprobada') { <p class="process">{{ quotePaymentStatus(quote) }}</p> }
+      </section>
+    }
+    @if (quote.estado === 'pendiente') {
+      @if (similar().length) {
+        <section class="panel-seccion">
+          <h3>Precios ya dados en esta ruta</h3>
+          <ul class="similar">
+            @for (item of similar(); track item._id) {
+              <li><span>{{ money(item.each) }} por contenedor<small>{{ item.clienteNombre ?? 'Cliente' }} · {{ containers(item.cantidad) }} · {{ sentence(item.tipo) }}</small></span><small>{{ item.createdAt | fechaCorta }}</small></li>
+            }
+          </ul>
+        </section>
+      }
+      @if (choice) {
+        <section class="panel-seccion">
+          <h3>{{ choice.status === 'aprobada' ? 'Aprobar y fijar el precio' : 'Rechazar la solicitud' }}</h3>
+          <form id="quote-decision" class="decision" #decisionForm (submit)="$event.preventDefault(); submitDecision(decisionForm)">
+            <fieldset [disabled]="saving()">
+              @if (choice.status === 'aprobada') {
+                <label class="g-control">Monto total (USD)
+                  <input #amount name="monto" type="number" min="0.01" max="10000000" step="0.01" required (input)="typed.set(amount.valueAsNumber || 0)">
+                  @if (typed() && quote.cantidad > 1) { <span>{{ money(typed() / quote.cantidad) }} por contenedor</span> }
+                </label>
+              }
+              <label class="g-control">Mensaje para el cliente<textarea name="mensaje" maxlength="400" rows="3" required></textarea></label>
+            </fieldset>
+            @if (formError()) { <p class="field-error" role="alert">{{ formError() }}</p> }
+          </form>
+        </section>
+      }
+    }
+  }
+  <ng-container panelAcciones>
+    @if (quote?.estado === 'pendiente') {
+      @if (choice) {
+        <button type="button" class="g-button g-button-secondary" (click)="cancelDecision()" [disabled]="saving()">Volver</button>
+        <button type="submit" form="quote-decision" class="g-button" [class.g-button-danger]="choice.status === 'rechazada'" [disabled]="saving()">{{ saving() ? 'Enviando…' : choice.status === 'aprobada' ? 'Aprobar y avisar' : 'Rechazar y avisar' }}</button>
+      } @else {
+        <button type="button" class="g-button g-button-secondary" (click)="startDecision(quote!._id, 'rechazada')">Rechazar</button>
+        <button type="button" class="g-button" (click)="startDecision(quote!._id, 'aprobada')">Aprobar</button>
+      }
+    } @else if (quote?.estado === 'aprobada') {
+      <a class="g-button" routerLink="/admin/cargas" [queryParams]="{ cotizacionId: quote!._id, clienteId: quote!.clienteId, tipo: quote!.tipo, monto: quote!.montoUSD }">Registrar carga</a>
+    }
+  </ng-container>
+</app-panel-detalle>

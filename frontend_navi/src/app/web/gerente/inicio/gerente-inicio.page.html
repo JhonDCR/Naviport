@@ -44,7 +44,7 @@
       <ul class="rows">
         @for (item of attention(); track item.id) {
           <li>
-            <a class="row" [routerLink]="item.path">
+            <a class="row" [routerLink]="item.path" [queryParams]="item.query">
               <span class="dot" [attr.data-tone]="item.tone" aria-hidden="true"></span>
               <span class="row-main"><strong>{{ item.title }}</strong><small>{{ item.detail }}</small></span>
               <ion-icon [icon]="icons.chevronForward" aria-hidden="true" />

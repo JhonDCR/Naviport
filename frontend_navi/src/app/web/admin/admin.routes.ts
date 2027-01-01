@@ -14,14 +14,14 @@ export const adminRoutes: Routes = [
   },
   {
     path: 'tableros',
-    title: 'NaviPort | Gestor de tableros',
+    title: 'NaviPort | Tableros',
     data: { ownHeading: true },
     loadComponent: () => import('./tableros/lista/tableros-lista.page').then(m => m.TablerosListaPage),
   },
   {
     path: 'tableros/:id',
     title: 'NaviPort | Tablero',
-    data: { ownHeading: true },
+    data: { ownHeading: true, editing: true },
     loadComponent: () => import('./tableros/vista/tablero-vista.page').then(m => m.TableroVistaPage),
   },
   {
@@ -70,7 +70,7 @@ export const adminRoutes: Routes = [
   },
   {
     path: 'mapa',
-    title: 'NaviPort | Mapa y geocercas',
+    title: 'NaviPort | Mapa en vivo',
     data: { mode: 'admin', ownHeading: true },
     loadComponent: () => import('../shared/geo/geo-mapa.page').then(m => m.GeoMapaPage),
   },

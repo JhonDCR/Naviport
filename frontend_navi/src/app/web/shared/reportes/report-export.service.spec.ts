@@ -25,11 +25,11 @@ describe('ReportExportService', () => {
     expect(file.filename).toMatch(/\.pdf$/);
   }, exportTimeoutMs);
 
-  it('sigue la plantilla formal: folio, bloques, observaciones y validación', async () => {
+  it('sigue la plantilla formal: folio, bloques y validación', async () => {
     const document = await reporteDocumento(report, 'Último mes', 2, 'Gerencia General', new Date('2026-12-22T15:00:00Z'));
     const body = JSON.stringify(document.content);
     expect(body).toMatch(/REP-20261222-[0-9A-F]{4}/);
-    for (const value of ['REPORTE DE RESULTADOS', 'ALCANCE Y OPERACIÓN', 'EVOLUCIÓN MENSUAL', 'CARGA POR RUTA', 'OBSERVACIONES', 'HUELLA DEL DOCUMENTO', 'Gerencia General', 'Guayaquil – Callao']) {
+    for (const value of ['REPORTE DE RESULTADOS', 'OPERACIÓN', 'ÚLTIMOS MESES', 'CARGA POR RUTA', 'HUELLA DEL DOCUMENTO', 'Gerencia General', 'Guayaquil – Callao']) {
       expect(body).toContain(value);
     }
   });

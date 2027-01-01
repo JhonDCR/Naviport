@@ -1,6 +1,6 @@
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import {
-  anchoUtil, colores, datos, documentoFormal, huellaDocumento, lista, renderPdf, seccion, tabla, texto, type Dato,
+  anchoUtil, cifras as franja, colores, documentoFormal, huellaDocumento, renderPdf, seccion, tabla, texto, type Dato,
 } from '../../../shared/documentos/documento-pdf';
 import { brand } from '../ui/brand';
 import type { DownloadableFile } from '../ui/download-file';
@@ -31,21 +31,31 @@ const filasPorSeccion = 12;
 /** La fuente del PDF no incluye «→». */
 const limpio = (valor: string) => valor.replaceAll('→', '–');
 
+/** Medidores y anillos (más bajos que las demás) caben al lado de sus valores. */
+const altoCompacto = 300;
+/** Una lista de viajes puede tener cientos de filas: el informe trae las primeras y dice cuántas faltan. */
+const maxFilas = 24;
+const cifrasPorFila = 4;
+
 /** El título no se separa de su gráfica; una tabla larga sí puede seguir en la página siguiente. */
-function bloqueSeccion(numero: number, { titulo, detalle, imagen, tabla: valores }: BloqueTablero): Content[] {
-  const encabezado: Content[] = [
-    { text: limpio(detalle), color: colores.tenue, fontSize: 8.5, margin: [0, 0, 0, 4] },
-    ...(imagen ? [{ image: imagen.png, width: Math.min(anchoUtil, imagen.width), alignment: 'center' as const, margin: [0, 2, 0, 8] as [number, number, number, number] }] : []),
-  ];
+function bloqueSeccion({ titulo, imagen, tabla: completa }: BloqueTablero): Content[] {
+  const valores = completa && { ...completa, filas: completa.filas.slice(0, maxFilas) };
+  const ocultas = (completa?.filas.length ?? 0) - maxFilas;
+  const compacta = !!imagen && imagen.height <= altoCompacto;
+  const grafica: Content[] = imagen
+    ? [{ image: imagen.png, width: compacta ? 250 : Math.min(anchoUtil - 40, imagen.width), alignment: 'center' as const, margin: [0, 0, 0, 6] as [number, number, number, number] }] : [];
   const cuerpo: Content = valores?.filas.length
-    ? tabla(valores.encabezados, valores.filas.map(fila => fila.map(limpio)) as TableCell[][], {
+    ? { stack: [tabla(valores.encabezados, valores.filas.map(fila => fila.map(limpio)) as TableCell[][], {
         anchos: valores.encabezados.map((_, index) => index === 0 ? '*' : 'auto'), derecha: valores.derecha, pie: valores.pie,
-      })
+      }), ...(ocultas > 0 ? [{ text: `Se muestran ${maxFilas} de ${completa?.filas.length} filas; el total las incluye todas.`, fontSize: 8, color: colores.tenue, margin: [0, 4, 0, 0] as [number, number, number, number] }] : [])] }
     : { text: 'Sin datos para estos filtros.', color: colores.tenue };
   const larga = (valores?.filas.length ?? 0) > filasPorSeccion;
+  if (compacta && !larga) {
+    return [seccion(null, limpio(titulo), { columns: [{ width: 250, stack: grafica }, { width: '*', margin: [0, 24, 0, 0], stack: [cuerpo] }], columnGap: 16 })];
+  }
   return larga && imagen
-    ? [seccion(numero, limpio(titulo), encabezado), cuerpo]
-    : [seccion(numero, limpio(titulo), [...encabezado, cuerpo], larga)];
+    ? [seccion(null, limpio(titulo), grafica), cuerpo]
+    : [seccion(null, limpio(titulo), [...grafica, cuerpo], larga)];
 }
 
 /** Tablero completo, o una sola de sus gráficas, como documento formal: indicadores, gráficas y sus valores. */
@@ -56,37 +66,25 @@ export async function tableroDocumento(tablero: DatosTablero, generado = new Dat
   const cifras = tablero.bloques.flatMap(bloque => bloque.cifras ?? []);
   const graficas = tablero.bloques.filter(bloque => !bloque.cifras);
   const autor = texto(tablero.autor, 'NaviPort Tracking');
-  const secciones: ((numero: number) => Content | Content[])[] = [
-    numero => seccion(numero, 'Alcance', datos([
-      { etiqueta: 'Filtros', valor: limpio(tablero.filtros) },
-      { etiqueta: 'Generado por', valor: autor },
-    ])),
-    ...(cifras.length ? [(numero: number) => seccion(numero, 'Indicadores', datos(cifras.map(cifra => ({ ...cifra, valor: limpio(cifra.valor) })), 3))] : []),
-    ...graficas.map(bloque => (numero: number) => bloqueSeccion(numero, bloque)),
-    numero => seccion(numero, 'Observaciones', lista([
-      'Los viajes se cuentan según su fecha de salida.',
-      'Refleja los datos registrados en NaviPort y los filtros aplicados al momento de generarlo.',
-    ])),
-  ];
+  const filas = Array.from({ length: Math.ceil(cifras.length / cifrasPorFila) }, (_, fila) => cifras.slice(fila * cifrasPorFila, (fila + 1) * cifrasPorFila));
   return documentoFormal({
     titulo: suelta ? 'Informe de gráfica' : 'Informe de tablero',
-    subtitulo: limpio(tablero.nombre),
+    subtitulo: '',
     folio,
     emitido: generado,
     generado,
-    claves: [
-      { etiqueta: 'Viajes incluidos', valor: String(tablero.viajes) },
-      { etiqueta: 'Indicadores', valor: String(cifras.length) },
-      { etiqueta: 'Gráficas y tablas', valor: String(graficas.length) },
+    claves: [],
+    breve: true,
+    secciones: [
+      { text: limpio(tablero.nombre), fontSize: 19, bold: true, color: colores.marino, margin: [0, 20, 0, 0] },
+      { text: `${tablero.viajes} ${tablero.viajes === 1 ? 'viaje' : 'viajes'} · ${limpio(tablero.filtros)}`, fontSize: 9.5, color: colores.tenue, margin: [0, 2, 0, 0] },
+      ...filas.map(fila => franja(fila.map(cifra => ({ ...cifra, valor: limpio(cifra.valor) })))),
+      ...graficas.flatMap(bloqueSeccion),
     ],
-    secciones: secciones.flatMap((crear, index) => crear(index + 1)),
     huella,
     qr: `NAVIPORT|TABLERO|${folio}|${huella}`,
-    firmas: [
-      { rol: 'Emisor · tableros', nombre: 'NaviPort Tracking' },
-      { rol: 'Generado por', nombre: autor },
-    ],
-    avisoPie: 'Uso interno: las cifras corresponden a los datos registrados en NaviPort al momento de generarlo.',
+    firmas: [{ rol: 'Generado por', nombre: autor }],
+    avisoPie: 'Uso interno.',
     logoSvg: brand.logo,
   });
 }

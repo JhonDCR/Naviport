@@ -9,11 +9,12 @@ import { ActionButtonComponent } from '../ui/action-button.component';
 import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
-import { OperationSource, operationRows, userNames } from './operation-sources';
+import { OperationSource, operationRows } from './operation-sources';
 import { fieldError, fieldValue, operationPayload, relationError, type Field, type OperationEdit } from './operation-edit';
+import { ConfirmarIdentidad } from '../seguridad/confirmar-identidad.service';
 import { DialogCloseComponent } from '../ui/dialog-close.component';
 
-type RecordRow = ReturnType<typeof operationRows>[number];
+export type RecordRow = ReturnType<typeof operationRows>[number];
 type Editor = { action: 'create' | 'edit' | 'delete' | 'status'; row?: RecordRow };
 type Lookup = 'buques' | 'puertos';
 
@@ -31,6 +32,7 @@ type ListState =
 export class OperationListComponent {
   private readonly sessions = inject(WebSessionService);
   private readonly router = inject(Router);
+  private readonly identity = inject(ConfirmarIdentidad);
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly retry = signal(0);
@@ -45,6 +47,9 @@ export class OperationListComponent {
   readonly source = input.required<OperationSource>();
   readonly role = input.required<'admin' | 'gerente'>();
   readonly management = input<OperationEdit>();
+  /** Con `true`, cada fila abre su ficha: se avisa con `opened`. */
+  readonly openable = input(false);
+  readonly opened = output<RecordRow>();
   /** La lista se volvió a consultar: por un cambio guardado o a petición del usuario. */
   readonly refreshed = output<void>();
   readonly admin = computed(() => {
@@ -67,8 +72,6 @@ export class OperationListComponent {
       return value ? [[field.key, value]] : [];
     }));
   });
-  /** Filtros de fecha («Desde», «Hasta»), que se muestran juntos. */
-  readonly dateFilters = computed(() => (this.source().filters ?? []).filter(field => field.type));
   readonly editor = signal<Editor | null>(null);
   readonly values = signal<Record<string, string>>({});
   readonly initial = signal<Record<string, string>>({});
@@ -117,7 +120,18 @@ export class OperationListComponent {
       if (this.query().get('accion') !== 'nuevo' || this.state().kind !== 'ready' || !this.admin()) return;
       untracked(() => {
         void this.router.navigate([], { relativeTo: this.route, queryParams: { accion: null }, queryParamsHandling: 'merge', replaceUrl: true });
-        this.open('create');
+        void this.request('create');
+      });
+    });
+    // `?ver=<código>` (desde Inicio u otra ficha) abre la ficha de ese registro.
+    effect(() => {
+      const code = this.query().get('ver');
+      const state = this.state();
+      if (!code || state.kind !== 'ready' || !this.openable()) return;
+      untracked(() => {
+        void this.router.navigate([], { relativeTo: this.route, queryParams: { ver: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        const row = state.rows.find(({ cells }) => cells[0] === code);
+        if (row) this.opened.emit(row); else this.search.set(code);
       });
     });
     effect((onCleanup) => {
@@ -189,6 +203,14 @@ export class OperationListComponent {
     this.values.update(values => ({ ...values, [field]: value }));
     this.touched.update(touched => new Set([...touched, field]));
     this.formError.set('');
+  }
+
+  /** Un registro en marcha no se edita sin más: antes se avisa y se confirma la contraseña. */
+  async request(action: Editor['action'], row?: RecordRow): Promise<void> {
+    const edit = this.admin();
+    if (!edit) return;
+    const verb = { create: 'Agregar', edit: 'Editar', delete: 'Eliminar', status: row?.data['activo'] ? 'Suspender' : 'Activar' }[action];
+    if (await this.identity.antesDe(`${verb} ${row ? row.cells[0] : edit.singular}`, row ? edit.caution?.(row.data) : '', edit.accounts)) this.open(action, row);
   }
 
   open(action: Editor['action'], row?: RecordRow): void {
@@ -306,22 +328,9 @@ export class OperationListComponent {
     }
   }
 
-  /** Nombres de las cuentas; si la consulta falla, la lista se muestra con los identificadores. */
-  private async loadUsers(token: string, signal: AbortSignal): Promise<Map<string, string>> {
-    try {
-      const response = await webRequest('auth/usuarios', { token, signal });
-      return response.ok ? userNames(await readWebData(response)) : new Map();
-    } catch {
-      return new Map();
-    }
-  }
-
   private async load(source: OperationSource, token: string, signal: AbortSignal): Promise<ListState> {
     try {
-      const [response, users] = await Promise.all([
-        webRequest(source.endpoint, { token, signal }),
-        source.users ? this.loadUsers(token, signal) : undefined,
-      ]);
+      const response = await webRequest(source.endpoint, { token, signal });
       signal.throwIfAborted();
       if (response.status === 401 && this.sessions.expire(token)) {
         void this.router.navigate(['/servicios'], {
@@ -333,7 +342,7 @@ export class OperationListComponent {
         return { kind: 'error', message: 'Tu cuenta no tiene acceso a esta consulta.' };
       }
       if (!response.ok) throw new Error('API request failed');
-      return { kind: 'ready', rows: operationRows(await readWebData(response), source, users) };
+      return { kind: 'ready', rows: operationRows(await readWebData(response), source) };
     } catch {
       return { kind: 'error', message: 'No pudimos cargar los datos. Inténtalo de nuevo.' };
     }

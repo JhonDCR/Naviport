@@ -17,15 +17,16 @@
           <dl class="g-facts">
             <div><dt>Tipo</dt><dd>{{ item.tipo }}</dd></div>
             <div><dt>Peso</dt><dd>{{ tonnes(item.pesoToneladas) }}</dd></div>
-            <div><dt>Precinto</dt><dd>{{ item.numeroPrecinto || '—' }}</dd></div>
-            <div><dt>Partida arancelaria</dt><dd>{{ item.manifiestoAduanero?.partidaArancelaria || '—' }}</dd></div>
+            <div><dt>Precinto</dt><dd>{{ item.numeroPrecinto || 'Sin registrar' }}</dd></div>
+            <div><dt>Partida arancelaria</dt><dd>{{ item.manifiestoAduanero?.partidaArancelaria || 'Sin registrar' }}</dd></div>
           </dl>
         </section>
         <section class="panel-seccion">
           <h3>Viaje</h3>
+          <app-viaje-mapa [viaje]="trip()" />
           <dl class="g-facts">
             <div><dt>Código</dt><dd>{{ viaje.codigo }}</dd></div>
-            <div><dt>Buque</dt><dd>{{ viaje.buque || '—' }}</dd></div>
+            <div><dt>Buque</dt><dd>{{ viaje.buque || 'Sin asignar' }}</dd></div>
           </dl>
         </section>
         <section class="panel-seccion">
@@ -33,7 +34,7 @@
           <dl class="g-facts">
             <div class="is-wide"><dt>Cliente</dt><dd>{{ clienteNombre(item) }}</dd></div>
             <div><dt>Flete</dt><dd>{{ money(item.valorFleteUSD) }}</dd></div>
-            <div><dt>Cotización</dt><dd>{{ item.cotizacionId || '—' }}</dd></div>
+            <div><dt>Cotización</dt><dd>{{ item.cotizacionId || 'No tiene' }}</dd></div>
           </dl>
         </section>
       }

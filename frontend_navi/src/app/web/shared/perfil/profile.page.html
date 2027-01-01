@@ -75,6 +75,13 @@
       <button class="g-button" type="submit" [disabled]="passwordSaving()">{{ passwordSaving() ? 'Actualizando…' : 'Cambiar contraseña' }}</button>
     </footer>
   </form>
+
+  @if (current.rol === 'admin') {
+    <section class="panel block" aria-labelledby="block-security">
+      <header><h2 id="block-security"><ion-icon [icon]="icons.shield" aria-hidden="true" />Seguridad</h2></header>
+      <app-opcion-confirmar />
+    </section>
+  }
 } @else {
   <section class="panel failed"><h1>Mi perfil</h1><p role="alert">{{ error() }}</p><button class="g-button" type="button" (click)="retry()">Reintentar</button></section>
 }

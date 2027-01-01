@@ -10,6 +10,7 @@
 .chart-caption, .widget-empty, .pagination small, tbody small { color: var(--g-muted); }
 .chart-caption, .widget-empty { margin: 0 0 8px; font-size: 13px; }
 .widget-empty { padding-block: 24px; }
+.kpi-scope { margin: 4px 0 0; color: var(--g-muted); font-size: 12px; }
 // Fuente sin permiso para el rol: aviso neutro que ocupa el cuerpo de la tarjeta, sin botón de reintentar.
 .widget-restricted {
   display: grid;

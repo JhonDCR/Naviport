@@ -37,6 +37,7 @@ interface Attention {
   title: string;
   detail: string;
   path: string;
+  query?: Record<string, string>;
 }
 
 const refreshMs = 60_000;
@@ -96,7 +97,7 @@ export class GerenteInicioPage {
     const open = this.alerts.open();
     const items: Attention[] = open.slice(0, alertLimit).map(alert => ({
       id: alert.reference, tone: alertStates[alert.state].tone === 'danger' ? 'danger' : 'pending',
-      title: alert.title, detail: alert.detail, path: gerenteAlerts,
+      title: alert.title, detail: alert.detail, path: gerenteAlerts, query: { alerta: alert.reference },
     }));
     const alerted = new Set(open.map(alert => alert.reference));
     const overdue = this.arrivals().filter(trip => trip.overdue && !alerted.has('viaje_retrasado:' + trip.code));

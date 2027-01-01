@@ -20,7 +20,7 @@ describe('manifiesto', () => {
     const body = JSON.stringify(document.content);
 
     expect(body).toContain(JSON.stringify(brand.logo).slice(1, -1));
-    for (const value of ['MANIFIESTO DE CARGA', 'BL-CN-9823', 'Shanghai', 'Guayaquil', 'Maersk Horizon', '24,5', 'Pendiente', 'HUELLA DEL DOCUMENTO']) expect(body).toContain(value);
+    for (const value of ['MANIFIESTO DE CARGA', 'BL-CN-9823', 'Shanghai', 'Guayaquil', 'Maersk Horizon', '24,5', '(pendiente)', 'HUELLA DEL DOCUMENTO']) expect(body).toContain(value);
     expect(body.indexOf('Recogido')).toBeLessThan(body.indexOf('Desembarque en puerto'));
     expect(body).not.toContain('N/A');
     expect(document.footer).toBeTypeOf('function');
@@ -29,7 +29,7 @@ describe('manifiesto', () => {
   it('sin viaje ni hitos lo dice, en lugar de dejar huecos', async () => {
     const body = JSON.stringify((await manifiestoDocumento({ ...bl, embarque: null, eventos: undefined })).content);
     expect(body).toContain('Por confirmar');
-    expect(body).toContain('Sin hitos registrados');
+    expect(body).toContain('Todavía no hay movimientos');
   });
 
   it('conserva la descarga en texto', async () => {

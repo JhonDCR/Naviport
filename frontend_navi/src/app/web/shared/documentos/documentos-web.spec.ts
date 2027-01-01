@@ -46,7 +46,7 @@ describe('documentos PDF de la web', () => {
   it('tablero: filtros, indicadores juntos y una sección por gráfica, sin caracteres que la fuente no tiene', async () => {
     const texto = cuerpo(await tableroDocumento(tablero, generado));
     expect(texto).toMatch(/TAB-20261222-[0-9A-F]{4}/);
-    for (const dato of ['INFORME DE TABLERO', 'INDICADORES', '120 t', 'RUTAS', 'Miami – Guayaquil', 'Sin datos para estos filtros.', 'Gerencia General']) {
+    for (const dato of ['INFORME DE TABLERO', 'Carga movilizada', '120 t', 'RUTAS', 'Miami – Guayaquil', 'Sin datos para estos filtros.', 'Gerencia General']) {
       expect(texto).toContain(dato);
     }
     expect(texto).not.toContain('→');

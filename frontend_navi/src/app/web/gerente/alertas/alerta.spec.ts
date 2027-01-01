@@ -12,7 +12,7 @@ describe('alertas de gerencia', () => {
       title: 'Viaje V-1 con retraso', detail: 'Pacific Star · Miami → Guayaquil', link: { query: { q: 'Pacific Star' } },
     });
     expect(alertText('mantenimiento_vencido:IMO-9', context)).toMatchObject({ title: 'Mantenimiento vencido', detail: 'Maersk Horizon' });
-    expect(alertText('incidente_averia:V-1', emptyContext)).toMatchObject({ title: 'Incidente: averia', detail: 'Viaje V-1' });
+    expect(alertText('incidente_averia:V-1', emptyContext)).toMatchObject({ title: 'Incidente: avería', detail: 'Viaje V-1' });
     expect(alertText('otra_cosa:X', emptyContext)).toEqual({ title: 'Otra cosa', detail: 'X', link: null });
   });
 

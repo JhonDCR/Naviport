@@ -128,7 +128,7 @@ export class WebSidebarComponent {
 
   signOut(): void {
     void this.account.signOut().catch(() => undefined);
-    // Tras cerrar sesión se entra de nuevo por la introducción; en escritorio su guard lleva a /servicios.
-    void this.router.navigateByUrl('/introduccion', { replaceUrl: true });
+    // Tras cerrar sesión se vuelve al sitio; con la vista móvil forzada, su guard lleva a la app.
+    void this.router.navigateByUrl('/servicios', { replaceUrl: true });
   }
 }

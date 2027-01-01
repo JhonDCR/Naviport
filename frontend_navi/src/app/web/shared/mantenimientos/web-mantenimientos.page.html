@@ -39,14 +39,14 @@
             @let ship = buque(item);
             @let state = situacion(item);
             <tr>
-              <th scope="row">{{ ship.nombre }}<small>{{ ship.imo }}</small></th>
+              <th scope="row"><button type="button" class="g-open" aria-haspopup="dialog" (click)="open(item)">{{ ship.nombre }}</button><small>{{ ship.imo }}</small></th>
               <td data-label="Trabajo" class="is-wide work">{{ item.descripcion || sentence(item.tipo) }}<small>{{ sentence(item.tipo) }}{{ item.responsable ? ' · ' + item.responsable : '' }}</small></td>
               <td data-label="Fecha" class="fecha">{{ date(item.fechas?.real ?? item.fechas?.programada) }}<small>{{ item.fechas?.real ? 'Realizado' : relative(item.fechas?.programada) }}</small></td>
               <td data-label="Costo" class="g-number">{{ money(item.costoUSD) }}</td>
               <td data-label="Estado"><span class="g-status" [attr.data-tone]="situaciones[state].tone">{{ situaciones[state].label }}</span></td>
               <td class="g-row-actions">
                 <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="toggle(item)">{{ pending() === item._id ? 'Guardando…' : state === 'completado' ? 'Reabrir' : 'Completar' }}</button>
-                <button type="button" appAction="edit" [label]="'Editar mantenimiento de ' + ship.nombre" (click)="form().open(item)"></button>
+                <button type="button" appAction="edit" [label]="'Editar mantenimiento de ' + ship.nombre" (click)="edit(item)"></button>
                 @if (isAdmin()) {
                   <button type="button" appAction="delete" [label]="'Eliminar mantenimiento de ' + ship.nombre" [disabled]="!!pending()" (click)="remove(item)"></button>
                 }
@@ -68,6 +68,31 @@
 } @else {
   <app-web-skeleton label="Consultando mantenimientos…" />
 }
+
+@let work = current();
+<app-panel-detalle #panel tipo="Mantenimiento" [titulo]="work ? work.descripcion || sentence(work.tipo) : ''" [estado]="work ? situaciones[situacion(work)] : null"
+  [contexto]="work ? buque(work).nombre + ' · ' + buque(work).imo : ''" [busy]="!!pending()" (closed)="opened.set('')">
+  @if (work) {
+    @if (work.estado === 'pendiente') { <section class="panel-seccion"><app-dibujo-buque-taller /></section> }
+    <section class="panel-seccion">
+      <h3>Datos del trabajo</h3>
+      <dl class="g-facts">
+        <div><dt>Programado para</dt><dd>{{ date(work.fechas?.programada) }}</dd></div>
+        @if (work.fechas?.real) { <div><dt>Realizado</dt><dd>{{ date(work.fechas.real) }}</dd></div> }
+        @else { <div><dt>Plazo</dt><dd>{{ sentence(relative(work.fechas?.programada)) }}</dd></div> }
+        <div><dt>Tipo</dt><dd>{{ sentence(work.tipo) }}</dd></div>
+        <div><dt>Costo</dt><dd>{{ money(work.costoUSD) }}</dd></div>
+        <div class="is-wide"><dt>Responsable</dt><dd>{{ work.responsable || 'Sin asignar' }}</dd></div>
+      </dl>
+    </section>
+  }
+  <ng-container panelAcciones>
+    @if (work) {
+      <button type="button" class="g-button g-button-secondary" [disabled]="!!pending()" (click)="panel.close(); edit(work)">Editar</button>
+      <button type="button" class="g-button" [disabled]="!!pending()" (click)="toggle(work)">{{ work.estado === 'completado' ? 'Reabrir' : 'Marcar completado' }}</button>
+    }
+  </ng-container>
+</app-panel-detalle>
 
 <app-mantenimiento-form [buques]="ships()" (saved)="onSaved($event)" />
 <app-confirm-dialog />

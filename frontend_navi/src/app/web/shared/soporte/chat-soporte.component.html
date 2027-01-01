@@ -1,0 +1,53 @@
+@if (chat.ticket(); as ticket) {
+  <section class="chat" [class.recogido]="chat.minimizado()" role="dialog" [attr.aria-label]="'Chat: ' + ticket.asunto" (keydown.escape)="chat.minimizado.set(true)">
+    <header>
+      <button type="button" class="quien" [attr.aria-expanded]="!chat.minimizado()" [title]="chat.minimizado() ? 'Abrir' : 'Minimizar'" (click)="chat.minimizado.set(!chat.minimizado())">
+        <span class="avatar" aria-hidden="true">{{ avatar() }}</span>
+        <span class="nombre"><strong>{{ titulo() }}</strong><small>{{ rol() }}</small></span>
+        @if (nuevos(); as cuenta) { <b class="nuevos" [attr.aria-label]="cuenta + ' sin leer'">{{ cuenta }}</b> }
+        <ion-icon [icon]="chat.minimizado() ? icons.chevronUp : icons.chevronDown" aria-hidden="true" />
+      </button>
+      <button type="button" class="cerrar" aria-label="Cerrar chat" title="Cerrar" (click)="chat.cerrar()"><ion-icon [icon]="icons.close" aria-hidden="true" /></button>
+    </header>
+
+    @if (!chat.minimizado()) {
+      <div class="asunto">
+        <p><strong>{{ ticket.asunto }}</strong><small>{{ referencia() }}</small></p>
+        <span class="g-status" [attr.data-tone]="estado()?.tone">{{ estado()?.label }}</span>
+      </div>
+
+      <ol #lista class="mensajes" role="log" aria-label="Mensajes" tabindex="0">
+        @for (globo of globos(); track $index) {
+          @if (globo.dia) { <li class="dia">{{ globo.dia }}</li> }
+          <li class="globo" [class.mio]="globo.mio" [class.sigue]="globo.sigue">
+            @if (globo.firma) { <small class="firma">{{ globo.firma }}</small> }
+            <p>{{ globo.texto }}</p>
+            @if (!globo.sigue) { <small>{{ globo.hora }}</small> }
+          </li>
+        }
+        @if (enviando(); as texto) { <li class="globo mio"><p>{{ texto }}</p><small>Enviando…</small></li> }
+      </ol>
+
+      @if (error()) { <p class="fallo" role="alert">{{ error() }}</p> }
+      @if (equipo()) {
+        <div class="acciones">
+          @if (ticket.estado === 'cerrado') {
+            <button type="button" [disabled]="guardando()" (click)="cambiarEstado('en_proceso')">Reabrir la conversación</button>
+          } @else {
+            @if (ticket.estado !== 'resuelto') { <button type="button" [disabled]="guardando()" (click)="cambiarEstado('resuelto')">Marcar resuelta</button> }
+            <button type="button" [disabled]="guardando()" (click)="cambiarEstado('cerrado')">Cerrar conversación</button>
+          }
+        </div>
+      }
+      @if (ticket.estado === 'cerrado') {
+        @if (!equipo()) { <p class="fin">Esta conversación está cerrada.</p> }
+      } @else {
+        <form (submit)="$event.preventDefault(); enviar()">
+          <textarea #caja rows="1" maxlength="1000" aria-label="Mensaje" placeholder="Escribe un mensaje" [value]="texto()"
+            (input)="texto.set(caja.value); error.set('')" (keydown)="tecla($event)"></textarea>
+          <button type="submit" aria-label="Enviar" title="Enviar" [disabled]="!texto().trim() || !!enviando()"><ion-icon [icon]="icons.send" aria-hidden="true" /></button>
+        </form>
+      }
+    }
+  </section>
+}

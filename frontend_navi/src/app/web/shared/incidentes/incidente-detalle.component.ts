@@ -5,7 +5,7 @@ import { isRecord } from '../api/web-api';
 import { incidentePdf } from '../documentos/incidente-pdf';
 import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 import { downloadFile } from '../ui/download-file';
-import { formatDateTime, sentence } from '../ui/format';
+import { daysFromToday, formatDateTime, sentence } from '../ui/format';
 import { PanelDetalleComponent } from '../ui/panel-detalle.component';
 import { consecuencias, estadosIncidente, nombreDe, tipoIncidente, urlArchivo, type EstadoIncidente, type Incidente } from './incidente';
 
@@ -41,11 +41,13 @@ const acciones: Record<EstadoIncidente, readonly Accion[]> = {
         </section>
         <section class="panel-seccion">
           <h3>Seguimiento</h3>
-          <dl class="g-facts">
-            <div><dt>Reportado</dt><dd>{{ dateTime(item.fecha) }}</dd></div>
-            <div><dt>Resuelto</dt><dd>{{ item.fechaResolucion ? dateTime(item.fechaResolucion) : 'Sin resolver' }}</dd></div>
-            <div class="is-wide"><dt>Reportado por</dt><dd>{{ nombreDe(item.operadorId) }}</dd></div>
-          </dl>
+          <ol class="pasos">
+            <li class="hecho"><strong>Reportado</strong><span>{{ nombreDe(item.operadorId) }} · {{ dateTime(item.fecha) }}</span></li>
+            @if (item.estado === 'en_revision') { <li class="revision"><strong>En revisión</strong><span>Alguien del equipo lo está atendiendo</span></li> }
+            @if (item.estado === 'resuelto') {
+              <li class="hecho"><strong>Resuelto</strong><span>{{ item.fechaResolucion ? dateTime(item.fechaResolucion) : 'Sin fecha registrada' }}</span></li>
+            } @else { <li><strong>Falta resolverlo</strong><span>{{ abiertoDesde(item.fecha) }}</span></li> }
+          </ol>
         </section>
         @if (urlArchivo(item.evidenciaImagen?.rutaArchivo); as photo) {
           <section class="panel-seccion">
@@ -65,6 +67,17 @@ const acciones: Record<EstadoIncidente, readonly Accion[]> = {
       </ng-container>
     </app-panel-detalle>
     <app-confirm-dialog />
+  `,
+  styles: `
+    .pasos { display: grid; margin: 0; padding: 4px 0 0; list-style: none; }
+    .pasos li { position: relative; display: grid; gap: 1px; padding: 0 0 18px 26px; font-size: .9rem; }
+    .pasos li:last-child { padding-bottom: 0; }
+    .pasos li::before { content: ''; position: absolute; top: 5px; left: 0; box-sizing: border-box; width: 11px; height: 11px; border: 2px solid var(--g-muted); border-radius: 50%; }
+    .pasos .hecho::before { border-color: var(--web-status-success); background: var(--web-status-success); }
+    .pasos .revision::before { border-color: var(--web-status-pending); background: var(--web-status-pending); }
+    .pasos li:not(:last-child)::after { content: ''; position: absolute; inset: 18px auto 2px 4.5px; width: 2px; background: var(--g-line); }
+    .pasos strong { font-weight: 600; }
+    .pasos span { color: var(--g-muted); font-size: .84rem; }
   `,
 })
 export class IncidenteDetalleComponent {
@@ -91,6 +104,11 @@ export class IncidenteDetalleComponent {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  abiertoDesde(fecha: string): string {
+    const dias = -daysFromToday(Date.parse(fecha));
+    return dias > 0 ? `Lleva ${dias} ${dias === 1 ? 'día' : 'días'} abierto` : 'Se reportó hoy';
   }
 
   open(incidente: Incidente): void {

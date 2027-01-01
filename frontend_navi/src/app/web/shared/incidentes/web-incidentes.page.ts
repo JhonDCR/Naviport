@@ -6,7 +6,7 @@ import { Records } from '../api/records';
 import { ApiError, SessionApi } from '../api/session-api';
 import { ActionButtonComponent } from '../ui/action-button.component';
 import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
-import { formatDateTime, formatPercent, plural, sentence } from '../ui/format';
+import { formatDateTime, formatPercent, plural, sentence, timeAgo } from '../ui/format';
 import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
@@ -44,6 +44,7 @@ export class WebIncidentesPage {
   readonly urlArchivo = urlArchivo;
   readonly sentence = sentence;
   readonly dateTime = formatDateTime;
+  readonly when = timeAgo;
   readonly percent = formatPercent;
   readonly stateOptions = Object.entries(estadosIncidente);
   readonly sealOptions = Object.entries(estadosSello);

@@ -8,10 +8,10 @@ import {
 import { WebSessionService } from '../../acceso/web-session.service';
 import { isRecord, readWebData, webRequest } from '../../shared/api/web-api';
 import { situacion, type Mantenimiento } from '../../shared/mantenimientos/mantenimiento';
-import { auditAction, userNames } from '../../shared/operacion/operation-sources';
+import { auditEvents, userNames } from '../auditoria/evento-auditoria';
 import { loadTrips } from '../../shared/paneles/board-api';
 import { tripRoute, tripStatusLabels, type Trip } from '../../shared/paneles/board-data';
-import { daysFromToday, formatDate, formatLongDate, formatTime, plural, relativeDay } from '../../shared/ui/format';
+import { daysFromToday, formatLongDate, plural, timeAgo } from '../../shared/ui/format';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
 import { TablerosStore } from '../tableros/tableros.store';
 
@@ -36,7 +36,9 @@ interface Task {
 const etaFormat = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: 'America/Guayaquil' });
 const delayedLimit = 3;
 const arrivalsLimit = 5;
-const activityLimit = 6;
+const activityLimit = 5;
+/** Se piden más de los que se muestran: los inicios de sesión se descartan. */
+const activityFetch = 80;
 const roleLabels: readonly [string, string][] = [['cliente', 'Clientes'], ['operador', 'Operadores'], ['gerente', 'Gerencia'], ['admin', 'Administración']];
 const settle = <T>(result: PromiseSettledResult<T>): Load<T> =>
   result.status === 'fulfilled' ? { kind: 'ready', value: result.value } : { kind: 'error' };
@@ -114,7 +116,7 @@ export class AdminInicioPage {
         tasks.push({
           key: 'trip-' + trip.codigo, tone: 'danger', icon: boatOutline, title: `Viaje ${trip.codigo} con retraso`,
           detail: `${tripRoute(trip)} · llegada prevista ${this.eta(trip.fechas?.llegadaEstimada)}`,
-          link: '/admin/viajes', query: { estado: 'retrasado', q: trip.codigo }, action: 'Revisar viaje',
+          link: '/admin/viajes', query: { ver: trip.codigo }, action: 'Revisar viaje',
         });
       }
       if (delayed.length > delayedLimit) {
@@ -229,22 +231,13 @@ export class AdminInicioPage {
     return { overdue: pending.filter(item => situacion(item, now) === 'vencido').length, thisWeek };
   }
 
-  /** Últimos eventos de auditoría con el nombre de la cuenta; si la lista de cuentas falla, se muestra el correo o el ID. */
+  /** Últimos cambios con el nombre de quien los hizo, sin las entradas y salidas. */
   private async loadActivity(users: Promise<unknown>, token: string, signal: AbortSignal): Promise<Activity[]> {
-    const [data, accounts] = await Promise.all([this.read(`auth/auditoria?limite=${activityLimit}`, token, signal), users.catch(() => null)]);
+    const [data, accounts] = await Promise.all([this.read(`auth/auditoria?limite=${activityFetch}`, token, signal), users.catch(() => null)]);
     if (!Array.isArray(data)) throw new Error('Invalid audit');
     const names = userNames(accounts);
-    return data.filter(isRecord).slice(0, activityLimit).map((row, index) => {
-      const time = Date.parse(String(row['fecha'] ?? row['timestamp'] ?? ''));
-      const id = String(row['usuarioId'] ?? '');
-      const day = Number.isFinite(time) ? relativeDay(time) : '';
-      return {
-        key: `${index}-${row['accion']}-${time}`,
-        action: auditAction(row['accion']),
-        who: names.get(id) ?? (id || 'Sistema'),
-        when: !day ? 'Sin fecha' : day === 'hoy' ? `Hoy, ${formatTime(time)}` : day === 'ayer' ? `Ayer, ${formatTime(time)}` : formatDate(time),
-      };
-    });
+    return auditEvents(data.filter(isRecord), names).filter(event => !event.access && event.section !== 'Indicadores').slice(0, activityLimit)
+      .map(event => ({ key: event.key, action: event.action, who: event.who, when: timeAgo(event.time) }));
   }
 
   private async read(path: string, token: string, signal: AbortSignal): Promise<unknown> {

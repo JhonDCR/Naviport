@@ -9,22 +9,27 @@ import { ApiError, SessionApi } from '../api/session-api';
 import { ActionButtonComponent } from '../ui/action-button.component';
 import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
 import { formatDate, formatMoney, relativeDay, sentence } from '../ui/format';
+import { ConfirmarIdentidad } from '../seguridad/confirmar-identidad.service';
+import { avisoMantenimiento } from '../seguridad/en-curso';
 import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
+import { PanelDetalleComponent } from '../ui/panel-detalle.component';
+import { DibujoBuqueTallerComponent } from './dibujo-buque-taller.component';
 import { MantenimientoFormComponent, type Buque } from './mantenimiento-form.component';
 import { buque, ordenar, situacion, situaciones, type Mantenimiento, type Situacion } from './mantenimiento';
 
 /** Mantenimientos: página propia en Administración, pestaña de «Flota» en Gerencia (`data.embedded`). */
 @Component({
   selector: 'app-web-mantenimientos',
-  imports: [ActionButtonComponent, ConfirmDialogComponent, IonIcon, MantenimientoFormComponent, NgTemplateOutlet, PaginasComponent, WebSkeletonComponent, WebToastComponent],
+  imports: [ActionButtonComponent, ConfirmDialogComponent, DibujoBuqueTallerComponent, IonIcon, MantenimientoFormComponent, NgTemplateOutlet, PaginasComponent, PanelDetalleComponent, WebSkeletonComponent, WebToastComponent],
   templateUrl: './web-mantenimientos.page.html',
   styleUrl: './web-mantenimientos.page.scss',
 })
 export class WebMantenimientosPage {
   private readonly api = inject(SessionApi);
   private readonly session = inject(WebSessionService).session;
+  private readonly identity = inject(ConfirmarIdentidad);
   private readonly lifetime = new AbortController();
   private readonly confirm = viewChild.required(ConfirmDialogComponent);
   readonly form = viewChild.required(MantenimientoFormComponent);
@@ -64,6 +69,10 @@ export class WebMantenimientosPage {
       && (!query || [buque(item).nombre, buque(item).imo, item.tipo, item.descripcion, item.responsable].some(value => value?.toLocaleLowerCase('es-EC').includes(query))));
   });
   readonly pages = paginate(this.visible, 12);
+  private readonly panel = viewChild.required(PanelDetalleComponent);
+  /** Trabajo abierto en el panel, siempre con sus últimos datos. */
+  readonly opened = signal('');
+  readonly current = computed(() => this.items()?.find(item => item._id === this.opened()) ?? null);
   readonly loading = this.records.loading;
   readonly pending = signal('');
   readonly error = this.records.error;
@@ -81,6 +90,15 @@ export class WebMantenimientosPage {
     await this.records.load();
   }
 
+  open(item: Mantenimiento): void {
+    this.opened.set(item._id);
+    this.panel().open();
+  }
+
+  async edit(item: Mantenimiento): Promise<void> {
+    if (await this.identity.antesDe(`Editar mantenimiento de ${buque(item).nombre}`, avisoMantenimiento(item))) this.form().open(item);
+  }
+
   onSaved(message: string): void {
     this.notice.show(message);
     void this.load();
@@ -89,6 +107,7 @@ export class WebMantenimientosPage {
   async toggle(item: Mantenimiento): Promise<void> {
     const done = item.estado === 'completado';
     const ship = buque(item);
+    if (done && !await this.identity.antesDe(`Reabrir mantenimiento de ${ship.nombre}`, avisoMantenimiento(item))) return;
     const accepted = await this.confirm().ask(done
       ? { title: '¿Reabrir el mantenimiento?', message: `El mantenimiento de ${ship.nombre} volverá a estar pendiente.`, accept: 'Reabrir mantenimiento', stay: 'Dejar completado' }
       : {
@@ -102,6 +121,7 @@ export class WebMantenimientosPage {
   }
 
   async remove(item: Mantenimiento): Promise<void> {
+    if (!await this.identity.antesDe(`Eliminar mantenimiento de ${buque(item).nombre}`, avisoMantenimiento(item))) return;
     const accepted = await this.confirm().ask({
       title: '¿Eliminar el mantenimiento?', message: `Se eliminará el registro de ${buque(item).nombre}. No se puede deshacer.`, accept: 'Eliminar mantenimiento', stay: 'Conservar', tone: 'danger',
     });

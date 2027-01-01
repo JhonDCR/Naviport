@@ -3,27 +3,29 @@
 } @else if (!store.layout()) {
   <app-tablero-estado estado="loading" />
 } @else if (board(); as current) {
-  <header class="board-bar">
-    <a class="back" routerLink="/admin/tableros">← Tableros</a>
-    <h1 class="board-title">{{ current.name }}</h1>
-    <span class="status-badge" [attr.data-status]="status()">{{ statusLabels[status()] }}</span>
-    <div class="bar-actions">
-      <app-board-corners-button />
-      <button type="button" class="g-button g-button-secondary" [disabled]="exporting() || !data.trips() || !current.widgets.length" (click)="downloadPdf(current.name)">{{ exporting() ? 'Preparando…' : 'Descargar PDF' }}</button>
-      <button type="button" class="g-button g-button-secondary" [disabled]="!current.widgets.length" (click)="toggleFullscreen()">Pantalla completa</button>
-      <a appAction="edit" label="Editar tablero" [routerLink]="['/admin/tableros', current.id, 'editar']"></a>
-    </div>
-  </header>
-
-  <div class="filter-bar">
-    <app-board-filters [compact]="true" [filters]="filters" [trips]="data.trips() ?? []" />
-  </div>
-
   <div #presentation class="canvas" [class.is-presenting]="presenting()">
-    @if (presenting()) {
-      <header class="presentation-head"><h2>{{ current.name }}</h2>
-        <button type="button" class="g-button g-button-secondary" (click)="toggleFullscreen()">Salir de pantalla completa</button></header>
-    }
+    <header class="viewer-bar">
+      @if (!presenting()) {
+        <a class="g-icon-button" aria-label="Volver a los tableros" title="Volver a los tableros" routerLink="/admin/tableros"><ion-icon [icon]="icons.arrowBackOutline" aria-hidden="true" /></a>
+      }
+      <h1 [title]="current.name">{{ current.name }}</h1>
+      <span class="g-status" [attr.data-tone]="status() === 'published' ? 'success' : status() === 'changed' ? 'pending' : null">{{ statusLabels[status()] }}</span>
+      <div class="siblings" role="group" aria-label="Cambiar de tablero">
+        @if (sibling(-1); as previous) {
+          <a class="g-icon-button" aria-label="Tablero anterior" [title]="'Anterior: ' + previous.name" [routerLink]="['/admin/tableros', previous.id]"><ion-icon [icon]="icons.chevronBack" aria-hidden="true" /></a>
+        }
+        @if (sibling(1); as next) {
+          <a class="g-icon-button" aria-label="Tablero siguiente" [title]="'Siguiente: ' + next.name" [routerLink]="['/admin/tableros', next.id]"><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /></a>
+        }
+      </div>
+      <app-board-filters class="viewer-filters" [class.is-open]="filtersOpen()" [compact]="true" [filters]="filters" [trips]="data.trips() ?? []" />
+      <button type="button" class="g-icon-button filters-toggle" aria-label="Filtros" title="Filtros" [class.has-filters]="filters.active()"
+        [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())"><ion-icon [icon]="icons.funnelOutline" aria-hidden="true" /></button>
+      <button type="button" class="g-icon-button" aria-label="Descargar PDF" title="Descargar PDF" [attr.aria-busy]="exporting()" [disabled]="exporting() || !data.trips() || !current.widgets.length" (click)="downloadPdf(current.name)"><ion-icon [icon]="icons.downloadOutline" aria-hidden="true" /></button>
+      <button type="button" class="g-icon-button" [attr.aria-label]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'" [title]="presenting() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+        [disabled]="!current.widgets.length" (click)="toggleFullscreen()"><ion-icon [icon]="presenting() ? icons.contractOutline : icons.expandOutline" aria-hidden="true" /></button>
+      @if (!presenting()) { <a class="g-button edit" aria-label="Editar tablero" [routerLink]="['/admin/tableros', current.id, 'editar']">Editar</a> }
+    </header>
     <app-board-grid [widgets]="current.widgets" [trips]="data.trips()" [error]="data.error()" [filters]="filters"
       (retry)="data.retry()">
       <div boardEmpty class="empty-board">

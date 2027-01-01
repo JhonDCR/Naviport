@@ -1,6 +1,8 @@
 import { Component, DestroyRef, afterNextRender, computed, inject, viewChild } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
+import { ChatSoporteComponent } from '../shared/soporte/chat-soporte.component';
+import { ConfirmarIdentidadComponent } from '../shared/seguridad/confirmar-identidad.component';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -14,7 +16,7 @@ function deepest(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
 @Component({
   selector: 'app-admin-shell',
   templateUrl: './admin-shell.component.html',
-  imports: [IonContent, RouterOutlet, WebActivityComponent, WebSidebarComponent],
+  imports: [ChatSoporteComponent, ConfirmarIdentidadComponent, IonContent, RouterOutlet, WebActivityComponent, WebSidebarComponent],
   hostDirectives: [WebThemeHost],
   styles: `.workspace-scroll { --background: var(--g-bg); }`,
 })
@@ -27,7 +29,7 @@ export class AdminShellComponent {
     this.router.lastSuccessfulNavigation();
     return deepest(this.router.routerState.snapshot.root);
   });
-  /** El editor de tableros contrae el menú para dejar todo el ancho al lienzo. */
+  /** Un tablero abierto, en lectura o en edición, contrae el menú para dejar todo el ancho al lienzo. */
   readonly editing = computed(() => this.current().data['editing'] === true);
   constructor() {
     // Al cambiar de apartado (no de filtros), la vista nueva empieza arriba en lugar de heredar el desplazamiento.

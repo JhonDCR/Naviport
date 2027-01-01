@@ -5,7 +5,8 @@ import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { makeWidget, type Board } from '../../shared/paneles/board-layout';
-import { boardPreview, GerenteTablerosPage } from './gerente-tableros.page';
+import { boardPreview } from '../../shared/paneles/board-preview.component';
+import { GerenteTablerosPage } from './gerente-tableros.page';
 
 describe('GerenteTablerosPage', () => {
   let fixture: ComponentFixture<GerenteTablerosPage>;
@@ -45,7 +46,7 @@ describe('GerenteTablerosPage', () => {
     expect(fixture.nativeElement.querySelector('app-board-grid')).toBeNull();
   });
 
-  it('muestra los tableros en tarjetas, avisa y abre uno con filtros y sin controles de edición', async () => {
+  it('muestra los tableros en tarjetas y abre uno con filtros y sin controles de edición', async () => {
     const board: Board = { id: 'assigned', name: 'Operación asignada', template: 'empty', widgets: [makeWidget('kpi', 'trips')] };
     fixture.componentInstance.assignedBoards.set([board]);
     fixture.componentInstance.trips.set([]);
@@ -53,14 +54,7 @@ describe('GerenteTablerosPage', () => {
     expect(text()).toContain('Operación asignada');
     expect(fixture.nativeElement.querySelector('app-board-grid')).toBeNull();
 
-    const notice = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
-    notice.showModal = vi.fn();
-    notice.close = vi.fn();
     (fixture.nativeElement.querySelector('.card button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(notice.showModal).toHaveBeenCalledOnce();
-    expect(notice.textContent).toContain('el menú lateral se minimizará');
-    await fixture.componentInstance.view(false);
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { tablero: 'assigned' } }));
 
     query.next(convertToParamMap({ tablero: 'assigned' }));

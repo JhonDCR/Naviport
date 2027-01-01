@@ -11,7 +11,7 @@ export interface AlertEntry {
 
 /** Datos con los que se redacta una alerta: viajes por código y buques por IMO. */
 export interface AlertContext {
-  trips: ReadonlyMap<string, { vessel: string; route: string }>;
+  trips: ReadonlyMap<string, { vessel: string; route: string; record?: Record<string, unknown> }>;
   vessels: ReadonlyMap<string, string>;
 }
 
@@ -21,7 +21,12 @@ export interface AlertText {
   link: { path: string; query?: Record<string, string>; label: string } | null;
 }
 
+export type AlertKind = 'retraso' | 'averia' | 'mantenimiento' | 'incidente' | 'otra';
+
 export interface Alert extends AlertText {
+  kind: AlertKind;
+  /** Viaje del que trata, tal como lo da la API, para dibujar su ruta. */
+  trip: Record<string, unknown> | null;
   /** Referencia del servidor (`tipo:identificador`); única por alerta. */
   reference: string;
   /** Registro de seguimiento; sin él la alerta solo se puede cerrar. */
@@ -35,10 +40,10 @@ export interface Alert extends AlertText {
   effects: readonly string[];
 }
 
-export const alertStates: Record<AlertState, { label: string; tone: 'danger' | 'pending' | 'success' }> = {
-  nueva: { label: 'Nueva', tone: 'danger' },
-  en_atencion: { label: 'En atención', tone: 'pending' },
-  resuelta: { label: 'Resuelta', tone: 'success' },
+export const alertStates: Record<AlertState, { label: string; plural: string; tone: 'danger' | 'pending' | 'success' }> = {
+  nueva: { label: 'Nueva', plural: 'Nuevas', tone: 'danger' },
+  en_atencion: { label: 'En atención', plural: 'En atención', tone: 'pending' },
+  resuelta: { label: 'Resuelta', plural: 'Resueltas', tone: 'success' },
 };
 
 export const emptyContext: AlertContext = { trips: new Map(), vessels: new Map() };
@@ -51,6 +56,15 @@ function split(reference: string): { type: string; id: string } {
 }
 
 const sentence = (text: string): string => text.charAt(0).toLocaleUpperCase('es') + text.slice(1).replaceAll('_', ' ');
+
+const incidentNames: Record<string, string> = { averia: 'avería' };
+
+function kindOf(type: string): AlertKind {
+  if (type === 'viaje_retrasado') return 'retraso';
+  if (type === 'mantenimiento_vencido') return 'mantenimiento';
+  if (type.includes('averia')) return 'averia';
+  return type.startsWith(incidentPrefix) ? 'incidente' : 'otra';
+}
 
 /** Redacta la referencia del servidor en lenguaje de la operación. */
 export function alertText(reference: string, context: AlertContext): AlertText {
@@ -71,7 +85,7 @@ export function alertText(reference: string, context: AlertContext): AlertText {
     };
   }
   if (type.startsWith(incidentPrefix)) {
-    return { title: `Incidente: ${sentence(type.slice(incidentPrefix.length)).toLocaleLowerCase('es')}`, detail, link: { path: incidentsPage, label: 'Ver incidentes' } };
+    return { title: `Incidente: ${incidentNames[type.slice(incidentPrefix.length)] ?? sentence(type.slice(incidentPrefix.length)).toLocaleLowerCase('es')}`, detail, link: { path: incidentsPage, label: 'Ver incidentes' } };
   }
   return { title: sentence(type), detail: id, link: null };
 }
@@ -97,6 +111,11 @@ function toHistory(value: unknown): AlertEntry[] {
 
 const order: Record<AlertState, number> = { nueva: 0, en_atencion: 1, resuelta: 2 };
 
+function describe(reference: string, context: AlertContext): AlertText & Pick<Alert, 'kind' | 'trip'> {
+  const { type, id } = split(reference);
+  return { ...alertText(reference, context), kind: kindOf(type), trip: context.trips.get(id)?.record ?? null };
+}
+
 /** Une las alertas vigentes con su seguimiento: una sola lista, sin repetir, con lo pendiente primero. */
 export function mergeAlerts(
   activeRows: readonly Record<string, unknown>[], trackedRows: readonly Record<string, unknown>[], context: AlertContext,
@@ -104,7 +123,7 @@ export function mergeAlerts(
   const pendingActive = new Set(activeRows.flatMap(row => typeof row['id'] === 'string' && row['id'] ? [row['id']] : []));
   const alerts: Alert[] = [];
   const add = (reference: string, fields: Pick<Alert, 'trackingId' | 'state' | 'updated' | 'history'>, active: boolean) =>
-    alerts.push({ reference, ...fields, active, effects: active ? closingEffects(reference) : [], ...alertText(reference, context) });
+    alerts.push({ reference, ...fields, active, effects: active ? closingEffects(reference) : [], ...describe(reference, context) });
 
   for (const row of trackedRows) {
     const reference = row['reference'];

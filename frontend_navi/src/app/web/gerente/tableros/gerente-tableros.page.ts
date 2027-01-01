@@ -2,30 +2,16 @@ import { Component, ElementRef, HostListener, computed, effect, inject, signal, 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { arrowBackOutline, contractOutline, downloadOutline, expandOutline, funnelOutline } from 'ionicons/icons';
+import { arrowBackOutline, chevronBack, chevronForward, contractOutline, downloadOutline, expandOutline, funnelOutline } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
 import { BoardApiError, loadAssigned, loadTrips } from '../../shared/paneles/board-api';
 import type { Trip } from '../../shared/paneles/board-data';
 import { BoardFilters, BoardFiltersComponent } from '../../shared/paneles/board-filters.component';
 import { BoardGridComponent } from '../../shared/paneles/board-grid.component';
-import { templateLabels, visualCatalog, type Board, type BoardTemplate } from '../../shared/paneles/board-layout';
+import { BoardPreviewComponent } from '../../shared/paneles/board-preview.component';
+import { templateLabels, type Board, type BoardTemplate } from '../../shared/paneles/board-layout';
 import { plural } from '../../shared/ui/format';
-import { DialogCloseComponent } from '../../shared/ui/dialog-close.component';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
-
-/** Celdas de la miniatura: dos filas de cuatro. Una visualización ancha ocupa dos. */
-const previewCells = 8;
-
-/** Primeras visualizaciones que caben en la miniatura, para que todas las tarjetas tengan el mismo alto. */
-export function boardPreview(board: Board): Board['widgets'] {
-  let used = 0;
-  return board.widgets.filter(widget => {
-    const span = widget.width > 4 ? 2 : 1;
-    if (used + span > previewCells) return false;
-    used += span;
-    return true;
-  });
-}
 
 const messages = {
   boards: 'No se pudieron cargar tus tableros.',
@@ -38,7 +24,7 @@ const messages = {
   selector: 'app-gerente-tableros',
   templateUrl: './gerente-tableros.page.html',
   styleUrl: './gerente-tableros.page.scss',
-  imports: [IonIcon, BoardFiltersComponent, BoardGridComponent, DialogCloseComponent, WebSkeletonComponent],
+  imports: [IonIcon, BoardFiltersComponent, BoardGridComponent, BoardPreviewComponent, WebSkeletonComponent],
   // Con un tablero abierto la página ocupa todo el ancho, como la vista de Administración.
   host: { '[class.is-viewing]': '!!activeBoard()' },
 })
@@ -47,7 +33,6 @@ export class GerenteTablerosPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
-  private readonly notice = viewChild.required<ElementRef<HTMLDialogElement>>('notice');
   private readonly presentation = viewChild<ElementRef<HTMLElement>>('presentation');
   private readonly refresh = signal(0);
 
@@ -57,8 +42,6 @@ export class GerenteTablerosPage {
   readonly tripsError = signal('');
   readonly presentationError = signal('');
   readonly presenting = signal(false);
-  /** Tablero por abrir: muestra el aviso de cómo se verá. */
-  readonly pending = signal<Board | null>(null);
   readonly search = signal('');
   readonly template = signal<BoardTemplate | ''>('');
   readonly filters = new BoardFilters();
@@ -68,8 +51,7 @@ export class GerenteTablerosPage {
   readonly exportError = signal('');
   private readonly grid = viewChild(BoardGridComponent);
   readonly plural = plural;
-  readonly icons = { arrowBackOutline, contractOutline, downloadOutline, expandOutline, funnelOutline };
-  readonly visuals = visualCatalog;
+  readonly icons = { arrowBackOutline, chevronBack, chevronForward, contractOutline, downloadOutline, expandOutline, funnelOutline };
   readonly templateLabels = templateLabels;
   readonly activeBoard = computed(() => this.assignedBoards()?.find(board => board.id === this.query().get('tablero')) ?? null);
   readonly templates = computed(() => [...new Set(this.assignedBoards()?.map(board => board.template))]);
@@ -77,8 +59,7 @@ export class GerenteTablerosPage {
   readonly cards = computed(() => {
     const query = this.search().trim().toLocaleLowerCase('es-EC');
     return (this.assignedBoards() ?? [])
-      .filter(board => board.name.toLocaleLowerCase('es-EC').includes(query) && (!this.template() || board.template === this.template()))
-      .map(board => ({ board, preview: boardPreview(board) }));
+      .filter(board => board.name.toLocaleLowerCase('es-EC').includes(query) && (!this.template() || board.template === this.template()));
   });
 
   constructor() {
@@ -105,18 +86,23 @@ export class GerenteTablerosPage {
     this.template.set('');
   }
 
-  askToView(board: Board): void {
-    this.pending.set(board);
-    this.notice().nativeElement.showModal();
-  }
-
   /** La pantalla completa se pide antes de navegar: el navegador solo la permite dentro del clic. */
-  async view(fullscreen: boolean): Promise<void> {
-    const board = this.pending();
-    this.notice().nativeElement.close();
-    if (!board) return;
+  async view(board: Board, fullscreen: boolean): Promise<void> {
     this.filters.reset();
     if (fullscreen) void this.toggleFullscreen();
+    await this.openBoard(board.id);
+  }
+
+  /** El tablero vecino con contenido, dando la vuelta al llegar al final. */
+  sibling(step: 1 | -1): Board {
+    const boards = (this.assignedBoards() ?? []).filter(board => board.widgets.length);
+    const index = boards.findIndex(board => board.id === this.activeBoard()?.id);
+    return boards[(index + step + boards.length) % boards.length];
+  }
+
+  /** Cambia de tablero sin salir de la pantalla completa. */
+  async go(board: Board): Promise<void> {
+    this.filters.reset();
     await this.openBoard(board.id);
   }
 

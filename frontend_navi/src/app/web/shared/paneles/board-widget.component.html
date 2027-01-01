@@ -30,10 +30,11 @@
         <button class="g-button g-button-secondary" type="button" (click)="retrySource.set(retrySource() + 1)">Reintentar</button>
       }
     } @else {
-      <p class="chart-caption">{{ result.value.scope }}</p>
+      @if (widget().kind !== 'kpi') { <p class="chart-caption">{{ result.value.scope }}</p> }
       <app-web-chart [kind]="widget().kind" [seriesColor]="widget().color" [multicolor]="widget().palette === 'multi'"
         [points]="result.value.points"
         [unit]="result.value.unit" [total]="result.value.total" [target]="target()" [kpiVariant]="kpiVariant()" [showTools]="true" [exporting]="exporting()" (downloadPdf)="downloadPdf()" />
+      @if (widget().kind === 'kpi') { <p class="kpi-scope">{{ result.value.scope }}</p> }
     }
   } @else { <app-web-skeleton label="Consultando fuente…" kind="chart" /> }
 } @else if (widget().kind === 'table') {

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Column, Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { anchoUtil, colores, datos, documentoFormal, huellaDocumento, lista, renderPdf, seccion, tabla, texto as limpio } from '../../../shared/documentos/documento-pdf';
+import { anchoUtil, cifras, colores, documentoFormal, huellaDocumento, rejilla, renderPdf, seccion, tabla, texto as limpio } from '../../../shared/documentos/documento-pdf';
 import { agregarHoja, crearLibro, guardarLibro, type Columna } from '../documentos/hoja-excel';
 import { brand } from '../ui/brand';
 import type { DownloadableFile } from '../ui/download-file';
@@ -41,7 +41,7 @@ function figures(report: ReportData) {
 
 /** Columnas de ingresos y costos por mes, dibujadas como vectores: nítidas al imprimir. */
 function monthlyChart(meses: readonly Mes[]): Content {
-  const [height, top, bottom, left] = [150, 8, 20, 56];
+  const [height, top, bottom, left] = [132, 8, 20, 56];
   const max = Math.max(1, ...meses.flatMap(mes => [mes.ingresos, mes.costos]));
   const step = 10 ** Math.floor(Math.log10(max));
   const limit = Math.ceil(max / step) * step;
@@ -88,26 +88,26 @@ export async function reporteDocumento(
 
   return documentoFormal({
     titulo: 'Reporte de resultados',
-    subtitulo: `Operación naviera · ${periodLabel}`,
+    subtitulo: '',
     folio,
     emitido: now,
     generado: now,
-    claves: [
-      { etiqueta: 'Ingresos', valor: moneyFormat.format(report.ingresosUSD) },
-      { etiqueta: 'Costos operativos', valor: moneyFormat.format(report.costoOperativoUSD) },
-      { etiqueta: 'Ganancia', valor: moneyFormat.format(report.margenOperativoUSD), tono: report.margenOperativoUSD < 0 ? 'peligro' : 'ok' },
-      { etiqueta: 'Margen', valor: percent(report.margenPorcentaje) },
-    ],
+    claves: [],
+    breve: true,
     secciones: [
-      seccion(1, 'Alcance y operación', datos([
-        { etiqueta: 'Periodo', valor: periodLabel },
-        { etiqueta: 'Generado por', valor: limpio(author, 'NaviPort Tracking') },
+      { text: periodLabel, fontSize: 19, bold: true, color: colores.marino, margin: [0, 20, 0, 0] },
+      cifras([
+        { etiqueta: 'Ingresos', valor: shortMoneyFormat.format(report.ingresosUSD) },
+        { etiqueta: 'Costos', valor: shortMoneyFormat.format(report.costoOperativoUSD) },
+        { etiqueta: 'Ganancia', valor: shortMoneyFormat.format(report.margenOperativoUSD), tono: report.margenOperativoUSD < 0 ? 'peligro' : 'ok' },
+        { etiqueta: 'Margen', valor: percent(report.margenPorcentaje) },
+      ]),
+      seccion(null, 'Operación', rejilla([
+        { etiqueta: 'Viajes', valor: `${numberFormat.format(totalViajes)} (${numberFormat.format(report.viajesCompletados)} completados)` },
         { etiqueta: 'Puntualidad', valor: totalViajes ? percent(report.puntualidad) : 'Sin viajes' },
-        { etiqueta: 'Viajes del periodo', valor: numberFormat.format(totalViajes) },
-        { etiqueta: 'Viajes completados', valor: numberFormat.format(report.viajesCompletados) },
         { etiqueta: 'Carga transportada', valor: `${numberFormat.format(toneladas)} t` },
       ], 3)),
-      seccion(2, 'Evolución mensual', meses.length
+      seccion(null, 'Últimos meses', meses.length
         ? [
             { columns: [legendItem('Ingresos', colores.primario), legendItem('Costos', costColor)] },
             monthlyChart(meses),
@@ -116,24 +116,16 @@ export async function reporteDocumento(
           ]
         : vacio('No hay datos mensuales disponibles.')),
       // La fuente del PDF no incluye «→».
-      seccion(3, 'Carga por ruta', rutas.length
+      seccion(null, 'Carga por ruta', rutas.length
         ? tabla(['Ruta', 'Toneladas', 'Parte del total', 'Viajes'],
             rutas.map(ruta => [ruta.ruta.replace('→', '–'), numberFormat.format(ruta.toneladas), percent(ratio(ruta.toneladas, toneladas) * 100), numberFormat.format(ruta.viajes)]),
             { anchos: ['*', 'auto', 'auto', 'auto'], derecha: [1, 2, 3], pie: ['Total', numberFormat.format(toneladas), toneladas ? '100 %' : '0 %', numberFormat.format(viajes)] })
         : vacio('No hay carga por ruta en este periodo.'), true),
-      seccion(4, 'Observaciones', lista([
-        'Los viajes se cuentan según su fecha de salida.',
-        `Evolución mensual: ${evolutionNote.charAt(0).toLowerCase()}${evolutionNote.slice(1)}`,
-        'La ganancia es la diferencia entre ingresos y costos operativos; el margen, su parte sobre los ingresos.',
-      ])),
     ],
     huella,
     qr: `NAVIPORT|REPORTE|${folio}|${huella}`,
-    firmas: [
-      { rol: 'Emisor · sistema de reportes', nombre: 'NaviPort Tracking' },
-      { rol: 'Generado por', nombre: limpio(author, 'Gerencia') },
-    ],
-    avisoPie: 'Uso interno: las cifras corresponden a los datos registrados en NaviPort al momento de generarlo.',
+    firmas: [{ rol: 'Generado por', nombre: limpio(author, 'Gerencia') }],
+    avisoPie: 'Uso interno.',
     logoSvg: brand.logo,
   });
 }

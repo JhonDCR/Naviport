@@ -116,8 +116,6 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 .fleet-line strong { color: var(--g-ink); }
 .fleet-line:hover { color: var(--web-link); }
 
-.board-meter { height: 8px; overflow: hidden; border-radius: 99px; background: var(--g-bg); }
-.board-meter span { display: block; height: 100%; border-radius: inherit; background: var(--web-status-success); }
 .board-line { margin: 10px 0 0; color: var(--g-muted); font-size: .88rem; }
 .board-line strong { color: var(--g-ink); font-size: 1.05rem; }
 
@@ -135,7 +133,7 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 .activity-dot { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--g-ink) 30%, transparent); }
 .activity li:first-child .activity-dot { background: var(--web-link); }
 .activity-text { display: grid; gap: 1px; min-width: 0; }
-.activity-text strong { overflow: hidden; font-size: .88rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.activity-text strong { font-size: .88rem; font-weight: 600; line-height: 1.4; }
 .activity-text small { overflow: hidden; color: var(--g-muted); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
 .activity-time { color: var(--g-muted); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .empty-line { padding: 10px 4px; color: var(--g-muted); font-size: .88rem; }
@@ -188,5 +186,4 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; }
 }
 @media (prefers-reduced-motion: reduce) {
   .task-list li, .arrivals li, .activity li, .hero-name { animation: none; }
-  .board-meter span { transition: none; }
 }

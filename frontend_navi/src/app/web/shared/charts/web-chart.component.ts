@@ -469,11 +469,11 @@ export class WebChartComponent {
       };
     }
     if (kind === 'donut' || kind === 'pie' || kind === 'rose') {
-      const [inner, outer] = kind === 'pie' ? [0, narrow ? 54 : 66] : kind === 'rose' ? [14, narrow ? 54 : 68] : narrow ? [40, 56] : [52, 70];
+      const [inner, outer] = kind === 'pie' ? [0, narrow ? 54 : 66] : kind === 'rose' ? [10, narrow ? 46 : 54] : narrow ? [40, 56] : [52, 70];
       const growth = Math.max(0, ...chartValues.map(point => growthOf(point.label)));
       const sectors: PieSeriesOption = {
         type: 'pie',
-        center: ['50%', narrow ? '31%' : '42%'],
+        center: ['50%', narrow ? '31%' : kind === 'rose' ? '34%' : '42%'],
         roseType: kind === 'rose' ? 'radius' : undefined,
         avoidLabelOverlap: true, stillShowZeroSum: false,
         // La leyenda ya da el nombre y el porcentaje: las etiquetas sobre el dibujo se encimaban en porciones pequeñas.
@@ -530,9 +530,9 @@ export class WebChartComponent {
       const markerEnd = Math.min(1, ratio + targetMarkerWidth);
       const base: GaugeSeriesOption = {
         type: 'gauge', cursor, startAngle: 180, endAngle: 0, min: 0, max: maximum,
-        center: ['50%', '72%'], radius: '84%', pointer: { show: true, length: '54%', width: 4, itemStyle: { color: accent } },
-        progress: { show: true, width: 12, itemStyle: { color: accent } },
-        axisLine: { lineStyle: { width: 12, color: [[1, line]] } },
+        center: ['50%', '72%'], radius: '84%', pointer: { show: false },
+        progress: { show: true, roundCap: false, width: 14, itemStyle: { color: accent } },
+        axisLine: { lineStyle: { width: 14, color: [[1, line]] } },
         axisTick: { show: true, distance: 3, length: 3, lineStyle: { color: muted } },
         splitNumber: 4, splitLine: { show: true, distance: 3, length: 7, lineStyle: { color: muted } },
         axisLabel: {
@@ -540,8 +540,9 @@ export class WebChartComponent {
           formatter: (value: number) => compact.format(value),
         },
         title: { show: false }, detail: {
-          offsetCenter: [0, '-20%'], formatter: (value: number) => this.format(value),
-          fontSize: 24, fontWeight: 600, color: ink, valueAnimation: !this.reducedMotion(),
+          // Sin aguja: el arco ya marca el avance y el número queda limpio en el centro.
+          offsetCenter: [0, '-8%'], formatter: (value: number) => this.format(value),
+          fontSize: 26, fontWeight: 700, color: ink, valueAnimation: !this.reducedMotion(),
         }, data: [{ name: last.label, value: last.value }],
       };
       const series: GaugeSeriesOption[] = [base];

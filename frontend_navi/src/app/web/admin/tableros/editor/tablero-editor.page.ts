@@ -309,7 +309,7 @@ export class TableroEditorPage {
   }
 
   onPublished(recipient: string): void {
-    this.notice.show(`Tablero publicado para ${recipient}.`);
+    this.notice.show(`Tablero publicado para ${recipient.replace(/^Todos/u, 'todos')}.`);
   }
 
   retrySave(): void {

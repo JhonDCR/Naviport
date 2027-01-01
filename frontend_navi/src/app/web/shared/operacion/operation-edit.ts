@@ -1,4 +1,5 @@
 import { isRecord } from '../api/web-api';
+import { avisoBuque, avisoCuenta, avisoViaje } from '../seguridad/en-curso';
 
 type Values = Record<string, string>;
 type OperationRow = Record<string, unknown>;
@@ -32,6 +33,8 @@ export interface OperationEdit {
   accounts?: boolean;
   allowCreate?: boolean;
   editLabel?: string;
+  /** Motivo para pensarlo dos veces: con él, Administración confirma su contraseña antes de editar. */
+  caution?: (row: OperationRow) => string;
 }
 
 const tripStates = [['programado', 'Programado'], ['en_ruta', 'En ruta'], ['finalizado', 'Finalizado'], ['retrasado', 'Con retraso']] as const;
@@ -40,7 +43,7 @@ const shipOperations = [['en_puerto', 'En puerto'], ['en_ruta', 'En ruta'], ['re
 const roles = [['cliente', 'Cliente'], ['operador', 'Operador'], ['gerente', 'Gerente'], ['admin', 'Administrador']] as const;
 
 export const tripEdit: OperationEdit = {
-  singular: 'viaje', searchHint: 'Buscar viaje, buque o puerto',
+  singular: 'viaje', searchHint: 'Buscar viaje, buque o puerto', caution: avisoViaje,
   filter: { key: 'Estado', choices: tripStates, read: row => String(row['estado']) },
   remove: row => {
     const summary = row['resumenCarga'];
@@ -60,13 +63,13 @@ export const tripEdit: OperationEdit = {
     { key: 'velocidadNudos', label: 'Velocidad (nudos)', type: 'number', min: 0, optional: true, group: 'Operación' },
     { key: 'ingresosEstimadosUSD', label: 'Ingresos estimados (USD)', type: 'number', min: 0, path: ['finanzas', 'ingresosEstimadosUSD'], optional: true, group: 'Operación' },
     { key: 'costoOperativoUSD', label: 'Costo operativo (USD)', type: 'number', min: 0, path: ['finanzas', 'costoOperativoUSD'], optional: true, group: 'Operación' },
-    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ultimaPosicion', 'coordinates', '0'], optional: true, group: 'Última posición', placeholder: 'Ej. -79.9 (oeste negativo)' },
-    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ultimaPosicion', 'coordinates', '1'], optional: true, group: 'Última posición', placeholder: 'Ej. -2.2 (sur negativo)' },
+    { key: 'longitud', label: 'Longitud', type: 'number', min: -180, max: 180, path: ['ultimaPosicion', 'coordinates', '0'], optional: true, editOnly: true, group: 'Última posición', placeholder: 'Ej. -79.9 (oeste negativo)' },
+    { key: 'latitud', label: 'Latitud', type: 'number', min: -90, max: 90, path: ['ultimaPosicion', 'coordinates', '1'], optional: true, editOnly: true, group: 'Última posición', placeholder: 'Ej. -2.2 (sur negativo)' },
   ],
 };
 
 export const shipEdit: OperationEdit = {
-  singular: 'buque', searchHint: 'Buscar buque, IMO o capitán',
+  singular: 'buque', searchHint: 'Buscar buque, IMO o capitán', caution: avisoBuque,
   filter: { key: 'Estado operativo', choices: shipOperations, read: row => String(row['estadoOperativo'] ?? row['estado']) },
   remove: () => true,
   fields: [
@@ -82,7 +85,7 @@ export const shipEdit: OperationEdit = {
 export const gerenteShipEdit: OperationEdit = {
   singular: 'buque', searchHint: 'Buscar buque, IMO o capitán',
   allowCreate: false,
-  editLabel: 'Editar estado',
+  editLabel: 'Cambiar estado',
   filter: shipEdit.filter,
   fields: [
     { key: 'estado', label: 'Estado del registro', options: shipStates, initial: 'activo' },
@@ -100,7 +103,7 @@ export const portEdit: OperationEdit = {
 };
 
 export const accountEdit: OperationEdit = {
-  singular: 'usuario', searchHint: 'Buscar nombre o correo', accounts: true,
+  singular: 'usuario', searchHint: 'Buscar nombre o correo', accounts: true, caution: avisoCuenta,
   filter: { key: 'Estado', choices: [['true', 'Activo'], ['false', 'Suspendido']], read: row => String(row['activo']) },
   fields: [
     { key: 'nombre', label: 'Nombre', min: 2 },

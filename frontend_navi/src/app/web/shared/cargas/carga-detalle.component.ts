@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { ApiError, SessionApi } from '../api/session-api';
 import { isRecord } from '../api/web-api';
 import { isManifiesto, manifiestoTexto, type ManifiestoBL } from '../documentos/manifiesto';
@@ -8,6 +8,7 @@ import { downloadFile } from '../ui/download-file';
 import { formatDateTime, formatMoney, formatTonnes, fromDateTimeInput, toDateTimeInput } from '../ui/format';
 import { PanelDetalleComponent } from '../ui/panel-detalle.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
+import { ViajeMapaComponent } from '../viajes/viaje-mapa.component';
 import { clienteNombre, estadoAduana, viajeTexto, type Carga, type EventoCarga } from './carga';
 
 type View = 'datos' | 'eventos' | 'manifiesto';
@@ -18,7 +19,7 @@ const emptyEvent: EventForm = { estado: '', ubicacion: '', descripcion: '', fech
 /** Panel lateral de una carga: datos, historial de eventos y manifiesto de aduana. */
 @Component({
   selector: 'app-carga-detalle',
-  imports: [ActionButtonComponent, PanelDetalleComponent, WebSkeletonComponent],
+  imports: [ActionButtonComponent, PanelDetalleComponent, ViajeMapaComponent, WebSkeletonComponent],
   templateUrl: './carga-detalle.component.html',
   styleUrl: './carga-detalle.component.scss',
 })
@@ -41,6 +42,7 @@ export class CargaDetalleComponent {
   readonly dateTime = formatDateTime;
 
   readonly carga = signal<Carga | null>(null);
+  readonly trip = computed(() => { const viaje = this.carga()?.viajeId; return isRecord(viaje) ? viaje : null; });
   readonly view = signal<View>('datos');
   readonly busy = signal(false);
   readonly error = signal('');
