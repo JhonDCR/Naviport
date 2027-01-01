@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { FechaCortaPipe } from '../../../shared/fecha-corta.pipe';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,6 +9,10 @@ import { isRecord, readWebData, webRequest } from '../api/web-api';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { downloadFile } from '../ui/download-file';
 import { generadoEl, tablaExcel } from '../documentos/tabla-excel';
+import { fileDay, formatMoney, sentence, timeAgo } from '../ui/format';
+import { PaginasComponent, paginate } from '../ui/paginas.component';
+import { PanelDetalleComponent } from '../ui/panel-detalle.component';
+import { GloboEnvioComponent, hayGlobo } from '../../cliente/globo-envio.component';
 
 type Status = 'pendiente' | 'aprobada' | 'rechazada';
 type Decision = Exclude<Status, 'pendiente'>;
@@ -41,19 +45,21 @@ const plural: Record<Status, string> = { pendiente: 'Pendientes', aprobada: 'Apr
 /** Cotizaciones de Administración y base del Cliente (`ClienteCotizacionesPage`), que aporta su propia plantilla. */
 @Component({
   selector: 'app-quotes-page',
-  imports: [CurrencyPipe, DatePipe, IonIcon, RouterLink, WebSkeletonComponent],
+  imports: [FechaCortaPipe, GloboEnvioComponent, IonIcon, PaginasComponent, PanelDetalleComponent, RouterLink, WebSkeletonComponent],
   templateUrl: './quotes.page.html',
   styleUrl: './quotes.page.scss',
 })
 export class QuotesPage {
-  private readonly session = inject(WebSessionService);
+  readonly money = formatMoney;
+  readonly containers = (count: number): string => count === 1 ? '1 contenedor' : `${count} contenedores`;
+  protected readonly session = inject(WebSessionService);
   private readonly lifetime = new AbortController();
   private readonly reloadRequest = signal(0);
   private preserveErrorOnNextReload = false;
   protected readonly router = inject(Router);
   protected readonly route = inject(ActivatedRoute);
   protected readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
-  private readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
+  protected readonly requestDialog = viewChild<ElementRef<HTMLDialogElement>>('requestDialog');
   readonly client = this.route.snapshot.data['quoteRole'] === 'cliente';
   readonly selectedId = computed(() => {
     const id = this.query().get('solicitud');
@@ -81,6 +87,32 @@ export class QuotesPage {
   });
   readonly visible = computed(() => this.quotes().filter(item => this.selectedId()
     ? item._id === this.selectedId() : !this.filter() || item.estado === this.filter()));
+
+  // --- Ficha de Administración ---
+  private readonly detail = viewChild<PanelDetalleComponent>('detail');
+  readonly tones: Record<Status, string> = { pendiente: 'pending', aprobada: 'success', rechazada: 'danger' };
+  readonly sentence = sentence;
+  readonly ago = timeAgo;
+  readonly pages = paginate(this.visible, 12);
+  readonly shownId = signal('');
+  readonly currentQuote = computed(() => this.quotes().find(item => item._id === this.shownId()) ?? null);
+  /** Monto que se está escribiendo, para ver cuánto es por contenedor. */
+  readonly typed = signal(0);
+  readonly globe = computed(() => {
+    const quote = this.currentQuote();
+    if (!quote) return null;
+    const [origen, destino] = [quote.origen, quote.destino].map(ciudad => ({ ciudad, detalle: ciudad, punto: null }));
+    return hayGlobo(origen, destino) ? { origen, destino } : null;
+  });
+  /** Últimos precios aprobados en la misma ruta: la referencia para fijar el nuevo. */
+  readonly similar = computed(() => {
+    const quote = this.currentQuote();
+    const same = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' }) === 0;
+    return !quote ? [] : this.quotes()
+      .filter(item => item.estado === 'aprobada' && item.montoUSD && item.cantidad > 0 && same(item.origen, quote.origen) && same(item.destino, quote.destino))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3)
+      .map(item => ({ ...item, each: item.montoUSD! / item.cantidad }));
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
@@ -158,11 +190,23 @@ export class QuotesPage {
           item.tipo.charAt(0).toLocaleUpperCase('es') + item.tipo.slice(1), item.cantidad,
           this.labels[item.estado], item.montoUSD ?? '', item.pagoSimulado ? payment[item.pagoSimulado.estado] : 'Sin intento',
           day.format(new Date(item.createdAt))]),
-        filename: `naviport-cotizaciones-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        filename: `naviport-cotizaciones-${fileDay()}.xlsx`,
       }));
     } finally {
       this.exporting.set(false);
     }
+  }
+
+  show(quote: Quote): void {
+    this.decision.set(null);
+    this.formError.set('');
+    this.shownId.set(quote._id);
+    this.detail()?.open();
+  }
+
+  hidden(): void {
+    this.shownId.set('');
+    this.decision.set(null);
   }
 
   /** «pendientes», «aprobadas»…, para el estado vacío de la lista. */
@@ -179,6 +223,7 @@ export class QuotesPage {
     if (this.saving()) return;
     this.notice.set('');
     this.formError.set('');
+    this.typed.set(0);
     this.decision.set({ id, status });
   }
 
@@ -228,9 +273,10 @@ export class QuotesPage {
     const payload = { estado: decision.status, mensaje,
       ...(decision.status === 'aprobada' ? { montoUSD: Number(input.get('monto')) } : {}) };
     if (await this.save('cotizaciones/' + encodeURIComponent(decision.id) + '/decision', 'PATCH', payload)) {
+      this.detail()?.close();
       this.decision.set(null);
       this.filter.set(decision.status);
-      this.notice.set('Decisión registrada y aviso programado para el cliente.');
+      this.notice.set(decision.status === 'aprobada' ? 'Cotización aprobada. El cliente ya puede ver el precio.' : 'Cotización rechazada. El cliente ya puede ver el motivo.');
     }
   }
 
@@ -248,7 +294,7 @@ export class QuotesPage {
     }
   }
 
-  private async save(path: string, method: 'POST' | 'PATCH', body: unknown): Promise<boolean> {
+  protected async save(path: string, method: 'POST' | 'PATCH', body: unknown): Promise<boolean> {
     const token = this.session.session()?.accessToken;
     if (!token) return false;
     this.saving.set(true);
@@ -260,6 +306,7 @@ export class QuotesPage {
         const payload: unknown = await response.json().catch(() => null);
         const message = isRecord(payload) ? payload['message'] : null;
         if (response.status === 409) {
+          this.detail()?.close();
           this.decision.set(null);
           this.error.set('Otra sesión ya registró una decisión. Consulta el estado actualizado.');
           this.reload(true);

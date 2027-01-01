@@ -51,15 +51,16 @@
     } @else {
       <app-vacio [heading]="data().totalContenedores ? 'No tienes envíos en curso' : 'Aún no tienes envíos'" [icon]="icons.boatOutline">
         <p>Solicita una cotización con tu ruta y el contenedor que necesitas; cuando se confirme, podrás seguirlo desde aquí.</p>
-        @if (data().totalContenedores) { <a class="btn" routerLink="/portal-cliente/envios">Ver envíos anteriores</a> }
+        @if (data().totalContenedores) {
+          <a class="btn" routerLink="/portal-cliente/envios">Ver envíos anteriores</a>
+        } @else {
+          <a class="btn btn-primary" routerLink="/portal-cliente/cotizaciones" [queryParams]="{ nueva: 1 }">Solicitar cotización</a>
+        }
       </app-vacio>
     }
 
     @if (active().length > 1) {
-      <section class="card" aria-labelledby="active-title">
-        <header class="card-head"><h2 id="active-title">Calendario de llegadas</h2><a class="text-link" routerLink="/portal-cliente/envios" [queryParams]="{ estado: 'curso' }">{{ active().length > arrivals().length ? 'Ver los ' + active().length : 'Ver envíos' }}</a></header>
-        <app-llegadas [items]="arrivals()" />
-      </section>
+      <section class="card" aria-labelledby="calendar-title"><app-llegadas [items]="active()" (picked)="panel.abrir($event)" /></section>
     }
   </div>
 
@@ -71,11 +72,11 @@
           <ul class="rows">
             @for (item of pending(); track item.key) {
               <li>
-                <a class="row" [routerLink]="item.link" [queryParams]="item.query">
+                <button type="button" class="row" (click)="item.load ? panel.abrir(item.load) : go(item)">
                   <i class="dot" [attr.data-tone]="item.tone" aria-hidden="true"></i>
                   <span class="row-main"><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
                   <ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
-                </a>
+                </button>
               </li>
             }
           </ul>
@@ -87,10 +88,10 @@
           <ul class="rows">
             @for (notice of news(); track notice.id) {
               <li>
-                <a class="row" [routerLink]="noticeLink(notice)">
-                <span class="row-main"><strong>{{ notice.titulo }}</strong><small>{{ notice.mensaje }}</small></span>
-                <time class="row-date">{{ day(notice.fecha) }}</time>
-                </a>
+                <button type="button" class="row" (click)="openNotice(notice)">
+                  <span class="row-main"><strong>{{ noticeTitle(notice) }}</strong><small>{{ notice.mensaje }}</small></span>
+                  <time class="row-date">{{ when(notice.fecha) }}</time>
+                </button>
               </li>
             }
           </ul>
@@ -99,3 +100,5 @@
     </div>
   }
 </div>
+
+<app-panel-envio #panel />

@@ -33,6 +33,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { DatosPorRolInterceptor } from '../../common/interceptors/datos-por-rol.interceptor';
 import { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { ParseObjectIdPipe } from '../../common/pipes/parse-object-id.pipe';
 
@@ -58,6 +59,7 @@ const INCIDENT_MULTER_OPTIONS = {
 @ApiTags('Incidentes Operativos (/incidentes)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
+@UseInterceptors(DatosPorRolInterceptor)
 @Controller('incidentes')
 export class IncidentsController {
   constructor(private readonly incidentsService: IncidentsService) {}

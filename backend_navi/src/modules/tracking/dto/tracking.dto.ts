@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsLngLat } from '../../../common/geo/wgs84';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -72,6 +73,7 @@ export class CreateViajeDto {
   @ArrayMinSize(2)
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
+  @IsLngLat()
   coordenadas?: [number, number];
 
   @ApiPropertyOptional({ example: 50, default: 0 })
@@ -154,6 +156,7 @@ export class UpdateViajeDto {
   @ArrayMinSize(2)
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
+  @IsLngLat()
   coordenadas?: [number, number];
 
   @ApiPropertyOptional({ example: 21.4 })
@@ -199,6 +202,7 @@ export class UpdateEstadoViajeDto {
   @ArrayMinSize(2)
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
+  @IsLngLat()
   coordenadas?: [number, number];
 
   @ApiPropertyOptional({

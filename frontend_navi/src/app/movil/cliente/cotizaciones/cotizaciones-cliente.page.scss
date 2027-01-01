@@ -1,165 +1,80 @@
-// Cotizaciones del Cliente: título, una acción principal, chips de filtro y las solicitudes en un solo
-// grupo con divisores. En cada una manda la ruta y, si hay precio, la cifra. El pago pasa por una
-// pasarela de prueba, dicho en una línea discreta bajo el botón.
+// Cotizaciones del Cliente: pedir un precio, responder los que llegaron y ver el resto. Piezas comunes: theme/_np.scss.
+.pedir { display: flex; width: calc(100% - 2 * var(--m-page-x)); margin: 0 var(--m-page-x); ion-icon { font-size: 21px; } + .np-mensaje { margin-top: 18px; } }
 
-.quotes-head {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 18px;
+// Toda la tarjeta abre la cotización; el botón de responder queda encima.
+.oferta { position: relative; + .oferta { margin-top: 10px; } }
+.np-grupo + .oferta { margin-top: 0; }
+.oferta__abrir { position: absolute; z-index: 1; inset: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; &:active { background: rgb(128 128 128 / 10%); } }
+.oferta__ruta {
+  overflow-wrap: anywhere;
+
+  b { display: block; font-size: 16px; font-weight: 600; }
+  span { color: var(--np-suave); font-size: 13px; }
 }
+.oferta__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
 
-.request-button { margin-bottom: 20px; }
+  strong { font-size: 27px; font-weight: 700; line-height: 1.2; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; }
+  .np-btn { z-index: 2; margin-left: auto; }
+}
+.huesos { padding-top: 24px; }
 
-.quotes-alert { margin-bottom: 14px; }
+// ── Precio dentro de las hojas ──
+.oferta__precio.es-total { margin: 0; color: var(--m-ink); font-size: clamp(30px, 9.5vw, 38px); font-weight: 600; line-height: 1.2; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-.quote-filters { margin-bottom: 14px; }
+// ── Hoja de una cotización ──
+.estado-hoja { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; }
+.respuesta { margin: 0; color: var(--m-ink); font-size: 15.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.prueba { color: var(--m-ink-2); font-size: 13.5px; font-weight: 500; white-space: normal; }
 
-// ── Solicitud ──
-.quote {
+// ── Pago ──
+.cuenta {
   display: grid;
+  margin: 0;
+  border-top: 1px solid var(--m-line-strong);
+  font-variant-numeric: tabular-nums;
+
+  > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-top: 10px; }
+  dt { color: var(--m-ink-2); font-size: 15px; }
+  dd { margin: 0; font-size: 15px; font-weight: 600; }
+}
+.cuenta .cuenta__total {
+  margin-top: 12px;
+  border-top: 1px solid var(--m-line-strong);
+
+  dt { color: var(--m-ink); font-weight: 600; }
+  dd { font-size: clamp(28px, 9vw, 36px); line-height: 1.15; letter-spacing: -0.04em; }
+}
+.pago .c-hoja__texto strong { color: var(--m-ink); font-weight: 600; }
+.oferta__precio + .c-hoja__texto { margin-top: 10px; }
+.c-estado + .oferta__precio { margin-top: 6px; }
+.pago__acciones { display: flex; flex-wrap: wrap; gap: 10px; .navi-btn { flex: 1 1 auto; } .navi-btn--primary { flex-grow: 3; } }
+
+// ── Pedir precio ──
+.recientes {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 18px 16px;
 
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-  > .navi-btn { margin-top: 6px; }
+  > span { flex: 1 0 100%; color: var(--m-ink-2); font-size: 14px; }
+  button { max-width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--m-line-strong); border-radius: 12px; background: var(--m-surface); color: var(--m-ink); font: inherit; font-size: 13.5px; font-weight: 500; line-height: 1.35; text-align: left; overflow-wrap: anywhere; &:active { background: var(--m-surface-2); } }
 }
-
-.quote--skeleton { gap: 10px; }
-
-.quote-top {
+.invertir { justify-self: start; min-height: 36px; margin: -8px 0; padding: 0; }
+.dos { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); align-items: start; > div { display: grid; gap: 14px; min-width: 0; } }
+.resumen-ruta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 2px;
-}
-
-.quote-route {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
-  margin: 0;
-  color: var(--m-ink);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-
-.quote-arrow { color: var(--m-ink-3); font-weight: 500; }
-
-.quote-price {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 6px 0 0;
-
-  .m-figure { font-size: 28px; }
-}
-
-.quote-hint {
-  margin: 0;
+  margin: -6px 0 0;
   color: var(--m-ink-2);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
+  font-size: 14.5px;
+  line-height: 1.5;
 
-// Pasarela de prueba: una línea en tinta tenue, sin caja ni color de alerta.
-.pay-sandbox {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  color: var(--m-ink-3);
-  font-size: 12px;
-  line-height: 1.4;
-
-  ion-icon { flex: 0 0 auto; font-size: 14px; }
-  span { flex: 1; min-width: 0; }
-
-  button {
-    min-height: 32px;
-    padding: 0 2px;
-    border: 0;
-    background: none;
-    color: var(--m-ink-2);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-
-    &:disabled { opacity: 0.45; }
-  }
-}
-
-.quote-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 4px;
-  min-height: var(--m-touch);
-  margin: 0 0 -10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--m-accent);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  ion-icon { font-size: 15px; }
-}
-
-.quote-details {
-  display: grid;
-  gap: 12px;
-  margin: 10px 0 0;
-  padding: 12px 0 0;
-  box-shadow: inset 0 1px 0 var(--m-line);
-
-  div { display: grid; gap: 3px; }
-  dt { color: var(--m-ink-3); font-size: 12px; font-weight: 600; }
-  dd { margin: 0; color: var(--m-ink); font-size: 13.5px; line-height: 1.5; }
-}
-
-// ── Hoja de solicitud ──
-// El ion-modal vive fuera del árbol de la página; el estilo de esta plantilla sigue aplicándose.
-.quote-request {
-  gap: 12px;
-  height: 100%;
-  max-height: none;
-  box-sizing: border-box;
-  padding-top: calc(20px + env(safe-area-inset-top, 0px));
-
-  .m-sheet-head { margin-bottom: 4px; }
-
-  ion-input,
-  ion-select,
-  ion-textarea {
-    --background: var(--m-surface);
-    --color: var(--m-ink);
-    --placeholder-color: var(--m-ink-3);
-    --highlight-color-focused: var(--m-accent);
-    --border-radius: 14px;
-    --padding-start: 14px;
-    --padding-end: 14px;
-    border: 1px solid var(--m-line-strong);
-    border-radius: 14px;
-    overflow: hidden; // el interior del textarea de Ionic desborda y tapa las esquinas redondeadas
-  }
-
-  > .navi-btn { margin-top: 8px; }
-}
-
-.form-step { margin-top: 10px; }
-
-.field-hint {
-  margin: -4px 4px 0;
-  color: var(--m-ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  span { min-width: 0; overflow-wrap: anywhere; }
 }

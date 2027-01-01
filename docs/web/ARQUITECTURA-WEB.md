@@ -10,7 +10,7 @@ Cómo funciona hoy la aplicación web (`frontend_navi/src/app/web`) y la parte d
 | Ionic Angular 9 | `ion-content` en los shells, `ion-icon` e `ionicons`. Los controles de formulario son HTML nativo con las clases `g-*`. |
 | ECharts 6 (API modular) | Única fachada de gráficas: `shared/charts/web-chart.component.ts`; inicializa al tener tamaño visible. |
 | Leaflet | Mapa de viajes (`shared/paneles/board-map.component.ts`). |
-| MapLibre GL JS + Turf (módulos `@turf/*`) | Mapa geoespacial 2D/3D (`shared/geo/`). Sin claves de API: teselas de Esri (Light Gray Canvas con su capa de nombres, World Street Map, World Imagery con World Boundaries and Places) y OpenSeaMap. |
+| MapLibre GL JS + Turf (módulos `@turf/*`) | Mapa geoespacial 2D/3D (`shared/geo/`). Sin claves de API: teselas de Esri (Light Gray y Dark Gray Canvas con sus capas de nombres, World Street Map, World Imagery con World Boundaries and Places) y OpenSeaMap. |
 | pdfmake, ExcelJS | Exportación de reportes; se cargan bajo demanda. |
 | `fetch` | Todas las llamadas pasan por `shared/api/web-api.ts` (`webRequest`, `readWebData`). Tiempo límite: 10 s. |
 
@@ -145,36 +145,24 @@ Gerencia no puede consultar `auth/usuarios`: al crear una carga elige entre los 
 
 ## Mapa geoespacial
 
-Código en `shared/geo/`; backend en `backend_navi/src/modules/geo/`.
+`web/shared/geo/`, rutas `/gerente/mapa` y `/admin/mapa`. El servidor calcula (posición, llegada, motivos de atraso, actividad de puertos) y la pantalla dibuja. `GeoMapaPage` coordina; cada pieza se declara en sus `providers` y comparte datos por `GeoEstado`.
 
-| Archivo | Responsabilidad |
-|---|---|
-| `geo.models.ts` | Tipos, etiquetas, puntos de respaldo y rutas de referencia (Shanghái → Guayaquil por el Pacífico; Miami → Guayaquil por el Paso de los Vientos y Panamá). |
-| `geo-math.ts` | Cálculo con Turf (el trayecto sobre una ruta viene de `app/shared/geo/rutas-maritimas.ts`, compartido con la app móvil): ruta entre puertos (referencia, vía Canal de Panamá entre Caribe y Pacífico, u ortodrómica), posición y rumbo sobre la ruta, estela y tramo pendiente, desvío, geocercas y ETA. |
-| `geo-dibujo.ts` | Figuras con Turf: círculo, triángulo y pentágono regulares (`anilloRegular`, a partir de un centro y un radio), ancla de la etiqueta bajo la figura (`anclaEtiqueta`), validación del polígono libre (mínimo 3 vértices, sin lados cruzados con `kinks`), área, perímetro y centroide, normalización de longitudes para guardar la zona, punto dentro de zona (`booleanPointInPolygon`) y tramos de la medición. |
-| `geo-carga.ts` | Simulación de carga: rutas precalculadas (distancias acumuladas e interpolación por búsqueda binaria, sin Turf por paso), flota virtual reproducible con semilla y su GeoJSON para una única capa `circle`. Niveles Normal, Alta (300) y Estrés (1.500). |
-| `geo-lugares.ts` | Imágenes locales de los puntos (`assets/geo/lugares/*.svg`) y la imagen por defecto de cada tipo. |
-| `geo-calor.ts` | Puntos ponderados del mapa de calor: modo Incidencias (eventos de `GET /geo/calor` o, sin conexión, los del panel; buques demorados o desviados; zonas de alerta y control si hay menos de 8 eventos reales) y modo Actividad (flota, muestras de ruta cada 250 km, posiciones de Redis y puertos). |
-| `geo.service.ts` | Llamadas a la API y respaldo local. |
-| `geo-mapa.page.*` | Pantalla: panel con indicadores por rol, mapa, capas, telemetría, formulario de puntos y simulador. |
-| `geo-mapa.global.scss` | Estilos de los marcadores que MapLibre crea fuera de la plantilla, de la leyenda de capas, los indicadores y el pulso de eventos, y adaptación a pantallas medianas (≤ 1280 px) y estrechas (≤ 900 px). Se carga en `angular.json`, junto a `maplibre-gl.css`; así el SCSS del componente queda dentro de su presupuesto. |
+| Archivo | Qué hace |
+| --- | --- |
+| `geo.service.ts`, `geo.models.ts` | Lectura validada de la API y tipos. |
+| `geo-estado.ts` | Datos, capas, selección, borrador y permisos del rol. |
+| `geo-situacion.ts` | Funciones puras: dónde está un buque en un momento y por qué hay que revisarlo. |
+| `geo-tiempo.ts` | Línea de tiempo. |
+| `geo-panel.ts` | Búsqueda, filtros y listas. |
+| `geo-lienzo.ts`, `geo-estilo.ts` | Mapa MapLibre, capas y colores. |
+| `geo-capa-flota.ts`, `geo-capa-puntos.ts`, `geo-etiquetas.ts` | Buques, rutas y mar; puertos y zonas; nombres sin solaparse. |
+| `geo-planificador.ts`, `geo-medicion.ts`, `geo-trazo.ts`, `geo-edicion.ts` | Planificar, medir, dibujar y guardar zonas. |
+| `ficha-buque`, `ficha-puerto`, `formulario-zona` | Ventanas laterales. |
+| `geo-registro.ts`, `geo-avisos.ts` | Registro de eventos y avisos breves. |
 
-**Datos.** La flota sale de `GET /viajes` (sin los finalizados) y los contenedores de `GET /cargas`. Puntos y geocercas viven en la colección `geo_puntos` (índice `2dsphere`); el catálogo `puertos` se muestra solo en lectura. Endpoints (`/geo`, Gerente y Administrador):
+Backend: `modules/geo/panorama/`. `ruta-maritima.ts` (red de rutas, la misma de `shared/geo/red-maritima.ts`: un cambio va en los dos), `calculo-viaje.ts` (seguimiento), `panorama.service.ts`, `clima.service.ts` (Open-Meteo, uso no comercial con atribución visible) y `vigilancia.service.ts` (entradas, salidas y desvíos cada 2 minutos y con cada reporte real).
 
-| Endpoint | Uso |
-|---|---|
-| `GET /geo/puntos`, `GET /geo/puntos/cercanos?lat&lng&km` | Lista (caché Redis `geo:puntos`, 5 min) y búsqueda por cercanía (`$nearSphere`). |
-| `POST /geo/puntos`, `PATCH /geo/puntos/:id` | Crear y mover/editar. Gerencia solo tipos `control` y `alerta` (403 en otro caso). Campos opcionales: `imagen` (`puerto`, `terminal`, `canal`, `faro`, `boya`, `tormenta`) y `zona` (anillo cerrado de 4 a 201 pares `[lng, lat]`, se guarda como `Polygon` GeoJSON y sustituye al radio al detectar entradas y salidas; `null` en `PATCH` la quita). Los puntos antiguos sin estos campos siguen igual. |
-| `DELETE /geo/puntos/:id` | Solo Administración. |
-| `PUT /geo/flota/:viajeId/posicion`, `GET /geo/flota`, `DELETE /geo/flota` | Última posición en vivo en el hash Redis `geo:flota:posiciones`. No modifica `viajes.ultimaPosicion`. |
-| `GET /geo/eventos?limite&tipos&viajeId&desde`, `POST /geo/eventos` | Auditoría geográfica en `geo_eventos`: altas, cambios y bajas de puntos, cruces de geocerca y desvíos. Filtros validados por DTO: `limite` 1-200, `tipos` separados por coma, `viajeId` y `desde` (ISO 8601). Cada cambio de punto también entra en `auditoria:eventos`. |
-| `GET /geo/calor?dias=1\|7\|30\|90` | Mapa de calor: cruces de geocerca y desvíos agregados en MongoDB por celdas de 0,1° y ponderados (desvío 3, entrada 2, salida 1), en caché Redis `geo:calor:{dias}` 2 min (se invalida al registrar un evento), más la última posición de cada viaje leída del hash `geo:flota:posiciones`. |
-
-**Respaldo.** Si la API no responde (red o 5xx), la pantalla usa los puntos sembrados y una flota de demostración, y guarda los puntos nuevos en `localStorage` (`naviport.geo.local-points`, marcados «local»). Los 4xx sí se muestran al usuario. Si Redis no está, el backend usa su memoria interna como en el resto de módulos.
-
-**Capas.** Orden de abajo arriba: base ráster, mapa de calor (`heatmap`, se desvanece desde zoom 6), geocercas, rutas pendientes y recorridos (cada una con un borde blanco debajo y grosor interpolado por zoom), figuras dibujadas, flota virtual de la simulación de carga, ruta del buque seleccionado (halo, recorrido, pendiente y flechas `symbol` con una imagen dibujada en canvas, sin fuentes de glifos), catálogo de puertos (desde zoom 2), trazo en curso y medición. La barra superior (`.geo-barra`) es un contenedor con `container-type: inline-size` acotado entre el panel, los controles de MapLibre y la ficha: con poco ancho pasa a iconos y salta de línea. El modo Enfoque usa `requestFullscreen` sobre el componente (o, si el navegador lo niega, el mapa fijo sobre toda la ventana). Las figuras se guardan en `localStorage` (`naviport.geo.figuras`). Las etiquetas de los puntos son marcadores HTML: `ajustarEtiquetas` las oculta por zoom mínimo por tipo y por colisión en pantalla, por prioridad (seleccionado, puerto, control, alerta, waypoint).
-
-**Detalles de MapLibre.** El worker se publica como asset (`assets/maplibre/maplibre-gl-worker.mjs`) y se registra con `setWorkerUrl`; así funciona igual con `ng serve` y en producción. Las rutas transpacíficas usan longitudes desenvueltas (más de 180°) para no cortarse en el antimeridiano. El mapa se destruye con `map.remove()` al salir de la pantalla.
+El worker de MapLibre se publica como asset (`assets/maplibre/maplibre-gl-worker.mjs`). Las rutas que cruzan los 180° no se cortan: la longitud sigue de largo y `alMismoMundo` las lleva a la misma vista.
 
 ## Tableros
 
@@ -204,7 +192,7 @@ TablerosStore (root)  ── GET/PUT /paneles/borradores ──▶  MongoDB pane
    ├─ vista/TableroVistaPage     lectura, filtros y pantalla completa
    └─ editor/TableroEditorPage   visualizaciones → autoguardado 850 ms, deshacer/rehacer (WidgetHistory, 30 pasos)
          ├─ VisualCatalogComponent     menú flotante «Agregar»: búsqueda, categorías; clic agrega al final, arrastrar inserta
-         ├─ BoardFiltersComponent      fecha, ruta, estado (+ selección al pulsar un punto)
+         ├─ BoardFiltersComponent      fecha, ruta, estado y «Limpiar» (con sitio fijo: la barra no cambia de alto)
          ├─ BoardGridComponent         lienzo compartido con el visor de Gerencia
          ├─ TableroInspectorComponent  panel flotante (⋮): título, tipo, dato, periodo y meta (cambios en vivo); posición y tamaño se cambian en el lienzo
          └─ TableroPublicarDialogComponent  PUT /paneles/:id/publicacion
@@ -215,6 +203,8 @@ TablerosStore (root)  ── GET/PUT /paneles/borradores ──▶  MongoDB pane
 - **Al menos un tablero.** `LayoutDto` exige `ArrayMinSize(1)`, así que la lista no permite eliminar el último.
 - **Tipos.** `visualCatalog` (`board-layout.ts`) es el registro único de tipos: nombre, descripción, categoría y miniatura. El backend repite la lista en `panels.dto.ts`.
 - **Editor.** El lienzo ocupa siempre todo el ancho. «Agregar» abre un menú flotante. Clic en una tarjeta solo la selecciona; el botón ⋮ (solo en el editor), el doble clic o Enter abren las propiedades en un panel flotante en la capa superior nativa (`popover="manual"`, así no depende de los contenedores de la página): aparece del lado contrario a la tarjeta, se arrastra desde su cabecera y no reduce el lienzo; con el panel abierto, clic en otra tarjeta pasa a editarla. En pantallas de 720 px o menos es una hoja inferior con fondo atenuado. Esc cierra el menú, luego el panel y luego la selección. Cada tarjeta muestra su posición en una etiqueta sobre el borde (también es el asa), así el contenido se ve igual que en la vista y en Gerencia. Al entrar al editor el menú lateral se contrae a íconos (`data.editing` → `autoCollapse`) y se puede expandir.
+- **Selección en una gráfica.** `BoardFilters.toggle` guarda etiqueta, viajes y gráfica de origen. La gráfica de origen conserva todos sus datos y atenúa lo no elegido; las demás se filtran. Se quita con otro clic en el mismo segmento, doble clic, Esc o la etiqueta con × (`app-filtro-activo`) que queda en la propia tarjeta. En el editor, el doble clic limpia si hay selección y, si no la hay, abre las propiedades. «Ver viajes» abre la lista sin cambiar el filtro. Una gráfica sin `[active]` es de solo lectura.
+- **Animación de la selección.** `Realce` (`shared/charts/realce.ts`) lleva cada elemento de su nivel actual a «elegido» (crece un poco), «normal» o «atenuado» en 220 ms, y si se elige otro a medias sigue desde donde iba. `WebChartComponent.paint()` solo rehace la gráfica si cambia su tipo o su vista; si cambian los datos los actualiza sobre el mismo lienzo, y si solo cambia la selección repinta las series. El mapa (`BoardMapComponent`) conserva su lienzo y solo se reencuadra si algún punto queda fuera. Con `prefers-reduced-motion` el cambio es inmediato.
 - **Lienzo.** `BoardGridComponent` es una cuadrícula de 12 columnas: la posición de cada visualización es su orden y su tamaño, `width` (2, 3, 4, 6, 8 o 12 columnas) y `height` (`compact`, `normal`, `tall`), más su celda `x`/`y` opcional (los tableros anteriores sin celda se ubican por orden). En edición se mueve agarrando el asa o el título (eventos de puntero: la tarjeta sigue al cursor, las demás se reacomodan en vivo con FLIP, la página se desplaza cerca de los bordes respetando la barra fija mediante `--board-scroll-offset`/`scroll-margin-top`, y al soltar se guarda en un paso de deshacer; también con el dedo) o con Alt + flechas; el arrastre HTML5 queda solo para soltar tipos desde el catálogo. Se redimensiona con las asas del borde derecho, inferior y la esquina (vista previa en vivo, ajuste al tamaño válido más cercano, un solo paso de deshacer) o con Alt + Mayús + flechas.
 - **Bordes.** «Bordes redondeados / rectos» (editor, vista y Gerencia) es una preferencia de este navegador (`BoardAppearance`, `localStorage`), no del tablero: el DTO no guarda estilo de borde y el backend no se modificó.
 - **Escala.** El alto es `heightRows[height]` × `--row-unit`, una fila que crece con el ancho del lienzo (`clamp(104px, 8cqi, 176px)`), así una tarjeta conserva su proporción en una portátil y en un monitor grande. `--row-unit` y `--widget-height` están registradas con `@property` para llegar en píxeles a gráficas, mapa e imagen. El número del KPI escala con el ancho y el alto de la tarjeta (`--kpi-value-size`); las gráficas ocupan el alto sobrante de su fila. Por debajo de 900 px de lienzo las tablas ocupan la fila completa; por debajo de 720 px las tarjetas de 2 a 4 columnas pasan a media fila (solo queda el asa de alto) y por debajo de 520 px todas ocupan la fila completa, con gráficas más altas, salvo los KPI pequeños, que van de dos en dos. Todo depende del ancho del lienzo, no de la ventana: igual en editor, vista y visor de Gerencia.
@@ -241,13 +231,14 @@ Al guardar borradores se retiran las publicaciones de tableros eliminados. `GET 
 - **Tokens.** `_web-public-theme.scss` y `shared/ui/web-chrome.scss` (las clases `g-*` de página están en `web-components.scss`; listas, tablas y estados en `web-data.scss`; diálogos y paneles laterales en `web-overlays.scss`) (`--web-*`, `--g-*`, `--board-*`), con tema claro y oscuro. No repetir hexadecimales en las pantallas.
 - **Lienzo de tableros.** Tarjetas con borde de 1 px, radio de 12 px y sombra ligera sobre fondo neutro; una sola paleta de gráficas.
 - **Ancho de trabajo.** `--web-workspace: clamp(1400px, 88vw, 2240px)`: 1400 px en portátiles y más ancho en monitores grandes; los formularios conservan su propio ancho de lectura. El menú lateral agrupa sus secciones y el nombre de la cuenta abre el perfil; mide 224 px (72 px contraído; la preferencia se recuerda en el navegador) y se compacta en pantallas de poca altura.
-- **Listas.** `g-toolbar` (búsqueda y filtros) y `g-records` dentro de `g-list`: tabla que pasa a tarjetas cuando su contenedor mide 860 px o menos (cada celda lleva `data-label`). El detalle se abre en un `web-drawer`; las páginas de 12 filas usan `paginate` + `app-paginas`.
+- **Listas.** `g-toolbar` (búsqueda y filtros) y `g-records` dentro de `g-list`: tabla que pasa a tarjetas cuando su contenedor mide 860 px o menos (cada celda lleva `data-label`). El detalle se abre en un `app-panel-detalle`; las páginas de 12 filas usan `paginate` + `app-paginas`.
 - **Formatos.** Números, moneda, fechas y hora de Ecuador salen de `shared/ui/format.ts`.
 - **Confirmación.** Eliminar, cerrar alertas y cambiar estados con consecuencias pasa por `app-confirm-dialog`.
 - **Clases comunes.** `g-button`, `g-button-secondary`, `g-control`, `g-panel`, `g-table`, `g-status[data-tone]`, `web-dialog`, `field-error`.
 - **Estados.** Cada vista cubre carga (`app-web-skeleton`), vacío con acción, error con «Reintentar» y aviso breve (`TimedNotice` + `app-web-toast`).
 - **Texto.** Título o etiqueta compacta (`kind: 'text'`, hasta 160 caracteres) con tamaño, mayúsculas, tipografía, color y opción «Sin fondo». Su alto depende del contenido; no consulta datos (conserva `metric: 'trips'` por compatibilidad).
 - **Ventanas.** Cada `<dialog>` lleva `app-dialog-close` como primer hijo (o `inline` en su cabecera). En `(cancel)` no se usa `busy() && …`: devolver `false` impide cerrar.
-- **Documentos.** Los PDF toman nombre, logo y colores de `shared/ui/brand.ts`; para cambiar el logo basta con reemplazar su SVG.
+- **Paneles de detalle.** `shared/ui/panel-detalle.component.ts` da la misma estructura a los tres roles: cabecera (tipo, identificador, estado, contexto y cierre), pestañas opcionales, cuerpo en secciones `panel-seccion` con datos en `g-facts` y acciones en un pie fijo. Solo el cuerpo se desplaza. Las fichas del mapa usan las mismas clases sin ser `<dialog>`, para no tapar el mapa.
+- **Documentos.** Todos los PDF usan la plantilla `shared/documentos/documento-pdf.ts` (logo, folio, emisión, secciones numeradas, huella, QR y pie paginado). La web añade incidente (`INC-`), cotización (`COT-`) y tablero o gráfica (`TAB-`, `GRA-`) en `web/shared/documentos/`. Las gráficas se dibujan aparte, siempre en claro, y llevan su tabla de valores. Los PDF toman nombre, logo y colores de `shared/ui/brand.ts`; para cambiar el logo basta con reemplazar su SVG.
 - **Movimiento.** Transiciones de 120–180 ms con `ease-out` en opacidad y desplazamiento corto (entrada de vista, diálogos, menús, panel de propiedades, reordenación FLIP). El menú lateral cambia de ancho en 160 ms y las gráficas se reajustan una por cuadro tras 90 ms de calma, para que contraer o expandir no se trabe. Todas se desactivan con `prefers-reduced-motion: reduce` (además, `web-chrome.scss` anula cualquier transición o animación dentro de `.nav-web` con esa preferencia).
 - **Teclado.** Foco visible; en el editor, Enter abre el panel de una visualización, Supr la quita, Alt + flechas la mueve, Alt + Mayús + flechas cambia su tamaño, Ctrl+Z / Ctrl+Y deshacen y rehacen.

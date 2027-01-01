@@ -74,6 +74,9 @@ Requiere Android Studio. Los comandos compilan la web y la copian al proyecto An
 | Emulador | `npm run android:dev` (la app llega a la API de tu PC en `10.0.2.2:3000`) |
 | Teléfono en la misma wifi | `npm run android:dev -- --api=http://IP-DE-TU-PC:3000/api/v1` |
 | Versión publicable | `npm run build:android -- --api=https://tu-api/api/v1` (exige https) |
+| Demo para presentar | `npm run android:demo -- --api=https://tu-api/api/v1`: igual que la publicable, pero el login muestra «Acceso de prueba: Cliente · Operador» para entrar sin escribir correo. No la subas a la tienda. |
+
+`android:dev` y `android:demo` muestran el acceso de prueba en el login; `build:android` no lo incluye, ni la contraseña de prueba.
 
 Después, `npm run android:open` abre el proyecto en Android Studio.
 
@@ -105,6 +108,21 @@ npm run start:dev
 - [Mongo Express](http://localhost:8081) permite ver los datos guardados.
 
 En una base nueva, el servidor carga datos de demostración. Para consultar las cargas del cliente en Swagger, usa `POST /auth/login` con `correo` igual a `contacto@garyindustries.com` y `password` igual a `naviport123`, los valores locales definidos en los [datos iniciales](backend_navi/src/database/seeder.service.ts). Copia `data.accessToken` en el botón **Authorize** y ejecuta `GET /cargas/mis-cargas`.
+
+## Pruebas
+
+Antes de abrir un PR, corre lo mismo que corre GitHub Actions en cada PR a `develop` y a `main` (`.github/workflows/calidad.yml`). Las pruebas E2E necesitan MongoDB y Redis levantados (`docker compose up -d mongodb redis`). Usan la base `naviport_e2e` y el índice 15 de Redis, que vacían al empezar y al terminar, así que tus datos de desarrollo no se tocan.
+
+| Qué | Dónde | Comando |
+| --- | --- | --- |
+| Lint, unitarias y build | `backend_navi` | `npm run lint`, `npm test`, `npm run build` |
+| Lint, unitarias y build | `frontend_navi` | `npm run lint`, `npm test -- --watch=false`, `npm run build` |
+| E2E de la API: sesión, cargas, geo y push | `backend_navi` | `npm run test:e2e` |
+| E2E de navegador, web y vista móvil | `frontend_navi` | `npm run e2e` |
+
+`npm run e2e` levanta por su cuenta una API de prueba en el puerto 3100 y la app en el 4300; no usa el 3000 ni el 4200. En local usa el Chrome instalado; con `PW_CHANNEL=msedge` usa Edge. Si falla, `npm run e2e:reporte` abre el reporte con capturas y traza, y `npm run e2e:ui` permite ejecutar las pruebas paso a paso.
+
+Cubren los cuatro roles: Cliente (web y móvil), Operador (móvil), Gerencia y Administración (web). La API limita `/auth/login` a 10 intentos por minuto y toda la suite comparte ese límite: hoy suma 7 entradas. Por eso Operador, Gerencia y Administración entran una sola vez y sus pasos van como `test.step` dentro de esa prueba. Si agregas un caso, súmalo como paso a la prueba del rol en lugar de abrir otra sesión.
 
 ## Demostración web de cinco minutos
 

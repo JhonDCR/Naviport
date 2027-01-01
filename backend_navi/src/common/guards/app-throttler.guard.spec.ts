@@ -67,6 +67,10 @@ describe('AppThrottlerGuard', () => {
   });
 
   it('assigns stricter policies to sensitive endpoints and default policy to general routes', () => {
+    const login = resolveRouteThrottlePolicy('/api/v1/auth/login');
+    expect(login).toEqual({ limit: 10, ttl: 60_000, strict: true });
+    expect(resolveRouteThrottlePolicy('/api/v1/auth/cambiar-password').limit).toBe(5);
+
     const registro = resolveRouteThrottlePolicy('/api/v1/auth/registro');
     expect(registro.strict).toBe(true);
     expect(registro.limit).toBe(5);
@@ -84,6 +88,11 @@ describe('AppThrottlerGuard', () => {
     const soporte = resolveRouteThrottlePolicy('/api/v1/soporte');
     expect(soporte.strict).toBe(true);
     expect(soporte.limit).toBe(15);
+
+    const ticket = '/api/v1/soporte/6b36f2467a9ef4a62ef4cbc8';
+    expect(resolveRouteThrottlePolicy(ticket, undefined, undefined, 'GET').limit).toBe(DEFAULT_THROTTLE_LIMIT);
+    expect(resolveRouteThrottlePolicy(`${ticket}/mensajes`, undefined, undefined, 'POST').limit).toBe(40);
+    expect(resolveRouteThrottlePolicy(`${ticket}/responder`, undefined, undefined, 'PATCH').limit).toBe(15);
 
     const cotizaciones = resolveRouteThrottlePolicy('/api/v1/cotizaciones');
     expect(cotizaciones.strict).toBe(true);

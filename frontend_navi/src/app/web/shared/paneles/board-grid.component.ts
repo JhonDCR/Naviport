@@ -1,10 +1,14 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChildren } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { createOutline, lockClosedOutline, lockOpenOutline } from 'ionicons/icons';
+import { WebSessionService } from '../../acceso/web-session.service';
+import { tableroPdf } from '../documentos/tablero-pdf';
+import { downloadFile } from '../ui/download-file';
+import { escapeIsTaken } from '../ui/escape';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { BoardAppearance } from './board-appearance';
 import type { Trip } from './board-data';
-import type { BoardFilters } from './board-filters.component';
+import type { BoardFilters, BoardSelection } from './board-filters.component';
 import {
   heightLabels, heightSlots, kindLabels, nearestHeight, nearestWidth, periodLabels, slotsHeight, stepSize, widgetKinds, widgetLabel, widths,
   type BoardWidget, type WidgetKind,
@@ -58,11 +62,13 @@ const dropSize = { width: 6, height: 'normal' } as const satisfies Pick<BoardWid
   imports: [BoardWidgetComponent, IonIcon, WebSkeletonComponent],
   templateUrl: './board-grid.component.html',
   styleUrl: './board-grid.component.scss',
-  host: { '[class.is-square]': 'appearance.square()' },
+  host: { '[class.is-square]': 'appearance.square()', '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class BoardGridComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly session = inject(WebSessionService);
+  private readonly rendered = viewChildren(BoardWidgetComponent);
   protected readonly appearance = inject(BoardAppearance);
   protected readonly locks = inject(BoardLocks);
   readonly widgets = input.required<readonly BoardWidget[]>();
@@ -101,7 +107,34 @@ export class BoardGridComponent {
     const bottom = Math.max(contentRows(this.widgets(), this.cells()), target ? target.y + heightSlots[target.height] : 0);
     return this.editable() ? bottom + spareRows : bottom;
   });
-  readonly filteredTrips = computed(() => this.filters().apply(this.trips() ?? []));
+  private readonly baseTrips = computed(() => this.filters().applyBase(this.trips() ?? []));
+  private readonly filteredTrips = computed(() => this.filters().applySelection(this.baseTrips()));
+
+  /** La visualización donde se eligió algo conserva sus datos completos; las demás se filtran. */
+  tripsFor(widget: BoardWidget): readonly Trip[] {
+    const selection = this.filters().selection();
+    return selection?.source === widget.id && !selection.narrowed ? this.baseTrips() : this.filteredTrips();
+  }
+
+  /** El tablero como documento, con los filtros aplicados: no es una captura de la pantalla. */
+  async downloadPdf(name: string): Promise<void> {
+    const rendered = new Map(this.rendered().map(item => [item.widget().id, item]));
+    downloadFile(await tableroPdf({
+      nombre: name, filtros: this.filters().describe(), viajes: this.filteredTrips().length,
+      autor: this.session.session()?.usuario.nombre ?? '',
+      bloques: this.ordered().flatMap(widget => rendered.get(widget.id)?.documentBlock() ?? []),
+    }));
+  }
+
+  selectionOf(widget: BoardWidget): BoardSelection | null {
+    const selection = this.filters().selection();
+    return selection?.source === widget.id ? selection : null;
+  }
+
+  /** Esc quita la selección, salvo que haya algo abierto encima o se esté escribiendo. */
+  onEscape(event: Event): void {
+    if (this.filters().selection() && !escapeIsTaken(event)) this.filters().selection.set(null);
+  }
 
   subtitle(widget: BoardWidget): string {
     return widget.kind === 'kpi' || widget.kind === 'image' ? '' : `${kindLabels[widget.kind]} · ${periodLabels[widget.period]}`;

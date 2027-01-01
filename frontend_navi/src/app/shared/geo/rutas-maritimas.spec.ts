@@ -2,7 +2,7 @@ import { along } from '@turf/along';
 import { length } from '@turf/length';
 import { lineSliceAlong } from '@turf/line-slice-along';
 import { lineString } from '@turf/helpers';
-import { desenvolver, largoKm, posicionEn, rutasReferencia, tramos, type Coordenada } from './rutas-maritimas';
+import { desenvolver, largoKm, posicionEn, rutasReferencia, tramoEntre, tramos, type Coordenada } from './rutas-maritimas';
 
 const km = { units: 'kilometers' as const };
 const rutaLarga = desenvolver(rutasReferencia['shanghai-guayaquil'].puntos);
@@ -65,6 +65,23 @@ describe('rutas-maritimas indexadas', () => {
     const { rumbo } = posicionEn(rutaLarga, largoKm(rutaLarga) * 0.4);
     expect(rumbo).toBeGreaterThanOrEqual(0);
     expect(rumbo).toBeLessThan(360);
+  });
+
+  it('tramoEntre recorta el tramo exacto entre dos distancias (la parte simulada de la estela)', () => {
+    const total = largoKm(rutaLarga);
+    const desde = total * 0.3;
+    const hasta = total * 0.45;
+    const tramo = tramoEntre(rutaLarga, desde, hasta);
+    expect(tramo.length).toBeGreaterThanOrEqual(2);
+    expect(tramo[0]).toEqual(posicionEn(rutaLarga, desde).coord);
+    expect(tramo.at(-1)).toEqual(posicionEn(rutaLarga, hasta).coord);
+    expect(largoKm(tramo)).toBeCloseTo(hasta - desde, 3);
+  });
+
+  it('tramoEntre devuelve vacío si el tramo es nulo o está invertido', () => {
+    expect(tramoEntre(rutaCorta, 100, 100)).toEqual([]);
+    expect(tramoEntre(rutaCorta, 300, 100)).toEqual([]);
+    expect(tramoEntre(rutaCorta, 0, 0.001)).toEqual([]);
   });
 
   it('no se rompe con una ruta de un solo punto', () => {

@@ -1,8 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsOptional,
   IsString,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 import {
@@ -74,4 +76,21 @@ export class ResponderTicketSoporteDto {
   @IsOptional()
   @IsIn(['en_proceso', 'resuelto', 'cerrado'])
   estado?: Exclude<EstadoTicket, 'abierto'>;
+}
+
+export class MensajeTicketDto {
+  @ApiProperty({ example: 'Gracias, ya adjunté el documento.', maxLength: 1000 })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1, { message: 'Escribe un mensaje.' })
+  @MaxLength(1000)
+  texto: string;
+}
+
+export class EstadoTicketDto {
+  @ApiProperty({ enum: ['en_proceso', 'resuelto', 'cerrado'] })
+  @IsIn(['en_proceso', 'resuelto', 'cerrado'])
+  estado: Exclude<EstadoTicket, 'abierto'>;
 }

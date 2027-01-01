@@ -12,7 +12,15 @@ const ONE_MINUTE_MS = 60_000;
 export const DEFAULT_THROTTLE_LIMIT = 120;
 export const DEFAULT_THROTTLE_TTL = ONE_MINUTE_MS;
 
+/**
+ * Límites por IP (además del límite por cuenta de 5 intentos/60 s de `ratelimit:login:{correo}` en Redis):
+ * el de IP frena a quien prueba muchas cuentas distintas desde el mismo origen.
+ */
 const EXACT_STRICT_POLICIES: Record<string, { limit: number; ttl: number }> = {
+  '/auth/login': { limit: 10, ttl: ONE_MINUTE_MS },
+  '/auth/cambiar-password': { limit: 5, ttl: ONE_MINUTE_MS },
+  '/auth/confirmacion-cambios': { limit: 10, ttl: ONE_MINUTE_MS },
+  '/auth/confirmar-password': { limit: 10, ttl: ONE_MINUTE_MS },
   '/auth/registro': { limit: 5, ttl: ONE_MINUTE_MS },
   '/auth/google': { limit: 10, ttl: ONE_MINUTE_MS },
   '/auth/google/config': { limit: 15, ttl: ONE_MINUTE_MS },
@@ -28,6 +36,10 @@ const PREFIX_STRICT_POLICIES: Array<{
   { prefix: '/cotizaciones', limit: 15, ttl: ONE_MINUTE_MS },
 ];
 
+/** El chat de soporte consulta mensajes cada pocos segundos; crear tickets conserva el límite estricto. */
+const CHAT_MESSAGE_LIMIT = { limit: 40, ttl: ONE_MINUTE_MS };
+const SUPPORT_TICKET_PATH = /^\/soporte\/[a-f\d]{24}(\/mensajes)?$/;
+
 export function normalizeThrottlePath(rawUrl?: string): string {
   if (!rawUrl) {
     return '/';
@@ -42,11 +54,20 @@ export function resolveRouteThrottlePolicy(
   rawUrl?: string,
   defaultLimit = DEFAULT_THROTTLE_LIMIT,
   defaultTtl = DEFAULT_THROTTLE_TTL,
+  method = '',
 ): RouteThrottlePolicy {
   const normalized = normalizeThrottlePath(rawUrl);
   const exact = EXACT_STRICT_POLICIES[normalized];
   if (exact) {
     return { ...exact, strict: true };
+  }
+
+  const chat = SUPPORT_TICKET_PATH.exec(normalized);
+  if (chat && !chat[1] && method === 'GET') {
+    return { limit: defaultLimit, ttl: defaultTtl, strict: false };
+  }
+  if (chat?.[1] && method === 'POST') {
+    return { ...CHAT_MESSAGE_LIMIT, strict: true };
   }
 
   for (const rule of PREFIX_STRICT_POLICIES) {
@@ -87,6 +108,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
       rawUrl,
       requestProps.limit,
       requestProps.ttl,
+      typeof req?.method === 'string' ? req.method : '',
     );
 
     return super.handleRequest({

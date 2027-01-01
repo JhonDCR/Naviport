@@ -101,6 +101,15 @@
                     : passwordInvalido ? 'Usa al menos 6 caracteres.' : '' }}</p>
               </div>
 
+              @if (registro) {
+                <!-- Los documentos se abren en otra pestaña para no perder lo escrito. -->
+                <div class="acepto">
+                  <input id="access-acepto" type="checkbox" [checked]="acepto()" (change)="acepto.set(!acepto())" aria-required="true">
+                  <span><label for="access-acepto">He leído y acepto la</label>&ngsp;<a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>
+                    y los <a href="/terminos" target="_blank" rel="noopener">Términos de uso</a>.</span>
+                </div>
+              }
+
               <button type="submit" class="submit-button" [disabled]="busy()">
                 @if (busy()) { <span class="spinner" aria-hidden="true"></span> }
                 {{ busy() ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión' }}

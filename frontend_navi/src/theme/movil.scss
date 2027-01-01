@@ -5,21 +5,19 @@
 // principal por bloque. Las pantallas solo usan los tokens `--m-*`, así que el modo oscuro es cambiar los
 // tokens: no hacen falta reglas propias por pantalla. La web usa su propio sistema (`--web-*`).
 
+@use 'np'; // los seis paneles de la referencia, con sus propios tokens `--np-*`
+
 // ── Tokens ──────────────────────────────────────────────────────────────────────────────────────────
 :root {
   // Superficies
   --m-bg: #f4f6f9;          // fondo de pantalla
   --m-surface: #ffffff;     // grupos, hojas y la barra inferior
   --m-surface-2: #edf1f5;   // campos, chips, botones secundarios
-  --m-hero: #0c1a2e;        // bloque destacado (embarque o turno): tinta profunda, también en claro
-  --m-hero-ink: #f5f8fc;
-  --m-hero-ink-2: #a7b6cb;
-  --m-hero-line: rgb(255 255 255 / 12%);
 
   // Texto
   --m-ink: #0c1a2e;
   --m-ink-2: #526176;
-  --m-ink-3: #8592a4;
+  --m-ink-3: #616d7f;       // ≥ 4,5:1 sobre blanco, el fondo y los campos (#8592a4 daba 3,2:1)
 
   // Líneas
   --m-line: #e3e8ef;
@@ -35,6 +33,10 @@
   --m-danger: #c42b3c;
   --m-violet: #6b3fc2;
   --m-neutral: #64748b;
+  // Fondos tenues de estado (segmentos elegidos, avisos): el texto encima siempre va en tinta.
+  --m-ok-soft: rgb(19 128 74 / 10%);
+  --m-warn-soft: rgb(180 93 9 / 11%);
+  --m-danger-soft: rgb(196 43 60 / 9%);
 
   // Forma y ritmo
   --m-radius: 16px;
@@ -53,6 +55,7 @@
   // Movimiento
   --m-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --m-motion: 160ms;
+  --m-ease-cajon: cubic-bezier(0.32, 0.72, 0, 1); // paneles que entran desde un borde
 
   // Compatibilidad con los nombres anteriores que aún usan algunas piezas.
   --navi-line: var(--m-line);
@@ -71,27 +74,46 @@
   :root { --m-dock-h: 48px; --m-dock-space: calc(var(--m-dock-h) + var(--m-dock-bottom) + 16px); }
 }
 
+// Oscuro neutro (negro real, sin tinte azul): fondo #000, grupos en carbón y bordes finos en vez de sombras.
+// Estados en tonos medios, menos saturados que en claro (como pide Material para fondos oscuros): se leen
+// con claridad sin brillar. Todos ≥ 5,8:1 sobre #000, #111 y #16181c; el blanco sobre el relleno azul, 5,1:1.
+// Espacio que ocupa cada estilo de navegación (`core/navegacion.ts`, elegido en Perfil). La barra con indicador
+// y la cápsula usan los valores base.
+html[data-navegacion='dock'] {
+  --m-dock-aire: max(18px, calc(env(safe-area-inset-bottom, 0px) + 8px)); // hueco real bajo la barra flotante
+  --m-dock-space: calc(var(--m-dock-h) + var(--m-dock-aire) + 36px);
+}
+html[data-navegacion='drawer'] {
+  --m-menu-h: 52px;
+  --m-dock-space: calc(28px + env(safe-area-inset-bottom, 0px));
+
+  // La barra del menú va fija arriba; el detalle de un envío no la lleva (ahí se vuelve con la flecha).
+  .navi-mobile-shell { padding-top: calc(var(--m-menu-h) + 12px + env(safe-area-inset-top, 0px)); }
+  .navi-mobile-fullbleed:has(> app-mobile-navbar) { padding-top: var(--m-menu-h); }
+}
+
 html.navi-dark {
-  --m-bg: #0a111d;
-  --m-surface: #131c2c;
-  --m-surface-2: #1c2739;
-  --m-hero: #16243b;
-  --m-hero-ink: #f2f5fa;
-  --m-hero-ink-2: #a5b3c7;
-  --m-hero-line: rgb(255 255 255 / 10%);
-  --m-ink: #f2f5fa;
-  --m-ink-2: #a9b5c6;
-  --m-ink-3: #7a879b;
-  --m-line: #222e42;
-  --m-line-strong: #2f3d55;
-  --m-accent: #4d8dff;
-  --m-accent-fill: #2f6fe8;
-  --m-accent-soft: rgb(77 141 255 / 16%);
-  --m-ok: #4ade80;
-  --m-warn: #fbbf24;
-  --m-danger: #fb7185;
-  --m-violet: #b39bff;
-  --m-neutral: #94a3b8;
+  --m-nav-flotante: #1e2022;
+  --m-bg: #000000;
+  --m-surface: #111111;
+  --m-surface-2: #16181c;
+  --m-ink: #e7e9ea;
+  --m-ink-2: #8f9398;
+  --m-ink-3: #7d8185;
+  --m-line: #2f3336;
+  --m-line-strong: #3e4246;
+  --m-accent: #6f9ef0;
+  --m-accent-ink: #ffffff;
+  --m-accent-fill: #2f68d8;
+  --m-accent-soft: rgb(111 158 240 / 14%);
+  --m-ok: #58b583;
+  --m-warn: #d9a347;
+  --m-danger: #e8716e;
+  --m-violet: #a294ec;
+  --m-neutral: #8f9398;
+  --m-ok-soft: rgb(88 181 131 / 12%);
+  --m-warn-soft: rgb(217 163 71 / 12%);
+  --m-danger-soft: rgb(232 113 110 / 12%);
 }
 
 // Las raíces móviles traducen los tokens a los nombres que todavía usan Ionic y las piezas antiguas.
@@ -119,6 +141,30 @@ ion-content.navi-mobile-backdrop {
   --background: var(--m-bg);
 }
 
+// Colores de Ionic dentro de la app (barra de progreso, giradores y avisos con color): los mismos tonos
+// sobrios de la app, no el verde y el ámbar brillantes por defecto. Relleno con texto blanco ≥ 4,6:1.
+@mixin ion-tono($nombre, $base, $rgb, $shade, $tint) {
+  --ion-color-#{$nombre}: #{$base};
+  --ion-color-#{$nombre}-rgb: #{$rgb};
+  --ion-color-#{$nombre}-contrast: #ffffff;
+  --ion-color-#{$nombre}-contrast-rgb: 255, 255, 255;
+  --ion-color-#{$nombre}-shade: #{$shade};
+  --ion-color-#{$nombre}-tint: #{$tint};
+}
+
+:is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion-action-sheet, ion-alert, ion-toast) {
+  @include ion-tono(success, #13804a, '19, 128, 74', #117141, #2b8d5c);
+  @include ion-tono(warning, #b45d09, '180, 93, 9', #9e5208, #bc6d22);
+  @include ion-tono(danger, #c42b3c, '196, 43, 60', #ac2635, #ca4050);
+}
+
+html.navi-dark :is(ion-content.navi-mobile-backdrop, ion-modal, ion-popover, ion-action-sheet, ion-alert, ion-toast) {
+  @include ion-tono(primary, #2f68d8, '47, 104, 216', #295cbe, #4477dc);
+  @include ion-tono(success, #2a7a4f, '42, 122, 79', #256b46, #3f8761);
+  @include ion-tono(warning, #9a5a12, '154, 90, 18', #874f10, #a46b2a);
+  @include ion-tono(danger, #b9343f, '185, 52, 63', #a32e37, #c04852);
+}
+
 .navi-mobile-shell,
 .navi-mobile-fullbleed {
   color: var(--m-ink);
@@ -133,6 +179,8 @@ ion-content.navi-mobile-backdrop {
 // ── Tipografía ──────────────────────────────────────────────────────────────────────────────────────
 // Display para la cifra o el título que manda en la pantalla; el resto, en una escala corta.
 .m-eyebrow { margin: 0; color: var(--m-ink-3); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Título de pantalla con su ayuda «?» a la derecha. */
+.m-titulo-con-ayuda { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .m-title { margin: 0; color: var(--m-ink); font-size: 28px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
 .m-h2 { margin: 0; color: var(--m-ink); font-size: 17px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
 .m-body { margin: 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.5; }
@@ -166,21 +214,35 @@ ion-content.navi-mobile-backdrop {
   & + & { box-shadow: inset 0 1px 0 var(--m-line); }
 }
 
-// Bloque destacado: el único con fondo propio en cada pantalla. Dentro, los estados y el acento se
-// aclaran para leerse sobre la tinta, en claro y en oscuro.
+// Tarjeta de lista (registros del Operador): una por elemento, separadas; tocarla abre su detalle.
+.m-tarjetas { display: grid; gap: 10px; }
+.m-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: var(--m-surface);
+  color: var(--m-ink);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+
+  &:is(button):active { background: var(--m-surface-2); }
+}
+
+// Bloque destacado (envío del Cliente): la misma superficie que el resto, con borde fino. Destaca por
+// jerarquía (código grande, ruta, avance y llegada), no por una caja oscura ni un acento de color.
+// En oscuro: carbón #111 con borde #2f3336.
 .m-hero {
-  --m-accent: #8db4ff;
-  --m-ok: #5ee39a;
-  --m-warn: #fcc94a;
-  --m-danger: #ff8a9a;
-  --m-violet: #c4b1ff;
-  --m-ink: var(--m-hero-ink);
-  --m-ink-2: var(--m-hero-ink-2);
-  --m-ink-3: var(--m-hero-ink-2);
-  --m-line: var(--m-hero-line);
+  border: 1px solid var(--m-line);
   border-radius: var(--m-radius-lg);
-  background: var(--m-hero);
-  color: var(--m-hero-ink);
+  background: var(--m-surface);
+  color: var(--m-ink);
 }
 
 // Avance de un viaje: riel fino con el tramo recorrido y un punto en la posición actual (`--p` de 0 a 1).
@@ -190,7 +252,7 @@ ion-content.navi-mobile-backdrop {
   border-radius: 99px;
   background: var(--m-line-strong);
 
-  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--m-accent); }
+  &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--m-progress-fill, var(--m-accent)); }
   &::after {
     content: '';
     position: absolute;
@@ -199,12 +261,39 @@ ion-content.navi-mobile-backdrop {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--m-accent);
+    background: var(--m-progress-fill, var(--m-accent));
     box-shadow: 0 0 0 3px var(--m-progress-ring, var(--m-surface));
     transform: translateY(-50%);
   }
 }
-.m-hero .m-progress { --m-progress-ring: var(--m-hero); background: var(--m-hero-line); }
+// «Con retraso» usa el mismo rojo en la barra, la etiqueta y la fecha, igual que en la web.
+.m-progress.is-late { --m-progress-fill: var(--m-danger); }
+.m-meta.is-late { color: var(--m-danger); }
+
+// Seguimiento de un vistazo (envíos y viajes): el riel con el % discreto al lado y, debajo, el tramo
+// actual a la izquierda y la llegada a la derecha. Lo que importa (cuándo llega) va en tinta; con
+// retraso, en rojo. El resto de datos vive en el detalle.
+.m-track { display: grid; gap: 8px; }
+.m-track__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .m-progress { flex: 1; }
+}
+.m-track__pct { flex: 0 0 auto; min-width: 2.6em; color: var(--m-ink-3); font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.m-track__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+
+  > :first-child { min-width: 0; overflow: hidden; color: var(--m-ink-3); text-overflow: ellipsis; white-space: nowrap; }
+  > :last-child { flex: 0 0 auto; color: var(--m-ink); font-weight: 600; }
+  > .is-late { color: var(--m-danger); }
+}
 
 // Encabezado de sección.
 .m-section-head,
@@ -264,9 +353,11 @@ ion-content.navi-mobile-backdrop {
   align-items: center;
   gap: 6px;
   padding: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  // Mismo texto que la web («Con retraso», «En ruta»): sin las mayúsculas del badge global.
+  text-transform: none;
 
   &::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 }
@@ -277,6 +368,10 @@ ion-content.navi-mobile-backdrop {
   ion-badge.badge-retraso { --m-status: var(--m-danger); }
   ion-badge.badge-aduana, ion-badge.badge-mantenimiento { --m-status: var(--m-violet); }
 }
+
+// Error de un campo: rojo, justo debajo, y el borde del campo también en rojo (texto ≥ 4,5:1 en claro y oscuro).
+.m-field-error { margin: -6px 4px 0; color: var(--m-danger); font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+// El borde rojo lo aplica cada hoja (`.quote-request`, `.support-modal`), que es quien dibuja el borde del campo.
 
 // Nota en línea: icono + texto, sin caja. `--warn` y `--danger` solo colorean el icono.
 .m-note {
@@ -322,14 +417,15 @@ ion-content.navi-mobile-backdrop {
 }
 
 // Chips de filtro: el activo en tinta (contraste) en lugar de azul.
-.m-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+// Sin recortes: si no caben en una fila, pasan a la siguiente (antes la última quedaba cortada en el borde).
+.m-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .m-chip {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
   border-radius: 99px;
   background: var(--m-surface-2);
@@ -394,7 +490,7 @@ ion-modal.m-sheet-modal {
   --max-width: 430px;
   --height: auto;
   --max-height: none;
-  --border-radius: 22px;
+  --border-radius: 22px 22px 0 0; // pegada al borde inferior: abajo no deja ver la página por las esquinas
   --backdrop-opacity: 0.4;
   --handle-background: var(--m-line-strong);
   align-items: flex-end;
@@ -476,7 +572,7 @@ ion-toast.m-toast {
 
 .navi-btn--primary { background: var(--m-accent-fill); color: var(--m-accent-ink); }
 .navi-btn--secondary { background: var(--m-surface-2); color: var(--m-ink); }
-.navi-btn--tonal { background: var(--m-accent-soft); color: var(--m-accent); }
+.navi-btn--tonal { background: var(--m-surface-2); color: var(--m-ink); }
 .navi-btn--text { min-height: var(--m-touch); padding: 0 6px; }
 .navi-btn--danger { background: transparent; color: var(--m-danger); }
 .navi-btn--block { width: 100%; }

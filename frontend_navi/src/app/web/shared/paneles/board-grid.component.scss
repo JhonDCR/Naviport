@@ -150,7 +150,9 @@
 // Contenedor de su propio ancho: los grupos de KPI escalan con la tarjeta.
 // En columna: si la fila es más alta que la tarjeta, la gráfica ocupa el espacio sobrante en vez de dejar un hueco.
 .tile-body {
-  position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0;
+  // Recorta a los lados y abajo, pero no arriba: las herramientas y el filtro de la gráfica flotan sobre la cabecera.
+  overflow-x: clip; clip-path: inset(-46px -2px -2px);
   container-type: inline-size;
   // El alto lo fija la tarjeta: las gráficas llenan el espacio libre y el mapa deja sitio a su leyenda.
   --plot-basis: 0px;
@@ -226,7 +228,7 @@
   .tile[data-width] { grid-column: 1 / -1; padding: 14px 14px 12px; }
   // Las gráficas ganan alto para leerse sin ampliar; los KPI van de dos en dos y el que sobra ocupa la fila.
   .tile:not([data-kind='kpi']) { --widget-height: max(240px, calc(var(--row-unit) * var(--slots, 4) / 2)); }
-  .tile-body { --plot-basis: var(--widget-height); --plot-min-height: var(--widget-height); overflow: visible; }
+  .tile-body { --plot-basis: var(--widget-height); --plot-min-height: var(--widget-height); overflow: visible; clip-path: none; }
   .tile[data-kind='kpi']:is([data-width='2'], [data-width='3'], [data-width='4']) { --widget-height: 92px; grid-column: span 6; }
   .tile[data-kind='kpi']:is([data-width='2'], [data-width='3'], [data-width='4']):nth-child(odd):not(:has(+ [data-kind='kpi'])) { grid-column: 1 / -1; }
 }

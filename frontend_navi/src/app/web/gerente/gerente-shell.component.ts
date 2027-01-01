@@ -1,6 +1,7 @@
 import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { IonContent } from '@ionic/angular';
+import { ChatSoporteComponent } from '../shared/soporte/chat-soporte.component';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebSidebarComponent } from '../shared/ui/web-sidebar.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
@@ -13,7 +14,7 @@ import { gerenteAlerts, gerenteHome, gerenteNavItems, gerenteProfile } from './g
   templateUrl: './gerente-shell.component.html',
   styleUrl: './gerente-shell.component.scss',
   encapsulation: ViewEncapsulation.None,
-  imports: [GerenteAlertNotificationComponent, IonContent, RouterOutlet, WebActivityComponent, WebSidebarComponent],
+  imports: [ChatSoporteComponent, GerenteAlertNotificationComponent, IonContent, RouterOutlet, WebActivityComponent, WebSidebarComponent],
   hostDirectives: [WebThemeHost],
 })
 export class GerenteShellComponent {

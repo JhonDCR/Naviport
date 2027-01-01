@@ -87,7 +87,7 @@ describe('OperationListComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).not.toContain('Agregar buque');
     expect(host.querySelector('[data-action="delete"]')).toBeNull();
-    expect(host.querySelector('[data-action="edit"]')?.getAttribute('aria-label')).toContain('Editar estado');
+    expect(host.querySelector('[data-action="edit"]')?.getAttribute('aria-label')).toContain('Cambiar estado');
 
     fixture.componentInstance.open('create');
     expect(fixture.componentInstance.editor()).toBeNull();

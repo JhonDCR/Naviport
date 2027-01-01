@@ -64,11 +64,11 @@ interface Panel {
       transition: background-color 140ms ease-out, color 140ms ease-out;
     }
     .tab:hover { color: var(--navi-text-principal); }
-    .tab[aria-selected='true'] { background: var(--navi-blue-soft-bg); color: var(--web-link); }
+    .tab[aria-selected='true'] { background: var(--navi-surface-card); color: var(--navi-text-principal); box-shadow: inset 0 0 0 1px var(--web-line); }
     .tab:focus-visible { outline: var(--web-focus); outline-offset: 2px; }
     .points { display: grid; gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; }
     .points li { display: flex; gap: 12px; color: var(--navi-text-principal); line-height: 1.45; }
-    .points ion-icon { flex: none; margin-top: 2px; padding: 3px; border-radius: 50%; background: var(--navi-blue-soft-bg); color: var(--web-link); font-size: .85rem; }
+    .points ion-icon { flex: none; margin-top: 2px; padding: 3px; color: var(--navi-text-secundario); font-size: .85rem; }
 
     .window { overflow: hidden; border: 1px solid var(--web-line); border-radius: 12px; background: var(--navi-surface-card); box-shadow: 0 32px 64px -40px rgb(11 27 46 / 50%); }
     .window-bar { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--web-line); background: var(--navi-surface-card); }

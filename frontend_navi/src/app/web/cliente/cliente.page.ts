@@ -3,11 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { webRequest } from '../shared/api/web-api';
 import { AvisosPendientes } from './avisos-pendientes.service';
-import { ClienteAvisosComponent, type Aviso } from './avisos/cliente-avisos.component';
+import type { Aviso } from './avisos/aviso';
+import { ClienteAvisosComponent } from './avisos/cliente-avisos.component';
 import type { EnvioWeb } from './envio';
 import { ClienteInicioComponent, type ResumenVista } from './inicio/cliente-inicio.component';
 import { WebSessionService } from '../acceso/web-session.service';
-import { DetalleEnvioComponent, type DetalleEnvio } from './detalle-envio.component';
+import { DetalleEnvioComponent } from './detalle-envio.component';
+import type { DetalleEnvio } from './historial-envio.component';
 import { MisEnviosComponent } from './mis-envios.component';
 
 type Resumen = Omit<ResumenVista, 'cargas' | 'avisos' | 'cotizaciones'>;
@@ -33,17 +35,10 @@ export class ClientePage {
   readonly id = input('');
   readonly vista = signal<Vista | null>(null);
   readonly error = signal('');
+  /** 403/404: el registro no existe o no es de esta cuenta; reintentar no ayuda. */
+  readonly noDisponible = signal(false);
   readonly partialWarning = signal('');
   readonly ready = computed(() => this.vista() !== null || !!this.error());
-  readonly avisoError = signal('');
-  readonly pendingAviso = signal<string | null>(null);
-  readonly markingAll = signal(false);
-  readonly notifications = computed(() => {
-    const view = this.vista();
-    return view?.tipo === 'notificaciones' ? view.data : [];
-  });
-
-  readonly unread = computed(() => this.notifications().filter((item) => !item.leida));
   readonly cargas = computed(() => {
     const view = this.vista();
     return view?.tipo === 'envios' ? view.data : null;
@@ -57,8 +52,8 @@ export class ClientePage {
       this.retry();
       this.vista.set(null);
       this.error.set('');
+      this.noDisponible.set(false);
       this.partialWarning.set('');
-      this.avisoError.set('');
       if (!active) return;
 
       const request = new AbortController();
@@ -66,7 +61,9 @@ export class ClientePage {
       void this.load(section, id, active.accessToken, request.signal).then(
         (view) => { if (!request.signal.aborted) this.show(view); },
         (error: unknown) => {
-          if (!request.signal.aborted) this.error.set(this.message(error));
+          if (request.signal.aborted) return;
+          this.noDisponible.set(error instanceof RegistroNoDisponible);
+          this.error.set(this.message(error));
         },
       );
     });
@@ -76,55 +73,11 @@ export class ClientePage {
   private show(view: Vista): void {
     this.vista.set(view);
     const notices = view.tipo === 'notificaciones' ? view.data : view.tipo === 'resumen' ? view.data.avisos : null;
-    if (notices) this.pending.count.set(notices.filter((item) => !item.leida).length);
+    if (notices && !this.partialWarning().includes('notificaciones')) this.pending.publicar(notices);
   }
 
   reload(): void {
     this.retry.update((attempt) => attempt + 1);
-  }
-
-  async leer(aviso: Aviso): Promise<void> {
-    const active = this.session.session();
-    if (!active || aviso.leida || this.pendingAviso()) return;
-
-    this.pendingAviso.set(aviso.id);
-    this.avisoError.set('');
-    try {
-      await this.api(`notificaciones/${encodeURIComponent(aviso.id)}/leer`, active.accessToken, undefined, 'PATCH');
-      if (this.session.session()?.accessToken !== active.accessToken) return;
-      this.vista.update((current) => current?.tipo === 'notificaciones'
-        ? { tipo: 'notificaciones', data: current.data.map((item) => item.id === aviso.id ? { ...item, leida: true } : item) }
-        : current);
-      this.pending.count.update((count) => Math.max(0, count - 1));
-    } catch (error) {
-      if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
-        this.avisoError.set(this.message(error));
-      }
-    } finally {
-      this.pendingAviso.set(null);
-    }
-  }
-
-  async leerTodas(): Promise<void> {
-    const active = this.session.session();
-    if (!active || !this.unread().length || this.markingAll() || this.pendingAviso()) return;
-
-    this.markingAll.set(true);
-    this.avisoError.set('');
-    try {
-      await this.api('notificaciones/leer-todas', active.accessToken, undefined, 'PATCH');
-      if (this.session.session()?.accessToken !== active.accessToken) return;
-      this.vista.update((current) => current?.tipo === 'notificaciones'
-        ? { tipo: 'notificaciones', data: current.data.map((item) => ({ ...item, leida: true })) }
-        : current);
-      this.pending.count.set(0);
-    } catch (error) {
-      if (this.seccion() === 'notificaciones' && this.session.session()?.accessToken === active.accessToken) {
-        this.avisoError.set(this.message(error));
-      }
-    } finally {
-      this.markingAll.set(false);
-    }
   }
 
   private async load(section: Vista['tipo'], id: string, token: string, signal: AbortSignal): Promise<Vista> {
@@ -175,15 +128,21 @@ export class ClientePage {
       throw new Error('La sesión venció. Vuelve a ingresar.');
     }
     if (response.status === 403 || response.status === 404) {
-      throw new Error('Este registro no está disponible para tu cuenta.');
+      throw new RegistroNoDisponible();
     }
-    if (!response.ok) throw new Error('No pudimos completar la consulta. Vuelve a intentar.');
+    if (!response.ok) throw new Error('No pudimos completar la consulta. Inténtalo de nuevo.');
     return ((await response.json()) as { data: T }).data;
   }
 
   private message(error: unknown): string {
     return error instanceof Error && !(error instanceof TypeError || error instanceof DOMException)
       ? error.message
-      : 'No pudimos conectar con el servicio. Intenta de nuevo.';
+      : 'No pudimos conectar con el servicio. Inténtalo de nuevo.';
+  }
+}
+
+class RegistroNoDisponible extends Error {
+  constructor() {
+    super('El código no existe o no pertenece a tu cuenta.');
   }
 }

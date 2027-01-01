@@ -122,6 +122,21 @@ export function removeSessionFromRegistry(
   };
 }
 
+/**
+ * Deja en el registro solo la sesión `sessionId` (por ejemplo, tras cambiar la contraseña:
+ * el dispositivo que la cambió sigue dentro y el resto queda revocado). `null` si esa sesión no existe.
+ */
+export function keepOnlySession(
+  existingRawTokenField: string | null | undefined,
+  sessionId?: string,
+): string | null {
+  if (!existingRawTokenField || !sessionId) {
+    return null;
+  }
+  const entry = parseSessionRegistry(existingRawTokenField)[sessionId];
+  return entry ? serializeSessionRegistry({ [sessionId]: entry }) : null;
+}
+
 export function isSessionTokenActive(
   storedTokenField: string | null | undefined,
   candidateToken: string,

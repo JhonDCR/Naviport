@@ -1,61 +1,22 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
-import { refreshOutline } from 'ionicons/icons';
+import { chevronForward, refreshOutline } from 'ionicons/icons';
 import { SessionApi } from '../api/session-api';
-import { isRecord } from '../api/web-api';
-import { formatDateTime, plural } from '../ui/format';
+import { plural, timeAgo } from '../ui/format';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
-import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
+import { ChatSoporte } from './chat-soporte.service';
+import { atendida, estadosEquipo, iniciales, isTicket, solicitante, ultimo, type Ticket, type TicketState } from './conversacion';
 
-type TicketState = 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado';
 type TicketStateFilter = 'todos' | TicketState;
-type ReplyState = Exclude<TicketState, 'abierto'>;
-type TicketType = 'agente_aduanas' | 'supervisor' | 'fallo_app' | 'consulta_general';
 
-interface Ticket {
-  _id: string;
-  codigo: string;
-  tipo: TicketType;
-  asunto: string;
-  mensaje: string;
-  estado: TicketState;
-  prioridad: string;
-  rolUsuario?: string;
-  codigoContenedor?: string;
-  respuesta?: string;
-  createdAt?: string;
-  usuarioId?: string | { nombre?: string; correo?: string };
-}
-
-function isTicket(value: unknown): value is Ticket {
-  const states: string[] = ['abierto', 'en_proceso', 'resuelto', 'cerrado'];
-  const types: string[] = ['agente_aduanas', 'supervisor', 'fallo_app', 'consulta_general'];
-  return isRecord(value)
-    && typeof value['_id'] === 'string'
-    && typeof value['codigo'] === 'string'
-    && typeof value['tipo'] === 'string'
-    && types.includes(value['tipo'])
-    && typeof value['asunto'] === 'string'
-    && typeof value['mensaje'] === 'string'
-    && typeof value['estado'] === 'string'
-    && states.includes(value['estado'])
-    && typeof value['prioridad'] === 'string';
-}
-
+/** La lista se pone al día sola. */
+const pollMs = 20_000;
 const filterLabels: Record<TicketState, string> = { abierto: 'Abiertas', en_proceso: 'En proceso', resuelto: 'Resueltas', cerrado: 'Cerradas' };
-const states: Record<TicketState, { label: string; tone: string }> = {
-  abierto: { label: 'Abierta', tone: 'danger' },
-  en_proceso: { label: 'En proceso', tone: 'pending' },
-  resuelto: { label: 'Resuelta', tone: 'success' },
-  cerrado: { label: 'Cerrada', tone: 'neutral' },
-};
 
-const isDone = (ticket: Ticket): boolean => ticket.estado === 'resuelto' || ticket.estado === 'cerrado';
-
-/** Solicitudes de soporte que atienden Administración y Gerencia. */
+/** Solicitudes de soporte que atienden Administración y Gerencia. Cada una se responde en la ventana de chat. */
 @Component({
   selector: 'app-support-inbox',
-  imports: [IonIcon, WebSkeletonComponent, WebToastComponent],
+  imports: [IonIcon, WebSkeletonComponent],
   templateUrl: './support-inbox.page.html',
   styleUrl: './support-inbox.page.scss',
 })
@@ -63,19 +24,19 @@ export class SupportInboxPage {
   private readonly api = inject(SessionApi);
   private readonly lifetime = new AbortController();
 
-  readonly icons = { refreshOutline };
-  readonly states = states;
-  readonly stateOptions = Object.entries(states);
-  readonly replyOptions: readonly ReplyState[] = ['en_proceso', 'resuelto', 'cerrado'];
-  readonly types: Record<TicketType, string> = {
-    agente_aduanas: 'Agente de aduanas', supervisor: 'Supervisor', fallo_app: 'Fallo de la app', consulta_general: 'Consulta general',
-  };
-  readonly date = formatDateTime;
+  readonly chat = inject(ChatSoporte);
+  readonly icons = { chevronForward, refreshOutline };
+  readonly when = timeAgo;
+  readonly done = atendida;
+  readonly last = ultimo;
+  readonly requester = solicitante;
+  readonly initials = (ticket: Ticket): string => iniciales(solicitante(ticket));
+  readonly roles: Record<string, string> = { cliente: '· Cliente', operador: '· Operador', gerente: '· Gerencia', admin: '· Administración' };
+  readonly states = estadosEquipo;
 
   readonly tickets = signal<readonly Ticket[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
-  readonly notice = new TimedNotice();
   readonly search = signal('');
   readonly stateFilter = signal<TicketStateFilter>('todos');
   readonly filteredTickets = computed(() => {
@@ -90,73 +51,41 @@ export class SupportInboxPage {
     const count = (state: TicketState) => tickets.filter(ticket => ticket.estado === state).length;
     return [
       { value: 'todos' as const, label: 'Todas', count: tickets.length },
-      ...this.stateOptions.map(([value, state]) => ({ value: value as TicketState, label: filterLabels[value as TicketState], count: count(value as TicketState) }))
+      ...Object.entries(filterLabels).map(([value, label]) => ({ value: value as TicketState, label, count: count(value as TicketState) }))
         .filter(option => option.count > 0),
     ];
   });
-  readonly minReply = 5;
   readonly summary = computed(() => {
-    const open = this.tickets().filter(ticket => !isDone(ticket)).length;
+    const open = this.tickets().filter(ticket => !atendida(ticket)).length;
     return open ? plural(open, 'solicitud por atender', 'solicitudes por atender') : 'Todas las solicitudes están atendidas';
   });
-
-  /** Solicitud cuyo formulario de respuesta está abierto. */
-  readonly answering = signal('');
-  readonly draft = signal('');
-  readonly nextState = signal<ReplyState>('resuelto');
-  readonly pending = signal('');
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
     void this.load();
+    const timer = setInterval(() => { if (!document.hidden && !this.loading()) void this.load(true); }, pollMs);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    // Lo que se escribe en el chat se ve al momento en la lista.
+    effect(() => {
+      const ticket = this.chat.ticket();
+      if (ticket) untracked(() => this.tickets.update(tickets => tickets.map(item => item._id === ticket._id ? ticket : item)));
+    });
   }
 
-  requester(ticket: Ticket): string {
-    if (typeof ticket.usuarioId === 'string') return ticket.usuarioId;
-    return ticket.usuarioId?.nombre || ticket.usuarioId?.correo || ticket.rolUsuario || 'Usuario';
-  }
-
-  answer(ticket: Ticket): void {
-    this.answering.set(ticket._id);
-    this.draft.set('');
-    this.nextState.set(ticket.estado === 'abierto' ? 'en_proceso' : 'resuelto');
-    this.error.set('');
-  }
-
-  async reply(ticket: Ticket): Promise<void> {
-    const respuesta = this.draft().trim();
-    if (this.pending()) return;
-    if (respuesta.length < 5) {
-      this.error.set('La respuesta debe tener al menos 5 caracteres.');
-      return;
+  /** En segundo plano conserva la lista si la consulta falla. */
+  async load(quiet = false): Promise<void> {
+    if (!quiet) {
+      this.loading.set(true);
+      this.error.set('');
     }
-    this.pending.set(ticket._id);
-    this.error.set('');
-    try {
-      const data = await this.api.call(`soporte/${encodeURIComponent(ticket._id)}/responder`, {
-        method: 'PATCH', body: { respuesta, estado: this.nextState() }, signal: this.lifetime.signal,
-      });
-      if (!isTicket(data)) throw new Error('Respuesta no válida');
-      this.tickets.update(tickets => tickets.map(item => item._id === data._id ? data : item));
-      this.answering.set('');
-      this.notice.show('Respuesta enviada.');
-    } catch {
-      if (!this.lifetime.signal.aborted) this.error.set('No se pudo enviar la respuesta. La solicitud no cambió.');
-    } finally {
-      this.pending.set('');
-    }
-  }
-
-  async load(): Promise<void> {
-    this.loading.set(true);
-    this.error.set('');
     const { signal } = this.lifetime;
     try {
       const data: unknown[] = await this.api.list('soporte', signal);
       if (!data.every(isTicket)) throw new Error('Respuesta no válida');
-      this.tickets.set(data.sort((a, b) => Number(isDone(a)) - Number(isDone(b))));
+      const time = (ticket: Ticket) => Date.parse(ultimo(ticket).fecha ?? '') || 0;
+      this.tickets.set(data.sort((a, b) => Number(atendida(a)) - Number(atendida(b)) || time(b) - time(a)));
     } catch {
-      if (!signal.aborted) this.error.set('No se pudieron consultar las solicitudes.');
+      if (!signal.aborted && !quiet) this.error.set('No se pudieron consultar las solicitudes.');
     } finally {
       this.loading.set(false);
     }

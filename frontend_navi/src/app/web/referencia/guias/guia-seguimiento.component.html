@@ -1,3 +1,35 @@
+<section class="block" aria-labelledby="seg-codigo">
+  <div class="block-head">
+    <span class="block-kicker">Comprobador de código</span>
+    <h2 id="seg-codigo">¿Tu código está bien escrito?</h2>
+    <p>Un solo número cambiado y tu envío no aparece. Escríbelo aquí: el último dígito delata cualquier error. No hace falta una cuenta.</p>
+  </div>
+  <div class="comprobar">
+    <label for="codigo-contenedor">Código del contenedor</label>
+    <input #codigo id="codigo-contenedor" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="CSQU3054383" aria-describedby="codigo-resultado" (input)="escribir(codigo)">
+    @let r = revision();
+    <p id="codigo-resultado" role="status" [attr.data-estado]="r.estado">
+      @switch (r.estado) {
+        @case ('vacio') { Son cuatro letras y siete números. Está pintado en la puerta y en tus documentos de embarque. }
+        @case ('incompleto') { Vas bien. Faltan {{ r.faltan }} {{ r.faltan === 1 ? 'carácter' : 'caracteres' }}. }
+        @case ('formato') { Revisa el orden: primero cuatro letras (la cuarta casi siempre es U) y después siete números. }
+        @case ('correcto') { <strong>{{ r.codigo }} está bien escrito.</strong> Ya puedes buscarlo en tu cuenta. }
+        @case ('digito') { <strong>Hay un error de escritura.</strong> Con esos caracteres el último número debería ser {{ r.esperado }}. Compáralo otra vez con tu documento. }
+      }
+    </p>
+  </div>
+  <h3 class="partes-titulo">Qué significa cada parte</h3>
+  <div class="code" aria-label="Código de ejemplo NVPU 482193 0">
+    @for (part of code; track part.label) {
+      <div class="code-part">
+        <span class="code-value" aria-hidden="true">{{ part.value }}</span>
+        <strong>{{ part.label }}</strong>
+        <p>{{ part.text }}</p>
+      </div>
+    }
+  </div>
+</section>
+
 <section class="block" aria-labelledby="seg-ficha">
   <div class="block-head">
     <span class="block-kicker">La ficha de un envío</span>
@@ -51,23 +83,6 @@
         <span role="cell"><span class="pill" [attr.data-tone]="state.tone">{{ state.label }}</span></span>
         <span role="cell">{{ state.meaning }}</span>
         <span role="cell" class="state-action">{{ state.action }}</span>
-      </div>
-    }
-  </div>
-</section>
-
-<section class="block" aria-labelledby="seg-codigo">
-  <div class="block-head">
-    <span class="block-kicker">Buscar tu contenedor</span>
-    <h2 id="seg-codigo">Cómo se lee el código</h2>
-    <p>Todos los contenedores llevan un código de once caracteres según la norma ISO 6346. Búscalo en la puerta o en tus documentos de embarque.</p>
-  </div>
-  <div class="code" aria-label="Código de ejemplo NVPU 482193 0">
-    @for (part of code; track part.label) {
-      <div class="code-part">
-        <span class="code-value" aria-hidden="true">{{ part.value }}</span>
-        <strong>{{ part.label }}</strong>
-        <p>{{ part.text }}</p>
       </div>
     }
   </div>

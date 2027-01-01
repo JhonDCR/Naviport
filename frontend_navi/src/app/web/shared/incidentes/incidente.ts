@@ -89,7 +89,7 @@ export function consecuencias(incidente: Incidente, siguiente: EstadoIncidente):
       : ['Se retiran las alertas de este incidente.'];
   }
   if (incidente.estado === 'resuelto') {
-    return grave ? ['Se vuelve a generar su alerta.', 'El viaje pasa a «Retrasado» si no ha finalizado.'] : ['Se vuelve a generar su alerta.'];
+    return grave ? ['Se vuelve a generar su alerta.', 'El viaje pasa a «Con retraso» si no ha finalizado.'] : ['Se vuelve a generar su alerta.'];
   }
   return [];
 }

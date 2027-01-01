@@ -21,7 +21,7 @@ interface CallOptions {
 function errorMessage(payload: unknown): string {
   const message = isRecord(payload) ? payload['message'] : undefined;
   const text = Array.isArray(message) ? message.filter(item => typeof item === 'string').join(' ') : message;
-  return typeof text === 'string' && text.trim() ? text : 'No se pudo completar la operación.';
+  return typeof text === 'string' && text.trim() ? text : 'No pudimos completar la acción. Revisa la conexión y vuelve a intentarlo.';
 }
 
 /**

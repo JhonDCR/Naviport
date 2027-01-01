@@ -16,7 +16,7 @@ Código: `frontend_navi/src/app/core/permisos/` y `shared/components/permiso-she
 
 | Permiso | Disparador | Alternativa si no se concede |
 | --- | --- | --- |
-| Cámara | «Activar cámara» en el escáner (`ScanCamaraPage.startLiveCamera`) | «Escribir código» / galería |
+| Cámara | «Cámara» en el escáner (`ScanCamaraPage.startLiveCamera`) | «Código» / «Galería» |
 | Notificaciones | Interruptor de avisos en Perfil (Cliente y Operador) | El interruptor vuelve a apagado; no se guarda la preferencia |
 
 La hoja (`<app-permiso-sheet />`) se monta una vez en `ClienteShellComponent` y `OperadorShellComponent`.
@@ -27,10 +27,25 @@ La hoja (`<app-permiso-sheet />`) se monta una vez en `ClienteShellComponent` y 
   Tras añadir el plugin hay que correr `npx cap sync android`.
 - En el navegador se usan `getUserMedia` / `Notification`; el plugin de notificaciones se carga bajo demanda solo en nativo.
 
-## Pendiente (backend / fuera de alcance)
+## Push remoto (FCM): qué está listo y qué falta
 
-- Las notificaciones push remotas (FCM) requieren que el backend registre tokens de dispositivo; hoy el permiso y la
-  preferencia `notificacionesPush` ya funcionan, pero el envío real no.
+Listo en el backend (`backend_navi/src/modules/push/`):
+
+- `POST /notificaciones-push/dispositivos` `{ token, plataforma: 'android' | 'ios' | 'web' }` registra el equipo en la
+  cuenta (un token pertenece a un solo equipo; máx. 5 por cuenta). `DELETE /notificaciones-push/dispositivos`
+  `{ token }` lo da de baja: la app debe llamarlo **antes** de cerrar sesión. `GET /notificaciones-push/estado`
+  devuelve proveedor, preferencia y dispositivos (sin tokens).
+- Cada notificación nueva (`notificaciones`) se envía como push a su usuario o rol, solo a cuentas activas con
+  `preferencias.notificacionesPush`. `datos` lleva `tipo`, `notificacionId` y, si hay, `codigoContenedor` y
+  `referenciaId` para abrir la pantalla correcta.
+- El proveedor por defecto está **desactivado** (no envía). Los tokens que el proveedor rechace se borran solos.
+
+Falta (requiere proyecto de Firebase y Android físico):
+
+1. Backend: implementar `ProveedorPush` con la API HTTP v1 de FCM y una cuenta de servicio en variables de entorno, y
+   registrarlo con `PROVEEDOR_PUSH` en `push.module.ts`.
+2. App: `@capacitor/push-notifications`, `google-services.json` en `android/app/`, pedir permiso, enviar el token tras
+   el login y darlo de baja al salir; abrir el detalle al tocar la notificación (`datos.codigoContenedor`).
 
 ## Estados bloqueados y avisos
 

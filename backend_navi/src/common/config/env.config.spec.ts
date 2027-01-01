@@ -2,6 +2,25 @@ import { ConfigService } from '@nestjs/config';
 import { getOptionalSecretEnv, getRequiredEnv } from './env.config';
 
 describe('env.config', () => {
+  // ConfigService lee process.env antes que los valores propios: en CI MONGO_URI está definida en el flujo y la
+  // prueba de «variable ausente» no lanzaba. Se aíslan las claves durante cada prueba y se restauran al final.
+  const claves = ['MONGO_URI', 'JWT_SECRET', 'REDIS_PASSWORD'] as const;
+  const originales: Partial<Record<(typeof claves)[number], string>> = {};
+
+  beforeEach(() => {
+    for (const clave of claves) {
+      originales[clave] = process.env[clave];
+      delete process.env[clave];
+    }
+  });
+
+  afterEach(() => {
+    for (const clave of claves) {
+      if (originales[clave] === undefined) delete process.env[clave];
+      else process.env[clave] = originales[clave];
+    }
+  });
+
   it('returns trimmed values for required env vars when configured', () => {
     const config = new ConfigService({
       JWT_SECRET: '  my-jwt-secret  ',

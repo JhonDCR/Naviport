@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
 import {
-  arrowForward, chevronDown, clipboardOutline, cubeOutline, locateOutline,
+  arrowForward, boatOutline, chevronDown, clipboardOutline, cubeOutline, locateOutline,
 } from 'ionicons/icons';
 import { AccesoWebPage } from '../acceso/acceso-web.page';
 import type { AccessMode } from '../acceso/acceso-web.page';
@@ -13,7 +13,7 @@ import { WebFooterComponent } from '../web-footer.component';
 import { WebHeaderComponent } from '../web-header.component';
 import { WebActivityComponent } from '../shared/ui/web-activity.component';
 import { WebThemeHost } from '../shared/ui/web-theme';
-import { RutaDiagramaComponent } from '../referencia/ruta-diagrama.component';
+import { irA } from '../referencia/ir-a';
 import { PanelShowcaseComponent } from './panel-showcase.component';
 import { ViajeCarouselComponent } from './viaje-carousel.component';
 
@@ -25,7 +25,7 @@ import { ViajeCarouselComponent } from './viaje-carousel.component';
   selector: 'app-servicios',
   templateUrl: './servicios.page.html',
   styleUrl: './servicios.page.scss',
-  imports: [AccesoWebPage, IonContent, IonIcon, PanelShowcaseComponent, RouterLink, RutaDiagramaComponent, ViajeCarouselComponent, WebFooterComponent, WebHeaderComponent, WebActivityComponent],
+  imports: [AccesoWebPage, IonContent, IonIcon, PanelShowcaseComponent, RouterLink, ViajeCarouselComponent, WebFooterComponent, WebHeaderComponent, WebActivityComponent],
   hostDirectives: [WebThemeHost],
 })
 export class ServiciosPage {
@@ -37,21 +37,24 @@ export class ServiciosPage {
   });
 
   private readonly access = viewChild<AccesoWebPage>('access');
+  readonly irA = irA;
   readonly icons = { arrowForward, chevronDown };
   /** Con sesión abierta, la llamada principal lleva directo al área del usuario. */
   readonly home = computed(() => webRoleHome(this.session()?.usuario.rol));
 
   readonly tasks = [
-    { title: 'Compara contenedores', text: 'Puerta, medidas interiores y volumen de seis equipos.', path: '/contenedores', icon: cubeOutline },
-    { title: 'Prepara tu carga', text: 'Medidas, pesos y datos del embalaje antes de reservar.', path: '/preparar-embarque', icon: clipboardOutline },
-    { title: 'Entiende el seguimiento', text: 'Estados del viaje, último movimiento y llegada estimada.', path: '/seguimiento-maritimo', icon: locateOutline },
+    { title: '¿Cuándo llegaría?', text: 'Elige el puerto y la fecha de salida, y mira el viaje día a día.', path: '/rutas-maritimas', icon: boatOutline },
+    { title: '¿Pasa por la puerta?', text: 'Comprueba si tu pieza más grande pasa por la puerta.', path: '/contenedores', icon: cubeOutline },
+    { title: '¿Cuánto espacio necesito?', text: 'Calcula tu contenedor y conoce los papeles de la aduana.', path: '/preparar-embarque', icon: clipboardOutline },
+    { title: '¿Mi código está bien?', text: 'Compruébalo al instante y aprende a leer cada estado.', path: '/seguimiento-maritimo', icon: locateOutline },
   ];
 
   readonly questions = [
-    { q: '¿Necesito una cuenta para comparar contenedores?', a: 'No. El catálogo, las rutas y las guías son públicos. La cuenta te permite consultar tus embarques y recibir notificaciones.' },
-    { q: '¿Puedo buscar un envío sin el código del contenedor?', a: 'Sí. También puedes buscar por el nombre del buque o por un puerto.' },
-    { q: '¿Qué tan exacta es la fecha estimada de llegada?', a: 'Se calcula con el último movimiento registrado del viaje y puede cambiar si el buque se retrasa; siempre verás la más reciente en el detalle del envío.' },
-    { q: '¿Dónde están los paneles de la empresa?', a: 'Entra con tu cuenta de Gerencia o Administración: NaviPort abre directamente el panel de tu rol.' },
+    { q: '¿Cuánto cuesta usar NaviPort?', a: 'Crear la cuenta, pedir un precio y seguir tus envíos no cuesta nada. Solo hay un valor cuando aceptas la cotización de un flete.' },
+    { q: '¿Pedir un precio me compromete?', a: 'No. Recibes el valor en tu cuenta y decides con calma. El compromiso empieza cuando tú lo aceptas.' },
+    { q: '¿Cómo me entero si mi carga se retrasa?', a: 'Te llega un aviso con la nueva fecha. En el detalle del envío siempre verás la más reciente.' },
+    { q: '¿Otras empresas pueden ver mis envíos?', a: 'No. Cada cuenta ve solo lo suyo y el servidor lo comprueba en cada consulta.' },
+    { q: 'Trabajo en la naviera, ¿por dónde entro?', a: 'Por el mismo botón «Acceder». NaviPort reconoce tu puesto y abre tu panel.' },
   ];
 
   readonly accessMode = computed<AccessMode | null>(() => {

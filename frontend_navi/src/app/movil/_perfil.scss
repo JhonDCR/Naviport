@@ -17,9 +17,10 @@
   width: 84px;
   height: 84px;
   margin-bottom: 10px;
+  border: 1px solid var(--m-line);
   border-radius: 50%;
-  background: var(--m-accent-soft);
-  color: var(--m-accent);
+  background: var(--m-surface-2);
+  color: var(--m-ink);
   font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -146,7 +147,7 @@ ion-toggle.navi-toggle {
   font-weight: 650;
   letter-spacing: 0;
 }
-.menu-row ion-badge.shift-badge { --color: var(--m-accent); }
+.menu-row ion-badge.shift-badge { --color: var(--m-ink-2); }
 :is(.history-row, .ticket-heading) ion-badge:is(.shift-active, .ticket-resolved) { --color: var(--m-ok); }
 
 .logout-pill {
@@ -189,6 +190,7 @@ ion-toggle.navi-toggle {
   color: var(--m-ink);
 
   ion-input,
+  ion-select,
   ion-textarea {
     --background: var(--m-surface);
     --color: var(--m-ink);
@@ -201,9 +203,26 @@ ion-toggle.navi-toggle {
     overflow: hidden;
     border: 1px solid var(--m-line-strong);
     border-radius: 14px;
+
+    &.m-invalid { --highlight-color-focused: var(--m-danger); border-color: var(--m-danger); }
   }
 
   .send-btn { margin-top: 4px; }
+}
+
+// Tema de la consulta: los mismos cuatro tipos que la web, como chips que se pueden elegir con un toque.
+.support-topics {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend { margin-bottom: 8px; padding: 0; color: var(--m-ink-2); font-size: 13px; font-weight: 600; }
+  // Dos columnas iguales: los cuatro temas caben sin que uno quede suelto en otra fila.
+  .m-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  .m-chip { justify-content: center; }
 }
 
 .modal-head {
@@ -236,14 +255,6 @@ ion-toggle.navi-toggle {
   color: var(--m-ink-2);
   font-size: 14px;
   line-height: 1.5;
-}
-
-.terms-copy {
-  display: grid;
-  gap: 6px;
-
-  h3 { margin: 10px 0 0; color: var(--m-ink); font-size: 15px; font-weight: 650; }
-  p { margin: 0; color: var(--m-ink-2); font-size: 14px; line-height: 1.55; }
 }
 
 // Tickets e historiales: filas con divisor, sin tarjetas.

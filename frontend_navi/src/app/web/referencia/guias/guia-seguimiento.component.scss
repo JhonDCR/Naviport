@@ -12,7 +12,7 @@
 // Marcadores numerados que enlazan la ficha con la explicación.
 .mark {
   display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--web-action); color: #fff; font-size: .72rem; font-style: normal; font-weight: 700;
+  border: 1px solid var(--web-line); background: var(--navi-surface-card); color: var(--navi-text-principal); font-size: .72rem; font-style: normal; font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -73,3 +73,14 @@
   .sheet-head, .sheet-facts > div, .sheet-history { padding-inline: 16px; }
   .sheet-history li { flex-direction: column; gap: 2px; }
 }
+
+// --- Comprobador ---------------------------------------------------------------------------------------------
+.comprobar { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 8px clamp(20px, 3vw, 40px); align-items: center; margin-bottom: clamp(32px, 4vw, 48px); }
+.comprobar label { grid-column: 1 / -1; font-size: var(--web-small); font-weight: 650; }
+.comprobar input { width: 100%; min-height: 62px; padding: 0 18px; border: 2px solid var(--ref-line); border-radius: 12px; background: var(--navi-surface-card); color: inherit; font: inherit; font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.comprobar input::placeholder { color: color-mix(in srgb, var(--navi-text-secundario) 60%, transparent); font-weight: 500; }
+.comprobar p { min-height: 3.2em; align-content: center; color: var(--navi-text-secundario); }
+[data-estado='correcto'] strong { color: var(--web-status-success); }
+[data-estado='digito'] strong { color: var(--web-status-danger); }
+.partes-titulo { margin-bottom: 16px; }
+@media (max-width: 760px) { .comprobar { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,50 @@
+@if (error()) { <p class="g-alert" role="alert">{{ error() }}</p> }
+@if (events(); as all) {
+  <div class="g-toolbar" role="search" aria-label="Filtrar actividad">
+    <div class="g-segments" role="group" aria-label="Tipo de actividad">
+      @for (option of kinds(); track option.value) {
+        <button type="button" [attr.aria-pressed]="kind() === option.value" (click)="kind.set(option.value)">{{ option.label }}<small>{{ option.count }}</small></button>
+      }
+    </div>
+    <div class="g-actions">
+      <button type="button" class="g-icon-button" aria-label="Actualizar actividad" title="Actualizar" [disabled]="loading()" [attr.aria-busy]="loading()" (click)="load()"><ion-icon [icon]="icons.refreshOutline" aria-hidden="true" /></button>
+      <button type="button" class="g-button g-button-secondary" [disabled]="exporting() || !visible().length" (click)="exportExcel()">{{ exporting() ? 'Exportando…' : 'Exportar Excel' }}</button>
+    </div>
+  </div>
+  <div class="g-toolbar">
+    <input type="search" aria-label="Buscar en la actividad" placeholder="Buscar acción, persona o sección" [value]="search()" (input)="search.set($any($event.target).value)">
+    <select aria-label="Persona" (change)="person.set($any($event.target).value)">
+      <option value="" [selected]="!person()">Todas las personas</option>
+      @for (name of people(); track name) { <option [value]="name" [selected]="person() === name">{{ name }}</option> }
+    </select>
+    <app-board-date-filter [compact]="true" [(range)]="range" />
+    @if (filtering()) { <button type="button" class="g-link-button" (click)="clear()">Limpiar filtros</button> }
+  </div>
+
+  @for (group of days(); track group.day) {
+    <h2>{{ group.label }}</h2>
+    <ul class="g-panel">
+      @for (event of group.events; track event.key) {
+        <li [attr.data-danger]="event.danger || null">
+          <span class="avatar" aria-hidden="true">{{ initials(event.who) }}</span>
+          <span class="body"><strong>{{ event.action }}@if (event.times > 1) { <b>{{ event.times }} veces</b> }</strong><span>{{ event.who }}{{ event.detail ? ' · ' + event.detail : '' }}</span></span>
+          @if (event.path) { <a class="g-link" [routerLink]="event.path">{{ event.section }}</a> } @else { <span class="section">{{ event.section }}</span> }
+          <time>{{ time(event.time) }}</time>
+        </li>
+      }
+    </ul>
+  } @empty {
+    <section class="g-panel g-empty" role="status">
+      <strong>{{ all.length ? 'Nada coincide con los filtros' : 'Todavía no hay actividad' }}</strong>
+      @if (all.length) { <button type="button" class="g-button g-button-secondary" (click)="clear()">Limpiar filtros</button> }
+    </section>
+  }
+  @if (visible().length) {
+    <app-paginas [page]="pages.page()" [total]="pages.total()" [size]="pages.size" unit="eventos" (pageChange)="pages.page.set($event)" />
+    <p class="note">Se muestran los últimos {{ limit }} registros, en hora de Ecuador.</p>
+  }
+} @else if (error()) {
+  <button type="button" class="g-button g-button-secondary" (click)="load()">Reintentar</button>
+} @else {
+  <app-web-skeleton label="Consultando la actividad…" />
+}

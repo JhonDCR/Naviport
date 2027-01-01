@@ -20,6 +20,8 @@ import {
 import { SupportService } from './support.service';
 import {
   CreateTicketSoporteDto,
+  EstadoTicketDto,
+  MensajeTicketDto,
   ResponderTicketSoporteDto,
 } from './dto/support.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -133,6 +135,60 @@ export class SupportController {
       message: 'Tickets de soporte obtenidos correctamente',
       data,
     };
+  }
+
+  @Get(':id')
+  @Roles(
+    RolUsuario.CLIENTE,
+    RolUsuario.OPERADOR,
+    RolUsuario.GERENTE,
+    RolUsuario.ADMIN,
+  )
+  @ApiOperation({
+    summary: 'Conversación de un ticket: la propia o cualquiera (Gerente/Admin)',
+  })
+  @ApiResponse({ status: 404, description: 'Ticket de soporte no encontrado' })
+  async obtenerTicket(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const data = await this.supportService.obtenerTicket(id, user);
+    return { message: 'Ticket de soporte obtenido correctamente', data };
+  }
+
+  @Post(':id/mensajes')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(
+    RolUsuario.CLIENTE,
+    RolUsuario.OPERADOR,
+    RolUsuario.GERENTE,
+    RolUsuario.ADMIN,
+  )
+  @ApiOperation({
+    summary: 'Escribir en el chat de un ticket (avisa a la otra parte)',
+  })
+  @ApiResponse({ status: 404, description: 'Ticket de soporte no encontrado' })
+  @ApiResponse({ status: 409, description: 'El ticket está cerrado' })
+  async escribirMensaje(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: MensajeTicketDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const data = await this.supportService.escribirMensaje(id, dto.texto, user);
+    return { message: 'Mensaje enviado', data };
+  }
+
+  @Patch(':id/estado')
+  @Roles(RolUsuario.GERENTE, RolUsuario.ADMIN)
+  @ApiOperation({ summary: 'Cambiar el estado de un ticket sin escribir' })
+  @ApiResponse({ status: 404, description: 'Ticket de soporte no encontrado' })
+  async cambiarEstado(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: EstadoTicketDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const data = await this.supportService.cambiarEstado(id, dto.estado, user);
+    return { message: 'Estado actualizado', data };
   }
 
   @Patch(':id/responder')

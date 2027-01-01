@@ -1,1 +1,11 @@
 @use '../tablero-page';
+@use '../../../shared/paneles/board-viewer';
+
+.canvas.is-presenting { padding: 0 var(--web-gutter) 24px; }
+.edit { flex: none; min-height: 36px; text-decoration: none; }
+
+// Con el estado y «Editar» hay menos sitio que en Gerencia: los filtros bajan antes a su propia fila.
+@media (max-width: 1500px) {
+  .canvas:not(.is-presenting) .viewer-bar { flex-wrap: wrap; }
+  .canvas:not(.is-presenting) .viewer-filters { flex: 1 0 100%; order: 1; }
+}

@@ -34,7 +34,7 @@ export class OperadorShellComponent {
     if (result.rejected) parts.push(`${result.rejected} rechazada${result.rejected === 1 ? '' : 's'} por el servidor (revisa el código)`);
     return parts.join(' · ');
   });
-  /** El escáner ocupa toda la pantalla (cámara y hoja inferior); el resto lleva la barra. */
+  /** El escáner va a sangre (la cámara llega al borde superior); la barra inferior sigue visible. */
   readonly isScannerView = computed(() => this.currentUrl().includes('/operador/escaner'));
 
   constructor() {

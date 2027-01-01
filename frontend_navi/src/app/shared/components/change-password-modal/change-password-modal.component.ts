@@ -1,4 +1,5 @@
 import { Component, inject, input, output, signal } from '@angular/core';
+import { mensajeCambioPassword } from '../../../core/mensajes-sesion';
 import { FormsModule } from '@angular/forms';
 import {
   IonIcon,
@@ -39,7 +40,7 @@ export class ChangePasswordModalComponent {
 
     this.saving.set(true);
     try {
-      await this.api.patch('/auth/cambiar-password', {
+      const resultado = await this.api.patch<{ otrasSesionesCerradas?: boolean } | null>('/auth/cambiar-password', {
         passwordActual: this.currentPassword,
         passwordNueva: this.newPassword,
       });
@@ -47,7 +48,7 @@ export class ChangePasswordModalComponent {
       this.newPassword = '';
       this.confirmPassword = '';
       this.isOpenChange.emit(false);
-      this.notify.emit('Contraseña actualizada correctamente.');
+      this.notify.emit(mensajeCambioPassword(resultado?.otrasSesionesCerradas));
     } catch (error) {
       this.errorMessage.set(
         error instanceof Error ? error.message : 'No se pudo actualizar la contraseña.',

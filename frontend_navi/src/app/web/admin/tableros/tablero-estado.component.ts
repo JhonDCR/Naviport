@@ -12,7 +12,7 @@ type TableroEstado = 'loading' | 'error' | 'missing';
       @case ('loading') { <section class="page-state" role="status"><p>Cargando tablero…</p></section> }
       @case ('error') {
         <section class="page-state" role="alert">
-          <h1>No se pudo abrir el tablero</h1>
+          <h1>No pudimos abrir el tablero</h1>
           <p>{{ message() }}</p>
           <button type="button" class="g-button" (click)="retry.emit()">Reintentar</button>
         </section>

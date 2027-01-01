@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
+import type { Trip } from './board-data';
 import { BoardFilters } from './board-filters.component';
 import { BoardGridComponent, visualDragType, type WidgetInsert, type WidgetPlace } from './board-grid.component';
 import { makeWidget } from './board-layout';
@@ -83,5 +84,31 @@ describe('BoardGridComponent: teclado y redimensionado', () => {
       { id: bar.id, x: 0, y: 0, width: 6, height: 'tall' },
       { id: bar.id, x: 0, y: 1, width: 6, height: 'normal' },
     ]);
+  });
+});
+
+describe('BoardGridComponent: selección en una gráfica', () => {
+  const trip = (codigo: string): Trip => ({ codigo, estado: 'en_ruta' });
+
+  it('la gráfica de origen conserva sus datos y las demás se filtran; Esc lo restablece', () => {
+    const fixture = TestBed.createComponent(BoardGridComponent);
+    const widgets = [makeWidget('donut', 'states'), makeWidget('bar', 'routes')];
+    const filters = new BoardFilters();
+    fixture.componentRef.setInput('widgets', widgets);
+    fixture.componentRef.setInput('trips', [trip('V-1'), trip('V-2')]);
+    fixture.componentRef.setInput('filters', filters);
+    const grid = fixture.componentInstance;
+
+    filters.toggle({ label: 'V-1', codes: ['V-1'], source: widgets[0].id });
+    expect(grid.tripsFor(widgets[0])).toHaveLength(2);
+    expect(grid.tripsFor(widgets[1]).map(item => item.codigo)).toEqual(['V-1']);
+    expect(grid.selectionOf(widgets[1])).toBeNull();
+
+    // Un viaje elegido en la lista de la gráfica también la filtra a ella.
+    filters.toggle({ label: 'V-2', codes: ['V-2'], source: widgets[0].id, narrowed: true });
+    expect(grid.tripsFor(widgets[0]).map(item => item.codigo)).toEqual(['V-2']);
+
+    grid.onEscape(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(filters.selection()).toBeNull();
   });
 });

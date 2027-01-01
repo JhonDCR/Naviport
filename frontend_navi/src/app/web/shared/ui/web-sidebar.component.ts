@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { IsActiveMatchOptions, Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { chevronBackOutline, chevronForwardOutline, menuOutline } from 'ionicons/icons';
@@ -87,6 +87,12 @@ export class WebSidebarComponent {
   });
 
   constructor() {
+    // Si el menú no cabe entero, la sección abierta queda a la vista y no tapada por la ficha de la cuenta.
+    afterRenderEffect(() => {
+      this.section();
+      this.items();
+      this.sidebar().nativeElement.querySelector('nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    });
     afterNextRender(() => {
       const media = matchMedia('(max-width: 820px)');
       const sync = () => {
@@ -122,7 +128,7 @@ export class WebSidebarComponent {
 
   signOut(): void {
     void this.account.signOut().catch(() => undefined);
-    // Tras cerrar sesión se entra de nuevo por la introducción; en escritorio su guard lleva a /servicios.
-    void this.router.navigateByUrl('/introduccion', { replaceUrl: true });
+    // Tras cerrar sesión se vuelve al sitio; con la vista móvil forzada, su guard lleva a la app.
+    void this.router.navigateByUrl('/servicios', { replaceUrl: true });
   }
 }

@@ -1,10 +1,10 @@
 <header class="web-header public-header">
   <div class="header-inner">
-    <a class="brand" routerLink="/servicios" (click)="open.set(null)" aria-label="NaviPort OceanTrack, inicio">
+    <a class="brand" routerLink="/servicios" (click)="cerrar()" aria-label="NaviPort OceanTrack, inicio">
       <app-naviport-logo />
     </a>
 
-    <nav class="primary-nav" aria-label="Navegación principal" (pointerleave)="leave($event)" (focusout)="leaveFocus($event)">
+    <nav class="primary-nav" [id]="id + '-menu'" [class.is-open]="menu()" aria-label="Navegación principal" (pointerleave)="leave($event)" (focusout)="leaveFocus($event)">
       @for (group of groups(); track group.name; let index = $index) {
         <div routerLinkActive="has-current" [routerLinkActiveOptions]="{ exact: true }" (pointerenter)="show($event, group.name)">
           <button class="nav-trigger" type="button" [attr.aria-expanded]="open()?.name === group.name"
@@ -14,7 +14,7 @@
           <div class="nav-panel" [id]="id + '-' + index" [hidden]="open()?.name !== group.name">
             @for (link of group.links; track link.path) {
               <a [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
-                ariaCurrentWhenActive="page" (click)="open.set(null)">
+                ariaCurrentWhenActive="page" (click)="cerrar()">
                 <ion-icon [icon]="link.icon" aria-hidden="true"></ion-icon>
                 <span><strong>{{ link.title }}</strong><small>{{ link.summary }}</small></span>
                 <ion-icon [icon]="icons.arrowForward" aria-hidden="true"></ion-icon>
@@ -23,14 +23,22 @@
           </div>
         </div>
       }
+      <div class="menu-extra">
+        @if (!session()) {
+          <a class="account secondary" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }" (click)="cerrar()">Crear una cuenta</a>
+        }
+        @if (telefono) {
+          <a class="account secondary" routerLink="/introduccion" (click)="cerrar()"><ion-icon [icon]="icons.phonePortraitOutline" aria-hidden="true"></ion-icon>Abrir la app</a>
+        }
+      </div>
     </nav>
 
     <div class="account-actions">
       @if (!session()) {
-        <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="open.set(null)">Acceder</a>
-        <a class="account secondary" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }" (click)="open.set(null)">Registrarse</a>
+        <a class="account primary" routerLink="/servicios" [queryParams]="{ acceso: 'login' }" (click)="cerrar()">Acceder</a>
+        <a class="account secondary solo-ancho" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }" (click)="cerrar()">Registrarse</a>
       } @else {
-        <a class="account icon-only" [routerLink]="profilePath()" (click)="open.set(null)" aria-label="Mi perfil" title="Mi perfil">
+        <a class="account icon-only" [routerLink]="profilePath()" (click)="cerrar()" aria-label="Mi perfil" title="Mi perfil">
           <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true"></ion-icon>
         </a>
         <button class="account icon-only" type="button" (click)="open.set(null); exitDialog.open()" aria-label="Cerrar sesión" title="Cerrar sesión">
@@ -38,6 +46,10 @@
         </button>
       }
       <app-web-theme-button />
+      <button class="account icon-only menu-button" type="button" [attr.aria-label]="menu() ? 'Cerrar menú' : 'Abrir menú'"
+        [attr.aria-expanded]="menu()" [attr.aria-controls]="id + '-menu'" (click)="open.set(null); menu.set(!menu())">
+        <ion-icon [icon]="menu() ? icons.closeOutline : icons.menuOutline" aria-hidden="true"></ion-icon>
+      </button>
     </div>
   </div>
 </header>

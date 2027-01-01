@@ -32,7 +32,6 @@
 .publish-state { color: var(--web-status-info); font-weight: 600; }
 .publish-state[data-status='published'] { color: var(--web-status-success); }
 .publish-state[data-status='changed'] { color: var(--web-status-pending); }
-.link-button { padding: 0; border: 0; background: none; color: var(--g-blue); font: inherit; text-decoration: underline; cursor: pointer; }
 
 .board-bar .back, .bar-actions .g-button { display: inline-flex; align-items: center; gap: 6px; }
 .board-bar ion-icon { flex: none; font-size: 1rem; }

@@ -6,7 +6,7 @@ import { Records } from '../api/records';
 import { ApiError, SessionApi } from '../api/session-api';
 import { ActionButtonComponent } from '../ui/action-button.component';
 import { ConfirmDialogComponent } from '../ui/confirm-dialog.component';
-import { formatDateTime, formatPercent, plural, sentence } from '../ui/format';
+import { formatDateTime, formatPercent, plural, sentence, timeAgo } from '../ui/format';
 import { PaginasComponent, paginate } from '../ui/paginas.component';
 import { WebSkeletonComponent } from '../ui/web-skeleton.component';
 import { TimedNotice, WebToastComponent } from '../ui/web-toast.component';
@@ -44,6 +44,7 @@ export class WebIncidentesPage {
   readonly urlArchivo = urlArchivo;
   readonly sentence = sentence;
   readonly dateTime = formatDateTime;
+  readonly when = timeAgo;
   readonly percent = formatPercent;
   readonly stateOptions = Object.entries(estadosIncidente);
   readonly sealOptions = Object.entries(estadosSello);
@@ -107,7 +108,7 @@ export class WebIncidentesPage {
   async remove(incidente: Incidente): Promise<void> {
     const accepted = await this.confirm().ask({
       title: '¿Eliminar el incidente?', message: `${tipoIncidente(incidente)} del viaje ${nombreDe(incidente.viajeId)}. No se puede deshacer.`,
-      effects: ['Las alertas relacionadas también se actualizan.'], accept: 'Eliminar incidente', tone: 'danger',
+      effects: ['Las alertas relacionadas también se actualizan.'], accept: 'Eliminar incidente', stay: 'Conservar incidente', tone: 'danger',
     });
     if (!accepted || this.busy()) return;
     this.busy.set(true);
@@ -117,7 +118,7 @@ export class WebIncidentesPage {
       this.notice.show('Incidente eliminado.');
       await this.incidentes.load();
     } catch (error) {
-      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No se pudo eliminar el incidente.');
+      if (!this.lifetime.signal.aborted) this.error.set(error instanceof ApiError ? error.message : 'No pudimos eliminar el incidente.');
     } finally {
       this.busy.set(false);
     }

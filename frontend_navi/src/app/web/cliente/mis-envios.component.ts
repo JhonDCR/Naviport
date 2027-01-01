@@ -1,6 +1,6 @@
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { DecimalPipe } from '@angular/common';
-import { Component, ElementRef, Injectable, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, ElementRef, Injectable, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
@@ -8,7 +8,8 @@ import { cubeOutline, downloadOutline, searchOutline } from 'ionicons/icons';
 import { WebSessionService } from '../acceso/web-session.service';
 import { downloadFile } from '../shared/ui/download-file';
 import { PaginasComponent } from '../shared/ui/paginas.component';
-import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentProgress, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb } from './envio';
+import { arrivalNote, capital, dayLabel, normalize, portCity, shipmentDate, shipmentProgress, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb } from './envio';
+import { PanelEnvioComponent } from './panel-envio.component';
 import { VacioComponent } from './vacio.component';
 
 const pageSize = 10;
@@ -45,13 +46,9 @@ function matches(row: { completed: boolean; delayed: boolean }, status: StatusFi
   }
 }
 
-function normalize(text: string): string {
-  return text.toLocaleLowerCase('es-EC').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-}
-
 @Component({
   selector: 'app-mis-envios',
-  imports: [DecimalPipe, WebSkeletonComponent, IonIcon, PaginasComponent, RouterLink, VacioComponent],
+  imports: [DecimalPipe, WebSkeletonComponent, IonIcon, PaginasComponent, PanelEnvioComponent, RouterLink, VacioComponent],
   templateUrl: './mis-envios.component.html',
   styleUrl: './mis-envios.component.scss',
 })
@@ -63,11 +60,13 @@ export class MisEnviosComponent {
   readonly icons = { cubeOutline, downloadOutline, searchOutline };
   readonly orders = orders;
   readonly day = dayLabel;
+  readonly capital = capital;
   /** Página actual; vuelve a la primera al cambiar la búsqueda o el filtro. */
   readonly page = linkedSignal({ source: this.filters, computation: () => 1 });
   readonly pageSize = pageSize;
   readonly exporting = signal(false);
   readonly exportError = signal('');
+  private readonly panel = viewChild.required(PanelEnvioComponent);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly session = inject(WebSessionService).session;
 
@@ -93,6 +92,14 @@ export class MisEnviosComponent {
   readonly options = computed(() => options.map(option => ({
     ...option, count: this.rows().filter(row => matches(row, option.value)).length,
   })));
+
+  /** Lo primero que interesa: qué llega ahora y cuántos van tarde. */
+  readonly summary = computed(() => {
+    const now = Date.now();
+    const next = this.rows().find(row => !row.completed && row.arrival !== null && row.arrival >= now);
+    const late = this.rows().filter(row => row.delayed).length;
+    return [next && `Próxima llegada: ${next.codigoContenedor}, ${dayLabel(next.arrival)}`, late && `${late} con retraso`].filter(Boolean).join(' · ');
+  });
 
   readonly visible = computed(() => {
     const { search, status, destination, order } = this.filters();
@@ -134,6 +141,11 @@ export class MisEnviosComponent {
     } finally {
       this.exporting.set(false);
     }
+  }
+
+  open(id: string): void {
+    const load = this.loads()?.find(item => item.id === id);
+    if (load) this.panel().abrir(load);
   }
 
   goTo(page: number): void {

@@ -1,116 +1,70 @@
-// Métricas del Operador: el total del periodo como cifra grande, una barra que lo reparte por
-// resultado, tres cifras sin cajas y la lista de resultados en un grupo con divisores.
+// Métricas de Operador (panel 6 de docs/naviport-referencia-v2.html). Tokens y piezas comunes: theme/_np.scss.
 
-.stats-head {
+.np-cab { min-height: 56px; h1 { flex: 1; } }
+
+// ── Periodo ──
+.periodo {
+  --fondo: #d9dfe7;
+  --apagado: #45536a;
+  display: flex;
+  flex: none;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--fondo);
+
+  button { position: relative; min-width: 48px; height: 42px; padding: 0 13px; border: 0; border-radius: 10px; background: none; color: var(--apagado); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; &::after { content: ''; position: absolute; inset: -3px 0; } }
+  [aria-selected='true'] { background: #fff; color: #0b1b2e; }
+}
+:host-context(html.navi-dark) .periodo { --fondo: #3b4044; --apagado: #d3dae4; }
+
+// ── Resumen ──
+.resumen { margin-top: 8px; padding: 20px; }
+.huesos { display: grid; gap: 22px; }
+.cifra {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+
+  strong { display: block; font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -2.5px; font-variant-numeric: tabular-nums; }
+  span { color: var(--np-suave); font-size: 13px; }
+}
+.anillo {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 88px;
+
+  circle { fill: none; stroke: var(--np-linea); stroke-width: 8; }
+  .exito { stroke: var(--np-verde); stroke-dasharray: calc(var(--p) * 100) 100; transform: rotate(-90deg); transform-origin: center; }
+  b { position: absolute; inset: 0; display: grid; place-content: center; font-size: 17px; font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+  small { display: block; color: var(--np-suave); font-size: 11px; font-weight: 500; }
 }
 
-// Selector de periodo segmentado.
-.period-switch {
-  display: inline-flex;
-  flex: 0 0 auto;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--m-surface-2);
-
-  button {
-    min-width: 64px;
-    min-height: 34px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--m-ink-2);
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color var(--m-motion) var(--m-ease), color var(--m-motion) var(--m-ease);
-
-    &.is-active { background: var(--m-surface); color: var(--m-ink); box-shadow: 0 1px 2px rgb(12 26 46 / 12%); }
-  }
-}
-
-.stats-total {
+// ── Barras: cada columna entera es el botón, sin huecos entre una y otra ──
+.columnas {
   display: grid;
-  gap: 16px;
-  padding: 20px;
-  border-radius: var(--m-radius-lg);
-  background: var(--m-surface);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 22px -5px 0;
+
+  button { min-width: 0; padding: 0 4.5px; border: 0; border-radius: 9px; background: none; color: var(--np-suave); font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
+  button > span { display: block; line-height: 18px; }
+  b { display: block; height: 20px; font-size: 13px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; }
+  button > .pista { display: flex; align-items: flex-end; height: 120px; margin: 5px 0 7px; overflow: hidden; border-radius: 9px; background: var(--np-bg); }
+  i { width: 100%; border-radius: 9px; background: var(--np-caja-gris); }
 }
+.columnas .en-foco {
+  color: var(--np-texto);
+  font-weight: 600;
 
-.stats-total__figure {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-
-  .navi-num { color: var(--m-ink); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+  b { font-size: 15px; font-weight: 700; }
+  i { background: var(--np-azul); }
 }
+.es-estreno .pista i { transform-origin: bottom; animation: np-aparece 220ms var(--np-curva) both; }
+.recorte { margin-top: 14px; color: var(--np-suave); font-size: 13px; }
 
-// Reparto por resultado: un riel con tres tramos proporcionales.
-.stats-split {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--m-line);
+.lista { margin-top: 14px; }
+.sin-filas { margin-top: 14px; color: var(--np-suave); }
 
-  span { flex: 0 1 0; min-width: 0; }
-  .is-ok { background: var(--m-ok); }
-  .is-seal { background: var(--m-warn); }
-  .is-damage { background: var(--m-danger); }
-}
-
-.stats-row {
-  dd { font-size: 24px; }
-  .has-alert dd { color: var(--m-warn); }
-}
-
-.result-filters { margin-bottom: 12px; }
-
-.result-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-
-  & + & { box-shadow: inset 0 1px 0 var(--m-line); }
-}
-
-.result-thumb {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--m-surface-2);
-  color: var(--m-ink-3);
-  font-size: 19px;
-  object-fit: cover;
-}
-
-.result-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
-
-.result-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-
-  strong { min-width: 0; overflow: hidden; color: var(--m-ink); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-  .m-status { margin-left: auto; }
-}
-
-.result-detail {
-  overflow: hidden;
-  color: var(--m-ink-2);
-  font-size: 13.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+// En 360 px el título y el periodo caben en una línea.
+@media (max-width: 379px) { .np-cab { gap: 8px; h1 { font-size: 26px; } } .periodo button { padding: 0 10px; } .cifra { gap: 6px; span { font-size: 12.5px; } } }

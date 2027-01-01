@@ -9,16 +9,16 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-inner content-width">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Shanghái · Miami <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /> Guayaquil</p>
+          <p class="eyebrow">Shanghái · Miami <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /> Guayaquil</p>
           <h1 id="hero-title">Tu carga marítima, a la vista hasta Guayaquil</h1>
           <p class="lead">Estado de cada contenedor, último movimiento y llegada estimada en un solo lugar, para quien envía y para el equipo que opera la flota.</p>
           <div class="hero-actions">
             @if (home(); as path) {
               <a class="button primary-button" [routerLink]="path">Ir a mi panel <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
             } @else {
-              <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">
-                Acceder a NaviPort <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
-              <a class="button secondary-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+              <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">
+                Crear una cuenta <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
+              <button type="button" class="button secondary-button" (click)="irA('journey-title')">Ver cómo funciona</button>
             }
           </div>
         </div>
@@ -80,36 +80,26 @@
       </div>
     </section>
 
-    <!-- Herramientas públicas: rutas y guías como listas de acceso directo, sin tarjetas de relleno. -->
+    <!-- Herramientas públicas: cada una abre la página donde se usa. -->
     <section class="band" aria-labelledby="plan-title">
       <div class="content-width section-space">
         <div class="section-row">
           <div>
-            <span class="kicker">Sin cuenta</span>
-            <h2 id="plan-title">Planifica antes de reservar</h2>
+            <span class="kicker">Pruébalo sin cuenta</span>
+            <h2 id="plan-title">Resuelve tus dudas antes de reservar</h2>
           </div>
         </div>
-        <div class="plan">
-          <div class="plan-col">
-            <h3 class="col-title">Rutas de referencia</h3>
-            <app-ruta-diagrama />
-            <a class="text-action" routerLink="/rutas-maritimas">Ver etapas de cada ruta <ion-icon [icon]="icons.arrowForward" aria-hidden="true" /></a>
-          </div>
-          <div class="plan-col">
-            <h3 class="col-title">Guías</h3>
-            <ul class="tool-list" role="list">
-              @for (task of tasks; track task.path) {
-                <li>
-                  <a [routerLink]="task.path">
-                    <ion-icon class="icon-tile" [icon]="task.icon" aria-hidden="true" />
-                    <span><strong>{{ task.title }}</strong><small>{{ task.text }}</small></span>
-                    <ion-icon class="tool-arrow" [icon]="icons.arrowForward" aria-hidden="true" />
-                  </a>
-                </li>
-              }
-            </ul>
-          </div>
-        </div>
+        <ul class="tool-list es-fila" role="list">
+          @for (task of tasks; track task.path) {
+            <li>
+              <a [routerLink]="task.path">
+                <ion-icon class="icon-tile" [icon]="task.icon" aria-hidden="true" />
+                <span><strong>{{ task.title }}</strong><small>{{ task.text }}</small></span>
+                <ion-icon class="tool-arrow" [icon]="icons.arrowForward" aria-hidden="true" />
+              </a>
+            </li>
+          }
+        </ul>
       </div>
     </section>
 
@@ -132,12 +122,11 @@
       <section class="closing" aria-labelledby="closing-title">
         <div class="content-width closing-inner">
           <div>
-            <h2 id="closing-title">¿Listo para seguir tu carga?</h2>
-            <p>Entra con tu cuenta o crea una para consultar tus embarques.</p>
+            <h2 id="closing-title">Deja de preguntar dónde va tu carga</h2>
+            <p>Crea tu cuenta, pide un precio y recibe un aviso cada vez que algo cambie.</p>
           </div>
           <div class="closing-actions">
-            <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'login' }">Acceder</a>
-            <a class="button secondary-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
+            <a class="button primary-button" routerLink="/servicios" [queryParams]="{ acceso: 'registro' }">Crear una cuenta</a>
           </div>
         </div>
       </section>
