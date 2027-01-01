@@ -23,7 +23,7 @@ export class ClienteShellComponent {
   readonly currentUrl = signal(this.router.url);
   /** Deslizar hacia abajo recarga la pantalla activa, si sabe hacerlo. */
   readonly refresco = new RefrescoDePagina();
-  readonly isDetailView = computed(() => this.currentUrl().includes('/cliente/detalle/'));
+  readonly isDetailView = computed(() => /\/cliente\/(detalle|consultas)\//.test(this.currentUrl()));
 
   constructor() {
     watchMobileSession('cliente');

@@ -3,8 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { IonIcon, IonToast } from '@ionic/angular';
 import { NaviportApiService } from '../../core/naviport-api.service';
 import { PortadaComponent } from '../../shared/components/portada/portada.component';
-import { alertasPorDia, leerAlertas } from '../cliente/alertas';
-import { AlertaCliente } from '../mobile.models';
+import { alertasPorDia, destinoDeAlerta, leerAlertas, TEMAS } from '../cliente/alertas';
+import { AlertaCliente, TemaAlerta } from '../mobile.models';
 import { Refrescable } from '../refresco-de-pagina';
 
 /** Alertas de Cliente y Operador: una pantalla con su «Volver», no una hoja que sube. */
@@ -26,7 +26,17 @@ export class AlertasPage implements Refrescable {
   readonly toast = signal<string | null>(null);
   /** Fila de alertas repetidas que está desplegada. */
   readonly abierta = signal<string | null>(null);
-  readonly dias = computed(() => alertasPorDia(this.alertas()));
+  readonly temas = TEMAS;
+  readonly tema = signal<TemaAlerta | null>(null);
+  /** Filtros con lo que hay; con un solo tema no hacen falta. */
+  readonly filtros = computed(() => {
+    const filtros = (Object.keys(TEMAS) as TemaAlerta[]).flatMap((tema) => {
+      const total = this.alertas().filter((alerta) => alerta.tema === tema).length;
+      return total ? [{ tema, nombre: TEMAS[tema].nombre, total }] : [];
+    });
+    return filtros.length > 1 ? filtros : [];
+  });
+  readonly dias = computed(() => alertasPorDia(this.alertas().filter(({ tema }) => !this.tema() || tema === this.tema())));
   readonly sinLeer = computed(() => this.alertas().filter(({ unread }) => unread).length);
   readonly titulo = computed(() => {
     const n = this.sinLeer();
@@ -56,6 +66,21 @@ export class AlertasPage implements Refrescable {
 
   volver(): void {
     void this.router.navigateByUrl(`/${this.rol}/inicio`);
+  }
+
+  destino(alerta: AlertaCliente): string | null {
+    return this.rol === 'cliente' ? destinoDeAlerta(alerta) : null;
+  }
+
+  /** Abre aquello de lo que habla la alerta; tocarla también la da por leída. */
+  async abrir(alerta: AlertaCliente): Promise<void> {
+    const destino = this.destino(alerta);
+    if (destino) {
+      void this.leer(alerta);
+      await this.router.navigateByUrl(destino, { state: { returnUrl: this.router.url } });
+    } else {
+      await this.leer(alerta);
+    }
   }
 
   async leer(alerta: AlertaCliente): Promise<void> {

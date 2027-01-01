@@ -7,7 +7,6 @@ import { ConfirmacionService } from '../../../core/confirmacion.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  IonBadge,
   IonIcon,
   IonInput,
   IonModal,
@@ -19,7 +18,6 @@ import {
   NavController,
 } from '@ionic/angular';
 import { NaviportApiService } from '../../../core/naviport-api.service';
-import { fechaCorta } from '../../../shared/fecha-corta.pipe';
 import {
   PRIORIDADES_CONSULTA, TIPOS_CONSULTA, errorRuc, erroresConsulta,
   type ErroresConsulta, type PrioridadConsulta, type TipoConsulta,
@@ -28,18 +26,10 @@ import { DeviceUiNativeService } from '../../../core/native/device-ui-native.ser
 import { ChangePasswordModalComponent } from '../../../shared/components/change-password-modal/change-password-modal.component';
 import { EstiloNavegacionComponent } from '../../../shared/components/estilo-navegacion/estilo-navegacion.component';
 import { DocumentoSheetComponent } from '../../../shared/components/documento-sheet/documento-sheet.component';
+import { estadoParaCliente, isTicket } from '../../../shared/soporte/conversacion';
+import { compartirTexto } from '../../compartir';
+import { miles } from '../../llegada';
 import { documentosParaPerfil, type DocumentoLegible } from '../../../core/contenido/indice';
-
-interface ClientSupportTicket {
-  _id?: string;
-  codigo?: string;
-  tipo?: string;
-  asunto: string;
-  prioridad?: 'baja' | 'media' | 'alta' | string;
-  estado: 'abierto' | 'en_proceso' | 'resuelto' | 'cerrado' | string;
-  respuesta?: string;
-  createdAt?: string;
-}
 
 interface ClientProfile {
   nombre?: string;
@@ -61,7 +51,6 @@ interface ClientProfile {
   styleUrls: ['./perfil-cliente.page.scss'],
   imports: [
     FormsModule,
-    IonBadge,
     IonIcon,
     IonToggle,
     IonModal,
@@ -88,10 +77,6 @@ export class PerfilClientePage {
 
   readonly pushEnabled = signal(true);
   readonly supportModalOpen = signal(false);
-  readonly supportTicketsOpen = signal(false);
-  readonly loadingSupportTickets = signal(false);
-  readonly supportTickets = signal<ClientSupportTicket[]>([]);
-  readonly supportTicketsError = signal('');
   readonly toastMessage = signal<string | null>(null);
   readonly darkMode = signal(temaInicial());
   readonly companyModalOpen = signal(false);
@@ -128,14 +113,41 @@ export class PerfilClientePage {
   constructor() {
     this.applyDarkMode(this.darkMode());
     if (this.route.snapshot.queryParamMap.get('soporte') === '1') {
+      this.supportContainer = this.route.snapshot.queryParamMap.get('contenedor') ?? '';
       this.supportModalOpen.set(true);
     }
+    void this.loadActividad();
     void this.sistema.estado('notificaciones').then((estado) => {
       const motivo = motivoDeBloqueo('notificaciones', estado, this.sistema.nativo);
       this.avisosBloqueados.set(motivo);
       if (motivo) this.pushEnabled.set(false);
     });
     void this.loadProfile();
+  }
+
+  /** Envíos, toneladas y respuestas nuevas. Son un complemento: si fallan, el perfil se ve igual. */
+  readonly actividad = signal<{ enCurso: number; completados: number; toneladas: string } | null>(null);
+  readonly respuestas = signal(0);
+
+  private async loadActividad(): Promise<void> {
+    await Promise.allSettled([
+      this.api.get<{ enCurso?: number; completados?: number; toneladasTotales?: number }>('/cargas/resumen-cliente').then((r) =>
+        this.actividad.set({ enCurso: r.enCurso ?? 0, completados: r.completados ?? 0, toneladas: miles(Math.round(r.toneladasTotales ?? 0)) })),
+      this.api.get<unknown[]>('/soporte/mis-tickets').then((tickets) =>
+        this.respuestas.set(tickets.filter(isTicket).filter((t) => estadoParaCliente(t).label === 'Respondida').length)),
+    ]);
+  }
+
+  async compartirEmpresa(): Promise<void> {
+    if (!this.companyTaxId) {
+      this.toastMessage.set('Completa primero los datos de tu empresa.');
+      this.openCompany();
+      return;
+    }
+    const texto = [this.companyName, `RUC ${this.companyTaxId}`, this.companyAddress, this.profileEmail].filter(Boolean).join('\n');
+    const resultado = await compartirTexto(this.companyName, texto);
+    if (resultado === 'copiado') this.toastMessage.set('Datos copiados. Pégalos donde los necesites.');
+    if (resultado === 'fallo') this.toastMessage.set('No se pudo compartir en este teléfono.');
   }
 
   async loadProfile(): Promise<void> {
@@ -213,51 +225,8 @@ export class PerfilClientePage {
     this.supportModalOpen.set(true);
   }
 
-  async openSupportTickets(): Promise<void> {
-    this.supportTicketsOpen.set(true);
-    await this.loadSupportTickets();
-  }
-
-  async loadSupportTickets(): Promise<void> {
-    this.loadingSupportTickets.set(true);
-    this.supportTicketsError.set('');
-    try {
-      const tickets = await this.api.get<ClientSupportTicket[]>('/soporte/mis-tickets');
-      this.supportTickets.set(tickets);
-    } catch (error) {
-      this.supportTicketsError.set(
-        error instanceof Error ? error.message : 'No pudimos cargar tus consultas. Revisa la conexión y vuelve a intentarlo.',
-      );
-    } finally {
-      this.loadingSupportTickets.set(false);
-    }
-  }
-
-  ticketStateLabel(state: string): string {
-    const labels: Record<string, string> = {
-      abierto: 'Abierto',
-      en_proceso: 'En proceso',
-      resuelto: 'Resuelto',
-      cerrado: 'Cerrado',
-    };
-    return labels[state] ?? state;
-  }
-
-  ticketPriorityLabel(priority?: string): string {
-    const labels: Record<string, string> = {
-      alta: 'Prioridad alta',
-      media: 'Prioridad media',
-      baja: 'Prioridad baja',
-    };
-    return priority ? (labels[priority] ?? `Prioridad ${priority}`) : 'Prioridad media';
-  }
-
-  ticketDate(date?: string): string {
-    if (!date) return 'Fecha no disponible';
-    const parsed = new Date(date);
-    return Number.isNaN(parsed.getTime())
-      ? 'Fecha no disponible'
-      : fechaCorta(parsed);
+  openSupportTickets(): void {
+    void this.router.navigateByUrl('/cliente/consultas');
   }
 
   revalidateSupport(): void {
@@ -273,7 +242,7 @@ export class PerfilClientePage {
     this.sendingSupport.set(true);
     try {
       const container = this.supportContainer.trim();
-      const created = await this.api.post<ClientSupportTicket>('/soporte', {
+      const created = await this.api.post<{ _id?: string; codigo?: string } | null>('/soporte', {
         tipo: this.supportType(),
         prioridad: this.supportPriority(),
         asunto: this.supportSubject.trim(),
@@ -289,7 +258,7 @@ export class PerfilClientePage {
       this.supportContainer = '';
       this.supportType.set('consulta_general');
       this.supportPriority.set('media');
-      void this.loadSupportTickets();
+      if (created?._id) await this.router.navigateByUrl(`/cliente/consultas/${created._id}`);
     } catch {
       this.toastMessage.set('No pudimos enviar tu consulta. Revisa la conexión y vuelve a intentarlo.');
     } finally {

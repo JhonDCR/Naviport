@@ -49,6 +49,14 @@ export const movilRoutes: Routes = [
         loadComponent: () => import('./alertas/alertas.page').then((m) => m.AlertasPage),
       },
       {
+        path: 'consultas',
+        loadComponent: () => import('./cliente/consultas/consultas.page').then((m) => m.ConsultasPage),
+      },
+      {
+        path: 'consultas/:id',
+        loadComponent: () => import('./cliente/consultas/conversacion.page').then((m) => m.ConversacionPage),
+      },
+      {
         path: 'detalle/:id',
         loadComponent: () =>
           import('./cliente/detalle-pedido/detalle-pedido.page').then(

@@ -21,8 +21,9 @@ import { HapticsNativeService } from '../../../core/native/haptics-native.servic
 import { PdfExportService } from '../../../core/native/pdf-export.service';
 import { environment } from '../../../../environments/environment';
 import { esDemo, EsDemoPipe, SinDemoPipe, sinDemo } from '../../demo.pipe';
-import { fechaBreve } from '../../llegada';
+import { enDias, fechaBreve, miles } from '../../llegada';
 import { puertoEscrito } from '../../puertos';
+import { viajeEstimado } from '../../viaje-estimado';
 import { Refrescable } from '../../refresco-de-pagina';
 import {
   CATEGORIAS_MERCANCIA, detalleSolicitud, erroresSolicitud,
@@ -447,6 +448,20 @@ export class CotizacionesClientePage implements Refrescable {
   /** «20 dic», con el año solo si no es el actual. */
   fechaPedido(quote: FreightQuote): string {
     return fechaBreve(fechaCorta(quote.createdAt));
+  }
+
+  /** «Unos 16 días por mar (17,120 km)»; vacío si no se reconocen los puertos. */
+  tiempoDeViaje(origen: string, destino: string): string {
+    const viaje = viajeEstimado(origen, destino);
+    return viaje ? `Unos ${enDias(viaje.dias)} por mar (${miles(viaje.km)} km)` : '';
+  }
+
+  /** La misma ruta y el mismo tipo de carga, listos para pedirlos otra vez. */
+  repetir(quote: FreightQuote): void {
+    const { origen, destino } = this.rutaDe(quote);
+    this.closeQuote();
+    this.openRequest();
+    Object.assign(this.request, { origen: origen.nombre, destino: destino.nombre, tipo: quote.tipo, cantidad: quote.cantidad });
   }
 
   cargoText(cargo: Pick<FreightQuote, 'cantidad' | 'tipo'>): string {

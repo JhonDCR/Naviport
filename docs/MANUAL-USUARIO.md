@@ -43,8 +43,8 @@ Sigue tus importaciones de principio a fin. *App móvil (rol Cliente). También 
 
 Dice cuánto falta para tu próxima llegada y qué viene después.
 
-1. Arriba está tu próxima llegada. Toca «Ver envío» para ver su recorrido y sus datos.
-2. La campana abre tus alertas por día; el número dice cuántas faltan por leer. Las repetidas se juntan: toca la fila para verlas.
+1. Arriba está tu próxima llegada. Para elegir cuál va primero, ábrela y toca «Fijar». Debajo, el calendario marca los días con llegadas.
+2. La campana abre tus alertas. Toca una para ir al envío, el precio o la respuesta de la que habla.
 3. Desliza hacia abajo para actualizar los datos.
 
 #### Envíos
@@ -60,8 +60,8 @@ Todos tus envíos, agrupados por estado.
 Dónde está el buque y qué ha pasado con tu carga.
 
 1. En el mapa, la línea continua es lo recorrido y la punteada lo que falta.
-2. La llegada es una estimación: puede cambiar por clima, puerto o aduana.
-3. Más abajo está el recorrido: lo que pasó, el paso actual y lo que falta. «Ver pasos anteriores» abre el resto.
+2. Con los botones compartes el envío, guardas la llegada en tu calendario o preguntas por él. La llegada es una estimación.
+3. Más abajo están el recorrido y «Prepara la llegada»: marca lo que ya hiciste y queda guardado en tu teléfono.
 
 #### Cotizaciones
 

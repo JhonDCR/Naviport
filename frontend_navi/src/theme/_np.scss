@@ -2,7 +2,7 @@
 // según docs/naviport-referencia-v2.html. Los tokens `--np-*` y las piezas `np-` solo existen dentro de esos seis
 // paneles: Perfil, Detalle y la barra de navegación siguen con los `--m-*` de movil.scss.
 
-$paneles: ':is(app-inicio-cliente, app-seguimiento, app-cotizaciones-cliente, app-inicio-empleado, app-scan-camara, app-estadisticas-operador, app-alertas)';
+$paneles: ':is(app-inicio-cliente, app-seguimiento, app-cotizaciones-cliente, app-inicio-empleado, app-scan-camara, app-estadisticas-operador, app-alertas, app-consultas)';
 
 #{$paneles} {
   --np-bg: #eceff3;

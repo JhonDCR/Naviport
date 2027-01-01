@@ -1,11 +1,11 @@
 // Alertas: filas como las de Perfil. Lo nuevo va en negrita y con un punto; lo leído, en texto normal.
 .alerta {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 14px;
   width: 100%;
   min-height: 68px;
-  padding: 14px 16px 14px 20px;
+  padding: 14px 16px;
   border: 0;
   background: none;
   color: var(--np-texto);
@@ -16,10 +16,14 @@
   > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   b { display: block; font-size: 15px; font-weight: 500; }
   > span > span { display: block; color: var(--np-suave); font-size: 13.5px; }
+  > i { display: grid; flex: none; place-items: center; width: 34px; height: 34px; margin-top: 2px; border-radius: 10px; background: var(--np-bg); font-size: 19px; ion-icon { align-self: auto; color: inherit; font-size: inherit; } &.es-rojo { color: var(--np-rojo); } }
   small { flex: none; color: var(--np-suave); font-size: 13px; font-variant-numeric: tabular-nums; }
   ion-icon { flex: none; align-self: center; color: var(--np-suave); font-size: 18px; }
 }
 .es-nueva b { font-weight: 600; }
 .es-nueva::after { content: ''; flex: none; align-self: flex-start; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--np-azul); }
 ul { margin: 0; padding: 0 0 8px; list-style: none; }
-li button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px 8px 20px; border: 0; background: none; color: var(--np-suave); font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere; &.es-nueva { color: var(--np-texto); } }
+li button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px 8px 64px; border: 0; background: none; color: var(--np-suave); font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere; &.es-nueva { color: var(--np-texto); } }
+
+.np-chips + section > .np-grupo { padding-top: 18px; }
+.np-lista > * + *::before { left: 64px; }

@@ -16,7 +16,7 @@
         @let ruta = rutaDe(quote);
         <article class="np-tarjeta oferta">
           <button type="button" class="oferta__abrir navi-sin-presion" [attr.aria-label]="'Ver cotización de ' + ruta.origen.nombre + ' a ' + ruta.destino.nombre + ', ' + quoteStep(quote).label" (click)="openQuote(quote)"></button>
-          <p class="oferta__ruta"><b>{{ ruta.origen.nombre }} a {{ ruta.destino.nombre }}</b><span>{{ cargoText(quote) }}</span></p>
+          <p class="oferta__ruta"><b>{{ ruta.origen.nombre }} a {{ ruta.destino.nombre }}</b><span>{{ cargoText(quote) }}</span>@if (tiempoDeViaje(quote.origen, quote.destino); as viaje) { <span>{{ viaje }}</span> }</p>
           <div class="oferta__pie">
             @if (quote.montoUSD !== undefined) { <strong>{{ quote.montoUSD | currency: 'USD' : 'symbol' : '1.2-2' }}</strong> }
             @if (quote.aceptadaEn) {
@@ -114,6 +114,7 @@
         @if (quote.mensaje || step.hint) { <p class="respuesta">{{ quote.mensaje ? (quote.mensaje | sinDemo) : step.hint }}</p> }
         <dl class="c-datos">
           <div><dt>Carga</dt><dd>{{ cargoText(quote) }}</dd></div>
+          @if (tiempoDeViaje(quote.origen, quote.destino); as viaje) { <div><dt>Viaje</dt><dd>{{ viaje }}</dd></div> }
           @for (dato of requestDetails(quote); track $index) {
             <div><dt>{{ dato.nombre }}</dt><dd>{{ dato.valor }}</dd></div>
           }
@@ -128,6 +129,9 @@
           <button type="button" class="navi-btn navi-btn--primary navi-btn--block" [disabled]="busyQuoteId() !== null" (click)="downloadReceipt(quote)">
             {{ busyQuoteId() === quote._id ? 'Generando PDF…' : 'Descargar comprobante' }}
           </button>
+        }
+        @if (quote.estado === 'rechazada' || quote.pagoSimulado?.estado === 'aprobado') {
+          <button type="button" class="navi-btn navi-btn--secondary navi-btn--block" (click)="repetir(quote)">Pedir otra igual</button>
         }
         <!-- Solo en desarrollo y fuera del flujo de pago: simula una pasarela que rechaza. -->
         @if (sandboxTools && quote.aceptadaEn && quote.pagoSimulado?.estado !== 'aprobado') {
@@ -203,6 +207,7 @@
           @if (errors.origen) { <p class="m-field-error" role="alert">{{ errors.origen }}</p> }
           <ion-input label="Destino" labelPlacement="stacked" placeholder="Ej. Guayaquil" [(ngModel)]="request.destino" (ngModelChange)="revalidate()" name="destino" maxlength="100" autocapitalize="words" [class.m-invalid]="!!errors.destino" [attr.aria-invalid]="!!errors.destino"></ion-input>
           @if (errors.destino) { <p class="m-field-error" role="alert">{{ errors.destino }}</p> }
+          @if (tiempoDeViaje(request.origen, request.destino); as viaje) { <p class="viaje" role="status"><ion-icon name="boat-outline" aria-hidden="true"></ion-icon>{{ viaje }}</p> }
           @if (request.origen || request.destino) {
             <button type="button" class="navi-btn navi-btn--text invertir" (click)="swapPorts()">Invertir la ruta</button>
           }

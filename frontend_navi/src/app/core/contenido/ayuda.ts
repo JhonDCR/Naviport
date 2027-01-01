@@ -19,8 +19,8 @@ export const AYUDA = {
     titulo: 'Tu inicio',
     resumen: 'Dice cuánto falta para tu próxima llegada y qué viene después.',
     pasos: [
-      'Arriba está tu próxima llegada. Toca «Ver envío» para ver su recorrido y sus datos.',
-      'La campana abre tus alertas por día; el número dice cuántas faltan por leer. Las repetidas se juntan: toca la fila para verlas.',
+      'Arriba está tu próxima llegada. Para elegir cuál va primero, ábrela y toca «Fijar». Debajo, el calendario marca los días con llegadas.',
+      'La campana abre tus alertas. Toca una para ir al envío, el precio o la respuesta de la que habla.',
       'Desliza hacia abajo para actualizar los datos.',
     ],
   },
@@ -38,8 +38,8 @@ export const AYUDA = {
     resumen: 'Dónde está el buque y qué ha pasado con tu carga.',
     pasos: [
       'En el mapa, la línea continua es lo recorrido y la punteada lo que falta.',
-      'La llegada es una estimación: puede cambiar por clima, puerto o aduana.',
-      'Más abajo está el recorrido: lo que pasó, el paso actual y lo que falta. «Ver pasos anteriores» abre el resto.',
+      'Con los botones compartes el envío, guardas la llegada en tu calendario o preguntas por él. La llegada es una estimación.',
+      'Más abajo están el recorrido y «Prepara la llegada»: marca lo que ya hiciste y queda guardado en tu teléfono.',
     ],
   },
   cotizaciones: {
