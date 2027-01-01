@@ -1,106 +1,111 @@
 <header class="page-head">
   <div>
-    <h1>Ayuda</h1>
-    <p>Escríbenos y te responderemos en esta misma página.</p>
+    <h1>¿En qué te ayudamos?</h1>
+    <p>Busca tu duda o escríbenos.</p>
   </div>
+  <button type="button" class="btn btn-primary" (click)="write()"><ion-icon [icon]="icons.chatbubbleOutline" aria-hidden="true" />Escribir una consulta</button>
 </header>
 
-<ul class="shortcuts">
-  @for (item of shortcuts; track item.title) {
-    <li>
-      <a class="card" [routerLink]="item.link" [queryParams]="item.query">
-        <img [src]="'assets/web/' + item.photo + '.webp'" alt="" width="600" height="400" loading="lazy" decoding="async">
-        <span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
-        <ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
-      </a>
-    </li>
-  }
-</ul>
+@if (notice()) { <p class="alert" data-tone="success" role="status">{{ notice() }}</p> }
 
-<div class="layout">
-  <section class="card" aria-labelledby="new-ticket-title">
-    <h2 class="card-head" id="new-ticket-title">Nueva consulta</h2>
-    <form novalidate (submit)="$event.preventDefault(); submit()">
-      <div class="topics" role="group" aria-label="¿Sobre qué es tu consulta?">
+<div class="segments" role="group" aria-label="Ayuda">
+  <button type="button" [attr.aria-pressed]="view() === 'respuestas'" (click)="view.set('respuestas')">Preguntas frecuentes</button>
+  <button type="button" [attr.aria-pressed]="view() === 'consultas'" (click)="view.set('consultas')">Mis consultas <small>{{ tickets().length || '' }}</small></button>
+</div>
+
+@if (view() === 'respuestas') {
+  <div class="answers">
+    <div class="side">
+      <label class="search">
+        <ion-icon [icon]="icons.searchOutline" aria-hidden="true" />
+        <input #find type="search" [value]="search()" (input)="search.set(find.value)" aria-label="Buscar una respuesta" placeholder="Ej. manifiesto, retraso">
+      </label>
+      <div class="topics" role="group" aria-label="Temas">
+        @for (item of topics; track item.value) {
+          <button type="button" [attr.aria-pressed]="!search().trim() && topic() === item.value" (click)="search.set(''); topic.set(item.value)">{{ item.label }}</button>
+        }
+      </div>
+    </div>
+    <section class="card" aria-label="Respuestas" aria-live="polite">
+      @for (item of answers(); track item.pregunta) {
+        <details name="respuesta" [open]="$first">
+          <summary>{{ item.pregunta }}<ion-icon [icon]="icons.chevronDown" aria-hidden="true" /></summary>
+          <div>
+            <p>{{ item.texto }}</p>
+            @if (item.lista; as list) {
+              <dl>@for (entry of list; track entry.nombre) { <div><dt>{{ entry.nombre }}</dt><dd>{{ entry.texto }}</dd></div> }</dl>
+            }
+            @if (item.enlace; as link) { <a class="text-link" [routerLink]="link.ruta" [queryParams]="link.consulta">{{ link.texto }}</a> }
+          </div>
+        </details>
+      } @empty {
+        <div class="nothing">
+          <h2>No tenemos esa respuesta escrita</h2>
+          <p>Cuéntanos tu caso y te respondemos nosotros.</p>
+          <button type="button" class="btn" (click)="asunto.set(search().trim()); write()">Preguntar por «{{ search().trim() }}»</button>
+        </div>
+      }
+    </section>
+  </div>
+} @else if (error()) {
+  <section class="card empty">
+    <h2>No pudimos mostrar tus consultas</h2>
+    <p role="alert">{{ error() }}</p>
+    <button type="button" class="btn btn-primary" (click)="reload()">Reintentar</button>
+  </section>
+} @else if (loading() && !tickets().length) {
+  <app-web-skeleton label="Cargando tus consultas…" />
+} @else if (!tickets().length) {
+  <app-vacio class="first" heading="Todavía no nos has escrito" [icon]="icons.chatbubbleOutline"><p>Cuando envíes una consulta, la verás aquí con su respuesta.</p></app-vacio>
+} @else {
+  <ul class="card tickets">
+    @for (ticket of tickets(); track ticket._id) {
+      <li>
+        <button type="button" aria-haspopup="dialog" (click)="chat.abrir(ticket)">
+          <span class="body"><strong>{{ ticket.asunto }}</strong><span>{{ last(ticket).autor === 'usuario' ? 'Tú: ' : '' }}{{ last(ticket).texto }}</span></span>
+          <span class="state" [attr.data-tone]="state(ticket).tone">{{ state(ticket).label }}</span>
+          <time>{{ day(last(ticket).fecha) }}</time>
+          <ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<app-panel-detalle #formPanel tipo="Ayuda" titulo="Escribir una consulta" contexto="Te respondemos aquí mismo, en «Mis consultas»." [busy]="saving()">
+  <form id="nueva-consulta" novalidate (submit)="$event.preventDefault(); submit()">
+    @let errors = fieldErrors();
+    <div class="field">
+      <div id="tema-consulta">¿Sobre qué es?</div>
+      <div class="kinds" role="group" aria-labelledby="tema-consulta">
         @for (option of types; track option.value) {
           <button type="button" [attr.aria-pressed]="tipo() === option.value" [disabled]="saving()" (click)="tipo.set(option.value)"><ion-icon [icon]="option.icon" aria-hidden="true" />{{ option.label }}</button>
         }
       </div>
-      @let errors = fieldErrors();
-      <label class="field">Asunto
-        <input type="text" [value]="asunto()" [disabled]="saving()" (input)="asunto.set($any($event.target).value); formError.set(''); revalidate()"
-          placeholder="Ej. Liberación aduanera" maxlength="120" [attr.aria-invalid]="!!errors.asunto" aria-describedby="ticket-asunto-error">
-        <span class="field-error" aria-hidden="true" id="ticket-asunto-error">{{ errors.asunto }}</span>
+    </div>
+    @if (containerOptions().length && (tipo() === 'supervisor' || tipo() === 'agente_aduanas' || codigoContenedor())) {
+      <label class="field"><div>Contenedor <span>(opcional)</span></div>
+        <select #container [disabled]="saving()" (change)="codigoContenedor.set(container.value)">
+          <option value="">Ninguno en particular</option>
+          @for (code of containerOptions(); track code) { <option [value]="code" [selected]="codigoContenedor() === code">{{ code }}</option> }
+        </select>
       </label>
-      <label class="field">Mensaje
-        <textarea rows="5" [value]="mensaje()" [disabled]="saving()" (input)="mensaje.set($any($event.target).value); formError.set(''); revalidate()"
-          placeholder="Cuéntanos qué necesitas" maxlength="1000" [attr.aria-invalid]="!!errors.mensaje" aria-describedby="ticket-mensaje-error"></textarea>
-        <span class="field-error" aria-hidden="true" id="ticket-mensaje-error">{{ errors.mensaje }}</span>
-      </label>
-      <div class="pair">
-        <label class="field"><div>Contenedor <span>(opcional)</span></div>
-          <input type="text" [value]="codigoContenedor()" [disabled]="saving()" (input)="codigoContenedor.set($any($event.target).value)" placeholder="#CN-9823" list="client-containers">
-          <datalist id="client-containers">@for (code of containers(); track code) { <option [value]="code"></option> }</datalist>
-        </label>
-        <label class="field">Prioridad
-          <select [disabled]="saving()" (change)="prioridad.set($any($event.target).value)">
-            @for (option of priorities; track option.value) { <option [value]="option.value" [selected]="prioridad() === option.value">{{ option.label }}</option> }
-          </select>
-        </label>
-      </div>
-      @if (formError()) { <p class="alert" data-tone="danger" role="alert">{{ formError() }}</p> }
-      @if (notice()) { <p class="alert" data-tone="success" role="status">{{ notice() }}</p> }
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Enviando…' : 'Enviar consulta' }}</button>
-    </form>
-  </section>
-
-
-  <div class="column">
-  <section class="card" aria-labelledby="my-tickets-title">
-    <h2 class="card-head" id="my-tickets-title">Tus consultas</h2>
-    @if (error()) {
-      <p class="alert" data-tone="danger" role="alert">{{ error() }}</p>
-      <button type="button" class="btn retry" (click)="reload()">Reintentar</button>
-    } @else if (loading() && !tickets().length) {
-      <app-web-skeleton label="Cargando tus consultas…" />
-    } @else {
-      <ul class="tickets">
-        @for (ticket of tickets(); track ticket._id) {
-          <li>
-            <header>
-              <div>
-                <h3>{{ ticket.asunto }}</h3>
-                <p class="meta">{{ typeLabels[ticket.tipo] }} · {{ ticket.codigo }}@if (ticket.codigoContenedor) { · {{ ticket.codigoContenedor }} }@if (ticket.createdAt) { · {{ day(ticket.createdAt) }} }</p>
-              </div>
-              <span class="state" [attr.data-tone]="ticket.estado === 'resuelto' || ticket.estado === 'cerrado' ? 'success' : ticket.estado === 'en_proceso' ? 'info' : 'pending'">{{ stateLabels[ticket.estado] }}</span>
-            </header>
-            <p class="message">{{ ticket.mensaje }}</p>
-            @if (ticket.respuesta) { <p class="reply"><strong>Respuesta de NaviPort</strong>{{ ticket.respuesta }}</p> }
-          </li>
-        } @empty {
-          <li class="none"><ion-icon [icon]="icons.chatbubbleOutline" aria-hidden="true" />Todavía no has enviado consultas.</li>
-        }
-      </ul>
     }
-  </section>
-
-  <section class="card" aria-labelledby="guides-title">
-    <h2 class="card-head" id="guides-title">Preguntas frecuentes</h2>
-    @for (guide of guides; track guide.question) {
-      <details name="guia">
-        <summary>{{ guide.question }}<ion-icon [icon]="icons.chevronDown" aria-hidden="true" /></summary>
-        <p>{{ guide.answer }} <a [routerLink]="guide.link">{{ guide.action }}</a></p>
-      </details>
-    }
-  </section>
-  </div>
-</div>
-
-<section class="card states-card" aria-labelledby="states-title">
-  <h2 class="card-head" id="states-title">Qué significa cada estado</h2>
-  <dl class="states">
-    @for (item of states; track item.label) {
-      <div><dt><span class="state" [attr.data-tone]="item.tone">{{ item.label }}</span></dt><dd>{{ item.text }}</dd></div>
-    }
-  </dl>
-</section>
+    <label class="field">Asunto
+      <input type="text" [value]="asunto()" [disabled]="saving()" (input)="asunto.set($any($event.target).value); formError.set(''); revalidate()"
+        placeholder="Ej. Fecha de llegada" maxlength="120" [attr.aria-invalid]="!!errors.asunto" aria-describedby="ticket-asunto-error">
+      <span class="field-error" id="ticket-asunto-error">{{ errors.asunto }}</span>
+    </label>
+    <label class="field">Mensaje
+      <textarea rows="6" [value]="mensaje()" [disabled]="saving()" (input)="mensaje.set($any($event.target).value); formError.set(''); revalidate()"
+        placeholder="Cuéntanos qué pasó y qué necesitas" maxlength="1000" [attr.aria-invalid]="!!errors.mensaje" aria-describedby="ticket-mensaje-error"></textarea>
+      <span class="field-error" id="ticket-mensaje-error">{{ errors.mensaje }}</span>
+    </label>
+    <label class="urgent"><input #urgent type="checkbox" [checked]="urgente()" [disabled]="saving()" (change)="urgente.set(urgent.checked)">Es urgente: me está frenando una entrega</label>
+    @if (formError()) { <p class="alert" data-tone="danger" role="alert">{{ formError() }}</p> }
+  </form>
+  <ng-container panelAcciones>
+    <button type="button" class="btn" [disabled]="saving()" (click)="formPanel.close()">Cancelar</button>
+    <button type="submit" form="nueva-consulta" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Enviando…' : 'Enviar consulta' }}</button>
+  </ng-container>
+</app-panel-detalle>

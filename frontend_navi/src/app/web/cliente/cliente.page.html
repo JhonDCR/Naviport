@@ -21,8 +21,7 @@
     @case ('resumen') { <app-cliente-inicio [data]="current.data" [warning]="partialWarning()" /> }
     @case ('detalle') { <app-detalle-envio [load]="current.data" /> }
     @case ('notificaciones') {
-      <app-cliente-avisos [notices]="current.data" [error]="avisoError()" [pending]="pendingAviso()" [markingAll]="markingAll()"
-        (read)="leer($event)" (readAll)="leerTodas()" />
+      <app-cliente-avisos />
     }
   }
 } @else {

@@ -12,11 +12,7 @@
       </nav>
       <app-buscar-envio class="portal-search" />
       <div class="portal-tools">
-        <a class="portal-tool" routerLink="/portal-cliente/notificaciones" routerLinkActive="current" ariaCurrentWhenActive="page" title="Avisos"
-          [attr.aria-label]="unread() ? 'Avisos, ' + unread() + ' sin leer' : 'Avisos'">
-          <ion-icon [icon]="icons.notificationsOutline" aria-hidden="true" />
-          @if (unread()) { <span class="portal-badge" aria-hidden="true"></span> }
-        </a>
+        <app-campana />
         <app-web-theme-button />
         <a class="portal-tool" routerLink="/portal-cliente/perfil" routerLinkActive="current" ariaCurrentWhenActive="page" title="Mi perfil" aria-label="Mi perfil">
           <ion-icon [icon]="icons.personCircleOutline" aria-hidden="true" />
@@ -39,5 +35,6 @@
       </a>
     }
   </nav>
+  <app-chat-soporte />
 </ion-content>
 <app-sign-out-dialog #exitDialog (confirmed)="signOut()" />

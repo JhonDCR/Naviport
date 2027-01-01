@@ -26,29 +26,34 @@ function fold(line: string): string {
   return result;
 }
 
-export function arrivalCalendar(
-  shipment: { id: string; code: string; destination?: string },
-  eta: number,
-  now = Date.now(),
-): DownloadableFile {
-  const uid = encodeURIComponent(shipment.id);
+interface Llegada { id: string; code: string; destination?: string; eta: number }
+
+function calendar(arrivals: readonly Llegada[], filename: string, now: number): DownloadableFile {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//NaviPort//Seguimiento web//ES',
-    'BEGIN:VEVENT',
-    `UID:${uid}@naviport`,
-    `DTSTAMP:${dateTime(now)}`,
-    `DTSTART:${dateTime(eta)}`,
-    `SUMMARY:${escapeText('Arribo estimado · ' + shipment.code)}`,
-    'DESCRIPTION:Fecha estimada. Consulta NaviPort para ver cualquier actualización.',
-    ...(shipment.destination ? [`LOCATION:${escapeText(shipment.destination)}`] : []),
-    'END:VEVENT',
+    ...arrivals.flatMap(({ id, code, destination, eta }) => [
+      'BEGIN:VEVENT',
+      `UID:${encodeURIComponent(id)}@naviport`,
+      `DTSTAMP:${dateTime(now)}`,
+      `DTSTART:${dateTime(eta)}`,
+      `SUMMARY:${escapeText('Arribo estimado · ' + code)}`,
+      'DESCRIPTION:Fecha estimada. Consulta NaviPort para ver cualquier actualización.',
+      ...(destination ? [`LOCATION:${escapeText(destination)}`] : []),
+      'END:VEVENT',
+    ]),
     'END:VCALENDAR',
   ];
+  return { blob: new Blob([lines.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }), filename };
+}
+
+export function arrivalCalendar(shipment: Omit<Llegada, 'eta'>, eta: number, now = Date.now()): DownloadableFile {
   const suffix = shipment.code.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'envio';
-  return {
-    blob: new Blob([lines.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }),
-    filename: `naviport-arribo-${suffix}.ics`,
-  };
+  return calendar([{ ...shipment, eta }], `naviport-arribo-${suffix}.ics`, now);
+}
+
+/** Todas las próximas llegadas en un solo archivo. */
+export function arrivalsCalendar(arrivals: readonly Llegada[], now = Date.now()): DownloadableFile {
+  return calendar(arrivals, 'naviport-llegadas.ics', now);
 }

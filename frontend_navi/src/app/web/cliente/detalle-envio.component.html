@@ -9,64 +9,56 @@
     <div class="title"><h1>{{ shipment.codigoContenedor }}</h1><span class="state" [attr.data-tone]="tone(voyage)">{{ status(voyage) }}</span></div>
     @if (note()) { <p>{{ note() }}</p> }
   </div>
-  <div class="quick">
-    <button type="button" class="btn" [disabled]="manifestLoading()" (click)="openManifest()"><ion-icon [icon]="icons.documentTextOutline" aria-hidden="true" />Manifiesto</button>
-    @if (calendarEta() !== null) {
-      <button class="btn" type="button" title="Añadir la llegada a tu calendario" (click)="downloadArrival()"><ion-icon [icon]="icons.calendarOutline" aria-hidden="true" />Calendario</button>
-    }
-    <a class="btn btn-primary" routerLink="/portal-cliente/soporte" [queryParams]="{ contenedor: shipment.codigoContenedor }"><ion-icon [icon]="icons.headsetOutline" aria-hidden="true" />Consultar</a>
-  </div>
 </header>
 
-<section class="card summary" [class.bare]="!voyage" aria-label="Resumen del envío">
-  @if (voyage) {
-    <img [src]="photo(voyage)" alt="" width="900" height="600" decoding="async">
-    <app-ruta-envio [voyage]="voyage" [departs]="voyage.fechas?.salida" [arrives]="voyage.fechas?.llegadaReal ?? voyage.fechas?.llegadaEstimada" />
-  }
-  <dl>
+<div class="top" [class.with-globe]="globe()">
+  <section class="card summary" aria-label="Resumen del envío">
     @if (voyage) {
-      @if (voyage.buque !== 'N/A') { <div><dt>Buque</dt><dd>{{ voyage.buque }}</dd></div> }
-      <div><dt>Viaje</dt><dd>{{ voyage.codigo }}</dd></div>
+      <img [src]="photo(voyage)" alt="" width="900" height="600" decoding="async">
+      <app-ruta-envio [voyage]="voyage" [departs]="voyage.fechas?.salida" [arrives]="voyage.fechas?.llegadaReal ?? voyage.fechas?.llegadaEstimada" />
     }
-    <div><dt>Tipo</dt><dd>{{ shipment.tipo }}</dd></div>
-    <div><dt>Peso</dt><dd>{{ tonnes(shipment.pesoToneladas) }}</dd></div>
-    <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
-  </dl>
-</section>
+    <dl>
+      @if (voyage) {
+        @if (voyage.buque !== 'N/A') { <div><dt>Buque</dt><dd>{{ voyage.buque }}</dd></div> }
+        <div><dt>Viaje</dt><dd>{{ voyage.codigo }}</dd></div>
+      }
+      <div><dt>Tipo</dt><dd>{{ capital(shipment.tipo) }}</dd></div>
+      <div><dt>Peso</dt><dd>{{ tonnes(shipment.pesoToneladas) }}</dd></div>
+      <div><dt>Precinto</dt><dd>{{ shipment.numeroPrecinto || 'Por confirmar' }}</dd></div>
+    </dl>
+  </section>
 
-<section class="card" aria-labelledby="events-title">
-  <header class="card-head">
-    <h2 id="events-title">Historial</h2>
-    @if (steps()) { <p class="tally">{{ done() }} de {{ steps() }} completados</p> }
-  </header>
-  @if (steps()) {
-    <ol class="events">
-      @if (nextStep(); as step) {
-        <li class="pending next" [class.late]="step.late">
-          @if (step.iso) {
-            <time [attr.datetime]="step.iso">{{ day(step.fecha) }}<span>{{ step.mark }}</span></time>
-          } @else { <small>Por confirmar</small> }
-          <div><h3>{{ step.titulo }}</h3><p class="next-tag">Siguiente paso</p></div>
-          <p>{{ step.detalle }}</p>
-        </li>
-      }
-      @for (event of events(); track $index) {
-        <li [class.pending]="!event.completado" [class.latest]="event === latest()">
-          @if (event.date !== null) {
-            <time [attr.datetime]="event.fecha">{{ day(event.date) }}<span>{{ event.mark }}</span></time>
-          } @else { <small>Por confirmar</small> }
-          <div><h3>{{ event.name }}</h3><p>{{ event.ubicacion }}</p></div>
-          @if (event.descripcion) { <p>{{ event.descripcion }}</p> }
-        </li>
-      }
-    </ol>
-    @if (timeline().length > events().length) {
-      <button type="button" class="btn all" (click)="allEvents.set(true)">Ver los {{ timeline().length }} movimientos</button>
-    }
-  } @else {
-    <p class="none">Todavía no hay movimientos registrados.</p>
+  @if (globe(); as ports) {
+    <figure class="globe">
+      <app-globo-envio [origen]="ports.origin" [destino]="ports.destination" [avance]="progress() ?? 0" [tono]="line()" />
+      <figcaption><strong [attr.data-line]="line()">{{ moment() }}</strong>@if (line() === 'azul' || line() === 'rojo') { <span>Posición estimada según las fechas del viaje.</span> }</figcaption>
+    </figure>
   }
-</section>
+</div>
+
+<div class="below">
+  <section class="card" aria-labelledby="events-title">
+    <h2 id="events-title" class="card-head">Historial</h2>
+    <app-historial-envio [envio]="shipment" todo />
+  </section>
+
+  <section class="card actions" aria-labelledby="actions-title">
+    <h2 id="actions-title" class="card-head">Qué puedes hacer</h2>
+    <ul>
+      <li><button type="button" [disabled]="manifestLoading()" (click)="openManifest()">
+        <ion-icon [icon]="icons.documentTextOutline" aria-hidden="true" /><span><strong>Ver el manifiesto</strong><small>Estado en aduana y PDF para descargar</small></span><ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
+      </button></li>
+      @if (calendarEta() !== null) {
+        <li><button type="button" (click)="downloadArrival()">
+          <ion-icon [icon]="icons.calendarOutline" aria-hidden="true" /><span><strong>Guardar la llegada</strong><small>Archivo para Google Calendar, Outlook o tu teléfono</small></span><ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />
+        </button></li>
+      }
+      <li><a routerLink="/portal-cliente/soporte" [queryParams]="{ contenedor: shipment.codigoContenedor }">
+        <ion-icon [icon]="icons.headsetOutline" aria-hidden="true" /><span><strong>Preguntar por este envío</strong><small>Te respondemos en Ayuda y te avisamos</small></span><ion-icon [icon]="icons.chevronForward" aria-hidden="true" />
+      </a></li>
+    </ul>
+  </section>
+</div>
 
 @let bl = manifest();
 <app-panel-detalle tipo="Manifiesto de carga" [titulo]="bl?.numeroDocumento ?? shipment.codigoContenedor" [estado]="customs()"
@@ -78,7 +70,7 @@
       <h3>Contenedor</h3>
       <dl class="g-facts">
         <div><dt>Código</dt><dd>{{ bl.contenedor.codigo }}</dd></div>
-        <div><dt>Tipo</dt><dd>{{ bl.contenedor.tipo }}</dd></div>
+        <div><dt>Tipo</dt><dd>{{ capital(bl.contenedor.tipo) }}</dd></div>
         <div><dt>Peso</dt><dd>{{ tonnes(shipment.pesoToneladas) }}</dd></div>
         <div><dt>Partida arancelaria</dt><dd>{{ bl.partidaArancelaria }}</dd></div>
       </dl>

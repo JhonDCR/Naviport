@@ -30,8 +30,9 @@
 .eyebrow { margin-bottom: 2px; color: var(--g-muted); font-size: .84rem; font-weight: 500; }
 
 .rows > li + li { border-top: 1px solid var(--web-line); }
-.row { display: flex; align-items: center; gap: 14px; min-height: 62px; padding-block: 12px; color: var(--g-ink); text-decoration: none; }
-a.row:hover strong { color: var(--web-link); }
+.row { width: 100%; padding-inline: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; display: flex; align-items: center; gap: 14px; min-height: 62px; padding-block: 12px; color: var(--g-ink); text-decoration: none; }
+.row:hover strong { color: var(--web-link); }
+.row-main strong::first-letter { text-transform: uppercase; }
 .row-main { display: grid; flex: 1; gap: 2px; min-width: 0; }
 .rows small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .row strong { font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }

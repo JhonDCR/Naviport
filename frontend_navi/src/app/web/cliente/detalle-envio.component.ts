@@ -9,33 +9,21 @@ import { manifiestoPdf } from '../shared/documentos/manifiesto-pdf';
 import { downloadFile } from '../shared/ui/download-file';
 import { WebSkeletonComponent } from '../shared/ui/web-skeleton.component';
 import { arrivalCalendar } from './arrival-calendar';
-import { siguientePaso } from '../../shared/siguiente-paso';
-import { arrivalNote, dayLabel, portCity, shipmentDate, shipmentPhoto, shipmentRoute, shipmentState, shipmentTone, timeLabel, type EnvioWeb, type Viaje } from './envio';
+import { arrivalNote, capital, portCity, shipmentDate, shipmentPhoto, shipmentProgress, shipmentRoute, shipmentState, shipmentTone } from './envio';
+import type { TonoRuta } from '../referencia/globo-ruta';
+import { GloboEnvioComponent, hayGlobo } from './globo-envio.component';
+import { HistorialEnvioComponent, llegadaDe, type DetalleEnvio } from './historial-envio.component';
 import { RutaEnvioComponent } from './ruta-envio.component';
 import { aduana } from '../shared/cargas/carga';
 import { PanelDetalleComponent } from '../shared/ui/panel-detalle.component';
 import { formatTonnes } from '../shared/ui/format';
 
-export interface DetalleEnvio extends Omit<EnvioWeb, 'viaje'> {
-  pesoToneladas: number;
-  viaje: (Viaje & { fechas?: { salida?: string; llegadaEstimada?: string; llegadaReal?: string } }) | null;
-  numeroPrecinto: string | null;
-  eventos: { estado: string; fecha: string; ubicacion: string; descripcion: string | null; completado: boolean }[];
-}
+const lines: Record<string, TonoRuta> = { programado: 'gris', en_ruta: 'azul', retrasado: 'rojo', finalizado: 'verde' };
 
-/** Cuántos movimientos se ven antes de «Ver todos». */
-const shortHistory = 5;
-
-/** Qué se sabe de un movimiento: su hora si ocurrió, o si sigue previsto o su fecha pasó sin confirmarse. */
-function eventMark(done: boolean, date: number | null): string {
-  if (date === null) return '';
-  if (done) return timeLabel(date);
-  return date < Date.now() ? 'Sin confirmar' : 'Previsto';
-}
-
+/** Página de un envío: dónde va, cuánto falta, qué pasó y sus documentos. */
 @Component({
   selector: 'app-detalle-envio',
-  imports: [IonIcon, PanelDetalleComponent, RouterLink, RutaEnvioComponent, WebSkeletonComponent],
+  imports: [GloboEnvioComponent, HistorialEnvioComponent, IonIcon, PanelDetalleComponent, RouterLink, RutaEnvioComponent, WebSkeletonComponent],
   templateUrl: './detalle-envio.component.html',
   styleUrl: './detalle-envio.component.scss',
 })
@@ -52,7 +40,7 @@ export class DetalleEnvioComponent {
   readonly tone = shipmentTone;
   readonly photo = shipmentPhoto;
   readonly route = shipmentRoute;
-  readonly day = dayLabel;
+  readonly capital = capital;
   readonly manifest = signal<ManifiestoBL | null>(null);
   readonly manifestLoading = signal(false);
   readonly manifestError = signal('');
@@ -68,34 +56,33 @@ export class DetalleEnvioComponent {
     this.destroy.onDestroy(() => this.lifetime.abort());
   }
 
-  readonly arrival = computed(() => {
-    const dates = this.load().viaje?.fechas;
-    return shipmentDate(dates?.llegadaReal) ?? shipmentDate(dates?.llegadaEstimada);
-  });
+  readonly arrival = computed(() => llegadaDe(this.load()));
   readonly note = computed(() => arrivalNote(this.arrival(), this.load().viaje?.estado ?? ''));
-  readonly timeline = computed(() => (this.load().eventos ?? []).map((event) => ({
-    ...event,
-    name: event.estado.replaceAll('_', ' '),
-    date: shipmentDate(event.fecha),
-    mark: eventMark(event.completado, shipmentDate(event.fecha)),
-  })).sort((a, b) => (b.date ?? 0) - (a.date ?? 0)));
-  readonly allEvents = signal(false);
-  readonly events = computed(() => this.allEvents() ? this.timeline() : this.timeline().slice(0, shortHistory));
-  readonly done = computed(() => this.timeline().filter(event => event.completado).length);
-  /** Lo que falta cuando el historial solo trae movimientos ya hechos: el zarpe o el arribo, con su fecha prevista. */
-  readonly nextStep = computed(() => {
+  readonly progress = computed(() => {
     const voyage = this.load().viaje;
-    if (!voyage || voyage.id === null || this.timeline().some(event => !event.completado)) return null;
-    const step = siguientePaso({
-      estado: voyage.estado, origen: portCity(voyage.origen), destino: portCity(voyage.destino),
-      salida: shipmentDate(voyage.fechas?.salida), llegada: this.arrival(),
-    });
-    if (!step) return null;
-    return { ...step, late: voyage.estado === 'retrasado', iso: step.fecha === null ? null : new Date(step.fecha).toISOString(),
-      mark: step.fecha === null ? '' : step.fecha < Date.now() ? 'Sin confirmar' : 'Previsto' };
+    return shipmentProgress(voyage, shipmentDate(voyage?.fechas?.salida), this.arrival());
   });
-  readonly steps = computed(() => this.timeline().length + (this.nextStep() ? 1 : 0));
-  readonly latest = computed(() => this.timeline().find((event) => event.completado));
+  /** Puertos del globo; sin una ruta conocida entre ellos no se dibuja. */
+  readonly globe = computed(() => {
+    const voyage = this.load().viaje;
+    if (!voyage) return null;
+    const port = (name: string, point?: [number, number] | null) => ({ ciudad: portCity(name) ?? '', detalle: name, punto: point });
+    const [origin, destination] = [port(voyage.origen, voyage.origenPunto), port(voyage.destino, voyage.destinoPunto)];
+    return hayGlobo(origin, destination) ? { origin, destination } : null;
+  });
+  /** Línea del globo: azul en ruta, roja con retraso, verde entregado y sin recorrer si aún no zarpa. */
+  readonly line = computed(() => lines[this.load().viaje?.estado ?? ''] ?? 'azul');
+  /** Lo que se lee junto al globo. */
+  readonly moment = computed(() => {
+    const progress = this.progress();
+    switch (this.load().viaje?.estado) {
+      case 'programado': return 'Aún no zarpa';
+      case 'finalizado': return 'Viaje completado';
+      case 'retrasado': return 'Con retraso: esperamos la nueva fecha';
+      default: if (this.arrival() !== null && this.arrival()! < Date.now()) return 'Llegada por confirmar';
+        return progress === null ? '' : `${Math.round(progress * 100)} % del viaje`;
+    }
+  });
   /** Fecha para el calendario: solo si el envío aún no llega y la fecha no ha pasado. */
   readonly calendarEta = computed(() => {
     const voyage = this.load().viaje;

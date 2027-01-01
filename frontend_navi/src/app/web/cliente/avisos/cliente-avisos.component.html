@@ -1,14 +1,14 @@
 <header class="page-head">
   <div>
     <h1>Avisos</h1>
-    <p>{{ unread().length ? unread().length + ' sin leer' : 'Estás al día' }}</p>
+    <p>{{ store.count() ? store.count() + ' sin leer' : 'Estás al día' }}</p>
   </div>
-  @if (unread().length) {
-    <button type="button" class="btn" [disabled]="markingAll() || !!pending()" (click)="readAll.emit()">{{ markingAll() ? 'Marcando…' : 'Marcar todo como leído' }}</button>
+  @if (store.count()) {
+    <button type="button" class="btn" (click)="store.leerTodos()"><ion-icon [icon]="icons.checkmark" aria-hidden="true" />Marcar todo como leído</button>
   }
 </header>
 
-@if (error()) { <p class="alert" data-tone="danger" role="alert">{{ error() }}</p> }
+@if (store.error()) { <p class="alert" data-tone="danger" role="alert">{{ store.error() }}</p> }
 
 @if (!notices().length) {
   <app-vacio heading="Todavía no tienes avisos" [icon]="icons.notificationsOutline"><p>Te avisaremos aquí cuando un envío cambie o respondamos una cotización.</p></app-vacio>
@@ -20,30 +20,34 @@
   </div>
 
   @for (group of groups(); track group.day) {
-  <h2 class="day">{{ group.label }}</h2>
-  <ul class="card notices">
-    @for (notice of group.items; track notice.id) {
-      <li [class.unread]="!notice.leida">
-        <ion-icon class="kind" [icon]="icon(notice)" [attr.data-kind]="notice.tipo" aria-hidden="true" />
-        <div class="body">
-          <h3>{{ notice.titulo }}</h3>
-          <p>{{ notice.mensaje }}</p>
-        </div>
-        @if (quoteId(notice); as id) {
-          <a class="text-link" routerLink="/portal-cliente/cotizaciones" [queryParams]="{ solicitud: id }" (click)="read.emit(notice)">Ver cotización</a>
-        } @else if (notice.codigoContenedor) {
-          <a class="text-link" [routerLink]="['/portal-cliente/envios', notice.codigoContenedor]" (click)="read.emit(notice)">Ver envío</a>
-        }
-        @if (!notice.leida) {
-          <button type="button" class="mark" [disabled]="!!pending()" title="Marcar como leído" [attr.aria-label]="'Marcar como leído: ' + notice.titulo" (click)="read.emit(notice)">
-            <ion-icon [icon]="icons.checkmark" aria-hidden="true" />
+    <h2 class="day">{{ group.label }}</h2>
+    <ul class="card notices">
+      @for (notice of group.items; track notice.id) {
+        <li [class.unread]="!notice.leida" [class.open]="opened()?.id === notice.id">
+          <button type="button" class="notice" (click)="open(notice)">
+            <ion-icon class="kind" [icon]="icon(notice)" [attr.data-tone]="tone(notice)" aria-hidden="true" />
+            <span class="body"><strong>{{ title(notice) }}</strong><span>{{ notice.mensaje }}</span></span>
+            <time [attr.datetime]="notice.fecha">{{ when(notice.fecha) }}</time>
+            @if (!notice.leida) { <i class="new"><span class="sr-only">Sin leer</span></i> } @else { <ion-icon class="go" [icon]="icons.chevronForward" aria-hidden="true" /> }
           </button>
-        }
-      </li>
-    }
-  </ul>
+        </li>
+      }
+    </ul>
   } @empty {
     <app-vacio class="nothing" [heading]="filter() === 'sin-leer' ? 'Estás al día' : 'No hay avisos de este tipo'" [icon]="icons.notificationsOutline" />
   }
   @if (visible().length > limit()) { <div class="more"><button type="button" class="btn" (click)="showMore()">Mostrar más</button></div> }
 }
+
+@let current = opened();
+<app-panel-detalle [tipo]="kind()" [titulo]="current ? title(current) : ''" [contexto]="current ? moment(current.fecha) : ''" (closed)="opened.set(null)">
+  @if (current) {
+    <section class="panel-seccion"><p class="message">{{ current.mensaje }}</p></section>
+    @if (current.codigoContenedor) {
+      <section class="panel-seccion"><h3>Contenedor</h3><p>{{ current.codigoContenedor }}</p></section>
+    }
+  }
+  <ng-container panelAcciones>
+    @if (target(); as goal) { <a class="btn btn-primary" [routerLink]="goal.ruta" [queryParams]="goal.consulta">{{ goal.accion }}</a> }
+  </ng-container>
+</app-panel-detalle>

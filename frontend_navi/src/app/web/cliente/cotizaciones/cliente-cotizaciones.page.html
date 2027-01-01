@@ -19,28 +19,23 @@
     <button type="button" class="btn btn-primary" (click)="openRequest()">Solicitar cotización</button>
   </app-vacio>
 } @else {
-  @if (selectedId()) {
-    <a class="text-link back" routerLink="/portal-cliente/cotizaciones">Ver todas las cotizaciones</a>
-  } @else {
-    <div class="controls">
-      <div class="segments" role="group" aria-label="Estado de la cotización">
-        @for (option of options(); track option.value) {
-          <button type="button" [attr.aria-pressed]="tab() === option.value" (click)="tab.set(option.value)">{{ option.label }} <small>{{ option.count }}</small></button>
-        }
-      </div>
-      <input #find type="search" class="tool-input" aria-label="Buscar cotización" placeholder="Buscar ruta o detalle" [value]="search()" (input)="search.set(find.value)">
+  <div class="controls">
+    <div class="segments" role="group" aria-label="Estado de la cotización">
+      @for (option of options(); track option.value) {
+        <button type="button" [attr.aria-pressed]="tab() === option.value" (click)="tab.set(option.value)">{{ option.label }} <small>{{ option.count }}</small></button>
+      }
     </div>
-  }
+    <input #find type="search" class="tool-input" aria-label="Buscar cotización" placeholder="Buscar ruta o detalle" [value]="search()" (input)="search.set(find.value)">
+  </div>
 
   @if (shown().length) {
     <ul class="card quotes">
       @for (quote of shown(); track quote._id) {
         @let stage = this.stage(quote);
-        <li class="quote">
+        <li class="quote" [class.open]="opened()?._id === quote._id">
           <div class="info">
             <h2>{{ quote.origen }} → {{ quote.destino }}</h2>
             <p class="meta">{{ cargo(quote) }} · {{ day(quote.createdAt) }}</p>
-            @if (quote.detalle) { <p class="meta">{{ quote.detalle }}</p> }
             @if (quote.mensaje) { <p class="reply">{{ quote.mensaje }}</p> }
           </div>
           <div class="progress" [attr.data-tone]="stage.tone">
@@ -63,7 +58,7 @@
       }
     </ul>
   } @else {
-    <app-vacio class="nothing" [heading]="selectedId() ? 'Esta cotización no está disponible' : 'No hay cotizaciones en este estado'" [icon]="icons.documentTextOutline" />
+    <app-vacio class="nothing" heading="No hay cotizaciones con esos filtros" [icon]="icons.documentTextOutline" />
   }
 }
 
@@ -117,6 +112,19 @@
     @if (waitingDays(); as days) {
       <p class="alert" data-tone="pending">Esta respuesta tiene {{ days }} días. Si tu carga o tus fechas cambiaron, <a routerLink="/portal-cliente/soporte" (click)="closeQuote()">consúltanos</a> antes de aceptar.</p>
     }
+    @if (current.estado !== 'rechazada') {
+    <section class="panel-seccion offer">
+      @if (current.montoUSD !== undefined) {
+        <p class="price">{{ money(current.montoUSD) }}</p>
+        <p class="hint">{{ current.cantidad > 1 ? money(current.montoUSD / current.cantidad) + ' por contenedor' : 'Precio total' }}</p>
+      }
+      <div class="progress" [attr.data-tone]="stage(current).tone">
+        <ol class="steps" [attr.aria-label]="'Paso ' + stage(current).step + ' de ' + steps.length">
+          @for (name of steps; track name) { <li [class.done]="$index < stage(current).step">{{ name }}</li> }
+        </ol>
+      </div>
+    </section>
+    }
     <section class="panel-seccion">
       <h3>Tu pedido</h3>
       <dl class="g-facts">
@@ -138,19 +146,13 @@
         </dl>
       }
     </section>
-    @if (current.montoUSD !== undefined) {
-      <section class="panel-seccion">
-        <h3>Precio</h3>
-        <dl class="g-facts">
-          <div><dt>Total</dt><dd class="price">{{ money(current.montoUSD) }}</dd></div>
-          @if (current.cantidad > 1) { <div><dt>Por contenedor</dt><dd>{{ money(current.montoUSD / current.cantidad) }}</dd></div> }
-        </dl>
-      </section>
-    }
   }
   <ng-container panelAcciones>
     @if (current?.montoUSD !== undefined) {
       <button type="button" class="btn" [disabled]="pdfBusy()" (click)="downloadQuote()">{{ pdfBusy() ? 'Preparando…' : 'Descargar PDF' }}</button>
+    }
+    @if (current?.estado === 'rechazada') {
+      <button type="button" class="btn btn-primary" (click)="closeQuote(); openRequest()">Pedir otra cotización</button>
     }
     @if (current && canAccept(current)) {
       <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmAccept()">{{ saving() ? 'Aceptando…' : 'Aceptar cotización' }}</button>

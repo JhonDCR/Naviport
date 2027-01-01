@@ -7,7 +7,7 @@ import { cotizacionPdf } from '../../shared/documentos/cotizacion-pdf';
 import { downloadFile } from '../../shared/ui/download-file';
 import { PanelDetalleComponent } from '../../shared/ui/panel-detalle.component';
 import { WebSkeletonComponent } from '../../shared/ui/web-skeleton.component';
-import { dayLabel, shipmentDate, type Tono } from '../envio';
+import { capital, dayLabel, shipmentDate, type Tono } from '../envio';
 import { DialogCloseComponent } from '../../shared/ui/dialog-close.component';
 import { VacioComponent } from '../vacio.component';
 import type { Tono as TonoDocumento } from '../../../shared/documentos/documento-pdf';
@@ -69,6 +69,7 @@ export class ClienteCotizacionesPage extends QuotesPage {
   private readonly panel = viewChild.required(PanelDetalleComponent);
   readonly icons = { addOutline, arrowForward, documentTextOutline, swapHorizontalOutline };
   readonly day = dayLabel;
+  readonly capital = capital;
   readonly steps = ['Solicitada', 'Cotizada', 'Aceptada'];
   readonly cargoTypes = cargoTypes;
   readonly categories = CATEGORIAS_MERCANCIA;
@@ -102,7 +103,6 @@ export class ClienteCotizacionesPage extends QuotesPage {
   readonly ports = computed(() => [...new Set(this.quotes().flatMap(item => [item.origen, item.destino]))].sort((a, b) => a.localeCompare(b, 'es')));
   /** Primero lo que espera una respuesta del cliente. */
   readonly shown = computed(() => {
-    if (this.selectedId()) return this.visible();
     const term = this.search().trim().toLocaleLowerCase('es');
     const tab = this.tab();
     return this.quotes()
@@ -113,10 +113,16 @@ export class ClienteCotizacionesPage extends QuotesPage {
 
   constructor() {
     super();
-    // Desde otra pantalla se llega con `?estado=responder` o `?nueva=1`: se aplica una vez y se limpia la dirección.
+    // Desde otra pantalla se llega con `?estado=responder`, `?nueva=1` o `?solicitud=`: se aplica una vez y se limpia la dirección.
     afterRenderEffect(() => {
       const query = this.query();
-      if (query.get('estado') === 'responder') this.tab.set('responder');
+      const id = this.selectedId();
+      if (id) {
+        // Desde un aviso se abre su cotización sobre la lista completa.
+        if (this.loading()) return;
+        const quote = this.quotes().find(item => item._id === id);
+        if (quote) this.openQuote(quote); else this.error.set('Esa cotización ya no está disponible.');
+      } else if (query.get('estado') === 'responder') this.tab.set('responder');
       else if (query.has('nueva')) this.openRequest();
       else return;
       void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
@@ -205,7 +211,7 @@ export class ClienteCotizacionesPage extends QuotesPage {
   }
 
   cargo(quote: Quote): string {
-    return `${quote.cantidad} ${quote.cantidad === 1 ? 'contenedor' : 'contenedores'} · ${quote.tipo}`;
+    return `${quote.cantidad} ${quote.cantidad === 1 ? 'contenedor' : 'contenedores'} · ${capital(quote.tipo)}`;
   }
 
   stage(quote: Quote): (typeof stages)[Stage] {

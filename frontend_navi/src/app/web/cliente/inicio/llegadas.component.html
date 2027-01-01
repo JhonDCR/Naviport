@@ -1,0 +1,60 @@
+<header class="card-head">
+  <h2 id="calendar-title">Calendario de llegadas</h2>
+  <div class="segments" role="group" aria-label="Vista del calendario">
+    <button type="button" [attr.aria-pressed]="view() === 'viajes'" (click)="view.set('viajes')">Viajes</button>
+    <button type="button" [attr.aria-pressed]="view() === 'mes'" (click)="view.set('mes')">Mes</button>
+  </div>
+</header>
+
+@if (view() === 'viajes') {
+  <div class="plot" [style.--today.%]="today()">
+    <div class="scale" aria-hidden="true">
+      @for (tick of ticks(); track tick.at) { <span [style.left.%]="tick.at">{{ tick.label }}</span> }
+      <strong [class.edge]="today() > 88">Hoy</strong>
+    </div>
+    <ul>
+      @for (row of rows(); track row.item.id) {
+        <li>
+          <button type="button" class="row" aria-haspopup="dialog" [attr.aria-label]="row.code + ', ' + row.route + ', ' + row.state + ', llegada ' + row.eta + ', ' + row.note" (click)="picked.emit(row.item)">
+            <span class="name"><strong>{{ row.code }}</strong><small>{{ row.route }}</small></span>
+            <span class="track" [attr.data-tone]="row.tone">
+              @if (row.days) { <i class="wait" [style.left.%]="row.left + row.width" [style.width.%]="row.late"></i> }
+              <i class="bar" [style.left.%]="row.left" [style.width.%]="row.width" [style.--done.%]="row.done"></i>
+              @if (row.sailing) { <ion-icon [icon]="icons.boat" [style.left.%]="today()" aria-hidden="true" /> }
+            </span>
+            <span class="date"><time>{{ row.eta }}</time><small [class.late]="row.days">{{ row.note }}</small></span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+} @else {
+  <div class="month-bar">
+    <strong aria-live="polite">{{ monthName() }}</strong>
+    <span>{{ monthCount() === 1 ? '1 llegada' : monthCount() + ' llegadas' }}</span>
+    <div>
+      @if (!isCurrentMonth()) { <button type="button" class="btn" (click)="goToday()">Hoy</button> }
+      <button type="button" class="step" aria-label="Mes anterior" (click)="move(-1)"><ion-icon [icon]="icons.chevronBack" aria-hidden="true" /></button>
+      <button type="button" class="step" aria-label="Mes siguiente" (click)="move(1)"><ion-icon [icon]="icons.chevronForward" aria-hidden="true" /></button>
+    </div>
+  </div>
+  <div class="month">
+    @for (name of weekdays; track name) { <span class="weekday" aria-hidden="true">{{ name }}</span> }
+    @for (cell of days(); track cell.day) {
+      <div class="day" [class.outside]="cell.outside" [class.today]="cell.today" [class.busy]="cell.arrivals.length">
+        <span class="number"><span class="sr-only">{{ cell.label }}</span><span aria-hidden="true">{{ cell.number }}</span></span>
+        @for (arrival of cell.arrivals; track arrival.item.id) {
+          <button type="button" aria-haspopup="dialog" [attr.data-tone]="arrival.tone" [attr.aria-label]="arrival.item.codigoContenedor + ', ' + arrival.state" [title]="arrival.item.codigoContenedor + ' · ' + arrival.state"
+            (click)="picked.emit(arrival.item)"><span class="prefix">{{ arrival.item.codigoContenedor.slice(0, -4) }}</span>{{ arrival.item.codigoContenedor.slice(-4) }}</button>
+        }
+      </div>
+    }
+  </div>
+}
+
+<footer>
+  @if (view() === 'viajes' && hidden() > 0) { <button type="button" class="link" (click)="showAll.set(true)">Ver {{ hidden() }} más</button> }
+  @if (upcoming().length) {
+    <button type="button" class="link" title="Archivo para Google Calendar, Outlook o tu teléfono" (click)="download()"><ion-icon [icon]="icons.downloadOutline" aria-hidden="true" />Pasar las llegadas a mi calendario</button>
+  }
+</footer>

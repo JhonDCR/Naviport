@@ -1,12 +1,14 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addOutline, boatOutline, chevronBack, chevronForward } from 'ionicons/icons';
 import { WebSessionService } from '../../acceso/web-session.service';
-import type { Aviso } from '../avisos/cliente-avisos.component';
-import { arrivalNote, dayLabel, shipmentDate, shipmentPhoto, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb, type Tono } from '../envio';
+import { destinoDeAviso, haceCuanto, tituloDeAviso, type Aviso } from '../avisos/aviso';
+import { AvisosPendientes } from '../avisos-pendientes.service';
+import { arrivalNote, shipmentDate, shipmentPhoto, shipmentRoute, shipmentState, shipmentTone, type EnvioWeb, type Tono } from '../envio';
 import { RutaEnvioComponent } from '../ruta-envio.component';
 import { LlegadasComponent } from './llegadas.component';
+import { PanelEnvioComponent } from '../panel-envio.component';
 import { VacioComponent } from '../vacio.component';
 import { formatMoney } from '../../shared/ui/format';
 
@@ -34,6 +36,8 @@ interface Pendiente {
   tone: Tono;
   title: string;
   text: string;
+  /** Envío que se abre en el panel; sin él, se va a `link`. */
+  load?: EnvioWeb;
   link: string[];
   query?: Record<string, string>;
 }
@@ -41,7 +45,6 @@ interface Pendiente {
 const maxPending = 4;
 const maxSlides = 6;
 const maxNews = 4;
-const maxArrivals = 7;
 
 function eta(item: EnvioWeb): number {
   return shipmentDate(item.viaje.llegadaEstimada) ?? Number.POSITIVE_INFINITY;
@@ -50,16 +53,19 @@ function eta(item: EnvioWeb): number {
 /** Inicio del Cliente: qué hacer ahora, el envío más próximo y lo último que ocurrió. Las secciones sin datos no se muestran. */
 @Component({
   selector: 'app-cliente-inicio',
-  imports: [IonIcon, LlegadasComponent, RouterLink, RutaEnvioComponent, VacioComponent],
+  imports: [IonIcon, LlegadasComponent, PanelEnvioComponent, RouterLink, RutaEnvioComponent, VacioComponent],
   templateUrl: './cliente-inicio.component.html',
   styleUrl: './cliente-inicio.component.scss',
 })
 export class ClienteInicioComponent {
+  private readonly router = inject(Router);
+  private readonly notices = inject(AvisosPendientes);
   private readonly session = inject(WebSessionService).session;
   readonly data = input.required<ResumenVista>();
   readonly warning = input('');
   readonly icons = { addOutline, boatOutline, chevronBack, chevronForward };
-  readonly day = dayLabel;
+  readonly when = haceCuanto;
+  readonly noticeTitle = tituloDeAviso;
   readonly photo = shipmentPhoto;
   readonly state = shipmentState;
   readonly tone = shipmentTone;
@@ -67,8 +73,6 @@ export class ClienteInicioComponent {
 
   readonly active = computed(() => this.data().cargas.filter(item => item.viaje.estado !== 'finalizado')
     .sort((a, b) => eta(a) - eta(b)));
-  /** Primeras llegadas para el calendario; el resto está en Envíos. */
-  readonly arrivals = computed(() => this.active().slice(0, maxArrivals));
   private readonly delayed = computed(() => this.active().filter(item => item.viaje.estado === 'retrasado'));
 
   readonly summary = computed(() => {
@@ -108,7 +112,7 @@ export class ClienteInicioComponent {
     return [
       ...this.delayed().map((item): Pendiente => ({
         key: item.id, tone: 'danger', title: item.codigoContenedor, text: `Con retraso · ${shipmentRoute(item.viaje)}`,
-        link: ['/portal-cliente/envios', item.id],
+        load: item, link: ['/portal-cliente/envios', item.id],
       })),
       ...this.openQuotes().map((quote): Pendiente => ({
         key: quote._id, tone: 'info', title: [quote.origen, quote.destino].filter(Boolean).join(' → '),
@@ -127,8 +131,14 @@ export class ClienteInicioComponent {
       .sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha)).slice(0, maxNews);
   });
 
-  noticeLink(notice: Aviso): string[] {
-    return notice.codigoContenedor ? ['/portal-cliente/envios', notice.codigoContenedor] : ['/portal-cliente/notificaciones'];
+  go({ link, query }: Pendiente): void {
+    void this.router.navigate(link, { queryParams: query });
+  }
+
+  openNotice(notice: Aviso): void {
+    void this.notices.leer(notice);
+    const target = destinoDeAviso(notice);
+    void this.router.navigate(target?.ruta ?? ['/portal-cliente/notificaciones'], { queryParams: target?.consulta });
   }
 
   onScroll(track: HTMLElement): void {

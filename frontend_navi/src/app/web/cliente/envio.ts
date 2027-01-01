@@ -103,3 +103,13 @@ const photos: Record<string, string> = {
 export function shipmentPhoto(viaje: Viaje | null): string {
   return `assets/web/${photos[viaje?.estado ?? ''] ?? photos['programado']}.webp`;
 }
+
+/** Texto para comparar en una búsqueda: sin mayúsculas ni tildes. */
+export function normalize(text: string): string {
+  return text.toLocaleLowerCase('es-EC').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+
+/** «seco» → «Seco». */
+export function capital(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
+}
