@@ -29,7 +29,7 @@ import { codigoVisible } from '../../demo.pipe';
 import { ContainerOcrService } from './container-ocr.service';
 import { ApiCargaBusqueda, ContainerSummary, summarizeContainer } from './container-lookup';
 import { cameraErrorMessage, LiveCameraService } from './live-camera.service';
-import { BarcodeReaderService } from './barcode-reader.service';
+import { BarcodeReaderService, codigoEnFoto } from './barcode-reader.service';
 import { isNetworkError } from '../../../core/conexion.service';
 import { InspeccionesPendientesService, InspectionPayload } from '../inspecciones-pendientes.service';
 import { registrarError } from '../../../core/registro-errores';
@@ -470,8 +470,17 @@ export class ScanCamaraPage implements OnDestroy {
   private async readContainerCode(file: File): Promise<void> {
     this.ocrInProgress.set(true);
     this.ocrProgress.set(0);
-    this.ocrStatus.set('Preparando el lector');
+    this.ocrStatus.set('Buscando un QR');
     try {
+      const qr = await codigoEnFoto(file);
+      if (this.destroyed) return;
+      if (qr) {
+        this.detectedCode.set(`#${qr}`);
+        this.codeSource.set('qr');
+        void this.haptics.notifySuccess();
+        return;
+      }
+      this.ocrStatus.set('Preparando el lector');
       const result = await this.ocr.read(file, ({ label, progress }) => {
         if (this.destroyed) return;
         this.ocrStatus.set(label);

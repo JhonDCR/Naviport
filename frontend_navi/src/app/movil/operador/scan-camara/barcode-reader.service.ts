@@ -74,6 +74,31 @@ export async function lectorNativo(): Promise<LectorDeCodigos | null> {
   }
 }
 
+/** Código de contenedor del QR o código de barras de una foto; `null` si no trae ninguno. */
+export async function codigoEnFoto(foto: Blob): Promise<string | null> {
+  const Detector = detectorClass();
+  if (Detector) {
+    try {
+      const imagen = await createImageBitmap(foto);
+      const leidos = await new Detector().detect(imagen);
+      imagen.close();
+      const codigo = leidos.map(({ rawValue }) => containerCodeFromBarcode(rawValue)).find(Boolean);
+      if (codigo) return codigo;
+    } catch {
+      // Sin soporte real del detector se intenta con ZXing.
+    }
+  }
+  const url = URL.createObjectURL(foto);
+  try {
+    const { BrowserMultiFormatReader } = await import('@zxing/browser');
+    return containerCodeFromBarcode((await new BrowserMultiFormatReader().decodeFromImageUrl(url)).getText());
+  } catch {
+    return null; // ZXing lanza una excepción cuando la foto no trae código.
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // Ancho máximo del fotograma que se pasa a ZXing: más grande no lee mejor y tarda más.
 const ZXING_MAX_WIDTH = 720;
 
