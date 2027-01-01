@@ -27,13 +27,14 @@ test('cliente: login → envíos → detalle → cerrar sesión', async ({ page 
 
   await page.getByRole('link', { name: 'Envíos', exact: true }).click();
   await expect(page).toHaveURL(/\/portal-cliente\/envios/);
-  const envio = page.getByRole('link', { name: /#CN-9823/ }).first();
-  await expect(envio).toBeVisible();
+  await page.getByRole('button', { name: 'Ver detalles de #CN-9823' }).click();
+  const resumen = page.getByRole('dialog', { name: /#CN-9823/ });
+  await expect(resumen).toBeVisible();
 
-  await envio.click();
+  await resumen.getByRole('link', { name: 'Ver seguimiento completo' }).click();
   await expect(page).toHaveURL(/\/portal-cliente\/envios\/[a-f0-9]{24}/);
-  await expect(page.getByText('#CN-9823').first()).toBeVisible();
-  await expect(page.getByText(/Shanghai/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /#CN-9823/ }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText(/Shanghai/).first()).toBeVisible();
 
   const token = await tokenWeb(page);
   await page.getByRole('button', { name: 'Cerrar sesión' }).first().click();

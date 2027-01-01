@@ -25,9 +25,20 @@ test('gerente: estados, alertas y formulario de cargas', async ({ page }) => {
 
     await page.getByRole('link', { name: /^Alertas/ }).first().click();
     await expect(page).toHaveURL(/\/gerente\/alertas/);
-    const alerta = page.locator('.alert').filter({ hasText: 'Viaje V-2026-014 con retraso' });
-    await expect(alerta).toBeVisible();
+    await page.getByRole('button', { name: /Viaje V-2026-014 con retraso/ }).click();
+    const alerta = page.getByRole('dialog', { name: /V-2026-014/ });
     await expect(alerta.getByRole('button', { name: 'Atender' })).toBeVisible();
+  });
+
+  await test.step('el mapa en vivo lista la flota y abre la ventana de un buque', async () => {
+    await page.goto('/gerente/mapa');
+    await page.getByRole('button', { name: /Pacific Star II.*Con retraso/ }).first().click();
+    await expect(page).toHaveURL(/buque=V-2026-014/);
+    const ficha = page.getByRole('complementary', { name: 'Datos del buque' });
+    await expect(ficha.getByRole('heading', { name: 'Pacific Star II' })).toBeVisible();
+    await expect(ficha.getByText(/Llegaría a Guayaquil/)).toBeVisible();
+    await ficha.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(ficha).toBeHidden();
   });
 
   await test.step('el formulario de cargas marca cada campo que falta y lleva el foco al primero', async () => {

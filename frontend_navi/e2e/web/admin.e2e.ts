@@ -15,10 +15,15 @@ async function entrarComoAdmin(page: Page): Promise<void> {
 test('admin: inicio, viajes filtrados y alta de un puerto', async ({ page }) => {
   await entrarComoAdmin(page);
 
-  await test.step('el inicio señala el viaje con retraso y lleva a la lista filtrada', async () => {
+  await test.step('el inicio señala el viaje con retraso y abre su ventana; la lista se filtra por estado', async () => {
     await expect(page.getByText('Viaje V-2026-014 con retraso')).toBeVisible();
     await page.getByRole('link', { name: /Revisar viaje/ }).first().click();
-    await expect(page).toHaveURL(/\/admin\/viajes.*estado=retrasado/);
+    await expect(page).toHaveURL(/\/admin\/viajes/);
+    const ventana = page.getByRole('dialog', { name: 'V-2026-014' });
+    await expect(ventana).toBeVisible();
+    await ventana.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(ventana).toBeHidden();
+    await page.goto('/admin/viajes?estado=retrasado');
 
     const filas = page.locator('tbody tr');
     await expect(filas.filter({ hasText: 'V-2026-014' })).toBeVisible();
