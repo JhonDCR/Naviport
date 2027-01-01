@@ -7,9 +7,9 @@ import { Types } from 'mongoose';
 import { RolUsuario } from '../../common/enums/rol.enum';
 import type { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { RedisService } from '../../redis/redis.service';
-import { CalorQueryDto, CreateGeoPuntoDto, ListarEventosQueryDto } from './dto/geo.dto';
+import { CreateGeoPuntoDto, ListarEventosQueryDto } from './dto/geo.dto';
 import { GeoEvento, GeoPunto } from './geo.schemas';
-import { agruparCalor, GeoService, vistaPunto } from './geo.service';
+import { GeoService, vistaPunto } from './geo.service';
 import { HistorialPosicionesService } from './historial-posiciones.service';
 import { PuertosGeoService } from './puertos-geo.service';
 
@@ -141,38 +141,10 @@ describe('GeoService', () => {
     expect(limit).toHaveBeenCalledWith(200);
   });
 
-  it('valida los filtros de eventos y la ventana del mapa de calor', () => {
+  it('valida los filtros de eventos', () => {
     const errores = (tipo: new () => object, query: object) => validateSync(plainToInstance(tipo, query)).map(error => error.property);
     expect(errores(ListarEventosQueryDto, { tipos: 'desvio,geocerca_salida', limite: '40' })).toEqual([]);
     expect(errores(ListarEventosQueryDto, { tipos: 'desvio,$where', limite: '0', desde: 'ayer' })).toEqual(['limite', 'tipos', 'desde']);
-    expect(errores(CalorQueryDto, { dias: '7' })).toEqual([]);
-    expect(errores(CalorQueryDto, { dias: '15' })).toEqual(['dias']);
-  });
-
-  it('agrupa el calor por celda y pondera los desvíos', () => {
-    expect(agruparCalor([
-      { _id: { lat: 9.1, lng: -79.7, tipo: 'desvio' }, total: 2 },
-      { _id: { lat: 9.1, lng: -79.7, tipo: 'geocerca_entrada' }, total: 1 },
-      { _id: { lat: -2.3, lng: -79.9, tipo: 'geocerca_salida' }, total: 4 },
-    ])).toEqual({ eventos: [{ lat: 9.1, lng: -79.7, peso: 8 }, { lat: -2.3, lng: -79.9, peso: 4 }], total: 7 });
-  });
-
-  it('usa la caché del calor y suma la flota de Redis', async () => {
-    redis.obtenerCacheGeo.mockResolvedValueOnce({ eventos: [{ lat: 1, lng: 2, peso: 3 }], total: 1 });
-    redis.obtenerPosicionesBuques.mockResolvedValueOnce([{ viajeId: 'a', lat: 5, lng: 6 }, { viajeId: 'b' }]);
-    const calor = await service.calor(7);
-    expect(eventos.aggregate).not.toHaveBeenCalled();
-    expect(calor).toMatchObject({ dias: 7, totalEventos: 1, eventos: [{ lat: 1, lng: 2, peso: 3 }], flota: [{ lat: 5, lng: 6, peso: 1 }] });
-  });
-
-  it('agrega en Mongo sin caché y la guarda 2 minutos; un evento nuevo la invalida', async () => {
-    redis.obtenerCacheGeo.mockResolvedValueOnce(null);
-    redis.obtenerPosicionesBuques.mockResolvedValueOnce([]);
-    eventos.aggregate.mockReturnValueOnce({ exec: () => Promise.resolve([{ _id: { lat: 0, lng: 0, tipo: 'desvio' }, total: 1 }]) });
-    await service.calor(30);
-    expect(redis.guardarCacheGeo).toHaveBeenCalledWith('geo:calor:30', { eventos: [{ lat: 0, lng: 0, peso: 3 }], total: 1 }, 120);
-    await service.registrarEvento({ tipo: 'desvio', lat: 0, lng: 0 }, gerente);
-    expect(redis.invalidarCacheGeo).toHaveBeenCalledWith('geo:calor:1', 'geo:calor:7', 'geo:calor:30', 'geo:calor:90');
   });
 
   it('valida la imagen de referencia y la zona poligonal', () => {

@@ -5,7 +5,7 @@ import { RolUsuario } from '../../common/enums/rol.enum';
 import type { JwtPayload } from '../../common/interfaces/api-response.interface';
 import { RedisService } from '../../redis/redis.service';
 import {
-  CreateGeoPuntoDto, EventoGeocercaDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto, ventanasCalor, type VentanaCalor,
+  CreateGeoPuntoDto, ListarEventosQueryDto, PosicionBuqueDto, UpdateGeoPuntoDto,
 } from './dto/geo.dto';
 import { GeoEvento, GeoPunto, ImagenLugar, TipoEventoGeo, TipoPuntoGeo, ZonaGeo } from './geo.schemas';
 import { CACHE_PUNTOS_GEO, PuertosGeoService } from './puertos-geo.service';
@@ -30,28 +30,6 @@ export interface PuntoGeoVista {
 const zonaDe = (anillo: number[][]): ZonaGeo => ({ type: 'Polygon', coordinates: [anillo] });
 
 const cachePuntos = CACHE_PUNTOS_GEO;
-const cacheCalor = (dias: VentanaCalor) => `geo:calor:${dias}`;
-const clavesCalor = ventanasCalor.map(cacheCalor);
-
-/** Peso de cada tipo de evento en el mapa de calor: un desvío pesa más que un cruce de geocerca. */
-const pesoEvento: Partial<Record<TipoEventoGeo, number>> = { desvio: 3, geocerca_entrada: 2, geocerca_salida: 1 };
-const tiposCalor = Object.keys(pesoEvento) as TipoEventoGeo[];
-
-export interface PuntoCalor {
-  lat: number;
-  lng: number;
-  peso: number;
-}
-
-export interface MapaCalor {
-  dias: VentanaCalor;
-  desde: string;
-  /** Cruces de geocerca y desvíos agrupados en celdas de ~0,1° (≈11 km). */
-  eventos: PuntoCalor[];
-  totalEventos: number;
-  /** Última posición de cada viaje (Hash de Redis). */
-  flota: PuntoCalor[];
-}
 /** Gerencia puede marcar alertas y puntos de control; puertos y waypoints son de Administración. */
 const tiposGerencia: readonly TipoPuntoGeo[] = ['alerta', 'control'];
 
@@ -176,24 +154,6 @@ export class GeoService implements OnModuleInit {
     return this.historialPosiciones.historial(viajeId, filtro);
   }
 
-  limpiarFlota(): Promise<void> {
-    return this.redis.limpiarPosicionesBuques();
-  }
-
-  async registrarEvento(dto: EventoGeocercaDto, user: JwtPayload) {
-    await this.redis.invalidarCacheGeo(...clavesCalor);
-    const evento = await this.eventos.create({
-      tipo: dto.tipo,
-      detalle: dto.detalle,
-      puntoId: dto.puntoId,
-      viajeId: dto.viajeId,
-      ubicacion: { type: 'Point', coordinates: [dto.lng, dto.lat] },
-      usuarioId: user.sub,
-      usuarioNombre: user.nombre,
-    });
-    return vistaEvento(evento.toObject());
-  }
-
   async listarEventos(filtros: ListarEventosQueryDto = {}) {
     const consulta: Record<string, unknown> = {};
     const tipos = filtros.tipos?.split(',').filter(Boolean);
@@ -203,30 +163,6 @@ export class GeoService implements OnModuleInit {
     const limite = Math.max(1, Math.min(200, filtros.limite ?? 50));
     const docs = await this.eventos.find(consulta).sort({ createdAt: -1 }).limit(limite).lean().exec();
     return docs.map(vistaEvento);
-  }
-
-  /**
-   * Datos del mapa de calor: eventos agregados en MongoDB (caché Redis 2 min, se invalida con cada evento nuevo)
-   * y posiciones de la flota leídas al momento del Hash de Redis.
-   */
-  async calor(dias: VentanaCalor = 30): Promise<MapaCalor> {
-    const desde = new Date(Date.now() - dias * 86_400_000);
-    let eventos = await this.redis.obtenerCacheGeo<{ eventos: PuntoCalor[]; total: number }>(cacheCalor(dias));
-    if (!eventos) {
-      const grupos = await this.eventos.aggregate<{ _id: { lat: number; lng: number; tipo: TipoEventoGeo }; total: number }>([
-        { $match: { createdAt: { $gte: desde }, tipo: { $in: tiposCalor }, 'ubicacion.coordinates.1': { $exists: true } } },
-        { $project: { tipo: 1, lng: { $arrayElemAt: ['$ubicacion.coordinates', 0] }, lat: { $arrayElemAt: ['$ubicacion.coordinates', 1] } } },
-        { $group: { _id: { lat: { $round: ['$lat', 1] }, lng: { $round: ['$lng', 1] }, tipo: '$tipo' }, total: { $sum: 1 } } },
-        { $limit: 5000 },
-      ]).exec();
-      eventos = agruparCalor(grupos);
-      await this.redis.guardarCacheGeo(cacheCalor(dias), eventos, 120);
-    }
-    const flota = (await this.redis.obtenerPosicionesBuques()).flatMap(posicion => {
-      const { lat, lng } = posicion;
-      return typeof lat === 'number' && typeof lng === 'number' ? [{ lat, lng, peso: 1 }] : [];
-    });
-    return { dias, desde: desde.toISOString(), eventos: eventos.eventos, totalEventos: eventos.total, flota };
   }
 
   private async buscar(id: string) {
@@ -251,21 +187,6 @@ export class GeoService implements OnModuleInit {
     });
     await this.redis.registrarAuditoria({ usuarioId: user.sub, accion: tipo, entidad: 'geo_puntos', detalle });
   }
-}
-
-/** Une los tipos de una misma celda y pondera cada evento por su gravedad. */
-export function agruparCalor(grupos: ReadonlyArray<{ _id: { lat: number; lng: number; tipo: TipoEventoGeo }; total: number }>) {
-  const celdas = new Map<string, PuntoCalor>();
-  let total = 0;
-  for (const { _id, total: cuantos } of grupos) {
-    if (!Number.isFinite(_id.lat) || !Number.isFinite(_id.lng)) continue;
-    total += cuantos;
-    const clave = `${_id.lat}|${_id.lng}`;
-    const celda = celdas.get(clave) ?? { lat: _id.lat, lng: _id.lng, peso: 0 };
-    celda.peso += cuantos * (pesoEvento[_id.tipo] ?? 1);
-    celdas.set(clave, celda);
-  }
-  return { eventos: [...celdas.values()], total };
 }
 
 type PuntoPlano = GeoPunto & { _id: unknown; updatedAt?: Date };

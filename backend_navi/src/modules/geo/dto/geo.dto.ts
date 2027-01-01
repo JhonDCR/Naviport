@@ -87,27 +87,6 @@ export class PosicionBuqueDto {
   simulado?: boolean;
 }
 
-export class EventoGeocercaDto {
-  @ApiProperty({ enum: ['geocerca_entrada', 'geocerca_salida', 'desvio'] })
-  @IsIn(['geocerca_entrada', 'geocerca_salida', 'desvio'])
-  tipo: 'geocerca_entrada' | 'geocerca_salida' | 'desvio';
-
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40)
-  puntoId?: string;
-
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40)
-  viajeId?: string;
-
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200)
-  detalle?: string;
-
-  @ApiProperty() @IsNumber() @Min(-90) @Max(90)
-  lat: number;
-
-  @ApiProperty() @IsNumber() @Min(-180) @Max(180)
-  lng: number;
-}
-
 /** Filtros de la auditoría geográfica. */
 export class ListarEventosQueryDto {
   @ApiPropertyOptional({ description: 'Máximo de eventos (1-200)', default: 50 })
@@ -157,14 +136,4 @@ export class HistorialQueryDto {
   @ApiPropertyOptional({ description: 'Máximo de puntos (1-2000); devuelve los más recientes', default: 500 })
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(2000)
   limite?: number;
-}
-
-export const ventanasCalor = [1, 7, 30, 90] as const;
-export type VentanaCalor = (typeof ventanasCalor)[number];
-
-/** Ventana del mapa de calor; valores fijos para que la caché de Redis sea acotada e invalidable. */
-export class CalorQueryDto {
-  @ApiPropertyOptional({ enum: ventanasCalor, default: 30, description: 'Días hacia atrás' })
-  @IsOptional() @Type(() => Number) @IsIn(ventanasCalor)
-  dias?: VentanaCalor;
 }
