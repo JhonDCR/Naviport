@@ -120,16 +120,25 @@ app-web-frame {
   .page-photo-fact { display: grid; gap: 3px; padding: 12px 16px; border: 1px solid rgb(255 255 255 / 14%); border-radius: 10px; background: rgb(0 0 0 / 72%); color: #f3f7fb; font-size: var(--web-small); font-weight: 650; backdrop-filter: blur(6px); }
   .page-photo-fact small { color: rgb(255 255 255 / 72%); font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
-  // Lámina técnica: siempre clara (también en tema oscuro) para que el trazo negro y las cotas amarillas se lean igual.
+  // Lámina técnica: papel claro cuadriculado. En oscuro toma los grises del globo de rutas, con el trazo claro.
+  // Las tarjetas del catálogo (.equipment-plate) se quedan claras: así se comparan como planos impresos.
   .plate {
-    margin: 0; border: 1px solid #e1e5ea; border-radius: 12px; color: #111418;
-    background-color: #f7f8fa;
-    background-image: linear-gradient(#edf0f3 1px, transparent 1px), linear-gradient(90deg, #edf0f3 1px, transparent 1px);
+    --lamina: #f7f8fa; --lamina-cuadro: #edf0f3; --lamina-borde: #e1e5ea; --lamina-tinta: #111418; --lamina-suave: #5b6470;
+    --lamina-pieza: #fff;
+    --lamina-cota: #f2bd1d; --lamina-etiqueta: #fffdf5;
+    margin: 0; border: 1px solid var(--lamina-borde); border-radius: 12px; color: var(--lamina-tinta);
+    background-color: var(--lamina);
+    background-image: linear-gradient(var(--lamina-cuadro) 1px, transparent 1px), linear-gradient(90deg, var(--lamina-cuadro) 1px, transparent 1px);
     background-size: 16px 16px;
   }
+  :root.navi-dark & .plate:not(.equipment-plate) {
+    --lamina: #1d2125; --lamina-cuadro: #23282d; --lamina-borde: #2c3238; --lamina-tinta: #e3e8ec; --lamina-suave: #9ea8b1;
+    --lamina-pieza: #2d343b;
+    --lamina-cota: #ffb703; --lamina-etiqueta: #121314;
+  }
   .page-plate { display: grid; gap: 14px; padding: clamp(16px, 2.6vw, 28px); box-shadow: var(--brand-shadow); }
-  .page-plate figcaption { display: grid; gap: 3px; justify-self: center; padding: 10px 14px; border: 1px solid #e1e5ea; border-radius: 10px; background: #fff; color: #111418; font-size: var(--web-small); font-weight: 650; text-align: center; }
-  .page-plate figcaption small { color: #5b6470; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .page-plate figcaption { display: grid; gap: 3px; justify-self: center; padding: 10px 14px; border: 1px solid var(--lamina-borde); border-radius: 10px; background: var(--lamina-pieza); color: var(--lamina-tinta); font-size: var(--web-small); font-weight: 650; text-align: center; }
+  .page-plate figcaption small { color: var(--lamina-suave); font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
   // Bloques del cuerpo de las páginas públicas: encabezado con etiqueta y bandas grises a todo el ancho.
   .block { padding-block: clamp(40px, 6vw, 80px); }

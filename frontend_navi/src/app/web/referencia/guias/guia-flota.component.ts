@@ -25,6 +25,12 @@ export class GuiaFlotaComponent {
       modules: ['Viajes', 'Buques', 'Puertos', 'Mantenimientos', 'Usuarios y roles', 'Cotizaciones', 'Auditoría'] },
   ];
 
+  readonly muelle = [
+    { titulo: 'Escanea y listo', texto: 'Apunta al código del contenedor y la app muestra a qué viaje pertenece.' },
+    { titulo: 'Funciona sin señal', texto: 'La inspección se guarda en el teléfono y se envía sola cuando vuelve la conexión.' },
+    { titulo: 'Con prueba', texto: 'Un precinto roto o una avería se reporta con foto, hora y responsable.' },
+  ];
+
   /** Cada paso indica la fila (equipo) en la que ocurre dentro del carril. */
   readonly lanes = ['Gerencia', 'Administración', 'Cliente'];
   readonly steps = [

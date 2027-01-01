@@ -46,7 +46,9 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
   padding: 11px 20px;
   border: 1px solid transparent;
   border-radius: var(--web-control-radius);
+  font-family: inherit;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
 .primary-button { background: var(--web-action); color: #fff; box-shadow: 0 6px 16px -8px rgb(0 84 230 / 50%); }
@@ -127,7 +129,6 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
 
 // --- Planificación: rutas y guías en dos columnas de listas --------------------------------------------------
 .band { border-top: 1px solid var(--line); }
-.plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); }
 .col-title { margin-bottom: 14px; color: var(--muted); font-size: var(--web-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .tool-list { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--navi-surface-card); list-style: none; }
 .tool-list li + li { border-top: 1px solid var(--line); }
@@ -140,10 +141,17 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
 .tool-list li:first-child a { border-radius: 14px 14px 0 0; }
 .tool-list li:last-child a { border-radius: 0 0 14px 14px; }
 
+// Las cuatro dudas en dos columnas.
+@media (min-width: 760px) {
+  .tool-list.es-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+  .tool-list.es-fila li:nth-child(2) { border-top: 0; }
+  .tool-list.es-fila li:nth-child(even) { border-inline-start: 1px solid var(--line); }
+  .tool-list.es-fila a { height: 100%; padding-block: 24px; border-radius: 0; }
+}
+
 // --- Producto: bloque marino con las capturas ----------------------------------------------------------------
 .product { border-top: 1px solid var(--line); background: var(--soft); }
 .product .row-note { color: var(--muted); font-size: var(--web-small); }
-.plan-col .text-action { margin-top: 14px; }
 
 // --- Preguntas ---------------------------------------------------------------------------------------------
 .questions details { border-bottom: 1px solid var(--line); }
@@ -176,9 +184,10 @@ h3 { font-size: 1.05rem; font-weight: 650; line-height: 1.35; }
 }
 @media (max-width: 760px) {
   .hero-inner, .split { grid-template-columns: minmax(0, 1fr); }
-  .hero-inner { padding-block: 32px 96px; }
+  .hero-inner { padding-block: 28px 40px; }
   .hero-photo { aspect-ratio: 16 / 11; max-height: 360px; border-radius: 14px; }
-  .track-card { left: 12px; bottom: -40px; width: min(320px, calc(100% - 24px)); }
+  // La ficha va debajo de la foto: encima taparía el buque.
+  .track-card { position: relative; inset: auto; width: calc(100% - 24px); margin: -28px 12px 0; }
 }
 @media (max-width: 560px) {
   .hero-actions .button, .closing-actions, .closing-actions .button { flex: 1 1 100%; }

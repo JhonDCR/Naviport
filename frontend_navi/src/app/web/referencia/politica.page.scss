@@ -26,11 +26,29 @@
 .facts li::before { content: ''; position: absolute; left: 4px; top: 23px; width: 8px; height: 8px; border-radius: 2px; background: var(--web-link); }
 .law { display: inline-block; margin-top: 18px; font-weight: 600; }
 
-.otras { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
-.otras a { display: block; padding: 6px 0; color: var(--navi-text-secundario); font-size: var(--web-small); font-weight: 600; text-decoration: none; }
-.otras a:hover { color: var(--web-link); }
-.otras a[aria-current='page'] { color: var(--navi-text-principal); }
-.otras a[aria-current='page']::before { content: '› '; color: var(--navi-text-secundario); }
+// Los tres documentos, siempre a un clic y en el mismo sitio.
+.otras { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-bottom: 28px; padding: 4px; border: 1px solid var(--ref-line); border-radius: 12px; background: var(--navi-bg-app); }
+.otras a { padding: 9px 16px; border: 1px solid transparent; border-radius: 9px; color: var(--navi-text-secundario); font-size: var(--web-small); font-weight: 600; text-decoration: none; }
+.otras a:hover { color: var(--navi-text-principal); }
+.otras a[aria-current='page'] { border-color: var(--ref-line); background: var(--navi-surface-card); color: var(--navi-text-principal); }
+.vigencia { margin-top: 14px; color: var(--navi-text-secundario); font-size: var(--web-small); }
+
+.vistazo h2 { margin-bottom: 20px; }
+.tabla { border-top: 1px solid var(--ref-line); }
+.fila { display: grid; grid-template-columns: 1.1fr 1.2fr 1.1fr 1fr; gap: 4px 28px; padding: 15px 0; border-bottom: 1px solid var(--ref-line); color: var(--navi-text-secundario); font-size: var(--web-small); line-height: 1.5; }
+.fila > :first-child { color: var(--navi-text-principal); font-weight: 650; }
+.titulos { padding-block: 10px; }
+.titulos > * , .titulos > :first-child { color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 700; }
+.solo-movil { display: none; }
+.ejemplo { margin-top: 18px !important; padding: 16px 18px; border-radius: 12px; background: var(--navi-bg-app); }
+.ejemplo strong { display: block; margin-bottom: 2px; color: var(--navi-text-principal); }
+@media (max-width: 760px) {
+  .titulos { display: none; }
+  .fila { grid-template-columns: minmax(0, 1fr); }
+  .fila > :first-child { font-size: 1rem; }
+  .fila > :not(:first-child) { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+  .fila > :not(:first-child) .solo-movil { display: block; font-weight: 600; }
+}
 
 @media (max-width: 900px) {
   .policy, .summary ul { grid-template-columns: minmax(0, 1fr); }

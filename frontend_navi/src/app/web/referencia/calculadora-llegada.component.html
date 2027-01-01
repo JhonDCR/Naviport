@@ -1,0 +1,36 @@
+<div class="llegada">
+  <div class="viaje">
+    <canvas #lienzo class="globo" role="img" [attr.aria-label]="'Globo con la ruta de ' + origen().ciudad + ' a Guayaquil'"
+      (pointerdown)="agarrar($event)" (pointermove)="girar($event)" (pointerup)="soltar()" (pointercancel)="soltar()"></canvas>
+    <div class="reproductor">
+      <button type="button" [attr.aria-label]="enMarcha() ? 'Pausar el viaje' : 'Ver el viaje'" (click)="alternar()"><ion-icon [icon]="enMarcha() ? icons.pause : icons.play" aria-hidden="true" /></button>
+      <span class="momento"><strong>{{ momento().nombre }}</strong>@if (momento().fecha; as fecha) { <small>{{ fecha }}</small> }</span>
+      <input #barra type="range" min="0" max="1" step="0.001" value="0" aria-label="Momento del viaje" [attr.aria-valuetext]="momento().nombre" (input)="llevar(+barra.value)">
+    </div>
+  </div>
+
+  <form class="datos" (submit)="$event.preventDefault()" aria-label="Datos del viaje">
+    <fieldset class="origenes">
+      <legend>¿Desde dónde sale tu carga?</legend>
+      @for (o of origenes; track o.id) {
+        <label [class.es-elegido]="o === origen()">
+          <input type="radio" name="origen" [checked]="o === origen()" (change)="origen.set(o)">
+          <svg class="bandera" viewBox="0 0 60 40" aria-hidden="true"><g app-bandera [pais]="o.id" /></svg>
+          <span><strong>{{ o.ciudad }}</strong><small>{{ o.pais }}</small></span>
+        </label>
+      }
+    </fieldset>
+    <label class="campo"><span>Fecha de salida</span><input type="date" [min]="hoy" [value]="salida()" (input)="salida.set($any($event.target).value)"></label>
+    <label class="campo"><span>Velocidad del buque <b>{{ nudos() }} nudos</b></span><input type="range" min="12" max="22" step="1" [value]="nudos()" (input)="nudos.set(+$any($event.target).value)"></label>
+
+    <div class="resultado" role="status">
+      @if (llegada(); as fecha) {
+        <small>Llegaría a Guayaquil el</small>
+        <strong>{{ fecha }}</strong>
+        <p>{{ dias() }} días navegando, {{ numero(km(), 0) }} km. {{ origen().texto }}</p>
+      } @else {
+        <p>Elige una fecha de salida para ver la llegada.</p>
+      }
+    </div>
+  </form>
+</div>

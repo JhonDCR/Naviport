@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
+import { limpiarCodigo, revisarCodigo } from '../codigo-contenedor';
 
 /**
  * Cuerpo de la guía de seguimiento: una ficha de ejemplo con sus partes numeradas, el significado de cada
@@ -10,6 +11,16 @@ import { Component } from '@angular/core';
   styleUrl: './guia-seguimiento.component.scss',
 })
 export class GuiaSeguimientoComponent {
+  /** Código que escribe el visitante; se revisa en el navegador, no se envía a ningún sitio. */
+  readonly escrito = signal('');
+  readonly revision = computed(() => revisarCodigo(this.escrito()));
+
+  escribir(campo: HTMLInputElement): void {
+    const limpio = limpiarCodigo(campo.value);
+    campo.value = limpio;
+    this.escrito.set(limpio);
+  }
+
   readonly parts = [
     { title: 'Estado del viaje', text: 'Resume la situación del envío. Cambia cuando se registra un movimiento como el zarpe o la llegada.' },
     { title: 'Llegada estimada', text: 'Fecha prevista de arribo a Guayaquil. Si el buque se demora, se actualiza aquí.' },

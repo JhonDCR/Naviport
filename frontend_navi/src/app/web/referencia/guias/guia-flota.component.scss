@@ -12,6 +12,21 @@
 .modules { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--ref-line); list-style: none; }
 .modules li { padding: 5px 10px; border-radius: 6px; background: var(--navi-bg-app); font-size: var(--web-label); font-weight: 600; }
 
+// --- Muelle: qué se registra y dos capturas del teléfono --------------------------------------------------------
+.muelle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
+.hechos { margin: 0; border-top: 1px solid var(--ref-line); }
+.hechos > div { padding: 16px 0; border-bottom: 1px solid var(--ref-line); }
+.hechos dt { font-weight: 700; }
+.hechos dd { margin: 4px 0 0; color: var(--navi-text-secundario); }
+.telefonos { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 24px); align-items: start; }
+.telefonos img { display: block; width: 100%; height: auto; border: 6px solid #111418; border-radius: 28px; box-shadow: 0 24px 48px -30px rgb(10 22 48 / 55%); }
+// Cada captura tiene su versión oscura; la que no toca no se muestra ni se descarga.
+:host img.en-oscuro, :host-context(.navi-dark) img.en-claro { display: none; }
+:host-context(.navi-dark) img.en-oscuro { display: block; }
+:host-context(.navi-dark) .telefonos img { border-color: #3a424a; }
+.telefonos img:nth-child(n + 3) { margin-top: clamp(24px, 4vw, 56px); }
+@media (max-width: 900px) { .muelle { grid-template-columns: minmax(0, 1fr); } .telefonos { max-width: 440px; } }
+
 // --- Carril: una fila por equipo, una columna por paso ----------------------------------------------------------
 .swimlane {
   display: grid;

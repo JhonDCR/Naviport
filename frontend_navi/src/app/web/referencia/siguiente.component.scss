@@ -1,0 +1,27 @@
+:host { display: block; }
+// Siguiente guía: tarjeta de ancho completo, no un enlace suelto.
+a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: clamp(16px, 3vw, 32px);
+  padding: clamp(20px, 3vw, 28px) clamp(20px, 3vw, 32px);
+  border: 1px solid var(--ref-line);
+  border-radius: 14px;
+  background: var(--brand-hero);
+  color: var(--navi-text-principal) !important; // el marco público pinta de azul los enlaces
+  font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem);
+  font-weight: 650;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+small { display: block; margin-bottom: 6px; color: var(--navi-text-secundario); font-size: var(--web-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+ion-icon {
+  flex: none; padding: 11px; border: 1px solid var(--web-line); border-radius: 50%; background: transparent;
+  color: var(--navi-text-principal); font-size: 1.2rem; transition: translate 140ms ease-out, background-color 140ms ease-out;
+}
+a:hover { border-color: var(--navi-text-secundario); }
+a:hover ion-icon { translate: 3px 0; border-color: var(--navi-text-principal); }
+@media (prefers-reduced-motion: reduce) { a, ion-icon { transition: none; } }

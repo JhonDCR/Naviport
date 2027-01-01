@@ -5,6 +5,7 @@ import { IonIcon } from '@ionic/angular';
 import {
   alertCircleOutline, checkmarkCircleOutline, closeOutline, eyeOffOutline, eyeOutline, lockClosedOutline, mailOutline, personOutline,
 } from 'ionicons/icons';
+import { VERSION_POLITICAS } from '../../core/contenido/politicas';
 import { webRequest } from '../shared/api/web-api';
 import { mobileHomeFor, prefersMobileUi } from '../../core/plataforma';
 import { NaviportApiService } from '../../core/naviport-api.service';
@@ -53,6 +54,8 @@ export class AccesoWebPage implements OnDestroy {
     password: [''],
   });
   readonly showPassword = signal(false);
+  /** Aceptación de los documentos: obligatoria para crear la cuenta y vacía cada vez que se abre. */
+  readonly acepto = signal(false);
   readonly busy = signal(false);
   readonly message = signal('');
   readonly notice = signal('');
@@ -79,6 +82,7 @@ export class AccesoWebPage implements OnDestroy {
     this.notice.set('');
     this.form.controls.password.reset();
     this.showPassword.set(false);
+    this.acepto.set(false);
     this.form.markAsUntouched();
     this.changeMode.emit(mode);
   }
@@ -96,6 +100,7 @@ export class AccesoWebPage implements OnDestroy {
     this.dialog()?.nativeElement.close();
     this.request?.abort();
     this.form.reset();
+    this.acepto.set(false);
     this.message.set('');
     this.notice.set('');
     this.showPassword.set(false);
@@ -121,8 +126,13 @@ export class AccesoWebPage implements OnDestroy {
       this.message.set('La contraseña es demasiado larga. Elige una más corta.');
       return;
     }
+    if (mode === 'registro' && !this.acepto()) {
+      this.message.set('Para crear tu cuenta, acepta la privacidad y los términos.');
+      this.formArea()?.nativeElement.querySelector<HTMLInputElement>('#access-acepto')?.focus();
+      return;
+    }
     const body: Record<string, string> = mode === 'registro'
-      ? { nombre: nombre.trim(), correo, password }
+      ? { nombre: nombre.trim(), correo, password, politicasAceptadas: VERSION_POLITICAS }
       : { correo, password };
     await this.send(mode, body);
   }
@@ -180,8 +190,8 @@ export class AccesoWebPage implements OnDestroy {
         ? destination : this.managerDashboard;
       const adminPage = /^\/admin(?:\/(?:inicio|tableros(?:\/[0-9a-f-]{36}(?:\/editar)?)?|overview|dashboard|resumen|paneles|constructor-paneles|buques|puertos|viajes|cargas|mantenimientos|incidentes|usuarios|cotizaciones|auditoria|reportes|soporte|perfil))?(?:[?#]|$)/.test(destination)
         ? destination : '/admin';
-      // En un teléfono, Cliente y Operador siguen en su app móvil en lugar del portal web.
-      const mobileHome = prefersMobileUi() ? mobileHomeFor(role) : null;
+      // El Operador no tiene panel web: en un teléfono entra a su app. El Cliente sigue en el portal, que se adapta.
+      const mobileHome = role === 'operador' && prefersMobileUi() ? mobileHomeFor(role) : null;
       if (mobileHome) this.mobileSession.setSession(data.accessToken, data.usuario);
       const next = mobileHome
         ?? (role === 'cliente' ? clientPage : role === 'gerente' ? managerPage : role === 'admin' ? adminPage : null);

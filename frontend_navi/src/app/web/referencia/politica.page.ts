@@ -20,20 +20,15 @@ const ICONOS = [shieldCheckmarkOutline, documentTextOutline, lockClosedOutline];
     <app-web-frame>
       <header class="page-hero">
         <div>
-          <span class="page-eyebrow">Políticas · vigentes desde el {{ vigencia() }}</span>
+          <nav class="otras" aria-label="Documentos">
+            @for (otra of otras; track otra.id) {
+              <a [routerLink]="otra.ruta" [attr.aria-current]="otra.id === politica().id ? 'page' : null">{{ otra.titulo }}</a>
+            }
+          </nav>
           <h1>{{ politica().titulo }}</h1>
           <p class="page-lead">{{ politica().entrada }}</p>
+          <p class="vigencia">Vigente desde el {{ vigencia() }}. Se lee en {{ minutos() }} minutos.</p>
         </div>
-        <nav class="page-aside" aria-label="Otras políticas">
-          <strong>Políticas de NaviPort</strong>
-          <ul role="list" class="otras">
-            @for (otra of otras; track otra.id) {
-              <li>
-                <a [routerLink]="otra.ruta" [attr.aria-current]="otra.id === politica().id ? 'page' : null">{{ otra.titulo }}</a>
-              </li>
-            }
-          </ul>
-        </nav>
       </header>
 
       <section class="block summary" aria-labelledby="policy-summary">
@@ -44,6 +39,20 @@ const ICONOS = [shieldCheckmarkOutline, documentTextOutline, lockClosedOutline];
           }
         </ul>
       </section>
+
+      @if (politica().tabla; as tabla) {
+        <section class="block vistazo" aria-labelledby="policy-table">
+          <h2 id="policy-table">{{ tabla.titulo }}</h2>
+          <div class="tabla" role="table" aria-labelledby="policy-table">
+            <div class="fila titulos" role="row">@for (columna of tabla.columnas; track columna) { <span role="columnheader">{{ columna }}</span> }</div>
+            @for (fila of tabla.filas; track fila[0]) {
+              <div class="fila" role="row">
+                @for (celda of fila; track $index; let i = $index) { <span role="cell"><b class="solo-movil">{{ tabla.columnas[i] }}</b>{{ celda }}</span> }
+              </div>
+            }
+          </div>
+        </section>
+      }
 
       <div class="block policy">
         <nav class="toc" aria-label="Contenido">
@@ -65,6 +74,7 @@ const ICONOS = [shieldCheckmarkOutline, documentTextOutline, lockClosedOutline];
                   @for (punto of section.puntos; track $index) { <li>{{ punto }}</li> }
                 </ul>
               }
+              @if (section.ejemplo) { <p class="ejemplo"><strong>Por ejemplo</strong>{{ section.ejemplo }}</p> }
               @if (section.enlace; as enlace) {
                 <a class="law" [href]="enlace.url" target="_blank" rel="noopener noreferrer">{{ enlace.texto }}</a>
               }
@@ -81,6 +91,12 @@ export class PoliticaPage {
   readonly otras = ORDEN_POLITICAS.map(id => ({ id, titulo: POLITICAS[id].titulo, ruta: RUTAS[id] }));
   readonly politica = computed(() => POLITICAS[(this.route.snapshot.data['politica'] as IdPolitica | undefined) ?? 'privacidad']);
   readonly vigencia = computed(() => fechaVigencia(this.politica().vigente));
+
+  /** Lectura a unas 200 palabras por minuto. */
+  readonly minutos = computed(() => {
+    const { secciones, resumen, tabla } = this.politica();
+    return Math.max(1, Math.round(JSON.stringify([secciones, resumen, tabla ?? '']).split(/\s+/).length / 200));
+  });
 
   numero(indice: number): string {
     return String(indice + 1).padStart(2, '0');

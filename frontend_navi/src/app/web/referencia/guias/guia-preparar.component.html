@@ -1,54 +1,61 @@
-<section class="block" aria-labelledby="prep-calc">
+<section class="block" aria-labelledby="prep-espacio">
   <div class="block-head">
-    <span class="block-kicker">Calculadora</span>
-    <h2 id="prep-calc">¿En qué contenedor entra tu bulto?</h2>
-    <p>Escribe las medidas de la pieza más grande, con el embalaje. La comparamos con la puerta y el interior de los seis equipos del catálogo.</p>
+    <span class="block-kicker">Calculadora de espacio</span>
+    <h2 id="prep-espacio">¿Cuánto contenedor necesita tu pedido?</h2>
+    <p>Pon las medidas de una caja o palé y cuántos vas a traer. Así llegas a la cotización sabiendo lo que pides y no pagas espacio vacío.</p>
   </div>
 
-  @let size = piece();
-  <div class="calc">
-    <form class="calc-form" (submit)="$event.preventDefault()" aria-label="Medidas del bulto">
-      <div class="calc-fields">
-        <label><span>Largo</span><span class="field"><input type="number" inputmode="numeric" min="1" max="2000" [value]="size.length || ''" (input)="set('length', $any($event.target).value)"><small>cm</small></span></label>
-        <label><span>Ancho</span><span class="field"><input type="number" inputmode="numeric" min="1" max="2000" [value]="size.width || ''" (input)="set('width', $any($event.target).value)"><small>cm</small></span></label>
-        <label><span>Alto</span><span class="field"><input type="number" inputmode="numeric" min="1" max="2000" [value]="size.height || ''" (input)="set('height', $any($event.target).value)"><small>cm</small></span></label>
-      </div>
-      <p class="calc-summary" role="status">
-        @if (results()[0].verdict) {
-          <strong>{{ fitsDoor() }} de {{ results().length }}</strong> equipos lo reciben por la puerta.
-        } @else {
-          Completa las tres medidas para comparar.
-        }
-      </p>
-      <p class="calc-note">Solo compara medidas. El peso admitido y el amarre los confirma el operador.</p>
-    </form>
-
-    <ul class="calc-results" role="list" aria-label="Resultado por contenedor">
-      @for (result of results(); track result.item.id) {
-        <li [attr.data-tone]="result.verdict?.tone ?? 'idle'">
-          <span class="result-name">
-            <strong>{{ result.item.title }}</strong>
-            <small>
-              @if (result.item.door; as door) { Puerta {{ measure(door) }} mm } @else { Plataforma {{ measure(result.item.interior) }} mm }
-            </small>
-          </span>
-          @if (result.verdict; as verdict) {
-            <span class="result-verdict"><ion-icon [icon]="icons[verdict.tone]" aria-hidden="true" />{{ verdict.label }}</span>
-          }
-        </li>
+  <div class="espacio">
+    <div class="espacio-lado">
+    <form class="espacio-form" (submit)="$event.preventDefault()" aria-label="Datos del pedido">
+      @for (campo of campos; track campo.id) {
+        <label><span>{{ campo.nombre }}</span><span class="field"><input type="number" inputmode="numeric" min="1" [max]="campo.max" [value]="pedido()[campo.id] || ''" (input)="set(campo.id, $any($event.target).value, campo.max)"><small>{{ campo.unidad }}</small></span></label>
       }
-    </ul>
+    </form>
+      <figure class="grua"><app-dibujo-grua [kilos]="espacio()?.kilos ?? 0" [unidades]="mejor()?.unidades ?? 1" [admite]="limite()" /></figure>
+    </div>
+
+    <div class="espacio-resultado" role="status">
+      @if (espacio(); as e) {
+        <dl class="totales">
+          <div><dt>Volumen</dt><dd>{{ numero(e.metros) }} m³</dd></div>
+          <div><dt>Peso</dt><dd>{{ numero(e.kilos / 1000) }} t</dd></div>
+        </dl>
+        @if (mejor(); as opcion) {
+          <p class="consejo"><strong>Te conviene {{ opcion.unidades === 1 ? 'un' : opcion.unidades + ' ×' }} {{ opcion.item.title }}.</strong>
+            @if (e.metros < 15 && e.kilos < 10000) { Tu pedido es pequeño: pregunta también por carga compartida, porque pagarías solo tu parte. }
+            @else if (opcion.usoPeso > opcion.usoVolumen) { Tu carga es pesada: se llega al peso máximo antes de llenarlo. }
+            @else { Lo llenarías al {{ porciento(opcion.usoVolumen) }}. }</p>
+          <ul class="opciones" role="list">
+            @for (o of e.opciones; track o.item.id) {
+              <li [class.es-mejor]="o === opcion">
+                <span class="opcion-nombre"><strong>{{ o.unidades }} × {{ o.item.title }}</strong><small>Hasta {{ numero(o.item.volume ?? 0) }} m³ y {{ numero(o.item.payload / 1000) }} t</small></span>
+                <span class="opcion-uso"><span class="barra"><i [style.width.%]="tope(o.usoVolumen) * 100"></i></span><small>{{ porciento(o.usoVolumen) }} lleno</small></span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="consejo"><strong>Esa pieza no pasa por la puerta de un contenedor seco.</strong> Existen equipos abiertos por el techo o sin paredes: pide que te coticen uno de ellos.</p>
+        }
+        <p class="nota">Contamos con el 85 % del volumen porque entre cajas siempre queda aire. El peso máximo sale de las fichas de Hapag-Lloyd.</p>
+      } @else {
+        <p class="consejo">Completa los cinco datos para ver el resultado.</p>
+      }
+    </div>
   </div>
-  <a class="calc-link" routerLink="/contenedores">Ver las medidas completas en el catálogo</a>
 </section>
 
 <section class="block block-soft" aria-labelledby="prep-lista">
   <div class="block-row">
     <div class="block-head">
       <span class="block-kicker">Antes de reservar</span>
-      <h2 id="prep-lista">Datos que te pedirá el operador</h2>
+      <h2 id="prep-lista">Los nueve datos que te van a pedir</h2>
+      <p>Márcalos a medida que los tengas. Puedes copiar la lista y enviársela a tu proveedor para que la complete.</p>
     </div>
-    <span class="progress" role="status">{{ checked().size }} de {{ total }} listos</span>
+    <span class="lista-lado">
+      <span class="progress" role="status">{{ checked().size }} de {{ total }} listos</span>
+      <button type="button" class="reference-button" (click)="copiar()"><ion-icon [icon]="copiado() ? icons.checkmarkOutline : icons.copyOutline" aria-hidden="true" />{{ copiado() ? 'Lista copiada' : 'Copiar la lista' }}</button>
+    </span>
   </div>
   <div class="checklist">
     @for (group of checklist; track group.group) {
@@ -60,4 +67,31 @@
       </fieldset>
     }
   </div>
+</section>
+
+<section class="block" aria-labelledby="prep-papeles">
+  <div class="block-head">
+    <span class="block-kicker">Aduana del Ecuador</span>
+    <h2 id="prep-papeles">Los papeles, y quién te da cada uno</h2>
+    <p>Un contenedor sin papeles se queda en el puerto generando costos. Pídelos antes de que zarpe el buque.</p>
+  </div>
+  <div class="papeles" role="table" aria-labelledby="prep-papeles">
+    <div class="papel papel-titulos" role="row"><span role="columnheader">Documento</span><span role="columnheader">Quién te lo da</span><span role="columnheader">Para qué sirve</span></div>
+    @for (doc of documentos; track doc.nombre) {
+      <div class="papel" role="row"><strong role="cell">{{ doc.nombre }}</strong><span role="cell">{{ doc.quien }}</span><span role="cell">{{ doc.para }}</span></div>
+    }
+  </div>
+  <a class="fuente" href="https://www.gob.ec/senae/tramites/autorizacion-ingreso-mercancias-acogidas-al-regimen-importacion-consumo" target="_blank" rel="noopener noreferrer">Requisitos oficiales de la SENAE <ion-icon [icon]="icons.openOutline" aria-hidden="true" /></a>
+</section>
+
+<section class="block block-soft" aria-labelledby="prep-pasos">
+  <div class="block-head">
+    <span class="block-kicker">Paso a paso</span>
+    <h2 id="prep-pasos">De tu proveedor a tu bodega</h2>
+  </div>
+  <ol class="pasos" role="list">
+    @for (paso of pasos; track paso.titulo; let i = $index) {
+      <li><span class="paso-numero" aria-hidden="true">{{ i + 1 }}</span><span><h3>{{ paso.titulo }}</h3><p>{{ paso.texto }}</p></span></li>
+    }
+  </ol>
 </section>

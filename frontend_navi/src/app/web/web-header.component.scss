@@ -101,13 +101,25 @@
   .nav-panel { width: 100%; }
 }
 
+.menu-extra, .public-header .menu-button { display: none; }
 
-@media (max-width: 480px) {
+// Teléfono: marca, acceso, tema y un botón de menú. El menú empuja la página y cada sección se despliega en su sitio.
+@media (max-width: 760px) {
+  .public-header .header-inner { flex-wrap: wrap; min-height: 64px; padding-block: 0; }
+  .public-header .brand { --logo-height: 40px; }
+  .public-header .solo-ancho { display: none; }
+  .public-header .menu-button { display: inline-grid; width: 44px; min-height: 44px; margin-right: -8px; }
+  .public-header .menu-button ion-icon { font-size: 1.6rem; }
   .account-actions { gap: 4px; }
-  .nav-trigger, .account { padding-inline: 4px; font-size: 0.75rem; }
-  .nav-trigger { gap: 3px; }
-  .public-header .account { padding-inline: 5px; font-size: var(--web-label); }
-  .public-header .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
-  .public-header .brand { --logo-height: 38px; }
-  .public-header .primary-nav { grid-column: 1 / -1; }
+
+  .primary-nav { display: none; }
+  .primary-nav.is-open { display: block; padding-bottom: 20px; }
+  .public-header .nav-trigger, .public-header .has-current .nav-trigger[aria-expanded='false'], .public-header .nav-trigger[aria-expanded='true'] {
+    justify-content: space-between; min-height: 54px; padding: 0 4px; border-bottom: 1px solid var(--web-line); box-shadow: none; font-size: 1rem;
+  }
+  .nav-trigger ion-icon { font-size: 1.05rem; }
+  .public-header .nav-panel { position: static; padding: 6px 0; border: 0; border-radius: 0; box-shadow: none; }
+  .nav-panel a { min-height: 56px; }
+  .menu-extra { display: grid; gap: 10px; margin-top: 18px; }
+  .public-header .menu-extra .account { justify-content: center; gap: 8px; min-height: 48px; font-size: .95rem; }
 }
