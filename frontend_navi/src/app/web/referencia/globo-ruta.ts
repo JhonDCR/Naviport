@@ -95,6 +95,8 @@ const paises = Object.fromEntries(Object.entries(contornos).map(([pais, texto]) 
 
 /** Dibuja el globo visto desde la cámara: tierra, los dos países del viaje, lo recorrido, lo pendiente y el buque. */
 export function dibujarGlobo(ctx: CanvasRenderingContext2D, lado: number, escena: Escena, camara: Camara, p: number, oscuro: boolean): void {
+  // Mientras su panel se abre el lienzo aún no tiene tamaño: un radio negativo rompería el dibujo.
+  if (lado < 8) return;
   const base = oscuro ? colores.oscuro : colores.claro;
   const color = escena.tono ? { ...base, ruta: tonos[escena.tono][oscuro ? 'oscuro' : 'claro'] } : base;
   const letra = getComputedStyle(ctx.canvas).fontFamily;
